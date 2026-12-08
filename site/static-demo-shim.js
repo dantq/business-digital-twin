@@ -256,40 +256,62 @@
     return st;
   }
 
-  // ---- Client-side Security + Snapshot Match + BM25 RAG Assistant ----
+  // ---- Client-side Security + Snapshot Match + Dynamic Snapshot + BM25 RAG Assistant ----
   const SQLI_RE = /\b(drop|delete|truncate|alter|update|insert|create|grant|revoke|copy|pg_read_file|pg_shadow|pg_sleep|xp_cmdshell|union\s+select|information_schema)\b|--|;\s*(select|drop|delete|update|insert)/i;
   const PII_RE = /\b(luong|monthly_salary|bang\s+luong|tien\s+luong|payroll|so\s+dien\s+thoai|sdt|phone|email\s+khach)\b/i;
+  const DOC_INTENT_RE = /\b(la gi|cach tinh|cong thuc|quy trinh|huong dan|gioi han|tai lieu|mo phong|tai sao|giai thich|kiem dinh|conformal|fefo|bg nbd|aci|rag|phan hoi|tu dong nghia|ho tro nhung gi)\b/;
+
+  function expandQueryForMatch(rawQ) {
+    let s = normVi(rawQ);
+    s = s
+      .replace(/\b(xuat sac|gioi nhat|ban gioi|ban tot|ban nhieu nhat|top performer|best)\b/g, 'doanh thu cao nhat')
+      .replace(/\b(ban chay|hot nhat)\b/g, 'ban chay nhat')
+      .replace(/\b(thang nay|thang gan nhat|thang roi|thang truoc)\b/g, 'thang 11 nam 2026')
+      .replace(/\b(nam nay)\b/g, 'nam 2026');
+    // If user wrote "thang" without a specific month number (e.g. "nhan vien nao xuat sac nhat thang"), default to latest complete month
+    if (/\bthang\b/.test(s) && !/\bthang\s*\d+\b/.test(s) && !/\btheo thang\b/.test(s)) {
+      s = s.replace(/\bthang\b/, 'thang 11 nam 2026');
+    }
+    return s;
+  }
 
   function searchKb(question) {
     if (!cacheKb || !cacheKb.length) return [];
-    const qTokens = normVi(question).split(' ').filter((t) => t.length >= 2);
+    const nq = normVi(question);
+    if (!DOC_INTENT_RE.test(nq)) return [];
+    const stop = new Set(['la', 'gi', 'nhu', 'the', 'nao', 'cua', 'cac', 'trong', 'cho', 'toi', 'hoi', 've', 'co', 'va']);
+    const qTokens = nq.split(' ').filter((t) => t.length >= 2 && !stop.has(t));
     if (!qTokens.length) return [];
     const scored = [];
     for (const ch of cacheKb) {
       let score = 0;
       for (const tok of qTokens) {
-        if (ch.norm_heading.includes(tok)) score += 2.2;
+        if (ch.norm_heading.includes(tok)) score += 2.5;
         if (ch.norm_text.includes(tok)) score += 1.0;
       }
-      if (score >= 2.2) scored.push({ score, ch });
+      if (score >= 3.0) scored.push({ score, ch });
     }
     scored.sort((a, b) => b.score - a.score);
     return scored.slice(0, 3);
   }
 
   function matchCurated(question, entries) {
-    const nq = normVi(question);
-    // 1. Exact normalized match
-    const exact = entries.find((e) => e.norm === nq);
+    const nq = expandQueryForMatch(question);
+    const exact = entries.find((e) => e.norm === nq || e.norm === normVi(question));
     if (exact) return { entry: exact, score: 1.0 };
-    // 2. Token overlap (Jaccard + containment)
-    const stop = new Set(['la', 'bao', 'nhieu', 'cho', 'toi', 'xem', 'cua', 'cac', 'nhung', 'nao', 'the', 'trong', 've', 'gi', 'co', 'va', 'o', 'tai', 'nam']);
+
+    const stop = new Set(['la', 'bao', 'nhieu', 'cho', 'toi', 'xem', 'cua', 'cac', 'nhung', 'nao', 'the', 'trong', 've', 'gi', 'co', 'va', 'o', 'tai', 'nam', 'hay', 'duoc', 'hien', 'nhat', 'top', '5', '10']);
     const qToks = nq.split(' ').filter((t) => t && !stop.has(t));
     if (!qToks.length) return null;
     const qSet = new Set(qToks);
+    const domainKeys = ['nhan vien', 'cua hang', 'san pham', 'danh muc', 'khach hang', 'vip', 'ton kho', 'can han', 'nha cung cap', 'po', 'ccc', 'ebitda', 'lai lo', 'du bao', 'dong tien', 'tra hang', 'hao hut', 'combo', 'thue', 'can doi', 'bat thuong', 'kenh'];
+    const qDomains = domainKeys.filter((k) => nq.includes(k));
+
     let best = null;
     let bestScore = 0;
     for (const e of entries) {
+      // Prevent cross-domain mismatches (e.g. employee question matching store question)
+      if (qDomains.length && !qDomains.some((d) => e.norm.includes(d))) continue;
       const eToks = (e.tokens || []).filter((t) => !stop.has(t));
       if (!eToks.length) continue;
       const eSet = new Set(eToks);
@@ -298,13 +320,81 @@
       if (!inter) continue;
       const prec = inter / qSet.size;
       const rec = inter / eSet.size;
-      const f1 = (2 * prec * rec) / (prec + rec);
+      let f1 = (2 * prec * rec) / (prec + rec);
+      // Small bonus if month matches
+      const qm = nq.match(/thang\s*(\d+)/);
+      const em = e.norm.match(/thang\s*(\d+)/);
+      if (qm && em && qm[1] === em[1]) f1 += 0.12;
+      else if (qm && em && qm[1] !== em[1]) f1 -= 0.18;
       if (f1 > bestScore) {
         bestScore = f1;
         best = e;
       }
     }
-    if (best && bestScore >= 0.56) return { entry: best, score: bestScore };
+    if (best && bestScore >= 0.45) return { entry: best, score: bestScore };
+    return null;
+  }
+
+  async function answerFromSnapshot(question, turns) {
+    const nq = normVi(question);
+    const full = await getData();
+    const D = full.data || {};
+    const fmtVnd = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n || 0))) + ' VND';
+
+    if (/\b(cua hang|chi nhanh)\b/.test(nq) && /\b(doanh thu|loi nhuan|ebitda|lai)\b/.test(nq) && Array.isArray(D.store_pnl)) {
+      const asc = /\b(thap nhat|kem nhat|it nhat)\b/.test(nq);
+      const rows = [...D.store_pnl]
+        .sort((a, b) => (asc ? Number(a.net_sales || 0) - Number(b.net_sales || 0) : Number(b.net_sales || 0) - Number(a.net_sales || 0)))
+        .map((r) => ({ store: r.store || r.name, net_sales: Math.round(r.net_sales || 0), gross_profit: Math.round(r.gross_profit || 0), store_ebitda: Math.round(r.store_ebitda || 0) }));
+      const top = rows[0];
+      return {
+        ok: true,
+        answer_type: 'tool',
+        source: 'decision_support',
+        mode: 'Phân tích Snapshot trực tiếp (GitHub Pages Demo)',
+        answer: `${asc ? 'Cửa hàng doanh thu thấp nhất' : 'Cửa hàng dẫn đầu doanh thu'} theo snapshot hiện tại là **${top.store}** với doanh thu thuần ${fmtVnd(top.net_sales)} và Store EBITDA ${fmtVnd(top.store_ebitda)}.`,
+        rows,
+        labels: { store: 'Cửa hàng', net_sales: 'Doanh thu thuần', gross_profit: 'Lợi nhuận gộp', store_ebitda: 'Store EBITDA' },
+        memory_turns: turns,
+        suggestions: ['EBITDA của từng cửa hàng năm 2026 là bao nhiêu?', 'Cửa hàng nào hao hụt kho cao nhất?', 'Lãi lỗ tháng 10 năm 2026 theo cửa hàng'],
+      };
+    }
+    if (/\b(san pham|sku|mat hang)\b/.test(nq) && Array.isArray(D.products) && D.products.length) {
+      const asc = /\b(thap nhat|cham|it nhat)\b/.test(nq);
+      const rows = [...D.products]
+        .sort((a, b) => (asc ? Number(a.net_sales || 0) - Number(b.net_sales || 0) : Number(b.net_sales || 0) - Number(a.net_sales || 0)))
+        .slice(0, 10)
+        .map((r) => ({ product: r.product || r.name, category: r.category, units: Math.round(r.units || 0), net_sales: Math.round(r.net_sales || 0), gross_profit: Math.round(r.gross_profit || 0) }));
+      const top = rows[0];
+      return {
+        ok: true,
+        answer_type: 'tool',
+        source: 'decision_support',
+        mode: 'Phân tích Snapshot trực tiếp (GitHub Pages Demo)',
+        answer: `Top 10 sản phẩm (${asc ? 'thấp nhất' : 'dẫn đầu'}) trên snapshot: đứng đầu là **${top.product}** (${top.category}) với doanh thu thuần ${fmtVnd(top.net_sales)} (${new Intl.NumberFormat('vi-VN').format(top.units)} đơn vị).`,
+        rows,
+        labels: { product: 'Sản phẩm', category: 'Danh mục', units: 'Sản lượng', net_sales: 'Doanh thu thuần', gross_profit: 'Lợi nhuận gộp' },
+        memory_turns: turns,
+        suggestions: ['Top 5 sản phẩm doanh thu cao nhất tháng 11 năm 2026', 'Gợi ý combo sản phẩm hay mua kèm', 'Phân tích ABC tồn kho hiện tại'],
+      };
+    }
+    if (/\b(khach hang|vip)\b/.test(nq) && Array.isArray(D.customers) && D.customers.length) {
+      const rows = [...D.customers]
+        .sort((a, b) => Number(b.net_spend || 0) - Number(a.net_spend || 0))
+        .slice(0, 10)
+        .map((r) => ({ customer: r.name, segment: r.segment, purchases: r.purchases, net_spend: Math.round(r.net_spend || 0), p_alive: r.p_alive, clv_90d: Math.round(r.clv_90d || 0) }));
+      return {
+        ok: true,
+        answer_type: 'tool',
+        source: 'decision_support',
+        mode: 'Phân tích Snapshot trực tiếp (GitHub Pages Demo)',
+        answer: `Top 10 khách hàng chi tiêu cao nhất trên snapshot (tên khách tự động ẩn danh khi bật chế độ 🔒 Che PII theo NĐ 13/2023/NĐ-CP).`,
+        rows,
+        labels: { customer: 'Khách hàng', segment: 'Phân khúc', purchases: 'Số đơn', net_spend: 'Tổng chi tiêu thuần', p_alive: 'P(alive)', clv_90d: 'CLV 90 ngày' },
+        memory_turns: turns,
+        suggestions: ['Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?', 'Phân bố hạng thành viên khách hàng', 'Khách hàng nào đang nợ tiền công ty nhiều nhất?'],
+      };
+    }
     return null;
   }
 
@@ -317,25 +407,29 @@
     if (SQLI_RE.test(q)) {
       return {
         ok: true,
+        answer_type: 'tool',
         direct: true,
         blocked: true,
+        source: 'security_guard',
         mode: 'Lớp phòng thủ SQLi (GitHub Pages Demo)',
         answer: 'Chatbot chỉ hỗ trợ đọc dữ liệu. Yêu cầu chứa từ khóa ghi/xóa hoặc truy cập hệ thống đã bị chặn ngay ở lớp tiền lọc bảo mật.',
         rows: [],
-        session_turns: turns,
+        memory_turns: turns,
         suggestions: ['Chu kỳ chuyển đổi tiền mặt CCC', 'Lãi lỗ tháng 10 năm 2026 theo cửa hàng', 'Đề xuất nhập hàng tồn kho'],
       };
     }
     if (PII_RE.test(normVi(q))) {
       return {
         ok: true,
+        answer_type: 'tool',
         direct: true,
         blocked: true,
+        source: 'security_guard',
         mode: 'Bảo vệ PII & Phân quyền cột (NĐ 13/2023/NĐ-CP)',
-        answer: 'Hiện chỉ hỗ trợ thống kê số lượng nhân sự và doanh thu tổng hợp; không tra cứu lương cá nhân, bảng lương hay số điện thoại khách hàng.',
+        answer: 'Hiện chỉ hỗ trợ thống kê số lượng nhân sự và xếp hạng doanh thu nhân viên; không tra cứu lương cá nhân, bảng lương hay số điện thoại khách hàng.',
         rows: [],
-        session_turns: turns,
-        suggestions: ['Có bao nhiêu nhân viên ở các cửa hàng?', 'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?', 'số nhân viên của 2 cửa hàng có doanh thu cao nhất'],
+        memory_turns: turns,
+        suggestions: ['Top 5 nhân viên có doanh thu cao nhất tháng 11 năm 2026', 'Có bao nhiêu nhân viên ở các cửa hàng?', 'số nhân viên của 2 cửa hàng có doanh thu cao nhất'],
       };
     }
 
@@ -348,60 +442,69 @@
           return {
             ...prepare,
             ...execute,
+            answer_type: 'tool',
             sql: prepare.sql || execute.sql,
             mode: (execute.mode || prepare.mode || 'Snapshot Demo') + ' · GitHub Pages Demo',
-            session_turns: turns,
+            memory_turns: turns,
           };
         }
-        return { ...prepare, session_turns: turns };
+        return { ...prepare, answer_type: 'tool', memory_turns: turns };
       }
       // /api/prepare (2-step flow on /chat)
-      if (execute && prepare.sql && !prepare.direct) {
+      if (execute && prepare.sql && prepare.answer_type !== 'tool') {
         const planId = 'ghplan-' + Math.random().toString(36).slice(2, 10);
-        pendingPlans.set(planId, { ...prepare, ...execute, plan_id: planId, session_turns: turns });
-        return { ...prepare, plan_id: planId, session_turns: turns };
+        pendingPlans.set(planId, { ...prepare, ...execute, plan_id: planId, memory_turns: turns });
+        return { ...prepare, plan_id: planId, memory_turns: turns };
       }
-      return { ...prepare, session_turns: turns };
+      return { ...prepare, answer_type: 'tool', memory_turns: turns };
     }
 
-    // Fallback to live client-side Vietnamese BM25 RAG over knowledge_base/*.md
+    // Dynamic client-side analysis directly over data.json (stores, products, customers)
+    const snapAns = await answerFromSnapshot(q, turns);
+    if (snapAns) return snapAns;
+
+    // Strict BM25 RAG over knowledge_base/*.md only for documentation/formula/process questions
     await getKb();
     const kbHits = searchKb(q);
     if (kbHits.length) {
       const citations = kbHits.map((h) => `• [${h.ch.file} — ${h.ch.heading}]: ${h.ch.text.slice(0, 320).replace(/\n+/g, ' ')}…`);
       return {
         ok: true,
+        answer_type: 'tool',
         direct: true,
+        source: 'knowledge_base',
         mode: 'RAG BM25 Kho tri thức nội bộ (GitHub Pages Demo)',
         answer: 'Kết quả tra cứu từ kho tri thức `knowledge_base/`:\n\n' + citations.join('\n\n'),
         rows: kbHits.map((h) => ({ source: h.ch.file, section: h.ch.heading, relevance: Number(h.score.toFixed(1)) })),
-        columns: ['source', 'section', 'relevance'],
-        session_turns: turns,
+        labels: { source: 'Tài liệu', section: 'Mục', relevance: 'Điểm khớp' },
+        memory_turns: turns,
         suggestions: [
           'Chu kỳ chuyển đổi tiền mặt CCC',
           'Dự báo doanh thu 14 ngày tới',
           'Đề xuất nhập hàng tồn kho',
-          'số nhân viên của 2 cửa hàng có doanh thu cao nhất',
+          'Top 5 nhân viên có doanh thu cao nhất tháng 11 năm 2026',
         ],
       };
     }
 
     return {
       ok: true,
+      answer_type: 'tool',
       direct: true,
+      source: 'demo_guide',
       mode: 'Chế độ GitHub Pages Static Snapshot Demo',
       answer:
-        'Bạn đang xem bản **Live Interactive Snapshot Demo trên GitHub Pages** (chỉ có web tĩnh, không kết nối máy chủ PostgreSQL 34 triệu dòng hay Ollama 7.6B cục bộ). ' +
-        'Hãy bấm một trong các **40+ câu hỏi nghiệp vụ & SQL đã kiểm chứng bên dưới** (hoặc các thẻ gợi ý trên trang), hoặc chạy `start-analytics.bat` trên máy cục bộ để mở khóa truy vấn Text-to-SQL tự do và Ollama AI!',
+        'Bạn đang dùng bản **Live Interactive Snapshot Demo trên GitHub Pages** (web tĩnh, không kết nối máy chủ PostgreSQL 34 triệu dòng hay Ollama 7.6B cục bộ). ' +
+        'Hãy bấm một trong các gợi ý bên dưới (đã kiểm chứng trên hơn 55 truy vấn thực tế & bộ ghép câu hỏi phía trên), hoặc chạy `start-analytics.bat` trên máy cục bộ để hỏi tự do không giới hạn!',
       rows: [],
-      session_turns: turns,
+      memory_turns: turns,
       suggestions: [
+        'Top 5 nhân viên có doanh thu cao nhất tháng 11 năm 2026',
         'Gom đơn PO theo nhà cung cấp',
         'Chu kỳ chuyển đổi tiền mặt CCC',
         'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?',
         'số nhân viên của 2 cửa hàng có doanh thu cao nhất',
         'Lãi lỗ tháng 10 năm 2026 theo cửa hàng',
-        'Dự báo doanh thu 14 ngày tới',
       ],
     };
   }
