@@ -264,8 +264,7 @@
   function expandQueryForMatch(rawQ) {
     let s = normVi(rawQ);
     s = s
-      .replace(/\b(xuat sac|gioi nhat|ban gioi|ban tot|ban nhieu nhat|top performer|best)\b/g, 'doanh thu cao nhat')
-      .replace(/\b(ban chay|hot nhat)\b/g, 'ban chay nhat')
+      .replace(/\b(xuat sac|gioi nhat|ban gioi|ban tot|ban nhieu nhat|ban chay|hot nhat|top performer|best)\b/g, 'doanh thu cao nhat')
       .replace(/\b(thang nay|thang gan nhat|thang roi|thang truoc)\b/g, 'thang 11 nam 2026')
       .replace(/\b(nam nay)\b/g, 'nam 2026');
     // If user wrote "thang" without a specific month number (e.g. "nhan vien nao xuat sac nhat thang"), default to latest complete month
@@ -310,8 +309,13 @@
     let best = null;
     let bestScore = 0;
     for (const e of entries) {
-      // Prevent cross-domain mismatches (e.g. employee question matching store question)
-      if (qDomains.length && !qDomains.some((d) => e.norm.includes(d))) continue;
+      // Prevent cross-domain mismatches both ways (e.g. store question must not match employee-count entry)
+      const eDomains = domainKeys.filter((k) => e.norm.includes(k));
+      if (qDomains.length && !qDomains.some((d) => eDomains.includes(d))) continue;
+      if (eDomains.includes('nhan vien') && !qDomains.includes('nhan vien')) continue;
+      if (eDomains.includes('hao hut') && !qDomains.includes('hao hut')) continue;
+      if (eDomains.includes('tra hang') && !qDomains.includes('tra hang')) continue;
+      if (eDomains.includes('bang gia') && !nq.includes('gia')) continue;
       const eToks = (e.tokens || []).filter((t) => !stop.has(t));
       if (!eToks.length) continue;
       const eSet = new Set(eToks);
