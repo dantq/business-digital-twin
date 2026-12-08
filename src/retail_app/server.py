@@ -900,8 +900,20 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(204);self.send_header('Content-Length','0');self.end_headers()
     def do_PUT(self):
         self.send_json({'error':'Method not allowed'},405)
+    def _origin_allowed(self):
+        origin=self.headers.get('Origin')
+        if origin in (None,'http://127.0.0.1:8765','http://localhost:8765'):
+            return True
+        extra={o.strip().rstrip('/') for o in os.environ.get('RETAIL_ALLOWED_ORIGINS','').split(',') if o.strip()}
+        if origin.rstrip('/') in extra:
+            return True
+        if os.environ.get('RETAIL_ALLOW_TUNNEL_SAME_ORIGIN','').strip().lower() in ('1','true','yes'):
+            req_host=(self.headers.get('X-Forwarded-Host') or self.headers.get('Host') or '').split(',')[0].strip().lower()
+            if req_host.endswith('.trycloudflare.com') and origin.rstrip('/').lower()==f'https://{req_host}':
+                return True
+        return False
     def do_DELETE(self):
-        if self.headers.get('Origin') not in (None,'http://127.0.0.1:8765','http://localhost:8765'):
+        if not self._origin_allowed():
             self.send_json({'error':'Origin denied'},403);return
         parsed=urlparse(self.path)
         path=parsed.path
@@ -916,8 +928,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_PATCH(self):
         self.send_json({'error':'Method not allowed'},405)
     def do_POST(self):
-        # Local interface only; reject requests from foreign browser origins.
-        if self.headers.get('Origin') not in (None,'http://127.0.0.1:8765','http://localhost:8765'):
+        # Local interface only; reject requests from foreign browser origins (same-origin Cloudflare tunnel allowed only when explicitly enabled).
+        if not self._origin_allowed():
             self.send_json({'error':'Origin denied'},403);return
         try:size=int(self.headers.get('Content-Length','0'))
         except ValueError:self.send_json({'error':'Content-Length không hợp lệ.'},400);return

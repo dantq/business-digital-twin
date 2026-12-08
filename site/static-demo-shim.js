@@ -766,7 +766,7 @@
       if (Array.isArray(D.forecast.sales)) {
         const dCnt = (np.match(/(\d{1,2})\s*ngay/) || [])[1];
         const rows = D.forecast.sales.slice(0, dCnt ? Math.min(28, Math.max(1, parseInt(dCnt, 10))) : 14);
-        const tot = rows.reduce((s, r) => s + Number(r.prediction || 0), 0);
+        const tot = rows.reduce((s, r) => s + Number(r.forecast ?? r.prediction ?? 0), 0);
         return {
           ok: true, answer_type: 'tool', source: 'forecast',
           mode: 'Phân tích động Snapshot (Dự báo Conformal CQR + ACI)',
