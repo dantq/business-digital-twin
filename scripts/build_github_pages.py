@@ -70,6 +70,7 @@ CURATED_QUESTIONS: list[str] = [
     "Top 5 sản phẩm doanh thu cao nhất tháng 11 năm 2026",
     "Lợi nhuận gộp theo từng cửa hàng tháng 11 năm 2026",
     "Số đơn hàng theo kênh tháng 11 năm 2026",
+    "Số đơn hàng theo cửa hàng tháng 11 năm 2026",
     "số nhân viên của 2 cửa hàng có doanh thu cao nhất",
     "Dự báo dòng tiền 8 tuần tới",
     "Báo cáo lãi lỗ năm 2026 theo tháng",

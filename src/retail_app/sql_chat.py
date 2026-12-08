@@ -261,6 +261,14 @@ def normalize(text):
     return ' '.join(stripped.split())
 
 
+def _canonicalize_relative_time(q):
+    """Map colloquial Vietnamese relative time phrases to canonical tokens."""
+    out = re.sub(r'\bthang\s+(?:vua\s+qua|vua\s+roi|roi|gan\s+nhat)\b', 'thang truoc', q)
+    out = re.sub(r'\btuan\s+(?:vua\s+qua|vua\s+roi|roi|gan\s+nhat)\b', 'tuan truoc', out)
+    out = re.sub(r'\bnam\s+(?:vua\s+qua|vua\s+roi|ngoai|truoc)\b', 'nam ngoai', out)
+    return out
+
+
 def _is_vat_inclusive_request(question):
     """Detect VAT-inclusive revenue requests without false-matching Vietnamese 'vặt' or 'vật'."""
     raw_lower = ' '.join(unicodedata.normalize('NFKC', str(question or '')).lower().split())
@@ -806,7 +814,7 @@ def _resolve_products_from_text(question, catalog=None):
     general_product_query=(
         any(term in q for term in (
             'theo san pham','tung san pham','moi san pham','ban chay','ban cham','ton dong','ban e',
-            'san pham nao','mat hang nao','nhung san pham','nhung mat hang','cac san pham','cac mat hang',
+            'san pham nao','mat hang nao','dau la san pham','dau la mat hang','nhung san pham','nhung mat hang','cac san pham','cac mat hang',
             'tat ca san pham','danh sach san pham','danh sach tat ca','don vi ban','dat nhat','re nhat','sap het hang',
             'danh muc','nhom hang','nhom san pham','nganh hang','bang gia','lich su gia','vong doi san pham','quy cach','han su dung',
         ))
@@ -864,7 +872,7 @@ def _resolve_products_from_text(question, catalog=None):
 
 
 def _parse_single_date_expr(text, today):
-    q=normalize(text).strip()
+    q=_canonicalize_relative_time(normalize(text).strip())
     m=re.search(r'(?:tu|trong khoang|giai doan)\s+(\d{4}-\d{2}-\d{2})\s+den\s+(\d{4}-\d{2}-\d{2})',q)
     if m:
         s,e=map(date.fromisoformat,m.groups())
@@ -883,6 +891,12 @@ def _parse_single_date_expr(text, today):
     if 'tuan truoc' in q:
         e=today-timedelta(days=today.weekday());s=e-timedelta(days=7)
         return s,e,f'{s}..{e-timedelta(days=1)}'
+    if 'nam ngoai' in q:
+        y=today.year-1
+        return date(y,1,1),date(y+1,1,1),f'Năm {y}'
+    if 'nam nay' in q:
+        y=today.year
+        return date(y,1,1),date(y+1,1,1),f'Năm {y}'
     if 'hom qua' in q:
         s=today-timedelta(days=1)
         return s,today,str(s)
@@ -1070,12 +1084,16 @@ def period(question, stamp):
             match=re.search(r'(?<![\d/-])\b(0?[1-9]|1[0-2])/(\d{4})\b',q)
             month=int(match[1]);year=int(match[2])
             start=date(year,month,1);end=date(year+month//12,month%12+1,1)
-        elif 'thang truoc' in q:
+        elif 'thang truoc' in _canonicalize_relative_time(q):
             end=today.replace(day=1);start=(end-timedelta(days=1)).replace(day=1)
         elif 'thang nay' in q:
             start=today.replace(day=1);end=today+timedelta(days=1)
-        elif 'tuan truoc' in q:
+        elif 'tuan truoc' in _canonicalize_relative_time(q):
             end=today-timedelta(days=today.weekday());start=end-timedelta(days=7)
+        elif 'nam ngoai' in _canonicalize_relative_time(q):
+            start=date(today.year-1,1,1);end=date(today.year,1,1)
+        elif 'nam nay' in q:
+            start=date(today.year,1,1);end=date(today.year+1,1,1)
         elif 'hom qua' in q:
             start=today-timedelta(days=1);end=today
         elif 'hom nay' in q:
@@ -3192,14 +3210,25 @@ def _store_group_intent(q):
         or 'tat ca cua hang' in q
         or 'toan bo cua hang' in q
         or 'cua hang nao' in q
+        or 'dau la cua hang' in q
+        or 'nhung cua hang' in q
         or 'theo chi nhanh' in q
         or 'tung chi nhanh' in q
         or 'moi chi nhanh' in q
         or 'cac chi nhanh' in q
         or 'chi nhanh nao' in q
+        or 'dau la chi nhanh' in q
+        or 'nhung chi nhanh' in q
         or 'cua hang va kenh' in q
         or 'kenh va cua hang' in q
         or bool(_top_n_limit(q) is not None and ('cua hang' in q or 'chi nhanh' in q))
+        or bool(
+            _store_id_intent(q) is None
+            and re.search(
+                r'\b(?:cua hang|chi nhanh)\b.*\b(?:cao nhat|thap nhat|nhieu(?:\s+\w+){0,3}\s+nhat|it(?:\s+\w+){0,3}\s+nhat|tot nhat|kem nhat|lon nhat|nho nhat|dan dau|dung dau)\b',
+                q,
+            )
+        )
     )
 
 
@@ -3211,9 +3240,17 @@ def _channel_group_intent(q):
         or 'theo tung kenh' in q
         or 'moi kenh' in q
         or 'kenh nao' in q
+        or 'dau la kenh' in q
         or 'cua hang va kenh' in q
         or 'kenh va cua hang' in q
         or bool(_top_n_limit(q) is not None and 'kenh' in q and not _channel_intent(q))
+        or bool(
+            not _channel_intent(q)
+            and re.search(
+                r'\bkenh\b.*\b(?:cao nhat|thap nhat|nhieu(?:\s+\w+){0,3}\s+nhat|it(?:\s+\w+){0,3}\s+nhat|tot nhat|kem nhat|dan dau|dung dau)\b',
+                q,
+            )
+        )
     )
 
 
@@ -3736,8 +3773,8 @@ def _extract_turn_slots(question):
         r'\d+\s+ngay\s+(?:qua|gan nhat|gan day)',
         r'năm\s+\d{4}',
         r'nam\s+\d{4}',
-        r'tháng trước|tháng này|tuần trước|hôm qua|hôm nay|hiện tại',
-        r'thang truoc|thang nay|tuan truoc|hom qua|hom nay|hien tai',
+        r'tháng trước|tháng vừa qua|tháng vừa rồi|tháng rồi|tháng gần nhất|tháng này|tuần trước|tuần vừa qua|tuần vừa rồi|năm ngoái|năm vừa qua|năm nay|hôm qua|hôm nay|hiện tại',
+        r'thang truoc|thang vua qua|thang vua roi|thang roi|thang gan nhat|thang nay|tuan truoc|tuan vua qua|tuan vua roi|nam ngoai|nam vua qua|nam nay|hom qua|hom nay|hien tai',
     ]:
         m=re.search(pat,raw_q,flags=re.IGNORECASE)
         if m:
@@ -3807,7 +3844,7 @@ def _replace_time_in_question(last_q, prev_raw_span, new_time_frag):
             r'(?:quý|quy)\s*[1-4](?:[/\s-]+(?:(?:năm|nam)\s*)?\d{4})?',
             r'\d+\s+(?:ngày|ngay)\s+(?:qua|gần nhất|gần đây|gan nhat|gan day)',
             r'(?:năm|nam)\s+\d{4}',
-            r'(?:tháng trước|tháng này|tuần trước|hôm qua|hôm nay|hiện tại|thang truoc|thang nay|tuan truoc|hom qua|hom nay|hien tai)',
+            r'(?:tháng trước|tháng vừa qua|tháng vừa rồi|tháng rồi|tháng gần nhất|tháng này|tuần trước|tuần vừa qua|tuần vừa rồi|năm ngoái|năm vừa qua|năm nay|hôm qua|hôm nay|hiện tại|thang truoc|thang vua qua|thang vua roi|thang roi|thang gan nhat|thang nay|tuan truoc|tuan vua qua|tuan vua roi|nam ngoai|nam vua qua|nam nay|hom qua|hom nay|hien tai)',
         ):
             updated, n = re.subn(pat, new_time_frag, last_q, count=1, flags=re.IGNORECASE)
             if n:

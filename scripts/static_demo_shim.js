@@ -897,7 +897,7 @@
     let s = normPlain(rawQ);
     s = s
       .replace(/\b(xuat sac|gioi nhat|ban gioi|ban tot|ban nhieu nhat|ban chay|hot nhat|top performer|best)\b/g, 'doanh thu cao nhat')
-      .replace(/\b(thang nay|thang gan nhat|thang roi|thang truoc)\b/g, 'thang 11 nam 2026')
+      .replace(/\b(thang nay|thang gan nhat|thang roi|thang vua qua|thang vua roi|thang truoc)\b/g, 'thang 11 nam 2026')
       .replace(/\b(nam nay)\b/g, 'nam 2026');
     if (/\bthang\b/.test(s) && !/\bthang\s*\d+\b/.test(s) && !/\btheo thang\b/.test(s)) {
       s = s.replace(/\bthang\b/, 'thang 11 nam 2026');
@@ -939,6 +939,10 @@
       if (eDomains.includes('hao hut') && !qDomains.includes('hao hut')) continue;
       if (eDomains.includes('tra hang') && !qDomains.includes('tra hang')) continue;
       if (eDomains.includes('bang gia') && !nq.includes('gia')) continue;
+      const qWantsOrders = /\b(so don|nhieu don|it don|don hang)\b/.test(nq) && !/\bdoanh thu\b/.test(nq);
+      const eIsOrders = /\b(so don|don hang)\b/.test(e.norm);
+      if (qWantsOrders && !eIsOrders) continue;
+      if (eIsOrders && !qWantsOrders) continue;
       const eToks = (e.tokens || []).filter((t) => !stop.has(t));
       if (!eToks.length) continue;
       const eSet = new Set(eToks);
