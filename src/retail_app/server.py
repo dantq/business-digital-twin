@@ -909,7 +909,8 @@ class Handler(BaseHTTPRequestHandler):
             return True
         if os.environ.get('RETAIL_ALLOW_TUNNEL_SAME_ORIGIN','').strip().lower() in ('1','true','yes'):
             req_host=(self.headers.get('X-Forwarded-Host') or self.headers.get('Host') or '').split(',')[0].strip().lower()
-            if req_host.endswith('.trycloudflare.com') and origin.rstrip('/').lower()==f'https://{req_host}':
+            tunnel_suffixes=('.trycloudflare.com','.lhr.life','.localhost.run','.serveo.net','.serveousercontent.com','.ngrok-free.app','.ngrok-free.dev')
+            if any(req_host.endswith(suf) for suf in tunnel_suffixes) and origin.rstrip('/').lower()==f'https://{req_host}':
                 return True
         return False
     def do_DELETE(self):
