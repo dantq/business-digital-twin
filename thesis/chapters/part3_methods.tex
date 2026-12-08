@@ -1,0 +1,49 @@
+{\setlength{\parskip}{3pt}
+\thesispart{III}{ĐỐI TƯỢNG, PHẠM VI VÀ PHƯƠNG PHÁP NGHIÊN CỨU}
+\label{part:methods}
+
+Phần này xác định rõ đối tượng nghiên cứu, phạm vi thực thể cùng ranh giới minh bạch giữa dữ liệu mô phỏng với các bộ chuẩn công khai, đồng thời khái quát ba nhóm phương pháp nghiên cứu triển khai xuyên suốt Phần~\ref{part:results}.
+
+\partheading{1. Đối tượng nghiên cứu}
+\label{sec:research_object}
+
+Đối tượng nghiên cứu của khóa luận là quy trình ra quyết định dựa trên dữ liệu và kiến trúc phần mềm Bản sao Số phục vụ điều hành chuỗi bán lẻ đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống. Trọng tâm phân tích gồm hai trục chính: (i) trục mô hình định lượng gồm dự báo nhu cầu -- dòng tiền có khoảng bất định, bổ sung tồn kho khả hoại theo FEFO, ước lượng giá trị vòng đời khách hàng, giám sát vốn lưu động và phát hiện bất thường có kiểm soát FDR; (ii) trục tương tác điều hành gồm trợ lý phân tích AI tiếng Việt bảo đảm khớp số liệu sổ cái trên ảnh chụp dữ liệu nhất quán.
+
+\partheading{2. Phạm vi nghiên cứu và ranh giới dữ liệu}
+\label{sec:scope_data}
+
+Về phạm vi thực thể, hệ thống mô hình hóa chuỗi bán lẻ gồm \(10\) cửa hàng tại TP. Hồ Chí Minh hoạt động trên ba kênh bán (POS, Trực tuyến, B2B), quản lý \(60\) sản phẩm đa dạng vòng đời hạn dùng, \(10\) nhà cung cấp và \(20.000\) khách hàng định danh (kèm mã \(0\) cho khách vãng lai). Cơ sở dữ liệu PostgreSQL vận hành gồm \(66\) bảng gốc và \(19\) khung nhìn trên \(12\) lược đồ (gồm \(59\) bảng gốc và \(16\) khung nhìn trong ba tệp SQL khởi tạo lõi, bổ sung \(5\) bảng tổng hợp lũy tiến thuộc \texttt{dashboard\_cache}, \(2\) bảng danh mục mô tả vận hành và \(3\) khung nhìn phân tích), thỏa mãn \(63/63\) bất biến kế toán kép và vận hành.
+
+Về nguyên tắc minh bạch, khóa luận phân tách rạch ròi giữa tập mô phỏng doanh nghiệp nội bộ (có khóa chống rò rỉ dữ liệu tương lai bằng mã băm SHA-256) với ba bộ dữ liệu công khai độc lập. Dữ liệu mô phỏng nội bộ chỉ phục vụ kiểm thử toàn trình chuẩn kế toán kép, không diễn giải như báo cáo tài chính của một doanh nghiệp thực tế (Bảng~\ref{tab:scope_boundaries}).
+
+\begin{table}[!htbp]
+\centering
+\vspace{-4pt}
+\caption{Ranh giới giữa tập dữ liệu mô phỏng nội bộ và ba bộ dữ liệu công khai độc lập}
+\label{tab:scope_boundaries}
+\footnotesize
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{}L{4.0cm}L{5.1cm}L{5.4cm}@{}}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Quy mô và đặc điểm} & \textbf{Vai trò và giới hạn diễn giải} \\
+\midrule
+Mô phỏng doanh nghiệp (nội bộ) & Sinh từ 01/01/2022 (hạt giống \(42\)): \(10\) cửa hàng, \(60\) sản phẩm, \(20.000\) khách hàng, \(66\) bảng và \(19\) khung nhìn & Môi trường chuẩn kế toán kép phục vụ kiểm thử toàn trình; không thay thế số liệu POS doanh nghiệp thật \\
+Khóa kiểm tra tương lai & Cửa sổ khóa 15/11--12/12/2026 kiểm chứng băm SHA-256 & Bảo vệ nghiêm ngặt tập kiểm tra ngoài mẫu (holdout) chống rò rỉ dữ liệu tương lai \\
+FreshRetailNet-50K \cite{freshretailnet2025} & Top \(50\) chuỗi sản lượng cao nhất (\(90\) ngày học / \(7\) ngày kiểm tra; \(350\) điểm toàn kỳ, \(261\) điểm còn hàng) & Chuẩn công khai đánh giá khử kiểm duyệt hết hàng và khoảng bảo giác CQR; chưa đại diện nhóm đuôi dài \\
+UCI Online Retail II \cite{chen2019uci} & Top \(20\) mã hàng bán sỉ B2B (\(3 \times 28 = 84\) ngày, \(N = 1.680\) quan sát) & Đánh giá giới hạn độ lệch hàm mất mát \(L_1\) trên dữ liệu bán sỉ thưa nhiễu cao \\
+Chuỗi doanh số tháng (Prophet) \cite{taylor2018prophet} & \(293\) tháng doanh số bán lẻ Hoa Kỳ (tách \(12\) tháng cuối kiểm tra ngoài mẫu) & Kiểm chứng lựa chọn ETS giảm dần tự động và bao phủ trực tuyến ACI \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\partheading{3. Phương pháp nghiên cứu}
+\label{sec:methodology_overview}
+
+Để giải quyết trọn vẹn bốn câu hỏi nghiên cứu ở Phần~\ref{part:intro}, khóa luận phối hợp ba nhóm phương pháp chính tương ứng với bốn chương của Phần~\ref{part:results}:
+
+\begin{enumerate}[itemsep=0pt,topsep=1pt,parsep=0pt]
+  \item Phương pháp nghiên cứu lý thuyết và mô hình hóa toán học: Hình thức hóa các mô hình dự báo (làm trơn hàm mũ giảm dần, Croston--SBA, hồi quy bảng toàn cục có khử kiểm duyệt), suy diễn bảo giác (CQR đơn điệu, ACI) và tối ưu tồn kho Newsvendor trần FEFO. Đồng thời, khóa luận xây dựng đầy đủ công thức MLE cho BG/NBD và Gamma--Gamma, kiểm soát FDR, chu kỳ tiền mặt CCC, xếp hạng BM25 và hàm kiểm định AST (Chương~\ref{ch:methods_models}).
+  \item Phương pháp thiết kế và kỹ nghệ hệ thống phần mềm: Tổ chức kiến trúc bốn tầng tách biệt nhằm đồng bộ ảnh chụp đa phiên bản Snapshot MVCC và tổng hợp lũy tiến giữa Bảng điều hành tám thẻ với trợ lý phân tích AI năm lớp phòng thủ, kèm sổ phê duyệt hai bước chống ghi trùng và ẩn danh PII (Chương~\ref{ch:system_design}).
+  \item Phương pháp thực nghiệm đối chứng, kiểm định thống kê và kiểm thử đa tầng: Mọi mô hình dự báo được đánh giá ngoài mẫu nghiêm ngặt theo trình tự thời gian nhân quả trên các thước đo MAE, RMSE, WAPE, Bias và sMAPE. Hiệu năng vượt trội được kiểm chứng bằng kiểm định ghép cặp Wilcoxon hiệu chỉnh Holm--Bonferroni, khoảng tin cậy tái lấy mẫu (bootstrap), kiểm định DM và mô phỏng đa hạt giống. Trợ lý phân tích AI được đối chiếu số học trực tiếp trên sổ cái PostgreSQL, đối chứng loại trừ và kiểm thử áp lực đồng thời (Chương~\ref{ch:experiments} và Chương~\ref{ch:testing_security}).
+\end{enumerate}
+}

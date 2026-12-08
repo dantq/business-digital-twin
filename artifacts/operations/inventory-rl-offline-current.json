@@ -1,0 +1,159 @@
+{
+  "protocol": {
+    "scope": "offline single-SKU simulation; no production integration or recommendations",
+    "simulator": "twin_v4 deterministic generated demand and SKU shelf-life assumptions",
+    "training_seeds": [
+      7,
+      73,
+      2026
+    ],
+    "test_cases": [
+      {
+        "scenario": "baseline",
+        "seeds": [
+          42,
+          99,
+          303
+        ]
+      },
+      {
+        "scenario": "demand_surge",
+        "seeds": [
+          42
+        ]
+      },
+      {
+        "scenario": "supply_shock",
+        "seeds": [
+          42
+        ]
+      }
+    ],
+    "episode_days": 180,
+    "history_days": 28,
+    "reward": "sales margin - lost-sale penalty - expiry write-off - holding cost + terminal salvage - pending-order cost",
+    "actions": [
+      0,
+      7,
+      14,
+      21
+    ],
+    "heuristic": "order to 21 days cover when inventory position falls below 7 days cover",
+    "training_episodes": 60,
+    "seed": 42,
+    "selection": "fixed DQN configuration; no selection on test cases"
+  },
+  "results": {
+    "baseline": {
+      "dqn": {
+        "requested_units": 99820.0,
+        "sold_units": 95452.0,
+        "lost_units": 4368.0,
+        "expired_units": 3729.0,
+        "purchased_units": 100160.0,
+        "purchase_cost": 4982768532.0,
+        "holding_cost": 30634164.0,
+        "shortage_penalty": 174184752.0,
+        "profit": 1078336116.0,
+        "service_level": 0.9562412342215989,
+        "mean_average_on_hand": 87.70293209876544,
+        "mean_ending_inventory_units": 131.875,
+        "episodes": 72
+      },
+      "heuristic": {
+        "requested_units": 99820.0,
+        "sold_units": 95860.0,
+        "lost_units": 3960.0,
+        "expired_units": 4753.0,
+        "purchased_units": 100515.0,
+        "purchase_cost": 5039530176.0,
+        "holding_cost": 34365142.0,
+        "shortage_penalty": 169425495.0,
+        "profit": 993949409.0,
+        "service_level": 0.9603285914646363,
+        "mean_average_on_hand": 97.42453703703706,
+        "mean_ending_inventory_units": 117.43055555555556,
+        "episodes": 72
+      }
+    },
+    "demand_surge": {
+      "dqn": {
+        "requested_units": 52085.0,
+        "sold_units": 48287.0,
+        "lost_units": 3798.0,
+        "expired_units": 1939.0,
+        "purchased_units": 51046.0,
+        "purchase_cost": 2505162738.0,
+        "holding_cost": 15112805.0,
+        "shortage_penalty": 165206624.0,
+        "profit": 356185358.0,
+        "service_level": 0.9270807334165306,
+        "mean_average_on_hand": 130.4539351851852,
+        "mean_ending_inventory_units": 145.08333333333334,
+        "episodes": 24
+      },
+      "heuristic": {
+        "requested_units": 52085.0,
+        "sold_units": 49388.0,
+        "lost_units": 2697.0,
+        "expired_units": 2168.0,
+        "purchased_units": 51982.0,
+        "purchase_cost": 2568899942.0,
+        "holding_cost": 16803860.0,
+        "shortage_penalty": 120690502.0,
+        "profit": 415982814.0,
+        "service_level": 0.9482192569837765,
+        "mean_average_on_hand": 145.22615740740738,
+        "mean_ending_inventory_units": 132.45833333333334,
+        "episodes": 24
+      }
+    },
+    "supply_shock": {
+      "dqn": {
+        "requested_units": 32346.0,
+        "sold_units": 28825.0,
+        "lost_units": 3521.0,
+        "expired_units": 835.0,
+        "purchased_units": 30906.0,
+        "purchase_cost": 1517713420.0,
+        "holding_cost": 8244487.0,
+        "shortage_penalty": 136700384.0,
+        "profit": 80806817.0,
+        "service_level": 0.8911457367216966,
+        "mean_average_on_hand": 71.02268518518518,
+        "mean_ending_inventory_units": 46.208333333333336,
+        "episodes": 24
+      },
+      "heuristic": {
+        "requested_units": 32346.0,
+        "sold_units": 28146.0,
+        "lost_units": 4200.0,
+        "expired_units": 1073.0,
+        "purchased_units": 29316.0,
+        "purchase_cost": 1460332224.0,
+        "holding_cost": 8745846.0,
+        "shortage_penalty": 165916354.0,
+        "profit": 82990564.0,
+        "service_level": 0.8701539603042108,
+        "mean_average_on_hand": 75.06944444444444,
+        "mean_ending_inventory_units": 53.291666666666664,
+        "episodes": 24
+      }
+    }
+  },
+  "model": {
+    "path": "artifacts\\operations\\inventory-rl-offline-current.pt",
+    "sha256": "0e7ad376ae137fcf91e441672807cccf98edea081220303fa41b520219f108de"
+  },
+  "packages": {
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.4"
+  },
+  "source_sha256": {
+    "src/twin_v4/model.py": "08db4c9a74927d32105d0d5508aac8029a8e0d3eaaf40b0c48ad74dbecf51de9",
+    "src/twin_v4/behavior.py": "041f0233f54a47b122e962cc7d63fa9d35682e8b8f478f9c0af5269b92b1b332",
+    "src/retail_app/inventory_rl.py": "8ab62865ee100b3d9fa4f4ec879dff16284e6471fd2afb780075be9e26d2fd10",
+    "src/twin_v4/enterprise.py": "a2938b584def18565e91735b8325741b73f0c911cb018cd151da258980bca491",
+    "scripts/benchmark_inventory_rl.py": "24c80060588daa88ad3c173108fcbe2e1739150020646a43d96e9dbdbdb83b05"
+  }
+}

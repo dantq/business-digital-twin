@@ -1,0 +1,42 @@
+\thesispart{V}{KẾT LUẬN VÀ KIẾN NGHỊ}
+\label{part:conclusion}
+
+Phần cuối tổng kết mức độ đáp ứng bốn câu hỏi nghiên cứu đặt ra ở Phần~\ref{part:intro}, rút ra các bài học phương pháp luận cốt lõi, phân tích khách quan năm hạn chế hiện tại và đề xuất lộ trình triển khai sản xuất ba giai đoạn.
+
+\partheading{1. Kết luận}
+\label{sec:rq_answers}
+
+Qua quá trình thiết kế, hiện thực hóa và kiểm chứng trên ba bộ dữ liệu công khai độc lập cùng tập dữ liệu mô phỏng chuẩn kế toán kép, khóa luận đã đáp ứng trọn vẹn bốn câu hỏi nghiên cứu.
+
+Đối với Câu hỏi 1 (dự báo nhu cầu và định lượng bất định), thực nghiệm chứng minh cơ chế học gộp đa chuỗi chuẩn hóa quy mô nhân quả kết hợp làm trơn hàm mũ giảm dần là yếu tố then chốt giúp khắc phục quá khớp trên chuỗi bán lẻ ngắn. Trên FreshRetailNet-50K, mô hình lai Panel--ETS (\(10{,}51\%\) toàn kỳ; \(7{,}60\%\) ngày còn hàng) cùng vùng tối ưu thống kê với Panel toàn cục \(L_2\) (\(10{,}44\%\)) và vượt có ý nghĩa mốc lặp tuần trước (\(p_{\text{Holm}} = 0{,}00033\)). Trên dữ liệu doanh nghiệp và chuỗi doanh số tháng công khai Prophet \cite{taylor2018prophet}, mô hình lai GBDT--ETS theo tầm xa và ETS giảm dần tự động đều cải thiện rõ rệt độ chính xác điểm, trong khi CQR đơn điệu bảo toàn bao phủ mục tiêu \(90\%\) còn ACI thu gọn độ bảo thủ của khoảng dự báo khi phân phối biến động.
+
+Đối với Câu hỏi 2 (tối ưu tồn kho khả hoại và vòng đời khách hàng), việc mã hóa trực tiếp cấu trúc chi phí thiếu -- thừa, phương sai trễ cung ứng và trần hạn dùng FEFO (\(\le 65\%\) vòng đời) giúp chính sách Newsvendor vượt trội rõ rệt so với cả quy tắc tĩnh \(21\) ngày lẫn Offline DQN trong ba chế độ vận hành, cắt giảm \(88{,}6\%\text{--}99{,}3\%\) hàng hết hạn và thắng tuyệt đối \(10/10\) hạt giống kiểm chứng mở rộng (\(p = 0{,}00195\)). Trên \(100\) kịch bản ghép cặp, việc bổ sung dải bất định bảo giác mang lại giá trị nổi bật ở quản trị rủi ro đuôi: nâng \(\mathrm{CVaR}_{10\%}\) lên \(+19{,}87\) triệu VND và giữ \(\mathrm{CVaR}_{3\%}\) dương (\(+14{,}66\) triệu VND so với mức lỗ \(-9{,}79\) triệu VND của quy tắc tĩnh). Song song đó, cặp mô hình BG/NBD (\(r = 0{,}9035\)) và Gamma--Gamma (\(r = 0{,}6822\)) ngoài mẫu \(183\) ngày tách biệt rõ nhóm khách rời bỏ với nhóm trung thành để ưu tiên ngân sách giữ chân.
+
+Đối với Câu hỏi 3 (độ chính xác ngữ nghĩa và an toàn của trợ lý phân tích AI), kiến trúc định tuyến lai ba luồng kết hợp kiểm định AST \texttt{sqlglot} và xác nhận hai bước giải quyết hiệu quả bài toán "bịa số" và rủi ro SQLi của các mô hình ngôn ngữ thuần túy. Toàn bộ \(50/50\) câu kiểm tra ngoài mẫu (\(30/30\) truy vấn SQL khớp tuyệt đối sổ cái PostgreSQL) và \(24/24\) mẫu né tránh SQLi nâng cao đều được xử lý chuẩn xác ở độ trễ tương tác, tái xác nhận qua đối chứng loại trừ với SLM cục bộ.
+
+Đối với Câu hỏi 4 (khả năng vận hành đồng thời và chuẩn tiếp cận giao diện), kiến trúc Snapshot MVCC kết hợp tổng hợp lũy tiến, bộ đệm LRU \(16\) phân đoạn và Singleflight duy trì ổn định tải đồng thời \(32\) luồng (\(p_{95} = 179{,}4\,\text{ms}\)) mà vẫn đồng nhất số liệu giữa hai kênh. Bảng điều hành tám thẻ khép kín quy trình từ phân tích sang phê duyệt hai bước chống ghi trùng, đáp ứng đầy đủ \(16/16\) tiêu chí tương phản WCAG 2.1 AA+ và yêu cầu ẩn danh PII theo Nghị định 13/2023/NĐ-CP.
+
+\partheading{2. Hạn chế của đề tài}
+\label{sec:limitations}
+
+Bên cạnh các kết quả đạt được, khóa luận xác định khách quan năm giới hạn cần khắc phục trước khi vận hành doanh nghiệp thực tế:
+\begin{enumerate}
+  \item Dữ liệu vận hành nội bộ là tập mô phỏng chuẩn kế toán: Hệ thống chưa kết nối luồng hóa đơn POS thực tế của doanh nghiệp và chưa thực hiện khảo sát định lượng thời gian thao tác trên người dùng thật cho Câu hỏi 4.
+  \item Độ lệch dương trên đơn sỉ B2B và phạm vi chọn mẫu sản lượng cao: Trên UCI Online Retail II, hàm mất mát \(L_1\) hạ WAPE xuống \(75{,}55\%\) nhưng tạo độ lệch dương \(+50{,}21\%\). Ngoài ra, các thí nghiệm công khai mới khảo sát nhóm sản lượng cao nhất (Top \(50\) FreshRetailNet-50K và Top \(20\) UCI), chưa bao phủ nhóm bán chậm đuôi dài vốn cần mô hình ngưỡng (hurdle) hoặc mô hình lạm phát điểm không (zero-inflated).
+  \item Chưa tích hợp xác thực định danh phía máy chủ: Giao diện hiện hỗ trợ chuyển đổi bốn vai trò ở tầng ứng dụng kèm bảo vệ CSRF \texttt{Origin} và xác nhận hai bước, nhưng chưa gắn xác thực tập trung theo giao thức ủy quyền mở (OAuth 2.0) và kiểm soát phiên ký số ở tầng API cho mạng công cộng.
+  \item Đánh đổi giữa độ chính xác kế toán và độ bao phủ câu hỏi mở ngoài khung: Thiết kế ưu tiên độ chuẩn xác số liệu trong phạm vi sổ cái qua khung năm thành phần thay vì để SLM cục bộ \(1{,}5\) tỷ tham số tự sinh SQL tự do. Với \(15\) câu hỏi liên bảng ngoài khung, hệ thống từ chối hoặc yêu cầu làm rõ \(8/15\) ca và hạ cấp theo từ khóa về số liệu thật gần nhất ở \(7/15\) ca (\(6\) công cụ đơn định, \(1\) truy vấn SQL qua AST ở \texttt{OOT08}) thay vì giải trọn ý định đa chiều; cần bổ sung cổng ngưỡng tin cậy ngữ nghĩa để từ chối rõ ràng khi câu hỏi vượt phạm vi công cụ.
+  \item Phạm vi kiểm thử tải đơn nút: Thử nghiệm đồng thời hiện thực hiện ở quy mô \(24\text{--}32\) luồng trên máy đơn; mở rộng chuỗi hàng trăm chi nhánh sẽ yêu cầu nhân bản đọc PostgreSQL và bộ đệm phân tán.
+\end{enumerate}
+
+\partheading{3. Kiến nghị và hướng phát triển}
+\label{sec:future_work}
+
+Từ năm giới hạn trên, khóa luận kiến nghị lộ trình chuyển giao và phát triển hệ thống lên môi trường sản xuất qua ba giai đoạn rõ ràng về kỹ thuật và tiêu chí nghiệm thu:
+
+\begin{itemize}
+  \item Giai đoạn 1 (Tích hợp và an toàn): Chuẩn hóa đầu nối dữ liệu POS doanh nghiệp thật, triển khai xác thực OAuth 2.0 kèm phân quyền API phía máy chủ và nhật ký kiểm toán phiên, đồng thời mở khóa đánh giá cửa sổ kiểm tra tương lai sau ngày 12/12/2026 và thực hiện khảo sát khả năng sử dụng trên người dùng thực tế. Tiêu chí nghiệm thu là đối soát \(100\%\) doanh thu và tồn kho với sổ cái doanh nghiệp.
+  \item Giai đoạn 2 (Thời gian thực và phân tầng B2B): Tích hợp luồng sự kiện Kafka để cập nhật liên tục các bảng tổng hợp lũy tiến với độ trễ đồng bộ dưới \(5\) phút. Song song đó, tách mô hình ngưỡng hoặc lạm phát điểm không có biến giải thích ngoại sinh về khuyến mãi cho kênh sỉ B2B nhằm giảm độ lệch dương, đồng thời thử nghiệm mô hình ngôn ngữ nội bộ quy mô lớn hơn (7B--14B) đặt sau bộ hậu kiểm AST \texttt{sqlglot}.
+  \item Giai đoạn 3 (Mở rộng quy mô doanh nghiệp): Đóng gói hệ thống trên nền tảng điều phối container Kubernetes kết hợp PostgreSQL nhân bản đọc, bộ đệm Redis phân tán và giám sát Prometheus/Grafana. Mục tiêu vận hành là duy trì \(p_{95} < 500\,\text{ms}\) ở tải hàng trăm chi nhánh và tự động cảnh báo khi độ bao phủ thực nghiệm CQR/ACI lệch khỏi ngưỡng \(90\%\).
+\end{itemize}
+
+Nhìn chung, khóa luận đã chứng minh tính khả thi về mặt khoa học và kỹ nghệ của một hệ thống Bản sao Số bán lẻ đa chi nhánh khép kín, nơi dữ liệu kế toán nhất quán, dự báo định lượng bất định, tối ưu tồn kho khả hoại và trợ lý phân tích AI an toàn cùng vận hành trên một kiến trúc thống nhất. Những kết quả định lượng và lộ trình đề xuất tạo nền tảng thực tiễn cho việc ứng dụng và chuyển giao vào các chuỗi bán lẻ đa điểm bán trong giai đoạn tới.

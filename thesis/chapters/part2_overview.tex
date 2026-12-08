@@ -1,0 +1,54 @@
+\thesispart{II}{TỔNG QUAN VẤN ĐỀ NGHIÊN CỨU}
+\label{part:overview}
+
+Phần này tổng quan bốn hướng nghiên cứu và tiêu chuẩn kỹ thuật nền tảng liên quan trực tiếp đến bài toán Bản sao Số bán lẻ đa chi nhánh, từ đó rút ra bốn khoảng trống kỹ thuật và đối sánh với hệ thống đề xuất.
+
+\partheading{1. Tổng quan các nghiên cứu và chuẩn kỹ thuật liên quan}
+\label{sec:related_work}
+
+Bài toán xây dựng Bản sao Số điều hành cho chuỗi bán lẻ đa chi nhánh giao thoa giữa bốn hướng nghiên cứu chính trong khoa học dữ liệu, vận trù học và an toàn hệ thống thông tin.
+
+Thứ nhất là dự báo nhu cầu bán lẻ đa chuỗi và hiệu chuẩn khoảng bất định. Dữ liệu bán lẻ thực phẩm thường có mùa vụ tuần rõ rệt, nhu cầu gián đoạn ở nhóm bán chậm và bị kiểm duyệt bên phải (cắt ngưỡng quan sát khi hết hàng trong khung giờ mở cửa) \cite{freshretailnet2025}. Cuộc thi dự báo bán lẻ quy mô lớn M5 \cite{makridakis2022m5} chỉ ra rằng các mô hình cây tăng cường độ dốc toàn cục (LightGBM \cite{ke2017lightgbm}) kết hợp họ làm trơn hàm mũ giảm dần xu hướng (ETS, Holt--Winters \cite{hyndman2021fpp3,gardner1985damped}) và hiệu chỉnh Croston--SBA \cite{syntetos2005croston} đạt độ chính xác và tính ổn định cao trên dữ liệu bảng đa chuỗi. Bên cạnh các kiến trúc học sâu như mạng bộ nhớ dài--ngắn \cite{hochreiter1997lstm}, GRU \cite{cho2014gru}, Temporal Fusion Transformer \cite{lim2021tft} hay PatchTST \cite{nie2023patchtst}, trên chuỗi lịch sử ngắn cấp cửa hàng--sản phẩm, huấn luyện độc lập từng chuỗi bằng Random Forest \cite{breiman2001rf}, XGBoost \cite{chen2016xgboost} hoặc mạng hồi quy dễ quá khớp nhiễu hơn mô hình bảng toàn cục chuẩn hóa quy mô nhân quả. Để lượng hóa bất định không tham số, CQR \cite{romano2019cqr} cung cấp bảo đảm bao phủ hữu hạn mẫu, còn ACI \cite{gibbs2021aci} thích nghi ngưỡng rủi ro khi phân phối dịch chuyển theo thời gian.
+
+Thứ hai là tối ưu tồn kho hàng khả hoại và kinh tế lượng khách hàng. Khuôn khổ Newsvendor kinh điển của Arrow, Harris và Marschak \cite{arrow1951inventory} xác định phân vị đặt hàng tối ưu theo tỷ số chi phí thiếu và thừa hàng, nhưng đòi hỏi bổ sung ràng buộc vòng đời theo lý thuyết tồn kho khả hoại \cite{nahmias1982perishable} cho mặt hàng xuất kho FEFO. Hướng học tăng cường sâu ngoại tuyến như DQN \cite{mnih2015dqn} và phương pháp học bảo thủ Conservative Q-Learning \cite{kumar2020cql} cũng được khảo sát cho bài toán bổ sung kho, song dễ nhạy cảm trước dịch chuyển phân phối nếu thiếu ràng buộc hạn dùng tường minh. Ở chiều khách hàng trong bán lẻ không hợp đồng, cặp mô hình BG/NBD \cite{fader2005bgnbd} và Gamma--Gamma \cite{fader2013gammagamma} cho phép ước lượng xác suất còn hoạt động \(P(\text{alive})\) và giá trị vòng đời kỳ vọng (CLV).
+
+Thứ ba là quản trị vốn lưu động và khai phá mẫu có kiểm soát kiểm định bội. Chu kỳ chuyển đổi tiền mặt (\(\mathrm{CCC} = \mathrm{DIO} + \mathrm{DSO} - \mathrm{DPO}\)) \cite{richards1980ccc} đo lường trực tiếp năng lực tự tài trợ thanh khoản của chuỗi bán lẻ. Khi mở rộng khai phá giỏ hàng từ luật kết hợp Apriori \cite{agrawal1994apriori}, phát hiện bất thường đa chuỗi và so sánh nhiều chính sách đặt hàng, thủ tục Benjamini--Hochberg (BH-FDR) \cite{benjamini1995fdr} và hiệu chỉnh Holm--Bonferroni \cite{holm1979bonferroni} là bắt buộc để kiểm soát sai số khám phá sai.
+
+Thứ tư là truy xuất tri thức, chuyển đổi ngôn ngữ tự nhiên sang SQL (Text-to-SQL) và tuân thủ an toàn giao diện. Cùng với mô hình xếp hạng xác suất BM25 \cite{robertson2009bm25}, các bộ chuẩn Spider \cite{yu2018spider}, BIRD \cite{li2023bird}, ViText2SQL cho tiếng Việt \cite{nguyen2020vitext2sql} và phương pháp phân rã truy vấn DIN-SQL \cite{pourreza2023dinsql} cho thấy các mô hình ngôn ngữ lớn (LLM) vẫn đối diện thách thức lớn về độ chính xác ngữ nghĩa trên lược đồ doanh nghiệp nhiều bảng. Do đó, khuyến nghị phòng chống SQLi của OWASP \cite{owasp2024sqli} nhấn mạnh nguyên tắc đặc quyền tối thiểu và phân tích cú pháp chặt chẽ, trong khi chuẩn WCAG 2.1 \cite{w3c2018wcag} và Nghị định số 13/2023/NĐ-CP \cite{vietnam2023nd13} đặt ra yêu cầu cụ thể về khả năng tiếp cận giao diện và bảo vệ PII.
+
+\partheading{2. Nhận xét, khoảng trống kỹ thuật và định vị đối sánh}
+\label{sec:research_gaps}
+
+Tổng hợp từ thực tiễn và các công trình liên quan cho thấy bốn khoảng trống kỹ thuật cần được giải quyết đồng thời:
+\begin{enumerate}
+  \item Sai lệch kiểm duyệt hết hàng và quá khớp đơn chuỗi: Dữ liệu bán hàng tại quầy bị cắt ngưỡng quan sát một phần hoặc toàn phần trong các khung giờ hết hàng \cite{freshretailnet2025}, trong khi huấn luyện độc lập từng chuỗi ngắn bằng học máy phức tạp dễ quá khớp nhiễu mùa vụ tuần.
+  \item Dự báo điểm thiếu định lượng bất định và chính sách tồn kho tách rời hạn dùng: Dự báo điểm không cung cấp biên an toàn cho nhập hàng, còn quy tắc số ngày cố định hoặc Offline DQN thiếu trần FEFO dễ gây tỷ lệ hủy hàng cao khi nhu cầu biến động.
+  \item Rủi ro bảo mật và sai lệch số liệu ở trợ lý Text-to-SQL thuần LLM: Giao toàn quyền sinh SQL cho mô hình ngôn ngữ trên cơ sở dữ liệu sản xuất tiềm ẩn lỗ hổng chèn mã SQL \cite{owasp2024sqli} và sai lệch công thức kế toán so với Bảng điều hành.
+  \item Quy trình ra quyết định phân mảnh: Các báo cáo tĩnh tách rời khỏi trợ lý phân tích AI và thiếu cơ chế phê duyệt hai bước có lưu vết kiểm toán chống ghi trùng ngân sách.
+\end{enumerate}
+
+Để định vị rõ đóng góp của khóa luận, Bảng~\ref{tab:related_work} đối sánh năng lực của hệ thống Bản sao Số đề xuất với ba hướng tiếp cận phân tích bán lẻ phổ biến hiện hành.
+
+\begin{table}[!htbp]
+\centering
+\caption{Đối sánh hệ thống Bản sao Số bán lẻ đề xuất với các hướng tiếp cận hiện hành}
+\label{tab:related_work}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}L{4.3cm}C{2.4cm}C{2.5cm}C{2.4cm}C{2.6cm}@{}}
+\toprule
+\textbf{Tiêu chí kỹ thuật và nghiệp vụ} & \textbf{Báo cáo truyền thống} & \textbf{Dự báo / Kho rời rạc} & \textbf{Text-to-SQL thuần LLM} & \textbf{Hệ thống đề xuất} \\
+\midrule
+Khử kiểm duyệt hết hàng và CQR/ACI & Không & Một phần & Không & Có (đơn điệu) \\
+Newsvendor trần FEFO và trễ cung ứng & Không & Ít kết hợp & Không & Có (\(\le 65\%\) hạn) \\
+Kinh tế lượng BG/NBD và Gamma--Gamma & Không & Rời rạc & Không & Tích hợp trực tiếp \\
+Quản trị CCC và tách EBITDA cửa hàng & Tĩnh / thủ công & Không & Dễ lệch công thức & Chuẩn hóa sổ cái \\
+Truy vấn tự nhiên chống SQLi, chuẩn số & Không hỗ trợ & Không hỗ trợ & Rủi ro cao & Lai 23 công cụ + AST \\
+Phê duyệt quyết định hai bước chống trùng & Chỉ xem báo cáo & Xuất tệp thô & Không & Khép kín có lưu vết \\
+Đồng bộ Snapshot MVCC và ẩn danh PII & Hạn chế & Không & Không & Đầy đủ (NĐ 13/2023) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Như thể hiện ở Bảng~\ref{tab:related_work}, điểm khác biệt cốt lõi của hệ thống đề xuất nằm ở việc gom toàn bộ bốn năng lực trên vào một kiến trúc ảnh chụp dữ liệu thống nhất, làm cơ sở xác định phạm vi và phương pháp nghiên cứu ở Phần~\ref{part:methods}.

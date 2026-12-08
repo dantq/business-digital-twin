@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+artifacts/ml/dataset-*.json
+artifacts/external/
+*.log
+*.sqlite3

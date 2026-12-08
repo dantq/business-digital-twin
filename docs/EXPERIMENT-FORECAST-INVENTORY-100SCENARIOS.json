@@ -1,0 +1,3039 @@
+{
+  "train_cutoff": "2026-08-31",
+  "eval_window": "2026-09-01..2026-10-31",
+  "source_dataset_sha256": "04dabc75b62c157e707a7512d47632fbd4a005c251c43a04d7c37d28b02fec69",
+  "training_rows_sha256": "b63886bc57a9a5c36b3da5058eb65252758e4b59c8eea8f55c68eecb746e27c1",
+  "evaluation_script_sha256": "cf5ed1f48b98f83a9df319adc6e0f997279aecc6dc23c474a21a4cbf012f214b",
+  "scenario_replicates": 100,
+  "scenario_design": {
+    "source": "Synthetic scenarios conditioned on training-period weekday demand only; evaluation-period actual demand values are not sampled.",
+    "replicates": "100 independent random-generator seeds; each seed has three SKU archetypes and five demand regimes.",
+    "pairing": "All policies receive the same generated history and demand path per seed and SKU archetype.",
+    "demand_regimes": [
+      "stable",
+      "demand_surge",
+      "demand_drop",
+      "volatile",
+      "intermittent"
+    ]
+  },
+  "economic_assumptions": {
+    "status": "simulated assumptions, not measured business inputs",
+    "sku_archetypes": [
+      {
+        "name": "Fresh-Dairy-14d",
+        "unit_cost": 18000,
+        "unit_price": 24500,
+        "shelf_life_days": 14,
+        "purchase_multiple": 6,
+        "supplier": 1,
+        "share": 0.002
+      },
+      {
+        "name": "Chilled-Yogurt-21d",
+        "unit_cost": 12000,
+        "unit_price": 16500,
+        "shelf_life_days": 21,
+        "purchase_multiple": 12,
+        "supplier": 2,
+        "share": 0.0018181818181818182
+      },
+      {
+        "name": "Dry-Snack-120d",
+        "unit_cost": 25000,
+        "unit_price": 34000,
+        "shelf_life_days": 120,
+        "purchase_multiple": 10,
+        "supplier": 3,
+        "share": 0.0016666666666666668
+      }
+    ],
+    "holding_rate_annual": 0.2,
+    "capital_rate_annual": 0.12,
+    "shortage_penalty": "lost unit incurs unit margin plus 50% of unit cost",
+    "source": "InventoryEnv simulator constants and this experiment script"
+  },
+  "summary": {
+    "Static-21d": {
+      "scenario_replicates": 100,
+      "mean_net_value": 27212697.27,
+      "ci95_low": 24493332.83,
+      "ci95_high": 29858264.77,
+      "cvar10_net_value": 224218.1,
+      "cvar03_net_value": -9788284.71,
+      "std_net_value": 13299593.2,
+      "median_net_value": 27144167.51,
+      "mean_lost_units": 281.7,
+      "mean_expired_units": 465.6,
+      "mean_holding_cost": 574067.5,
+      "delta_vs_static": 0.0,
+      "paired_delta_ci95_low": 0.0,
+      "paired_delta_ci95_high": 0.0,
+      "wilcoxon_p_vs_static": null,
+      "wilcoxon_p_waste_vs_static": null,
+      "wilcoxon_p_expired_vs_static": null
+    },
+    "Seasonal-Naive-Policy": {
+      "scenario_replicates": 100,
+      "mean_net_value": 25597622.08,
+      "ci95_low": 23742306.06,
+      "ci95_high": 27456382.2,
+      "cvar10_net_value": 8615368.94,
+      "cvar03_net_value": 1309486.74,
+      "std_net_value": 9125523.92,
+      "median_net_value": 24901757.89,
+      "mean_lost_units": 482.5,
+      "mean_expired_units": 6.7,
+      "mean_holding_cost": 268052.7,
+      "delta_vs_static": -1615075.18,
+      "paired_delta_ci95_low": -4422788.37,
+      "paired_delta_ci95_high": 1232415.74,
+      "wilcoxon_p_vs_static": 0.17661162784567375,
+      "wilcoxon_p_waste_vs_static": 1.763715620958289e-08,
+      "wilcoxon_p_expired_vs_static": 3.89392293135041e-18,
+      "wilcoxon_p_holm_vs_static": 0.17661162784567375
+    },
+    "YoY-Weekday-Policy": {
+      "scenario_replicates": 100,
+      "mean_net_value": 31800938.57,
+      "ci95_low": 30450237.26,
+      "ci95_high": 33124947.84,
+      "cvar10_net_value": 18065507.21,
+      "cvar03_net_value": 14004265.59,
+      "std_net_value": 6834310.15,
+      "median_net_value": 32579930.52,
+      "mean_lost_units": 199.7,
+      "mean_expired_units": 8,
+      "mean_holding_cost": 307176.2,
+      "delta_vs_static": 4588241.3,
+      "paired_delta_ci95_low": 1898184.55,
+      "paired_delta_ci95_high": 7266350.68,
+      "wilcoxon_p_vs_static": 0.0025087212297265674,
+      "wilcoxon_p_waste_vs_static": 1.114710784203997e-17,
+      "wilcoxon_p_expired_vs_static": 3.892385512934327e-18,
+      "wilcoxon_p_holm_vs_static": 0.007526163689179702
+    },
+    "Conformal-Forecast-Policy": {
+      "scenario_replicates": 100,
+      "mean_net_value": 31622738.62,
+      "ci95_low": 30449803.36,
+      "ci95_high": 32775632.83,
+      "cvar10_net_value": 19865897.52,
+      "cvar03_net_value": 14658955.43,
+      "std_net_value": 6084972.8,
+      "median_net_value": 31964762.44,
+      "mean_lost_units": 190.7,
+      "mean_expired_units": 9.1,
+      "mean_holding_cost": 309276.1,
+      "delta_vs_static": 4410041.35,
+      "paired_delta_ci95_low": 2047747.22,
+      "paired_delta_ci95_high": 6986314.25,
+      "wilcoxon_p_vs_static": 0.004227251435042435,
+      "wilcoxon_p_waste_vs_static": 8.390187545384871e-18,
+      "wilcoxon_p_expired_vs_static": 3.892165928709803e-18,
+      "wilcoxon_p_holm_vs_static": 0.00845450287008487
+    }
+  },
+  "scenario_manifest": [
+    {
+      "seed": 100,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -4.65,
+          "shock_start": 14,
+          "shock_duration": 27,
+          "shock_multiplier": 1.387,
+          "paired_policy_input_sha256": "f6bd6f4b69d8cddc331e5a4ecb75f62a240d69d55965d09e83df0d2335dbad32"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": 6.05,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8aa94e0b62683ae1df5807ae48a19d671e60d86604b5efead597fe44d1b7f0c6"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 4.86,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d51eeefbbb195bdc3d0607a1b5d70d28559a19bdc6dfabc10f26ee0e57bd2e89"
+        }
+      }
+    },
+    {
+      "seed": 101,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 12.39,
+          "shock_start": 16,
+          "shock_duration": 16,
+          "shock_multiplier": 1.627,
+          "paired_policy_input_sha256": "9a4dca57cd7d6f1f64198da7d287abd3975ad398cccc3e2915520f4abb5e1735"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 5.2,
+          "shock_start": 24,
+          "shock_duration": 7,
+          "shock_multiplier": 0.745,
+          "paired_policy_input_sha256": "9e2ec6525af876cfea2542c26151be5b5a679813bcbbd59c284a33e777f866a6"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": -7.19,
+          "shock_start": 23,
+          "shock_duration": 19,
+          "shock_multiplier": 0.552,
+          "paired_policy_input_sha256": "59dd71474cceb585debf146ef31e7e9ae3f5334c4b1172e648c9944c953b43fb"
+        }
+      }
+    },
+    {
+      "seed": 102,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 10.0,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "5d3a1d1a54594c798ffba75d1d1db8463988b131c094faefd361d39cd47ee0d0"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -12.64,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "ac061824a0e60195b34eb393a2466fd90dc9b08ca665f07edbe1ae967bea49db"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": -13.84,
+          "shock_start": 15,
+          "shock_duration": 20,
+          "shock_multiplier": 0.464,
+          "paired_policy_input_sha256": "ee5b45db23927879caf9cad5f53aac2c6a65f200e0497e8a4f44204f3b3bfed6"
+        }
+      }
+    },
+    {
+      "seed": 103,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 3.32,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b5d61194c97d433b62cd62117104ee86f959764bbaf0b843bd7079667c5ecefa"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 6.4,
+          "shock_start": 15,
+          "shock_duration": 28,
+          "shock_multiplier": 0.549,
+          "paired_policy_input_sha256": "bac88624826c231e5af1e86f1c5195a7a06a63c19edf8b0a7f90981df74050bd"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -3.77,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "1319028d19eb83f4145210e97c9e23a3bd481bddb026c931429392ac3289660c"
+        }
+      }
+    },
+    {
+      "seed": 104,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": -12.37,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "cbcd80c44dae1417a1a540280d4e9a39f903091bd50ee82dd823bb8c81853fae"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 4.97,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "74794c05350cffaef7ca084d13c928253086eb685c36ef8acff2fa7c5d2fb118"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 8.07,
+          "shock_start": 24,
+          "shock_duration": 24,
+          "shock_multiplier": 0.63,
+          "paired_policy_input_sha256": "133032a257a88221dba916a3224950d0fae13afacd103713c68c8677b1927e64"
+        }
+      }
+    },
+    {
+      "seed": 105,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 10.08,
+          "shock_start": 27,
+          "shock_duration": 12,
+          "shock_multiplier": 0.668,
+          "paired_policy_input_sha256": "ee1f070701ee60709a8ea570230c9ef7860c20326e09bbb0e1738e2b75770101"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 8.22,
+          "shock_start": 16,
+          "shock_duration": 10,
+          "shock_multiplier": 0.483,
+          "paired_policy_input_sha256": "d6dae631ac690d2f9178ca267f8a426c6d630b7688e289b37b43f0921f5e5d6f"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 10.87,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "6f8271894648c27b8eb38eefc98e942c134c7a8af30a098bd7e299ef21d342a1"
+        }
+      }
+    },
+    {
+      "seed": 106,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 10.21,
+          "shock_start": 26,
+          "shock_duration": 14,
+          "shock_multiplier": 1.535,
+          "paired_policy_input_sha256": "9f29d2b1b2a664f025b745d12972ea6d6ef20a7335088a8c63293bce9503a279"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 1.08,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "322b207cbba9a1bece12beab9d258161cf46f1a1eb8bb72b273350035be53d71"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -10.58,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "16fd9688da1a68188538079db218b2df5038b0c0fb1f899798b7ac5267232fb6"
+        }
+      }
+    },
+    {
+      "seed": 107,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 4.86,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b0a2569eb8e02a6a72827b0c0f9cfaf74fc5b478c38c680351298f4bb9b007d9"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -12.65,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a8209a150372a3a87c5e4eace2c91b241be100111d09351e16c21bc0c684eac1"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 10.42,
+          "shock_start": 14,
+          "shock_duration": 26,
+          "shock_multiplier": 0.609,
+          "paired_policy_input_sha256": "2e6d3d406f961ec037eac6c8705e4a71a305eecf3495c7108cbcc523f6455290"
+        }
+      }
+    },
+    {
+      "seed": 108,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -3.92,
+          "shock_start": 35,
+          "shock_duration": 11,
+          "shock_multiplier": 1.326,
+          "paired_policy_input_sha256": "18c664bfd35b5b4fb08920f24cb5ef2147c12e0cf35dd180113fbbbb6a4262ce"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 10.19,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8f9ef5040d23ba4c229f139e1dfc212af75c0b6cf6765b6fdaa21b58e9acd4f9"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -5.85,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d1583cf217efcf8868ba53778a1c1c6aafe70c125dd7b4088c3eee2e10cc6d07"
+        }
+      }
+    },
+    {
+      "seed": 109,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 0.84,
+          "shock_start": 27,
+          "shock_duration": 26,
+          "shock_multiplier": 1.426,
+          "paired_policy_input_sha256": "cad20bdf02979fbf824ca0c5ad839a3a16edc9534ade6ddf99ced7223eb9fc16"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 0.05,
+          "shock_start": 34,
+          "shock_duration": 28,
+          "shock_multiplier": 0.568,
+          "paired_policy_input_sha256": "a8448b88d6da2d078b8c5cc55b41e52d6bbf82df5d50269006c0d12b41d84a3d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 2.37,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a63c726f8f623a23f36508381a1e38799944dbd667e3611c7ecc0042c90edbc5"
+        }
+      }
+    },
+    {
+      "seed": 110,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 6.0,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b07562f5110f874e04c3b06eb309c575d3794ad91893a3b0203f903f44ff6652"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 2.46,
+          "shock_start": 25,
+          "shock_duration": 20,
+          "shock_multiplier": 1.596,
+          "paired_policy_input_sha256": "2872d9dd5f1e24943f0c696e610a5e15d2cdf42573089cd8fded315a8fda745e"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 9.34,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "27c46eb0b20ae87a4586dd6210210bc6f398f819a4bae3af75094d0d445ab7f0"
+        }
+      }
+    },
+    {
+      "seed": 111,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 4.35,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "86cc1962c233e59af523dbcf734b4fc6977653c8b088e95cb59f78e6637d81c3"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 12.34,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "752e741f16d5a0de03a2e2e0e3604236e59be9f0bc52f325d1a13e2d51b4d2e6"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 6.59,
+          "shock_start": 20,
+          "shock_duration": 27,
+          "shock_multiplier": 1.481,
+          "paired_policy_input_sha256": "fac390081c28d1d2b8eff87c6c0ee0d71ffc12a84343ca1ba202f700779a330a"
+        }
+      }
+    },
+    {
+      "seed": 112,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 4.13,
+          "shock_start": 29,
+          "shock_duration": 19,
+          "shock_multiplier": 1.645,
+          "paired_policy_input_sha256": "6d0692a8e4fa99ef3f1ff0542913d8ff98607a4dcc8bee204c4786119f94bcd7"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -0.54,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "9adf2b92c0c84b8cd36d5d112e536c960cde6f82dfa5adbdfc46e0a4ca8288d7"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.5,
+          "shock_start": 26,
+          "shock_duration": 24,
+          "shock_multiplier": 1.575,
+          "paired_policy_input_sha256": "d443d422cad83eefc819ec59c2aaa26d5bc756d03e07882ec49e88890afa1ccc"
+        }
+      }
+    },
+    {
+      "seed": 113,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -5.06,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8178de86769daede6f040b610bc97367079c080708c11a235a78be06dfc66e77"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 10.43,
+          "shock_start": 14,
+          "shock_duration": 27,
+          "shock_multiplier": 0.786,
+          "paired_policy_input_sha256": "ff67210438bcf49dbf3b244593d976b15c0c543637857cb0848af52b28b57a2b"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -3.25,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "aa60e91441030f84c6168cda226041695fafef00c1115681facb42282fb8a604"
+        }
+      }
+    },
+    {
+      "seed": 114,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 6.15,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "4375ac5ac80c5b1d491b1adc9af102396dd0cbaba52a7c357cab417b330b9dfc"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -2.01,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "89d35566760fa2a76ee4066b366223646bd3272f8bbd6eb6f54b76faa9449f28"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -9.2,
+          "shock_start": 28,
+          "shock_duration": 25,
+          "shock_multiplier": 1.287,
+          "paired_policy_input_sha256": "7c5b8e00c75224be40f422d618f7d27df73e2be209d39a766971968692f63c21"
+        }
+      }
+    },
+    {
+      "seed": 115,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 11.86,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e41f95d9e4547d3baec3d8b441423365c5db8d67edd4701a904b3c1d23850a58"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 1.95,
+          "shock_start": 15,
+          "shock_duration": 25,
+          "shock_multiplier": 1.683,
+          "paired_policy_input_sha256": "48b0795722c7f9b63a5ce1be7c3b573b8691987d52ce991f6391265aed8e5b7e"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -4.99,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "084d2d560aa5f62a2b974711e0dc52c46d88715f937bc190d88c8a0cdbedee4e"
+        }
+      }
+    },
+    {
+      "seed": 116,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 7.98,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "958c5d8b92246d3d7c0a98d68f8ab77bfd3bc13bb00f37096a1023a7e1bc5c75"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -9.79,
+          "shock_start": 23,
+          "shock_duration": 28,
+          "shock_multiplier": 1.634,
+          "paired_policy_input_sha256": "2a357b7d1e76cf7f6e05e7ae466c190c7ce209f0699819c1d09aac7f734bd5f8"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -9.33,
+          "shock_start": 17,
+          "shock_duration": 8,
+          "shock_multiplier": 1.3,
+          "paired_policy_input_sha256": "e1b5778e600d6e7699d72c68f9817d00e1066b8ed647650eaebffc92d2631521"
+        }
+      }
+    },
+    {
+      "seed": 117,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 6.17,
+          "shock_start": 26,
+          "shock_duration": 20,
+          "shock_multiplier": 0.549,
+          "paired_policy_input_sha256": "8fa29ff7e0dd8942a7b8db4355c87e90942b4deb9b4d3d409ce2e69ee8e6dd09"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 9.41,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b2fe23d7ba0c3e03d7be5ac4d6fd3d2a363e9c79be5229cff1e669896412f1bb"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -2.9,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "5fdbaeb9b9bf6f4f2a3787952c43fd1aee52b87b8438a1e5ea46f16a015fd060"
+        }
+      }
+    },
+    {
+      "seed": 118,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -11.79,
+          "shock_start": 34,
+          "shock_duration": 23,
+          "shock_multiplier": 1.575,
+          "paired_policy_input_sha256": "1dfa241531cf2dca7341b786e87370857d55d6866aa75fdc922a036a195ea6dc"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": 9.97,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "bd7fa6c8bffa346a45ab358814274c7a6093d06fe1da38b62875366c5cc584eb"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -4.66,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "c6cd8d2ecad8d1f88f1659f14ca186e6a0d1d48614f4fee40dcf8cc079891344"
+        }
+      }
+    },
+    {
+      "seed": 119,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -13.39,
+          "shock_start": 34,
+          "shock_duration": 15,
+          "shock_multiplier": 1.616,
+          "paired_policy_input_sha256": "e1c0adcbdbf08e7a3c45b3a250b475ec1250aaabda9a14a08407266a5582eb51"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -11.32,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "7b86b4e35ca72e17c32ff125085df343a7fe5ee5a8be07deda06767cfbe61fa4"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 8.07,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0e7e1cfe600a634c838b086b7a4d7da46cdc5a70ac6641cb6052524b69099d48"
+        }
+      }
+    },
+    {
+      "seed": 120,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 1.83,
+          "shock_start": 17,
+          "shock_duration": 26,
+          "shock_multiplier": 1.477,
+          "paired_policy_input_sha256": "be82948495bcf0c585bef18c7c1813ca5e4d41a3c968769c2019fad337b1c515"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -1.86,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "9376354b78b6a3fc5e0afc762eb461d015d4ab7862573166de86e7d6a959e70b"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -14.65,
+          "shock_start": 26,
+          "shock_duration": 10,
+          "shock_multiplier": 1.578,
+          "paired_policy_input_sha256": "b1908b7798ce86258e654787c1c4a5ff9a07033b6d13a2ab2e0bcffd759314ab"
+        }
+      }
+    },
+    {
+      "seed": 121,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 6.09,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "52776592dcb4465f9a92dafd88cddd27c534071a601224c067102aa671bf7e72"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -6.83,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "da8dfedb9c5e2619947e1f8ff2b8adba26976d0051c7ab595427d50ca49cbc4a"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": -2.24,
+          "shock_start": 19,
+          "shock_duration": 17,
+          "shock_multiplier": 0.777,
+          "paired_policy_input_sha256": "3e46623ed16f67b4f88ca3743e56db1729f9b1cd84a1c6cb4676c45001c52885"
+        }
+      }
+    },
+    {
+      "seed": 122,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 13.76,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "392864924780fee89bca897f6055245f2feb7f832d52265e31da45177985e91a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -14.71,
+          "shock_start": 16,
+          "shock_duration": 12,
+          "shock_multiplier": 0.578,
+          "paired_policy_input_sha256": "3dae529c6bdd1a4bbb5cf52da8b5d9f3469d2a41dd17828296ce9981215aca8d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -0.71,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2a5bb80abed818dd2b9ff49ec9971df1a4c95831f493893befa00a99969f4556"
+        }
+      }
+    },
+    {
+      "seed": 123,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.71,
+          "shock_start": 25,
+          "shock_duration": 22,
+          "shock_multiplier": 1.596,
+          "paired_policy_input_sha256": "ad7373da781db8cb876abb48991b612619e3f411bb808085dbd8fa706f7e7200"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -9.32,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a3ded2fe31076e701f0d9b76d8955d50a22555687c9db30601e5c035374bec44"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 12.35,
+          "shock_start": 18,
+          "shock_duration": 18,
+          "shock_multiplier": 1.259,
+          "paired_policy_input_sha256": "b5b8d6b19d7a3fc5c2f57dfc919e77f87b2cd25774fa519484d189b9b5788c3c"
+        }
+      }
+    },
+    {
+      "seed": 124,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 0.27,
+          "shock_start": 15,
+          "shock_duration": 14,
+          "shock_multiplier": 0.781,
+          "paired_policy_input_sha256": "a4c7732b81715777d277783e8c108f0d2a1298c5d2f1e23bb3a536be811f775f"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -14.35,
+          "shock_start": 33,
+          "shock_duration": 23,
+          "shock_multiplier": 1.297,
+          "paired_policy_input_sha256": "7f702e822636bb93bd3815eb4c1bbdadbca99be7137988adcafa5e58b3d6fc0e"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 8.93,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "bc59651170957856ea0b678325dd856e78e95b9c2aed815981049deca1116928"
+        }
+      }
+    },
+    {
+      "seed": 125,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 4.46,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a866f6f0f1215e8b3b75dd63da6dfbd83c52f94fc449d6c14abbcb50eb48d95a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 4.11,
+          "shock_start": 15,
+          "shock_duration": 18,
+          "shock_multiplier": 0.645,
+          "paired_policy_input_sha256": "a7d6bdad211d59eebd6ded4ca0fec592eb1061cf3cb4e819655343401d3798a9"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -7.22,
+          "shock_start": 24,
+          "shock_duration": 18,
+          "shock_multiplier": 1.412,
+          "paired_policy_input_sha256": "dc364ae260120ade344bcac4834775621ca1895df001ce49365def6e3310645b"
+        }
+      }
+    },
+    {
+      "seed": 126,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 1.56,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8f56b9004096e2697f8ce87c4648b430c8fcb3611e3f935004e9bd1480bf0e47"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -9.88,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "3b436c797df5b15705c969a80d6aa1c2466a53bd3f4b23af2a7fa9935760f965"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -11.03,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "df535e5a8a6f39d0c56efbc63ee9e2cfccb9d9bd075cacf2dd54cdc90945ebe0"
+        }
+      }
+    },
+    {
+      "seed": 127,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -13.93,
+          "shock_start": 25,
+          "shock_duration": 26,
+          "shock_multiplier": 1.543,
+          "paired_policy_input_sha256": "627f61b44c6c344f0b33e2f2ebbd59ed0f7491d1d8d7b217bd3c2b04da3e7975"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -13.69,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "bcfa006012d6daa7e1b3db77e6969ae6a22b1dd9759edc6c99d3677fa25bbb65"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -8.15,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "6b70bcbed1f6dd5c6c4e5200258e5ad91e704b52c0f1a858a190adae0452af0d"
+        }
+      }
+    },
+    {
+      "seed": 128,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 10.28,
+          "shock_start": 17,
+          "shock_duration": 11,
+          "shock_multiplier": 0.774,
+          "paired_policy_input_sha256": "89406dbcd9bcda3d39c6ab3fdb61a960ae8310f28c504d2c32f033a69ed6aed7"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 8.33,
+          "shock_start": 33,
+          "shock_duration": 24,
+          "shock_multiplier": 1.321,
+          "paired_policy_input_sha256": "3105f07ad5184322f8301cccab54f54584d42f9fee109add3a8a9e8863eba435"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 1.7,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "637e6205c7450a3858db4d785793fb356f4033cf407dec8edbac87906d12bca0"
+        }
+      }
+    },
+    {
+      "seed": 129,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 8.12,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "590e8a67913d295cfb0774e6afde145656843b628bd45ec78eb858bf7693657a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 5.81,
+          "shock_start": 35,
+          "shock_duration": 21,
+          "shock_multiplier": 1.518,
+          "paired_policy_input_sha256": "c468239cdf1ec4ccf3948dd40619ab9aeb144321291d25c7932f45d9e7a7eea0"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 11.46,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "054d7e3a0575de5b70b9a1537c872c9d84468c90d324f835e399b15789238f55"
+        }
+      }
+    },
+    {
+      "seed": 130,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": -4.99,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "df23f4488ccb960e5a246b89ed2deeba22f4f3c59d985ce0545f17364177c56a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -9.31,
+          "shock_start": 14,
+          "shock_duration": 18,
+          "shock_multiplier": 0.53,
+          "paired_policy_input_sha256": "af837b8d514d6e13814b644575383cff63cd7c76a9c2ed30c23ee3ef8190db8f"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 4.14,
+          "shock_start": 24,
+          "shock_duration": 12,
+          "shock_multiplier": 1.69,
+          "paired_policy_input_sha256": "2fe34a19da7960fce8a005abe636ed68b62e636a1ae6b4704f2cc23123a6c46f"
+        }
+      }
+    },
+    {
+      "seed": 131,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -3.63,
+          "shock_start": 25,
+          "shock_duration": 14,
+          "shock_multiplier": 1.455,
+          "paired_policy_input_sha256": "ee9275de2abe10c2edeb3944c2a5a68bbff2ab90b16022285598e023632b9675"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -9.02,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "754aa5777d98e768bc5f378c67aa4998d4d93a6ccad9a0eb9f804f1cd584a0c1"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -9.17,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b2b2ec523e1ce8da77214942a4d4bf2454aba83e2fadb6bd16f66738b66de052"
+        }
+      }
+    },
+    {
+      "seed": 132,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -13.51,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "491374f932ef3cee6fbb379a68482419c5139c41c40d42b1ac72ac7ada9d5a53"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 1.27,
+          "shock_start": 30,
+          "shock_duration": 8,
+          "shock_multiplier": 0.493,
+          "paired_policy_input_sha256": "7710cc89d6400586ac86c3c29810f67fe3f11b4c01cca71b8ec9aabbac893d67"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 11.94,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "6c2a20461f6912de4bd980ff134b904bec9b3eac4ccc4ae237f54e4f5298f20a"
+        }
+      }
+    },
+    {
+      "seed": 133,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 9.53,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "33e7b37a304c6f6d9d1a8346c9dd282a40e8172776fd5d6c27409409dafe924c"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -4.54,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0f04db921e9e5f7eeecaaa96569db2955b17ff3357c7b1e59ae257bdba79ebbd"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 13.9,
+          "shock_start": 30,
+          "shock_duration": 8,
+          "shock_multiplier": 0.776,
+          "paired_policy_input_sha256": "8237e6a323ff9c0cbde40c077cc13adb24adc30564e2a8e6fb98cb0ef5f00f06"
+        }
+      }
+    },
+    {
+      "seed": 134,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 5.7,
+          "shock_start": 26,
+          "shock_duration": 20,
+          "shock_multiplier": 0.762,
+          "paired_policy_input_sha256": "e3b4b9dae3e803eb742d8757752ef476fad8bddf69625c65e470c1808eb03846"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 7.73,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "9d12d69078ae8c6c8476fbd17744fc3ffb59604a472aadf169a6d2cbc35907eb"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -14.72,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "15548442a752fdf3f28ef4fb772f29b1afa1ab9dc269bd74e4ec5622b34da442"
+        }
+      }
+    },
+    {
+      "seed": 135,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 0.68,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a5b0f299be319acc05d4be768c42c1bbd32a78369102cba9d62f118559d6cdc6"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -1.66,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "69eaf2dd5d952528e82565ca2439b984e609cc5492b0098b33a6b9f01a58cd51"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 12.98,
+          "shock_start": 35,
+          "shock_duration": 11,
+          "shock_multiplier": 0.528,
+          "paired_policy_input_sha256": "179dbe1ef54deb8da56843bc86e9e6ac6ad5c26d89348e28e358ebf10f2e9850"
+        }
+      }
+    },
+    {
+      "seed": 136,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 13.91,
+          "shock_start": 18,
+          "shock_duration": 26,
+          "shock_multiplier": 0.638,
+          "paired_policy_input_sha256": "240e1d252d14f4b3250e835d976ff7a0977a24a85e2437f1bccf39fcdaf0138a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -13.16,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "4763ea9ae3d5a0282fcbacbdbe88afb2d999116bfa2ae1337760979440631309"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -6.92,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "643c6ccde9a85173258927ae616c147f8ff7d9415e28b651f08e6c5d13db2c51"
+        }
+      }
+    },
+    {
+      "seed": 137,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 11.88,
+          "shock_start": 30,
+          "shock_duration": 25,
+          "shock_multiplier": 1.578,
+          "paired_policy_input_sha256": "fa59410c83559db6bd98e01ee5c43d6c97ab6b32dacdbcdb7bbb43bfc482d9f8"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -0.85,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "c0ee2bbd342f77e820cd8d29746368cd551dcf91ae970d624b544328a628dd83"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -2.42,
+          "shock_start": 31,
+          "shock_duration": 12,
+          "shock_multiplier": 1.698,
+          "paired_policy_input_sha256": "d986b85eaeb4631770dc254efbc0bea0fcdff5de646a9d69a3922078bd41564b"
+        }
+      }
+    },
+    {
+      "seed": 138,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 6.74,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d95d62d7afc81f8ca115abf387021ddfc1328f07af6373a418096429f97a7573"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 10.38,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "5048afedf5ae55fde0b127fbf293f8da2d448a60668920ff66ec2f2a16955dd3"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 10.0,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "bbed47d20b01659ce3899f11f8107a041fe48b1607aa668c49300999de01811f"
+        }
+      }
+    },
+    {
+      "seed": 139,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": -11.22,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b1466e3ae22910c317eb133ef8225003354ce1ec692d72b7f76748c64dd4113f"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 9.21,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e413ebfa909e5cdd20bb44395110295483cd76a5eb220d810c9829cce8b84464"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -7.26,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e6ed086e5643f4d5f8c60ab3278ac1c9e6fa50eda9ed9d10684b05f8153e13e3"
+        }
+      }
+    },
+    {
+      "seed": 140,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 2.78,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a71c1750c7457a130be269eac58d9a40e65316dfad9c87e2a5672914bb432d84"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -14.74,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "612037225d5e1eae63b7695d5d22c7cc56ece1144c1e3030eec65a9e23fe4d3e"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 7.67,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "19e006f48b5a78376733c068ca2922e0a0e3283b6e924094bcb61892bf317fdf"
+        }
+      }
+    },
+    {
+      "seed": 141,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.68,
+          "shock_start": 33,
+          "shock_duration": 23,
+          "shock_multiplier": 1.521,
+          "paired_policy_input_sha256": "121aef9f6a5520ebff8f8da63fbbb8545624a1c14ac92cef10b8384f11e4f67a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 8.92,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "94c506fc712d093c75464fd4b39947f3e3a1d26d261718359a50868761c4dbfb"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -6.59,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "73f0ae969f8aafb3211e0631c2a87fe4da25dd2708624af8dac1c245aaa13e73"
+        }
+      }
+    },
+    {
+      "seed": 142,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 2.37,
+          "shock_start": 21,
+          "shock_duration": 15,
+          "shock_multiplier": 1.369,
+          "paired_policy_input_sha256": "f5332310c8b3d575a4a9ed92840c0dcd70ec84ae7dc9bb67412868a0ecf0658d"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -4.78,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0be7195ec37d6185ea1223a20aef758005cd54dfab5f8dd1d8f25255b13fd2a2"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -5.66,
+          "shock_start": 30,
+          "shock_duration": 16,
+          "shock_multiplier": 1.598,
+          "paired_policy_input_sha256": "072836eae411309af4396a178c7a85b902933bbc98546c7f670b580b164486ac"
+        }
+      }
+    },
+    {
+      "seed": 143,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -8.99,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "f0587a15ddf8be98c0c50353a71f06d1a74bd68a286aaa013744f4f3b4161638"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -11.04,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e71ea9e2f62561a0d014ce3154df6f21e397c0e4f8e435b76b7f58eaf1397c41"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 6.61,
+          "shock_start": 22,
+          "shock_duration": 13,
+          "shock_multiplier": 0.683,
+          "paired_policy_input_sha256": "72f211e8303b3c3d5e953de1877ad8a26e2b5a07c393099ae83589e7d1238967"
+        }
+      }
+    },
+    {
+      "seed": 144,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -10.93,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "fd4e68c234405c76688910d7b000b1998d0484142c8928cc8828c4f4f2bc1acf"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 11.6,
+          "shock_start": 14,
+          "shock_duration": 12,
+          "shock_multiplier": 1.454,
+          "paired_policy_input_sha256": "754cc5783bf11c732f6d6413ddff9b5c843d470d8e202e46907b47627bb1e004"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 9.25,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "971bbde14b3f8c7347f7d13422fff0bf8b0a296f44df8f46a8d6b8a261763a40"
+        }
+      }
+    },
+    {
+      "seed": 145,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -3.6,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0ffbe8bbcbe68e93615f2cb156b5e20c26b08e73ba63be8a0ce69311b8ec8b30"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 2.22,
+          "shock_start": 23,
+          "shock_duration": 18,
+          "shock_multiplier": 0.61,
+          "paired_policy_input_sha256": "ac319e2dee079c7b397c32e3cda64214b06ee47df727bb26eb0d2826fd271aa9"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 12.0,
+          "shock_start": 33,
+          "shock_duration": 20,
+          "shock_multiplier": 1.325,
+          "paired_policy_input_sha256": "14022383c5035b84f80de1f5c45eebc040e3972c12135da1e8a1860c9fc77302"
+        }
+      }
+    },
+    {
+      "seed": 146,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": -0.51,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "da7dbff028b8da4018de608813cca4b63e1d7a4102cd1b2c279b1acfb896e3de"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -7.62,
+          "shock_start": 26,
+          "shock_duration": 20,
+          "shock_multiplier": 0.755,
+          "paired_policy_input_sha256": "c03b5ef52bb941e2e4101fb6c5e2dcd3777a96b165c59b81abf885f061355e6b"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 0.91,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "24afd7cd1fa4cf9765f57c9deae29391f8e06fece8b54bc04bf013d0b616516b"
+        }
+      }
+    },
+    {
+      "seed": 147,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -2.67,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "86fa20cf04aaf72b317ac11df8fc5b02b10c75b7247b7790cc27124bcb8ee976"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -11.59,
+          "shock_start": 17,
+          "shock_duration": 23,
+          "shock_multiplier": 0.456,
+          "paired_policy_input_sha256": "095cbc86b214d072ea835ab107d54fabd6359de940b37ad85639d01939df4bd8"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 13.24,
+          "shock_start": 28,
+          "shock_duration": 7,
+          "shock_multiplier": 0.476,
+          "paired_policy_input_sha256": "f5ccf54f9d08f7df06f236e2798715356f7a4c8e60e0cce6b7b9ff757c530490"
+        }
+      }
+    },
+    {
+      "seed": 148,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 10.24,
+          "shock_start": 27,
+          "shock_duration": 14,
+          "shock_multiplier": 1.43,
+          "paired_policy_input_sha256": "88512d5cd115603d238ab7c00eead45f9cdebc1d48404e2a8e035b5206286b4e"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -8.43,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "67628a22d68750738bfdc95c386e4b4acee76daec4b0f53dae605c029a6738c7"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -10.76,
+          "shock_start": 24,
+          "shock_duration": 7,
+          "shock_multiplier": 1.404,
+          "paired_policy_input_sha256": "7389c9d577186769e0ca1e84a6a050f11e3f0a155650a8413808ba7c21965508"
+        }
+      }
+    },
+    {
+      "seed": 149,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 8.78,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "6027084a5d385888ddff44472d45ea4d17012347321c7a1ca7cda95a509e9f6f"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -7.59,
+          "shock_start": 19,
+          "shock_duration": 13,
+          "shock_multiplier": 0.704,
+          "paired_policy_input_sha256": "579d8952a1c8e0d0da935adb39b8e25a080e6468aea5ff96969c1f5c57a2ce9e"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -12.79,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0a61967f9972059a9b8576bacbe1d15dfb6228f04cca8ecefe7f33920cea7a76"
+        }
+      }
+    },
+    {
+      "seed": 150,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -12.58,
+          "shock_start": 28,
+          "shock_duration": 26,
+          "shock_multiplier": 0.799,
+          "paired_policy_input_sha256": "4c91cfd6ec9aba89bf239591c8ba6144f7a59f96b9ef493cb2e1851b09acd853"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 8.25,
+          "shock_start": 26,
+          "shock_duration": 13,
+          "shock_multiplier": 1.438,
+          "paired_policy_input_sha256": "af4a1a8cfa4a25a65fd9cb572c77ed688cdb3df6186d38b49cc46fe7cc519f8d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 7.3,
+          "shock_start": 28,
+          "shock_duration": 23,
+          "shock_multiplier": 0.532,
+          "paired_policy_input_sha256": "419513fb2dae765333796b54a94e2fcc931f6f88f0e4f854695a1ceb7b90de84"
+        }
+      }
+    },
+    {
+      "seed": 151,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 3.6,
+          "shock_start": 31,
+          "shock_duration": 12,
+          "shock_multiplier": 1.687,
+          "paired_policy_input_sha256": "2e5240974900461e1245a43185026b63e537c6a9b8bb069b0b5d506b8fde56fe"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -13.33,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2a360334863e4dcd46a60a06263322ebc7ffd15322676cef29e95aae3404783a"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 10.62,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8e682afca4e837b6ecbcb4a00467fb5e1b4a7e987d7a4defba4c3922efd2f8bb"
+        }
+      }
+    },
+    {
+      "seed": 152,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.5,
+          "shock_start": 19,
+          "shock_duration": 10,
+          "shock_multiplier": 1.512,
+          "paired_policy_input_sha256": "cef2b3518fa7e75386e9cd9da2c7852202ca82a2fbb79425b4e809e31a396f48"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 4.13,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "f907f708099d7d9a20544ed1a0a70a4ec3a4fb1a65cd17ae163695ff93084c73"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 2.06,
+          "shock_start": 31,
+          "shock_duration": 12,
+          "shock_multiplier": 0.555,
+          "paired_policy_input_sha256": "990898342703c4fdaa243cfbded9af738caabdea8df85c01095af95633618e5b"
+        }
+      }
+    },
+    {
+      "seed": 153,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": -2.56,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "5125da6fe53a99aee5677b9e84896cbc73e0a04b485063808809369bf1d2c57f"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -14.44,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "fa27c1fba52d21bed26f21f0140fdf65b81a636942f62c8eb2e434d81054258e"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -5.25,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "775582337c411b8ac2ca9879626d2128511cf4bdb7225f715adb0ec74f3c1b60"
+        }
+      }
+    },
+    {
+      "seed": 154,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -10.78,
+          "shock_start": 35,
+          "shock_duration": 8,
+          "shock_multiplier": 0.488,
+          "paired_policy_input_sha256": "620a7a166d9cf8c519134619b6699f3e9845e5e3e9e898ff8dc56c3dea0b58dc"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": 6.72,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e804330bbdd9a52efc967637e81dd68a9cb3785285c9341f2e11725c770e2c36"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 14.2,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "eb30e14c73e08f20a488a59e360d1603a44756158359a7d5f2938de68a452eab"
+        }
+      }
+    },
+    {
+      "seed": 155,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 9.67,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2073ddfb925fe2f4ffd10a076f447ac77583c9a4b8ed62a05c88c8e9e683d53e"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 12.71,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "fa8b2c027d48aacb106f5ec71f0e64bec6fa30020e7e36f1086f257862799f78"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": -9.08,
+          "shock_start": 24,
+          "shock_duration": 12,
+          "shock_multiplier": 0.645,
+          "paired_policy_input_sha256": "05417b4837dc0c3530abd35e8949d5a488328659800790fa8f4dbed5c29916ef"
+        }
+      }
+    },
+    {
+      "seed": 156,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 12.39,
+          "shock_start": 33,
+          "shock_duration": 20,
+          "shock_multiplier": 0.601,
+          "paired_policy_input_sha256": "fd13220bb9701ed24d3b397a14cae7f1cb8c77f74aab8fd322cdf1dcba03ad14"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -7.43,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "251108229a13f3b9d9d38e065aa37074c351d92bc67d9d3bab88660b24e100e8"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -13.01,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8ba9e53f4e1f509f149ddef653c3366dc9c5991680c73902270bb43a0788431e"
+        }
+      }
+    },
+    {
+      "seed": 157,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 12.8,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "365f47094e0858ca997d2c85bc04b35275e38b6e7e7fdacefa58277b987df7b1"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 10.55,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "afa6dad5935de79ad9e9af582fc1406bc32faa40c6713dcdddc1fbcbd33beda8"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 11.33,
+          "shock_start": 23,
+          "shock_duration": 27,
+          "shock_multiplier": 0.732,
+          "paired_policy_input_sha256": "699f656b39aa33bec9c2f8c2f820dc748cae87e3c590797294e1357b4479deca"
+        }
+      }
+    },
+    {
+      "seed": 158,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 13.53,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b170f89446fd700ac694d77e57a2cc3396a29e4e5228aa125e5d4f9fc08ebf89"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 6.64,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "01f7de2832bc19db5f3b0b8dc5d25385f8eb43c62cee8e433017811eb0cd0839"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": -12.23,
+          "shock_start": 34,
+          "shock_duration": 8,
+          "shock_multiplier": 0.63,
+          "paired_policy_input_sha256": "250a6944fb36cc3a680f8fd5e9525cede74192ab430e6549c7897c73539ae678"
+        }
+      }
+    },
+    {
+      "seed": 159,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.17,
+          "shock_start": 31,
+          "shock_duration": 15,
+          "shock_multiplier": 1.416,
+          "paired_policy_input_sha256": "196416d77de526a15de778fc176e08531ff2b704ac976b6e1fcad0acfa54f26e"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -3.84,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d289c12daa9666762639f7e52d61ca95ba8c57281ce193d01f0da8c5275f47ab"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -5.7,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b27a11d802da04a2576fb4b787871b9e473879bfcfbb5aadf4ad127b282fdbbb"
+        }
+      }
+    },
+    {
+      "seed": 160,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 6.23,
+          "shock_start": 17,
+          "shock_duration": 16,
+          "shock_multiplier": 0.74,
+          "paired_policy_input_sha256": "ee9494e1b6c1d4c900e894be497af731e2699c4957b595cb60653be0ec496b20"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -4.62,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b2c77712f0058de636c8d8cfebe4cc2bacb00bbd837b6835b9f66b8eb22dcd6d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -4.01,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "c79036924caee4d25cbc904ed95b856435cd80659f8aca40611632f40683668e"
+        }
+      }
+    },
+    {
+      "seed": 161,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -11.27,
+          "shock_start": 28,
+          "shock_duration": 14,
+          "shock_multiplier": 0.585,
+          "paired_policy_input_sha256": "6a363441e44b95fd264a01831bf31c4e8ffbb5d089237aa1079b1b0879dd7fb9"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 13.89,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "73098bc13ec683eef0de78967d65a7bc0ef2864a6c1590a3fdade57e4b496168"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -10.93,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "fe7abec75b61edc665f1e689e2b1c8a66c72d08bd3c922b185c948c179057ba2"
+        }
+      }
+    },
+    {
+      "seed": 162,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -9.16,
+          "shock_start": 28,
+          "shock_duration": 15,
+          "shock_multiplier": 0.534,
+          "paired_policy_input_sha256": "562a88788d249a73612885b2f26dd1d458ec9debcfceda8a5fe2cb98c32ab3d5"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 5.32,
+          "shock_start": 34,
+          "shock_duration": 28,
+          "shock_multiplier": 1.455,
+          "paired_policy_input_sha256": "e7139e38678131091f27960c62f971335ba3768d2809618d6ea35766c79f5173"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -1.31,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2cf30962e565158c7b456ee751520668e6ed97d67c9080668c16f4e4012952b7"
+        }
+      }
+    },
+    {
+      "seed": 163,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 14.66,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b3a23d974e96bda6c59a74edaadffd722ee3b74714271dd7bdcf601ce0508dd0"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -7.26,
+          "shock_start": 34,
+          "shock_duration": 21,
+          "shock_multiplier": 0.494,
+          "paired_policy_input_sha256": "6285e57b7a37f1934eb768539c90f380031baca771a57b7d81e1684bab201529"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 13.63,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "ab7afebc6ccf5ca6301ce01b7a150e1693f18fd4192c0a13f81eeeb52a19588c"
+        }
+      }
+    },
+    {
+      "seed": 164,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -11.81,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "88b1262c4dd9a33cd5b1035ab8ee22edf536a5789df1bd48483c66baf2a09e84"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -0.95,
+          "shock_start": 25,
+          "shock_duration": 27,
+          "shock_multiplier": 1.409,
+          "paired_policy_input_sha256": "fcaf0f7507c3b49073fb2a29d2c06c5934ae702f1de5314256375c676a177672"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -10.42,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "86168ff3e4da64b6edb7582ca2df287084195321eb93e49596b31bf9d6bceb08"
+        }
+      }
+    },
+    {
+      "seed": 165,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -12.75,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "372f46a84725fa69330a56140cef3d208abbc7f7c7398edac3be152125f893a8"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -3.6,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "86e588613d1beb47c8e25f8da2f1fe24161603939a94823e133ab5b90a14a39d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 13.76,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "429d2707d4d7b2f09657ecd9895f43a7153675179c3c57a68306570108f69987"
+        }
+      }
+    },
+    {
+      "seed": 166,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 9.14,
+          "shock_start": 30,
+          "shock_duration": 17,
+          "shock_multiplier": 0.734,
+          "paired_policy_input_sha256": "a0f12396a924fc8b2795670872d2de80bf4cdfa753c36a092798e79e1653e89f"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": 2.05,
+          "shock_start": 29,
+          "shock_duration": 14,
+          "shock_multiplier": 1.293,
+          "paired_policy_input_sha256": "1fa5cd78475a084ce164b925d7155bc837b5f914f2a3dd8e3d283ca595b362bc"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 0.39,
+          "shock_start": 34,
+          "shock_duration": 13,
+          "shock_multiplier": 1.569,
+          "paired_policy_input_sha256": "33a0f263dba059810f14217a843e54225258e97d85223899d242eb9f71564c7a"
+        }
+      }
+    },
+    {
+      "seed": 167,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 12.64,
+          "shock_start": 20,
+          "shock_duration": 28,
+          "shock_multiplier": 1.571,
+          "paired_policy_input_sha256": "a978b6ff422df5e4ce5d52cb420272ee2e90168137cda4b23b4110d53b454e57"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": 0.97,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2b9e0a6a0204c84099de38a459546074ab463ba4860b26308237e0367577f23d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 6.69,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "bea6157e96e9c28f5f744fd319240948619f7c8d109be8800c4c07a0d6c977d1"
+        }
+      }
+    },
+    {
+      "seed": 168,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 8.01,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "659e2ae8f723b8188e7cf53aff2d8d463897f96393adadecd3a7d3822c4089ae"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -0.58,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "69fde0edf66ec79a3d87e4755454ad3aed9f0b0ef3ce2ff6235f57d6d8007afd"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -0.29,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "89f6f5e183829b6c2ddba36866530b5940017a842044e4ab9fc4b4fb9b161a57"
+        }
+      }
+    },
+    {
+      "seed": 169,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -9.82,
+          "shock_start": 33,
+          "shock_duration": 9,
+          "shock_multiplier": 1.688,
+          "paired_policy_input_sha256": "334109408dd936dba7529c149935cc4dbb72fe0a320ce499d9253473935510b6"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 11.79,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d7808c64bd67ec8b0f4b9cc02f389cf2fb8c9a3e92b6e26930ed0aa6f96e6416"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 14.68,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "1910c86429c5dcda042fd9d2170a015a830518d7bc583f0c2e2c4450d54774fd"
+        }
+      }
+    },
+    {
+      "seed": 170,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 1.52,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b5cb5a05a9c1d22f20307fe9e42a7a5891976a47ab3ff615221c9904f55e9c88"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -11.89,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a88322fc77cb271cdbb76b709b0f120b6eeda7f78d5b1c95c6d59565505eddba"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 9.09,
+          "shock_start": 34,
+          "shock_duration": 21,
+          "shock_multiplier": 0.485,
+          "paired_policy_input_sha256": "890f044434460eee9443adcedb949557aa1878614878e052ab925773f29d9052"
+        }
+      }
+    },
+    {
+      "seed": 171,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -4.84,
+          "shock_start": 17,
+          "shock_duration": 13,
+          "shock_multiplier": 0.544,
+          "paired_policy_input_sha256": "d267e8e7ec7602bd7b9d1da60c6274f4709fc0398a43a725e9326e6ac7770a26"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -5.93,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "085079a6082a1b6a4537ad6ad4c15a147f74929a4abfe57dac9c6193c87072f3"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -11.46,
+          "shock_start": 16,
+          "shock_duration": 8,
+          "shock_multiplier": 1.527,
+          "paired_policy_input_sha256": "374ebf1852c989153d7118254a05c7976705ec9081e15d151deed25dda492de1"
+        }
+      }
+    },
+    {
+      "seed": 172,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 8.01,
+          "shock_start": 22,
+          "shock_duration": 12,
+          "shock_multiplier": 0.604,
+          "paired_policy_input_sha256": "122a3256184b3842c4c2b00ef90c11c4e6c78d9a5e7d6ee6782f32fc33e0acf1"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 4.93,
+          "shock_start": 28,
+          "shock_duration": 22,
+          "shock_multiplier": 0.59,
+          "paired_policy_input_sha256": "08d5eaf04962dfe14ec1b5847048cb0cf2131f6865d0cb7935965e132dc61c55"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -8.05,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "6e75ff87e6b2ac8457704b262a213bc7f4537e957992cd7136984333cccee5b9"
+        }
+      }
+    },
+    {
+      "seed": 173,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 7.61,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e8741086a4324f33280a4bd9a667b6dd99605b9f0a9abf8920744a1677b2c079"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -12.14,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "13c91f7c2860eaead67e65a1bea2f360410f7063608e191fa19e6fa7e57ee59f"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -12.66,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "4c22bab96b3ac29eefe6ecd5828ecc5005e5619b5e2ad14e31c99d48b60446a5"
+        }
+      }
+    },
+    {
+      "seed": 174,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -10.8,
+          "shock_start": 26,
+          "shock_duration": 7,
+          "shock_multiplier": 0.763,
+          "paired_policy_input_sha256": "476ed1f1955fbedfd874c1cd197faa70084d0dc2efb0a31f95669410bda1cddd"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 14.68,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "612096aabc9ab266087ee409bf22f90edf0caaa27cf6b261f1486939815d1fa3"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 14.87,
+          "shock_start": 24,
+          "shock_duration": 16,
+          "shock_multiplier": 1.52,
+          "paired_policy_input_sha256": "6108f494a8246b8d2f22a18d3b255caf214f766a49449b9c619c7cab6310330c"
+        }
+      }
+    },
+    {
+      "seed": 175,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -9.92,
+          "shock_start": 19,
+          "shock_duration": 13,
+          "shock_multiplier": 0.706,
+          "paired_policy_input_sha256": "10452edabe4f25ba4347cfc4675c6d7779cfcae1e2a6d8328d10218613c07b31"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 6.92,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "b7f2f53987bb76c3500915cf7c737f2ec6ea625aefed05ff3969d4276f5c026a"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 11.18,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "3ac4e8deb252ba91eec600b4681c298d6fb9df91227bcd006ce35b53f830f3cf"
+        }
+      }
+    },
+    {
+      "seed": 176,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 10.7,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a2977904d506a0a1f462823d6bfe38d874b4f2c37d854dd00feaefa166463005"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 12.03,
+          "shock_start": 22,
+          "shock_duration": 25,
+          "shock_multiplier": 0.48,
+          "paired_policy_input_sha256": "a110144a1c50200aba59ee4840565584bbd23fe427205b3e8865d6a6a499025b"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 12.01,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "c1c98da891b08bb2b4551002047d49cdca5bf4ecbe0d4ceea14a0d7ed0d97a1a"
+        }
+      }
+    },
+    {
+      "seed": 177,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 2.87,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "363af6fe6d0eecee9bee02ee7a9e30b24b2ee54b3491549fbdc851cc4dddce90"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -9.88,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "3d21960fe3bc5c56d1a93590a4c76bf6b7a93e932dc9604a86ef202aa17f5f46"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 3.05,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8a69ff3ed72ffe3fe8d51eaaf7034bcda9d6e8c759aea7489596875315df5a7d"
+        }
+      }
+    },
+    {
+      "seed": 178,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -8.32,
+          "shock_start": 26,
+          "shock_duration": 9,
+          "shock_multiplier": 0.66,
+          "paired_policy_input_sha256": "c35bab22790b33c31a110705d8ad56d42313a5d1eb77c88bec73d0cf4e1e6f62"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.81,
+          "shock_start": 18,
+          "shock_duration": 26,
+          "shock_multiplier": 1.283,
+          "paired_policy_input_sha256": "83daf372da4506681bd3681fd4c78e496d813083127b8582f537d5d8372b2827"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 3.33,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "dd1ca16e4776801f0bc79e95e79cfae11468080736ead90558a4f48517bbf0df"
+        }
+      }
+    },
+    {
+      "seed": 179,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 7.28,
+          "shock_start": 18,
+          "shock_duration": 14,
+          "shock_multiplier": 1.673,
+          "paired_policy_input_sha256": "360403f36c94fe96c3ec3760415c403a12b5c1a448be28c678db6fca5ce084fb"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -2.62,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "121e362a5e71719c5e5ca6ef4b2504d0af28c6040328b684412102dc6617272d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 10.09,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d927f47d9c9865b57fe52a23b017845ec11547af4dd1cb95e958d1d5e653569c"
+        }
+      }
+    },
+    {
+      "seed": 180,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 3.87,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "cc121625f19fb8a855e5d0e717a612834658eefc7810f45cfcbfda06ad1ad989"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 0.14,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2e3cc57dd485c9bf9c0897a0bb383a4d4c0f0de1b8b355a57591cb9daf608451"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -1.08,
+          "shock_start": 15,
+          "shock_duration": 27,
+          "shock_multiplier": 1.581,
+          "paired_policy_input_sha256": "7262a879746c04389310c7e58057e00576d29c65a29ac7f9300e2dbb2f1d55e2"
+        }
+      }
+    },
+    {
+      "seed": 181,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 3.22,
+          "shock_start": 27,
+          "shock_duration": 18,
+          "shock_multiplier": 0.769,
+          "paired_policy_input_sha256": "7ed5729ddd6e8ba6cee397f527a4e8ea7bec02b94df1a11980473e7f33f78376"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 7.95,
+          "shock_start": 18,
+          "shock_duration": 12,
+          "shock_multiplier": 0.511,
+          "paired_policy_input_sha256": "7ec1e1630c16c051cb655be08ba9cf7f8bb70ae6b408cc547e50399baa56a424"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -4.64,
+          "shock_start": 20,
+          "shock_duration": 21,
+          "shock_multiplier": 1.406,
+          "paired_policy_input_sha256": "5118fbc55eaa77f1666f80bfebe845e2a4075989f981926c46e42c861d52b620"
+        }
+      }
+    },
+    {
+      "seed": 182,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": -14.02,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0b9da390b41e1558ce10a9ae18795dad994787da123e98fcb65b431b7817bac3"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -12.97,
+          "shock_start": 35,
+          "shock_duration": 17,
+          "shock_multiplier": 1.396,
+          "paired_policy_input_sha256": "af72218fdced8e6d6e66e795dd445587be111e8136e07ee9bee022cc45beeb22"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -6.56,
+          "shock_start": 34,
+          "shock_duration": 25,
+          "shock_multiplier": 1.359,
+          "paired_policy_input_sha256": "5fb6eb1843fcdb265c06737cfdb75508561cf236d8535ef4efc7fe4914c74ba0"
+        }
+      }
+    },
+    {
+      "seed": 183,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": -4.54,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "bf3778474a33f09fe0d90b4462cbbc4980960de0ae6fb35853ef0693c9e90830"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 6.98,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "35d82124b0db90fe26ebcee64424f0209b1c79e5f60e2c901f88eefa97e6aa00"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -0.03,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a2301a8a4c35b0b5cbace68c314ad96ddbab69a6f35e1de5c6c5dcf085268525"
+        }
+      }
+    },
+    {
+      "seed": 184,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -1.91,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0114ecf730a00d240ff2046c02b4d81238ae231ba29d66cc9f5debd9a665db71"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -10.51,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "e166058e2a5c9203c97604fe07ca3b9df8f1499c5e570fd575ace5450fe378f9"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -10.07,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2a36321199c73e1f0e10db02b55aecbad678c3dfa3b22123e959a995b97e13ff"
+        }
+      }
+    },
+    {
+      "seed": 185,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "volatile",
+          "trend_pct": 13.55,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "117942ab444990e43c5094826d543f3052ab5af15431316c8bb18d4f5ecefa81"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 7.56,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "cc80484ffb6420854a8b74aa0a49ef6b15e5d16d770428bd2bcf295079458556"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 6.19,
+          "shock_start": 32,
+          "shock_duration": 10,
+          "shock_multiplier": 0.477,
+          "paired_policy_input_sha256": "e026f3d242fb746ca7a2458753ffa6d6583b6279c20e837b16e7e689ab129fce"
+        }
+      }
+    },
+    {
+      "seed": 186,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -9.4,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "cfc8ea7ecfeb58930a0f4fb3fe7cbe6b8fa4ecbb3e5b1cfba091d901fec58453"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 11.55,
+          "shock_start": 24,
+          "shock_duration": 26,
+          "shock_multiplier": 0.723,
+          "paired_policy_input_sha256": "2604475715a7b3c026dd2a3588ae8132714dd1e453a493a93b0fc12ea514ec32"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 11.72,
+          "shock_start": 29,
+          "shock_duration": 11,
+          "shock_multiplier": 0.569,
+          "paired_policy_input_sha256": "43a7edc9534d569692831aadd7668e7e9ba6d45db9e8a73e15c8ea1018383595"
+        }
+      }
+    },
+    {
+      "seed": 187,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 10.7,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "15a7d4a1bb98a87ced761b56a872c2cb8588d76e317273f7f57efd97716382a5"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -1.9,
+          "shock_start": 20,
+          "shock_duration": 11,
+          "shock_multiplier": 1.614,
+          "paired_policy_input_sha256": "19a5508570d59c6805a7f51da3d72da638e24475ae527f3f2ea2132d39ca0232"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": -8.56,
+          "shock_start": 23,
+          "shock_duration": 27,
+          "shock_multiplier": 1.596,
+          "paired_policy_input_sha256": "5e6cb76e241707ae3e29ccbef5e3daa62423deb7cd3acf5aef91d0f80bf4f9f8"
+        }
+      }
+    },
+    {
+      "seed": 188,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 3.4,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "3dc05212cb46a43b81bcd72f2cbfc7c3e2aa222669472a5fe1b3d17a7884248d"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -10.32,
+          "shock_start": 20,
+          "shock_duration": 11,
+          "shock_multiplier": 1.619,
+          "paired_policy_input_sha256": "35d67d6bada2c02dc2b00efb7782d823f389b4e6ebe36b2fca412c943dac06d8"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": 7.68,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "c64880aa32d1b3de39d579546cf081091cdf04acf18245c41037eafcc274153b"
+        }
+      }
+    },
+    {
+      "seed": 189,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": 1.63,
+          "shock_start": 25,
+          "shock_duration": 16,
+          "shock_multiplier": 1.494,
+          "paired_policy_input_sha256": "11329632aecf784455e398e68132cbe624789f1c9b349bb3c9e877d286abb735"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "stable",
+          "trend_pct": -9.92,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d10817bd33fc6dfcf722bd2084cb2ee9bc0afea246f54c88ba78fa299d9f0f74"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_drop",
+          "trend_pct": 3.67,
+          "shock_start": 33,
+          "shock_duration": 22,
+          "shock_multiplier": 0.783,
+          "paired_policy_input_sha256": "00c9964deb287050ee7201ae86494af22cb36f888748d3130c6f0a82b801b2a3"
+        }
+      }
+    },
+    {
+      "seed": 190,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": 1.83,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "a522bcf3bda17c7d5a88fec4f81ce8085f57a40f9e7a837ec3d4f57c225a0f75"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -6.31,
+          "shock_start": 29,
+          "shock_duration": 23,
+          "shock_multiplier": 0.611,
+          "paired_policy_input_sha256": "6a86a6602db678302e3ff7a954bbda77698d75c368dcf89bec412e7e2967bd59"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -2.65,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "8be1141190b10a8d6d2818e9fe862714db42eca15452c64366916096e68f523f"
+        }
+      }
+    },
+    {
+      "seed": 191,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -1.82,
+          "shock_start": 24,
+          "shock_duration": 15,
+          "shock_multiplier": 0.782,
+          "paired_policy_input_sha256": "7adb9c76bf8243ccaffc790c431f743bf986c2edefdc67438180f8549898515b"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_surge",
+          "trend_pct": -9.07,
+          "shock_start": 35,
+          "shock_duration": 27,
+          "shock_multiplier": 1.478,
+          "paired_policy_input_sha256": "b8a9c9daba1521504d07a29c80b4aca255c62160c7c7e857da82326d8de861bf"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 3.24,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "0d2421779acb762d42fb00241a59400bcd54fa9952fc729ca507ffb64a946230"
+        }
+      }
+    },
+    {
+      "seed": 192,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -5.08,
+          "shock_start": 32,
+          "shock_duration": 12,
+          "shock_multiplier": 1.569,
+          "paired_policy_input_sha256": "bd5e793616ce7eb59f5fe91278b11898e5a82c6cf7aab14e00abbae7de8aadd7"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 7.5,
+          "shock_start": 22,
+          "shock_duration": 15,
+          "shock_multiplier": 0.647,
+          "paired_policy_input_sha256": "5dd2bc2bcbf51ea1c3a02fb6c7a4dc3174a4a2c382b40c50df19b11a88a10811"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": 2.95,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "2f35547712e17f36f95ba4fbdb5f460ead01b53e4d3b9cde8e720bdb175f3036"
+        }
+      }
+    },
+    {
+      "seed": 193,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "stable",
+          "trend_pct": -7.96,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "f64b867e2a8d82998068309abaffee97af70e252bf98bd613726d93fdd8ad361"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": -2.14,
+          "shock_start": 17,
+          "shock_duration": 15,
+          "shock_multiplier": 0.784,
+          "paired_policy_input_sha256": "aad94e0eb519b13c8697aae81e7ea4a5a7148e93a04bca80fa61b8541ab2c556"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -3.33,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "fa7a40089de127f87164444b2499cc371350bf7d60cf03bf28a2ccbc2de18680"
+        }
+      }
+    },
+    {
+      "seed": 194,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": -4.73,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "434507a37b3512a621d529bbac916e189c899f02febe0453f6d63b0d29c9e77a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": 3.58,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "f167ccd185ee41e226318bffa73e1aeee984815139b62d5a8c4f929cf8a0c552"
+        },
+        "Dry-Snack-120d": {
+          "kind": "demand_surge",
+          "trend_pct": 14.58,
+          "shock_start": 33,
+          "shock_duration": 21,
+          "shock_multiplier": 1.533,
+          "paired_policy_input_sha256": "d19cce6b1a463ef1517a9d2dc1e23374ad031bf97155ea68234bf94ec7a7710c"
+        }
+      }
+    },
+    {
+      "seed": 195,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": 9.67,
+          "shock_start": 17,
+          "shock_duration": 15,
+          "shock_multiplier": 0.741,
+          "paired_policy_input_sha256": "59d3fd986374ed982f5fac478a8f6817c4292727a1db4d7ab849bd505159d89f"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -5.07,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "829e796b5727b035d702f1decf68032d50d86583377ccae7d59ca6d4fdf4802d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": 12.56,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "9c853bf4557ab25baf1c469cd3bcd79b01bee127e2cc1f95e102bab037c64139"
+        }
+      }
+    },
+    {
+      "seed": 196,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_drop",
+          "trend_pct": -11.92,
+          "shock_start": 14,
+          "shock_duration": 14,
+          "shock_multiplier": 0.788,
+          "paired_policy_input_sha256": "a7c290ef1839ad34618e75d055ae7df56794c3d8bdebaa04f71e56898b81ac41"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "volatile",
+          "trend_pct": -11.86,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "195dc8ff61f3c15807ee367f86ba17cca38eee5febb6d711a1bcc0e0a1e4e659"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -8.08,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "77542cc590f67e71817aa501d688f7740ca5e47b45dbeb025029f3ab4f195021"
+        }
+      }
+    },
+    {
+      "seed": 197,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 10.74,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "320e6972efc3325c4797a4bcb2da56167da1a45476105d59f45260064a87a508"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": 4.7,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "74b99e2941b5e30321f24d0ff4b442eb6ab6a30ae08c28e44259d3e0eafb6a4d"
+        },
+        "Dry-Snack-120d": {
+          "kind": "intermittent",
+          "trend_pct": -9.93,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "033a5156afabaf841efba14865048f7751aef1d17c6f2e1196f184e74dde242a"
+        }
+      }
+    },
+    {
+      "seed": 198,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "intermittent",
+          "trend_pct": 5.7,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "fcf937b490c9d1cad5af3720d2c78eee00d7cf3db3ae9e58575f46435a44ab7a"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "intermittent",
+          "trend_pct": -12.65,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "d6027776e43a07eae1b3476898c4f646c18207a7dc84a35e44313839317a3d07"
+        },
+        "Dry-Snack-120d": {
+          "kind": "stable",
+          "trend_pct": -6.87,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "7bf5916e1c9dbb03d081fd2b35417c79485bf12f9f697cecd12c1f92c3b757f8"
+        }
+      }
+    },
+    {
+      "seed": 199,
+      "sku_scenarios": {
+        "Fresh-Dairy-14d": {
+          "kind": "demand_surge",
+          "trend_pct": -7.07,
+          "shock_start": 21,
+          "shock_duration": 16,
+          "shock_multiplier": 1.26,
+          "paired_policy_input_sha256": "329f0c913399af1a6e07b79c76ab97fec14cd2624147cf2535ee0cbd4d014201"
+        },
+        "Chilled-Yogurt-21d": {
+          "kind": "demand_drop",
+          "trend_pct": 2.97,
+          "shock_start": 34,
+          "shock_duration": 25,
+          "shock_multiplier": 0.713,
+          "paired_policy_input_sha256": "25bad1143e2ab0a599b8f024f00ee83265598b0dc5b78f1c864905e124d6681f"
+        },
+        "Dry-Snack-120d": {
+          "kind": "volatile",
+          "trend_pct": -12.44,
+          "shock_start": null,
+          "shock_duration": null,
+          "shock_multiplier": null,
+          "paired_policy_input_sha256": "cf111cdf05cd2d8c7ae4eabd5502a522fc53c12ecb878fe3eada92517c48f548"
+        }
+      }
+    }
+  ]
+}

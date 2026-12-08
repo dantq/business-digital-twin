@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retail Observatory · Trợ Lý Dữ Liệu Điều Hành</title>
+<style>
+body{font:15px system-ui,-apple-system,sans-serif;background:#f2f5f8;color:#142832;margin:0}
+main{max-width:1120px;margin:28px auto;padding:24px}
+h1{font-size:28px;margin:8px 0 6px;color:#0d232d}
+a{color:#087f8c;text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
+p{line-height:1.6;margin:6px 0}
+.muted{color:#566e7a;font-size:13px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #d9e4e8}
+.badge{display:inline-block;background:#e0eff0;color:#0f525c;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:500}
+form{display:flex;gap:12px;margin:18px 0 8px}
+input[type=text],input:not([type]){flex:1;min-width:0;border:1px solid #b8cbd2;border-radius:10px;padding:14px 16px;font:inherit;background:#fff}
+button{border:0;border-radius:10px;background:#087f8c;color:white;padding:12px 20px;cursor:pointer;font:inherit;font-weight:500}
+button.secondary{background:#e3eff2;color:#11535d}
+button:disabled{opacity:.5;cursor:not-allowed}
+.examples,.followups{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.examples button,.followups button{background:#e5f0f2;color:#11535d;font-size:13px;padding:7px 12px;border-radius:8px;font-weight:400}
+.briefing-panel{margin:16px 0;padding:13px 16px;border:1px solid #cfe0e5;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(16,40,52,.04)}
+.briefing-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.briefing-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.briefing-panel h2{font-size:15px;margin:0;color:#0d232d}
+.briefing-meta-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.briefing-refresh{padding:4px 9px;font-size:12px;border-radius:7px}
+.briefing-link-btn{border:0;background:transparent;padding:3px 6px;font-size:12px;font-weight:600;color:#087f8c;text-decoration:underline;cursor:pointer}
+.briefing-link-btn:hover{color:#0b5d66}
+.briefing-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.briefing-pill[data-severity=critical]{background:#fdeceb;color:#8f251b;border-color:#e9b9b4}
+.briefing-pill[data-severity=warning]{background:#fff4dc;color:#6b4608;border-color:#e6c98a}
+.briefing-pill[data-severity=ok]{background:#e8f3ec;color:#194d3a;border-color:#b8d7c5}
+.briefing-pill[data-severity=info]{background:#eaf1f5;color:#244554;border-color:#c5d7e0}
+.briefing-notif-list{display:flex;flex-wrap:wrap;gap:8px}
+.briefing-notif{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #d5e3e8;border-left:3px solid #536b78;border-radius:8px;background:#f8fbfc;color:#142832;font-size:13px;font-weight:400;text-align:left}
+.briefing-notif[data-severity=critical]{border-left-color:#b54537;background:#fff8f8}
+.briefing-notif[data-severity=warning]{border-left-color:#b87318;background:#fffcf4}
+.briefing-notif[data-severity=ok]{border-left-color:#087f8c}
+.briefing-notif:hover{background:#edf6f7;border-color:#7fb7c0}
+.briefing-notif-title{font-weight:600;color:#0d232d}
+.briefing-notif-kpi{font-variant-numeric:tabular-nums;color:#0f525c}
+.briefing-notif-arrow{font-size:12px;color:#566e7a}
+.briefing-done-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#566e7a}
+.briefing-modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(13,35,45,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.briefing-modal{background:#fff;border:1px solid #cfe0e5;border-top:4px solid #536b78;border-radius:14px;padding:22px;max-width:560px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 18px 48px rgba(13,35,45,.22);display:flex;flex-direction:column;gap:10px}
+.briefing-modal[data-severity=critical]{border-top-color:#b54537}
+.briefing-modal[data-severity=warning]{border-top-color:#b87318}
+.briefing-modal[data-severity=ok]{border-top-color:#087f8c}
+.briefing-modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.briefing-modal-head h3{margin:0;font-size:17px;color:#0d232d}
+.briefing-modal-x{padding:5px 10px;font-size:13px;border-radius:8px;background:#eef5f7;color:#142832}
+.briefing-kpi{font-size:24px;font-weight:700;color:#0d232d;font-variant-numeric:tabular-nums}
+.briefing-kpi-sub{font-size:12px;color:#566e7a;margin-top:-6px}
+.briefing-modal p{font-size:14px;color:#27424d;margin:2px 0;line-height:1.55}
+.briefing-modal ul{margin:4px 0;padding:10px 14px 10px 28px;background:#f7fbfc;border:1px solid #dde8ec;border-radius:8px;font-size:13px;color:#334e59;line-height:1.5}
+.briefing-modal ul li{margin-bottom:4px}
+.briefing-modal-actions{margin-top:8px;padding-top:12px;border-top:1px solid #e2ecef;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.briefing-done-btn{padding:8px 14px;font-size:13px;border-radius:8px;background:#087f8c;color:#fff;font-weight:600}
+.briefing-act-btn{padding:8px 12px;font-size:13px;border-radius:8px;background:#e3eff2;color:#11535d;font-weight:600}
+.briefing-act-link{display:inline-flex;align-items:center;padding:7px 11px;font-size:13px;border-radius:8px;border:1px solid #cfe0e5;background:#fff;color:#11535d;font-weight:600}
+.briefing-act-link:hover{background:#eef7f8;text-decoration:none}
+.briefing-history-modal{max-width:640px}
+.briefing-filter-bar{display:flex;gap:6px;flex-wrap:wrap}
+.briefing-filter-btn{padding:5px 10px;font-size:12px;border-radius:999px;background:#f3f7f9;color:#566e7a;border:1px solid #d5e3e8;font-weight:600}
+.briefing-filter-btn.active{background:#087f8c;color:#fff;border-color:#087f8c}
+.briefing-history-list{display:flex;flex-direction:column;gap:8px;max-height:48vh;overflow:auto;padding-right:2px}
+.briefing-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid #dde8ec;border-left:3px solid #536b78;border-radius:9px;background:#f8fbfc}
+.briefing-history-row[data-severity=critical]{border-left-color:#b54537;background:#fffafa}
+.briefing-history-row[data-severity=warning]{border-left-color:#b87318;background:#fffdf7}
+.briefing-history-row[data-severity=ok]{border-left-color:#087f8c}
+.briefing-history-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.briefing-history-actions{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.briefing-empty-history{margin:8px 0;padding:18px;text-align:center;background:#f8fbfc;border:1px dashed #cfe0e5;border-radius:9px;font-size:13px;color:#566e7a}
+.briefing-retry{margin-top:8px}
+.learning-details{margin:14px 0;padding:12px 16px;border:1px solid #cfe0e5;border-radius:12px;background:#fff}
+.learning-details summary{margin-top:0;font-weight:600;color:#0d232d}
+.learning-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+.rule-form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.rule-form input{flex:1;min-width:170px;border:1px solid #b8cbd2;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px}
+.rule-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e2ecef;border-radius:8px;margin-top:6px;font-size:13px;background:#f8fbfc}
+.rule-actions{display:flex;gap:6px;flex-shrink:0}
+.rule-actions button{padding:5px 10px;font-size:12px}
+.timeline{display:flex;flex-direction:column;gap:18px;margin-top:20px}
+.user-msg{align-self:flex-end;background:#087f8c;color:#fff;padding:12px 18px;border-radius:16px 16px 4px 16px;max-width:78%;box-shadow:0 2px 6px rgba(8,127,140,.18)}
+.result{background:white;padding:24px;border-radius:14px;box-shadow:0 3px 12px rgba(16,40,52,.06);border:1px solid #e2ecef}
+.confirm-box{background:#eef7f8;border:1px solid #96cdd4;border-radius:14px;padding:22px}
+.confirm-grid{display:grid;grid-template-columns:165px 1fr;gap:8px 16px;margin:12px 0;font-size:14px}
+.confirm-actions{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+.context-banner{background:#fff8e6;border:1px solid #eed180;color:#664900;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:14px 0}
+.kpi-card{background:#f6fafb;border:1px solid #dde8ec;border-radius:10px;padding:10px 14px}
+.kpi-card small{display:block;color:#566e7a;font-size:12px;margin-bottom:2px}
+.kpi-card strong{font-size:15px;color:#0d232d}
+.table-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 8px}
+.table-toolbar input{max-width:260px;padding:8px 12px;font-size:13px;border-radius:8px}
+.scroll{overflow:auto;max-height:520px;border:1px solid #e2ecef;border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{position:sticky;top:0;background:#f3f7f9;color:#142832;font-weight:600;z-index:1}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid #e6eef1}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num.negative{color:#b54537;font-weight:600}
+td.num.positive{color:#0b6e4f;font-weight:600}
+tr:hover td{background:#f9fcfd}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f8;padding:14px;font-size:13px;border-radius:8px;margin-top:8px}
+summary{cursor:pointer;margin-top:14px;font-size:14px;color:#11535d;font-weight:500}
+#status{min-height:22px;margin-top:8px}
+.query-chart-panel,.panel{margin:16px 0;padding:14px;border:1px solid #dce6e9;border-radius:10px;background:#fff}
+.query-chart-panel h2{font-size:16px;margin:0 0 10px;color:#0d232d}
+.note{color:#566e7a;font-size:13px;margin-top:8px}
+.feedback-panel{margin-top:16px;padding-top:14px;border-top:1px solid #e2ecef}
+.feedback-panel p{font-size:12px;color:#566e7a}
+.feedback-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.feedback-actions button[aria-pressed=true]{background:#087f8c;color:#fff}
+.feedback-panel textarea{box-sizing:border-box;width:100%;min-height:64px;padding:9px 11px;border:1px solid #b8cbd2;border-radius:8px;font:inherit;font-size:13px}
+.feedback-panel .feedback-submit{margin-top:8px;padding:8px 14px}
+.error-box{background:#fff8f6;border:1px solid #e7c2b9;color:#5e221b;padding:18px;border-radius:12px}
+.guidance-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;color:#7f251b;font-size:15px}
+.guidance-tip{background:#fff8e6;border:1px solid #eed180;color:#5c4200;padding:9px 12px;border-radius:8px;font-size:13px;margin:10px 0 6px}
+.domain-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.domain-tabs button{background:#eef5f7;color:#11535d;padding:6px 12px;font-size:13px;border-radius:999px;font-weight:600;border:1px solid #cfe0e5}
+.domain-tabs button.active{background:#087f8c;color:#fff;border-color:#087f8c}
+.domain-scope{background:#f7fbfc;border:1px solid #dde8ec;border-radius:9px;padding:10px 12px;font-size:13px;color:#27424d;margin:8px 0}
+.composer-box{margin-top:12px;padding-top:12px;border-top:1px solid #e2ecef}
+.composer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:10px 0}
+.composer-field label{display:block;font-size:12px;font-weight:600;color:#334e59;margin-bottom:4px}
+.composer-field select{width:100%;border:1px solid #b8cbd2;border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;background:#fff;color:#142832}
+.composer-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#eef7f8;border:1px solid #96cdd4;border-radius:10px;padding:10px 14px;margin-top:8px}
+.composer-preview code{font-family:inherit;font-weight:600;color:#0d232d;font-size:14px}
+.composer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.query-chart{width:100%;height:auto;min-height:180px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
+.legend span:before{content:'';display:inline-block;width:9px;height:9px;margin-right:6px;background:var(--color);border-radius:50%}
+@media(max-width:600px){main{margin:0;padding:16px}form{flex-direction:column}.confirm-grid{grid-template-columns:1fr}.user-msg{max-width:100%}.briefing-notif{width:100%;justify-content:space-between}}
+</style></head><body><main>
+<div class="topbar">
+  <a href="/">← Trung tâm Điều hành Retail Observatory</a>
+  <div><span id="mem-badge" class="badge">Bộ nhớ phiên: 0 lượt</span> <button id="pii-btn" class="secondary" type="button" title="Bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP">🔒 Đang che PII</button> <button id="reset-btn" class="secondary" type="button">🔄 Phiên mới</button></div>
+</div>
+<h1>Trợ Lý Phân Tích Dữ Liệu Doanh Nghiệp</h1>
+<p class="muted">Truy vấn dữ liệu bán lẻ, dự báo, phát hiện biến động và tra cứu tài liệu cục bộ · SQL chỉ đọc cần xác nhận trước khi thực thi.</p>
+<section id="daily-briefing" aria-live="polite"></section>
+<details id="learning-panel" class="learning-details">
+  <summary id="learning-summary">🧠 Học từ phản hồi & Từ điển đồng nghĩa được duyệt</summary>
+  <div id="learning-body" class="muted" style="margin-top:10px">Đang tải trạng thái học phản hồi…</div>
+</details>
+<details id="query-builder-panel" class="learning-details">
+  <summary>🧭 Khung đặt câu hỏi chuẩn &amp; Danh mục chỉ tiêu hỗ trợ (Bấm để ghép câu hỏi nhanh)</summary>
+  <div id="query-builder-body" style="margin-top:10px"></div>
+</details>
+<div class="examples">
+<button>Gom đơn PO theo nhà cung cấp</button>
+<button>Chu kỳ chuyển đổi tiền mặt CCC</button>
+<button>Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?</button>
+<button>Kế hoạch luân chuyển và xả hàng cận hạn</button>
+<button>Sức khỏe mô hình dự báo</button>
+<button>Cửa hàng nào hao hụt kho cao nhất?</button>
+<button>Gợi ý combo sản phẩm hay mua kèm</button>
+<button>Lãi lỗ tháng 10 năm 2026 theo cửa hàng</button>
+<button>Đề xuất nhập hàng tồn kho</button>
+</div>
+<section id="timeline" class="timeline" aria-live="polite"></section>
+<form id="chat"><input id="question" aria-label="Câu hỏi dữ liệu" placeholder="Đặt câu hỏi nghiệp vụ hoặc hỏi tiếp (ví dụ: Còn tháng 9 năm 2026 thì sao?)" maxlength="1000" required><button id="send">Phân tích câu hỏi</button></form>
+<p id="status" role="status" class="muted"></p>
+</main><script src="/query-chart.js"></script><script>
+const form=document.querySelector('#chat'),input=document.querySelector('#question'),send=document.querySelector('#send'),status=document.querySelector('#status'),timeline=document.querySelector('#timeline'),memBadge=document.querySelector('#mem-badge'),resetBtn=document.querySelector('#reset-btn'),briefing=document.querySelector('#daily-briefing');
+let sessionId=sessionStorage.getItem('retail_chat_session')||('s-'+Math.random().toString(36).slice(2,10));
+let sessionEpoch=0;
+sessionStorage.setItem('retail_chat_session',sessionId);
+document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>askQuestion(b.textContent));
+function element(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function askQuestion(question){if(send.disabled)return;input.value=question;form.requestSubmit()}
+
+resetBtn.onclick=async()=>{
+ sessionEpoch+=1;
+ resetBtn.disabled=true;
+ let resetError='';
+ try{
+  const response=await fetch('/api/session/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId})});
+  if(!response.ok)throw Error(`HTTP ${response.status}`);
+ }catch(e){resetError=e.message}
+ sessionId='s-'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('retail_chat_session',sessionId);
+ timeline.replaceChildren();memBadge.textContent='Bộ nhớ phiên: 0 lượt';status.textContent=resetError?'Đã tạo phiên mới trên trình duyệt; chưa xóa được bộ nhớ phiên cũ trên máy chủ: '+resetError:'Đã khởi tạo phiên làm việc mới.';
+ resetBtn.disabled=false;
+};
+
+let chatPiiMasked=true;
+const chatPiiUpdaters=[];
+const piiBtn=document.querySelector('#pii-btn');
+function maskChatPii(val){
+ const s=String(val??'').trim();
+ if(!s||s==='—'||s==='Khách lẻ'||/^Công ty|^Cửa hàng/i.test(s))return s||'—';
+ const parts=s.split(/\s+/);
+ return parts.length===1?(parts[0][0]+'***'):parts.map((w,i)=>i===0?w:(w[0]+'*'.repeat(Math.min(3,Math.max(2,w.length-1))))).join(' ');
+}
+function maskChatRowObj(row,forceVipName=false){
+ if(!chatPiiMasked||!row)return row;
+ const next={...row};
+ if('customer'in next)next.customer=maskChatPii(next.customer);
+ if('employee'in next)next.employee=maskChatPii(next.employee);
+ if('name'in next&&(forceVipName||'recency_days'in next||'p_alive'in next||'revenue_at_risk'in next||'clv_90d'in next))next.name=maskChatPii(next.name);
+ return next;
+}
+function maskProseTextPii(text,rows){
+ if(!chatPiiMasked||!text||!Array.isArray(rows)||!rows.length)return text;
+ let out=String(text);
+ for(const r of rows){
+  for(const k of ['customer','employee','name']){
+   if(!(k in r))continue;
+   if(k==='name'&&!('recency_days'in r||'p_alive'in r||'revenue_at_risk'in r||'clv_90d'in r))continue;
+   const raw=String(r[k]??'').trim();
+   if(raw.length>=3&&raw!=='Khách lẻ'&&!/^Công ty|^Cửa hàng/i.test(raw)){
+    out=out.split(raw).join(maskChatPii(raw));
+   }
+  }
+ }
+ return out;
+}
+if(piiBtn){
+ piiBtn.onclick=()=>{
+  chatPiiMasked=!chatPiiMasked;
+  piiBtn.textContent=chatPiiMasked?'🔒 Đang che PII':'🔓 Hiện PII';
+  chatPiiUpdaters.forEach(fn=>{try{fn();}catch{}});
+  status.textContent=chatPiiMasked?'Đã bật chế độ ẩn danh PII cho toàn bộ bảng, biểu đồ và file CSV.':'Đã tắt chế độ ẩn danh PII.';
+ };
+}
+function downloadCsv(rows, labels){
+ const cols=Object.keys(rows[0]);
+ const escCsv=v=>`"${String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')}"`;
+ const lines=[cols.map(c=>escCsv(labels[c]||c)).join(',')];
+ for(const r of rows){lines.push(cols.map(c=>escCsv((chatPiiMasked&&(c==='customer'||c==='employee'||(c==='name'&&('recency_days'in r||'p_alive'in r||'revenue_at_risk'in r||'clv_90d'in r))))?maskChatPii(r[c]):r[c])).join(','))}
+ const blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;a.download=`bao-cao-${Date.now()}.csv`;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function appendFeedback(box, intentKey){
+ const panel=element('div',undefined,'feedback-panel');
+ panel.append(element('strong','Đánh giá câu trả lời'));
+ panel.append(element('p','Chỉ lưu đánh giá, tín hiệu nhóm câu hỏi ẩn danh và ghi chú tự nguyện cục bộ; mục quá 90 ngày được dọn tự động. Không lưu nội dung câu hỏi/câu trả lời. Đừng nhập dữ liệu cá nhân hoặc thông tin nhạy cảm.'));
+ const actions=element('div',undefined,'feedback-actions');
+ const helpful=element('button','👍 Hữu ích','secondary');helpful.type='button';helpful.setAttribute('aria-pressed','false');
+ const needsWork=element('button','👎 Cần cải thiện','secondary');needsWork.type='button';needsWork.setAttribute('aria-pressed','false');
+ const comment=element('textarea');comment.maxLength=500;comment.setAttribute('aria-label','Ghi chú phản hồi tùy chọn');comment.placeholder='Ghi chú ngắn (tùy chọn, tối đa 500 ký tự — ví dụ: bổ sung từ đồng nghĩa)';
+ const submit=element('button','Gửi phản hồi','feedback-submit');submit.type='button';submit.disabled=true;
+ const message=element('p','');
+ let rating='';
+ function select(value){
+  rating=value;
+  helpful.setAttribute('aria-pressed',String(value==='helpful'));
+  needsWork.setAttribute('aria-pressed',String(value==='needs_improvement'));
+  submit.disabled=false;
+ }
+ helpful.onclick=()=>select('helpful');needsWork.onclick=()=>select('needs_improvement');
+ submit.onclick=async()=>{
+  submit.disabled=true;message.textContent='Đang lưu phản hồi trên máy này…';
+  try{
+   const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rating,comment:comment.value})});
+   const result=await response.json();
+   if(!response.ok||!result.ok)throw Error(result.error||`HTTP ${response.status}`);
+   if(intentKey){
+    fetch('/api/feedback/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({intent_key:intentKey,rating})}).catch(()=>{});
+   }
+   message.textContent='Cảm ơn bạn! Phản hồi đã được lưu cục bộ và cập nhật chỉ số hài lòng theo nhóm câu hỏi.';
+   helpful.disabled=true;needsWork.disabled=true;comment.disabled=true;
+   loadLearningSummary();
+  }catch(error){
+   message.textContent='Chưa lưu được phản hồi: '+error.message;
+   submit.disabled=false;
+  }
+ };
+ actions.append(helpful,needsWork);panel.append(actions,comment,submit,message);box.append(panel);
+}
+
+const CHAT_ENUM_LABELS={OPERATING:'Hoạt động kinh doanh',INVESTING:'Hoạt động đầu tư',FINANCING:'Hoạt động tài chính',ASSET:'Tài sản',LIABILITY:'Nợ phải trả',EQUITY:'Vốn chủ sở hữu',REVENUE:'Doanh thu',EXPENSE:'Chi phí',DELIVERED:'Đã giao thành công',CANCELLED:'Đã hủy',LOST:'Mất đơn do thiếu hàng',RESERVED:'Đang đặt giữ',ACTIVE:'Đang hoạt động',INACTIVE:'Ngưng hoạt động','Expired lot: unsellable':'Hủy lô hết hạn sử dụng','Simulated stock-count shortage':'Chênh lệch thiếu kiểm kê',business:'Doanh nghiệp (B2B)',retail:'Bán lẻ',loyal:'Khách thân thiết',walk_in:'Khách vãng lai',CUSTOMER:'Khách hàng',SUPPLIER:'Nhà cung cấp',REFUND:'Hoàn tiền',SETTLEMENT:'Đối soát thẻ',EXPENSE_PAY:'Chi phí phải trả',CASH:'Tiền mặt',CARD:'Thẻ ngân hàng',TRANSFER:'Chuyển khoản',EWALLET:'Ví điện tử',COD:'Thu hộ (COD)',CREDIT:'Công nợ trả sau',SALARY:'Lương & phụ cấp',RENT:'Thuê mặt bằng',UTILITIES:'Điện nước & chuỗi lạnh',MARKETING:'Tiếp thị & khuyến mãi',LOGISTICS:'Vận chuyển & kho vận',SECURITY:'Bảo vệ cửa hàng',FULFILLMENT:'Đóng gói & giao vận Online',OTHER:'Chi phí khác'};
+const CHAT_ROUND_INT_COLS=new Set(['mae','rmse','half_width','interval_half_width','lower_offset','upper_offset','prediction']);
+function formatCellChat(col,val){
+ if(val===null||val===undefined||val==='')return '—';
+ if(col==='hour_of_day'&&typeof val==='number')return `${String(Math.trunc(val)).padStart(2,'0')}:00`;
+ if(typeof val==='number'){
+  if(!Number.isFinite(val))return '—';
+  if(col==='id'||col.endsWith('_id'))return String(Math.trunc(val));
+  if(col==='p_alive'){
+   const pct=val*100;
+   return pct<=0?'0%':pct<1?'< 1%':`${new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(pct)}%`;
+  }
+  if(col==='holdout_coverage'||col==='asym_holdout_coverage')return `${new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(val*100)}%`;
+  if(col==='fdr_q_value'||col==='fdr_adjusted_p')return val<0.0001?'< 0,0001':new Intl.NumberFormat('vi-VN',{maximumFractionDigits:4}).format(val);
+  if(CHAT_ROUND_INT_COLS.has(col)&&Math.abs(val)>=10000)return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}).format(Math.round(val));
+  return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format(val);
+ }
+ if(typeof val==='string'){
+  if(Object.prototype.hasOwnProperty.call(CHAT_ENUM_LABELS,val))return CHAT_ENUM_LABELS[val];
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(val)){
+   try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(val)).replace(',','');}catch{return val.slice(0,10);}
+  }
+  if((col==='month'||col==='period')&&/^\d{4}-\d{2}(-01)?$/.test(val))return `Tháng ${val.slice(5,7)}/${val.slice(0,4)}`;
+  if(col==='period'&&/^(\d{4})-Q([1-4])$/.test(val)){const [,y,q]=val.match(/^(\d{4})-Q([1-4])$/);return `Quý ${q}/${y}`;}
+  if(col!=='id'&&/^\d{4}-\d{2}-\d{2}$/.test(val))return `${val.slice(8,10)}/${val.slice(5,7)}/${val.slice(0,4)}`;
+ }
+ return val;
+}
+
+function localizeChatText(txt){
+ if(!txt)return '';
+ return String(txt)
+  .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1')
+  .replace(/giới hạn bởi checkpoint/gi,'giới hạn theo mốc dữ liệu')
+  .replace(/đến checkpoint/gi,'đến mốc dữ liệu')
+  .replace(/không VAT/g,'chưa gồm thuế GTGT')
+  .replace(/Deterministic fallback\s*->\s*SQL(?:\s*\(Ollama unavailable\))?/gi,'Biên dịch ngữ nghĩa đơn định → SQL');
+}
+
+function appendResult(data){
+ const box=element('div',undefined,'result');
+ const labels=data.column_labels||{};
+ if(data.used_context&&data.effective_question){
+  box.append(element('div',`Đã nối ngữ cảnh hội thoại → "${data.effective_question}"`,'context-banner'));
+ }
+ const answerEl=element('p',localizeChatText(maskProseTextPii(data.answer,data.rows)));
+ answerEl.style.whiteSpace='pre-line';
+ box.append(element('h3','Báo cáo phân tích'),answerEl);
+ const meta=`${localizeChatText(data.mode||'')} · Mốc dữ liệu: ${formatBriefingStamp({as_of:data.as_of})}${data.cache_hit?' · Bộ đệm LRU':''}`;
+ box.append(element('p',meta,'muted'));
+ if(data.sources?.length){
+  box.append(element('p','Nguồn: '+data.sources.map(s=>s.source+(s.section?' · '+s.section:'')).join(' | '),'note'));
+ }
+ if(data.history_count!==undefined&&data.history_count!==null)memBadge.textContent=`Bộ nhớ phiên: ${data.history_count} lượt`;
+
+ let renderKpiStrip=null;
+ if(data.stats && data.stats.total_rows>1 && data.stats.total_display){
+  const strip=element('div','','kpi-strip');
+  renderKpiStrip=()=>{
+   strip.replaceChildren();
+   const rawExt=data.stats.is_lowest&&data.stats.min_display?['Thấp nhất',data.stats.min_display]:['Cao nhất',data.stats.top_display];
+   const extremum=[rawExt[0],maskProseTextPii(rawExt[1],data.rows)];
+   const cards=data.stats.is_non_additive
+    ?[['Tổng bản ghi',`${data.stats.total_rows} dòng`],
+      [`Trung bình ${data.stats.primary_label}`,data.stats.avg_display],
+      extremum]
+    :[['Tổng bản ghi',`${data.stats.total_rows} dòng`],
+      [`Tổng ${data.stats.primary_label}`,data.stats.total_display],
+      ['Trung bình',data.stats.avg_display],
+      extremum];
+   cards.forEach(([k,v])=>{
+    const card=element('div','','kpi-card');
+    card.append(element('small',k),element('strong',v));
+    strip.append(card);
+   });
+  };
+  renderKpiStrip();
+  box.append(strip);
+ }
+
+ if(data.rows?.length){
+  const timeColumn=['day','month','week','ending','year','occurred_at','last_purchase','received_at'].find(k=>k in data.rows[0]);
+  if(timeColumn&&data.source!=='forecast')data.rows=[...data.rows].sort((a,b)=>String(b[timeColumn]??'').localeCompare(String(a[timeColumn]??''),'vi'));
+  const chartHost=element('div');
+  const renderLiveChart=()=>{
+   if(!window.renderQueryChart)return;
+   const rawChart=data.chart_rows??data.rows;
+   const maskedChart=Array.isArray(rawChart)?rawChart.map(r=>maskChatRowObj(r)):rawChart;
+   chartHost.innerHTML=window.renderQueryChart(maskedChart,data.source)||'';
+  };
+  renderLiveChart();
+  box.append(chartHost);
+  let filteredRows=data.rows;
+  const toolbar=element('div','','table-toolbar');
+  const leftTools=element('div');leftTools.style.display='flex';leftTools.style.alignItems='center';leftTools.style.gap='10px';leftTools.style.flexWrap='wrap';
+  const filterInput=element('input');filterInput.type='text';filterInput.placeholder='Lọc nhanh trong bảng…';
+  leftTools.append(filterInput);
+  if(data.total_available_rows&&data.total_available_rows>data.rows.length){
+   leftTools.append(element('span',`Đang hiển thị ${data.rows.length} / ${new Intl.NumberFormat('vi-VN').format(data.total_available_rows)} dòng ưu tiên`,'muted'));
+  }
+  const csvBtn=element('button',`📥 Xuất CSV (${data.rows.length} dòng)`,'secondary');csvBtn.type='button';
+  csvBtn.onclick=()=>{if(filteredRows.length)downloadCsv(filteredRows,labels)};
+  toolbar.append(leftTools,csvBtn);box.append(toolbar);
+
+  const scroll=element('div','','scroll');const table=element('table','');const head=element('tr','');
+  const columns=Object.keys(data.rows[0]);columns.forEach(k=>head.append(element('th',labels[k]||k)));table.append(head);
+  const tbody=element('tbody','');
+  function renderRows(list){
+   tbody.replaceChildren();
+   if(!list.length){
+    const tr=element('tr',''),td=element('td','Không có dòng dữ liệu nào khớp bộ lọc.');
+    td.colSpan=columns.length;td.className='muted';tr.append(td);tbody.append(tr);return;
+   }
+   for(const row of list){
+    const tr=element('tr','');
+    columns.forEach(k=>{
+     const raw=(chatPiiMasked&&(k==='customer'||k==='employee'||(k==='name'&&('recency_days'in row||'p_alive'in row||'revenue_at_risk'in row||'clv_90d'in row))))?maskChatPii(row[k]):row[k];
+     const td=element('td',formatCellChat(k,raw));
+     if(typeof raw==='number'){
+      td.className=k==='ccc_days'&&raw<0?'num positive':k==='net_working_capital'&&raw<0?'num':raw<0?'num negative':'num';
+     }
+     tr.append(td);
+    });
+    tbody.append(tr);
+   }
+  }
+  renderRows(data.rows);
+  chatPiiUpdaters.push(()=>{answerEl.textContent=localizeChatText(maskProseTextPii(data.answer,data.rows));if(renderKpiStrip)renderKpiStrip();renderLiveChart();renderRows(filteredRows);});
+  filterInput.oninput=()=>{
+   const kw=filterInput.value.trim().toLowerCase();
+   filteredRows=kw?data.rows.filter(r=>columns.some(c=>String(r[c]??'').toLowerCase().includes(kw))):data.rows;
+   csvBtn.textContent=`📥 Xuất CSV (${filteredRows.length} dòng)`;
+   csvBtn.disabled=!filteredRows.length;
+   renderRows(filteredRows);
+  };
+  table.append(tbody);scroll.append(table);box.append(scroll);
+ }else{
+  chatPiiUpdaters.push(()=>{answerEl.textContent=localizeChatText(maskProseTextPii(data.answer,data.rows));});
+ }
+ if(data.sql){const details=element('details','');details.append(element('summary','Chi tiết câu lệnh SQL đã thực thi (chỉ đọc)'),element('pre',data.sql));box.append(details)}
+ const fwrap=element('div',undefined,'followups');
+ const isInv=data.rows?.length&&('available_qty'in data.rows[0]||'inventory_value'in data.rows[0]);
+ const suggestions=Array.isArray(data.suggestions)&&data.suggestions.length
+  ?data.suggestions
+  :data.source==='decision_support'
+  ?['Đề xuất nhập hàng tồn kho','Kế hoạch luân chuyển và xả hàng cận hạn','Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?','Cửa hàng nào hao hụt kho cao nhất?','Dự báo dòng tiền 13 tuần tới']
+  :data.source==='forecast'
+  ?['Dự báo doanh thu 7 ngày tới','Dự báo dòng tiền 13 tuần tới','Đề xuất nhập hàng tồn kho','Gợi ý combo sản phẩm hay mua kèm']
+  :data.source==='anomaly_detector'
+   ?['Bất thường doanh thu 7 ngày gần đây','Bất thường lợi nhuận gộp 14 ngày gần đây','Bất thường lượng bán 14 ngày gần đây']
+   :data.source==='knowledge_base'?[]
+   :isInv
+    ?['Top 10 tồn kho cao nhất hiện tại','Top 10 sản phẩm tồn kho thấp nhất hiện tại','Doanh thu tháng trước theo cửa hàng']
+    :['Còn tháng trước thì sao?','Chia thêm theo kênh bán thì sao?','Thế còn lợi nhuận gộp?','Lấy top 5 thôi'];
+ suggestions.forEach(txt=>{
+  const b=element('button',txt);b.type='button';b.onclick=()=>askQuestion(txt);fwrap.append(b);
+ });
+ box.append(fwrap);
+ appendFeedback(box, data.intent_key);
+ timeline.append(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
+ status.textContent=`Hoàn tất truy vấn (${data.rows?.length||0} dòng).`;
+}
+
+function appendConfirmation(plan){
+ const box=element('div',undefined,'confirm-box');
+ box.append(element('h3','Xác nhận yêu cầu phân tích'));
+ if(plan.used_context&&plan.interpretation?.context_note){
+  box.append(element('div',plan.interpretation.context_note,'context-banner'));
+ }
+ if(plan.learned_rules?.length){
+  box.append(element('div','Đã áp dụng từ điển học từ phản hồi: '+plan.learned_rules.map(r=>`"${r.source}" → "${r.target}"`).join(', '),'context-banner'));
+ }
+ box.append(element('p',localizeChatText(plan.interpretation?.summary||'Vui lòng kiểm tra lại phạm vi dữ liệu trước khi thực thi:')));
+ const grid=element('div','','confirm-grid');
+ [['Chỉ tiêu',localizeChatText(plan.interpretation?.metric||'—')],
+  ['Khoảng thời gian',localizeChatText(plan.interpretation?.time_scope||'—')],
+  ['Phân nhóm / Xếp hạng',localizeChatText(plan.interpretation?.grouping||'—')],
+  ['Bộ lọc',localizeChatText(plan.interpretation?.filters||'—')],
+  ['Động cơ xử lý',localizeChatText(plan.mode||'—')]
+ ].forEach(([k,v])=>grid.append(element('strong',k+':'),element('span',v)));
+ box.append(grid);
+ const details=element('details','');details.append(element('summary','Xem trước SQL chỉ đọc'),element('pre',plan.sql));box.append(details);
+ const actions=element('div','','confirm-actions');
+ const okBtn=element('button','✅ Xác nhận đúng — Thực thi');
+ const editBtn=element('button','✏️ Chỉnh sửa câu hỏi','secondary');editBtn.type='button';
+ okBtn.onclick=async()=>{
+  const myEpoch=sessionEpoch;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),40000);
+  okBtn.disabled=true;editBtn.disabled=true;send.disabled=true;status.textContent='Đang truy vấn dữ liệu từ hệ thống…';
+  try{
+   const r=await fetch('/api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_id:plan.plan_id}),signal:controller.signal});
+   const data=await r.json();
+   if(myEpoch!==sessionEpoch)return;
+   if(!r.ok||data.error||data.error_code==='query_not_executed')throw Error(data.error||data.answer||'Lỗi thực thi');
+   box.remove();appendResult(data);
+  }catch(err){
+   if(myEpoch!==sessionEpoch)return;
+   const message=err.name==='AbortError'?'Truy vấn quá thời gian chờ. Hãy thu hẹp phạm vi dữ liệu rồi thử lại.':err.message;
+   status.textContent=message;
+   const errDiv=element('div',message,'error-box');
+   box.replaceWith(errDiv);
+  }finally{clearTimeout(timeout);send.disabled=false}
+ };
+ editBtn.onclick=()=>{box.remove();input.value=plan.question;status.textContent='Hãy điều chỉnh lại câu hỏi bên dưới.';input.focus()};
+ actions.append(okBtn,editBtn);box.append(actions);
+ timeline.append(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
+ status.textContent='Chờ xác nhận của bạn để thực thi lệnh.';
+}
+
+function appendGuidanceError(questionText, errMsg, suggestions, guidance){
+ timeline.append(element('div',questionText,'user-msg'));
+ const errBox=element('div',undefined,'error-box');
+ const head=element('div',undefined,'guidance-head');
+ head.append(element('strong',`🧭 ${guidance?.title||'Chưa thực thi truy vấn — Hướng dẫn điều chỉnh nhanh'}`));
+ errBox.append(head,element('p',localizeChatText(errMsg)));
+ const tip=element('div',guidance?.how_to_fix||'💡 Công thức chuẩn: [Chỉ tiêu] + [Theo cửa hàng / kênh / sản phẩm] + [Tháng MM/2026]. Chọn nhanh câu gợi ý bên dưới:','guidance-tip');
+ errBox.append(tip);
+ const suggList=Array.isArray(suggestions)&&suggestions.length?suggestions:['Tôi có thể hỏi những câu hỏi nào?','Tình hình kinh doanh hôm nay thế nào?','EBITDA của từng cửa hàng năm 2026 là bao nhiêu?','So sánh doanh thu tháng 10 và tháng 11/2026'];
+ const fwrap=element('div',undefined,'followups');
+ suggList.forEach(txt=>{
+  const b=element('button',txt);b.type='button';b.onclick=()=>askQuestion(txt);fwrap.append(b);
+ });
+ const editBtn=element('button','✏️ Sửa lại câu vừa gõ','secondary');editBtn.type='button';
+ editBtn.onclick=()=>{input.value=questionText;input.focus();};
+ const guideBtn=element('button','🧭 Mở bộ ghép câu hỏi','secondary');guideBtn.type='button';
+ guideBtn.onclick=()=>{
+  const qb=document.querySelector('#query-builder-panel');
+  if(qb){qb.open=true;qb.scrollIntoView({behavior:'smooth',block:'start'});}
+ };
+ fwrap.append(editBtn,guideBtn);
+ errBox.append(fwrap);
+ timeline.append(errBox);
+ errBox.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+form.onsubmit=async event=>{
+ event.preventDefault();if(send.disabled)return;const q=input.value.trim();if(!q)return;
+ const myEpoch=sessionEpoch;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
+ send.disabled=true;status.textContent='Đang phân tích ngữ nghĩa và đối chiếu lịch sử…';
+ try{
+  const response=await fetch('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,session_id:sessionId}),signal:controller.signal});
+  const plan=await response.json();
+  if(myEpoch!==sessionEpoch)return;
+  if(!response.ok||plan.error){
+   const msg=plan.error||'Không phân tích được câu hỏi';
+   input.value='';
+   appendGuidanceError(q,msg,plan.suggestions,plan.guidance);
+   status.textContent=plan.guidance?.can_reply_short?'Gõ tiếp phần còn thiếu hoặc bấm một gợi ý bên trên.':msg;
+   return;
+  }
+  timeline.append(element('div',q,'user-msg'));input.value='';
+  if(plan.answer_type==='tool'){appendResult(plan);return}
+  appendConfirmation(plan);
+ }catch(error){
+  if(myEpoch===sessionEpoch){
+   const msg=error.name==='AbortError'?'Hết thời gian phân tích câu hỏi. Hãy thử câu hỏi ngắn hơn hoặc kiểm tra kết nối database.':error.message;
+   status.textContent=msg;
+   appendGuidanceError(q,msg,null,null);
+  }
+ }finally{clearTimeout(timeout);send.disabled=false}
+};
+
+function formatBriefingStamp(data){
+ if(data.as_of_display)return data.as_of_display;
+ if(!data.as_of)return '—';
+ try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(data.as_of))+' ICT'}catch{return String(data.as_of).slice(0,10)}
+}
+function formatBriefingCompactVnd(value){
+ const n=Number(value);
+ if(!Number.isFinite(n))return '—';
+ const a=Math.abs(n);
+ const f=(v,d)=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:d}).format(v);
+ if(a>=1e9)return `${f(n/1e9,a>=100e9?1:2)} tỷ VND`;
+ if(a>=1e6)return `${f(n/1e6,1)} triệu VND`;
+ return `${f(Math.round(n),0)} VND`;
+}
+let lastBriefingData=null;
+let activeBriefingModalId=null;
+let briefingHistoryFilter='all';
+let briefingHistoryMem=[];
+const BRIEFING_HISTORY_KEY='retail_briefing_history_v1';
+const briefingMemDismissed=new Map();
+function briefingStorageKey(asOf){return 'retail_briefing_dismissed_'+(asOf||'default');}
+function formatSeenStampVi(dt){
+ try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(dt);}catch{return 'vừa xong';}
+}
+function getDismissedIds(asOf){
+ const key=briefingStorageKey(asOf);
+ const mem=briefingMemDismissed.get(key)||new Set();
+ try{
+  if(typeof localStorage!=='undefined'&&localStorage){
+   const raw=localStorage.getItem(key);
+   if(raw){
+    const arr=JSON.parse(raw);
+    if(Array.isArray(arr))arr.forEach(id=>mem.add(String(id)));
+   }
+  }
+ }catch{}
+ briefingMemDismissed.set(key,mem);
+ return mem;
+}
+function saveDismissedIds(asOf,setObj){
+ const key=briefingStorageKey(asOf);
+ briefingMemDismissed.set(key,setObj);
+ try{
+  if(typeof localStorage!=='undefined'&&localStorage){
+   localStorage.setItem(key,JSON.stringify([...setObj]));
+  }
+ }catch{}
+}
+function dismissBriefingId(asOf,id){
+ if(!id)return;
+ const setObj=getDismissedIds(asOf);
+ setObj.add(String(id));
+ saveDismissedIds(asOf,setObj);
+}
+function unDismissBriefingId(asOf,id){
+ if(!id)return;
+ const setObj=getDismissedIds(asOf);
+ setObj.delete(String(id));
+ saveDismissedIds(asOf,setObj);
+}
+function restoreBriefing(asOf){
+ const key=briefingStorageKey(asOf);
+ briefingMemDismissed.set(key,new Set());
+ try{
+  if(typeof localStorage!=='undefined'&&localStorage)localStorage.removeItem(key);
+ }catch{}
+}
+function getBriefingHistory(){
+ try{
+  if(typeof localStorage!=='undefined'&&localStorage){
+   const raw=localStorage.getItem(BRIEFING_HISTORY_KEY);
+   if(raw){
+    const parsed=JSON.parse(raw);
+    if(Array.isArray(parsed)){briefingHistoryMem=parsed;return parsed;}
+   }
+  }
+ }catch{}
+ return [...briefingHistoryMem];
+}
+function saveBriefingHistory(list){
+ const trimmed=Array.isArray(list)?list.slice(0,100):[];
+ briefingHistoryMem=trimmed;
+ try{
+  if(typeof localStorage!=='undefined'&&localStorage){
+   localStorage.setItem(BRIEFING_HISTORY_KEY,JSON.stringify(trimmed));
+  }
+ }catch{}
+}
+function recordBriefingHistory(data,item,actionLabel){
+ if(!data||!item||!item.id)return;
+ const uid=`${data.as_of||'default'}|${item.id}`;
+ const now=new Date();
+ const entry={
+  uid,
+  id:String(item.id),
+  as_of:data.as_of||'',
+  as_of_display:formatBriefingStamp(data),
+  title:item.title||'Thông báo',
+  severity:item.severity||'info',
+  severity_label:item.severity_label||'Thông tin',
+  kpi_value:item.kpi_value||'',
+  kpi_sublabel:item.kpi_sublabel||'',
+  summary:item.summary||'',
+  details:Array.isArray(item.details)?item.details:[],
+  target_tab:item.target_tab||null,
+  target_tab_label:item.target_tab_label||'',
+  action_question:item.action_question||null,
+  data_note:data.data_note||'',
+  seen_at:now.toISOString(),
+  seen_at_display:formatSeenStampVi(now),
+  action:actionLabel||'Đã xem',
+ };
+ const existing=getBriefingHistory().filter(x=>x&&x.uid!==uid);
+ existing.unshift(entry);
+ saveBriefingHistory(existing);
+}
+function clearBriefingHistory(){
+ briefingHistoryMem=[];
+ try{
+  if(typeof localStorage!=='undefined'&&localStorage)localStorage.removeItem(BRIEFING_HISTORY_KEY);
+ }catch{}
+}
+function sortedBriefingItems(data){
+ const order={critical:0,warning:1,info:2,ok:3};
+ return [...(data?.items||[]),...(data?.risk_items||[])].sort((a,b)=>(order[a.severity||'info']??9)-(order[b.severity||'info']??9));
+}
+function closeBriefingModal(markSeen=true){
+ const prevId=activeBriefingModalId;
+ activeBriefingModalId=null;
+ const existing=document.querySelector('#briefing-modal');
+ if(existing&&typeof existing.remove==='function')existing.remove();
+ if(markSeen&&prevId&&lastBriefingData){
+  const item=sortedBriefingItems(lastBriefingData).find(x=>String(x.id)===String(prevId));
+  if(item)recordBriefingHistory(lastBriefingData,item,'Đã xem');
+  dismissBriefingId(lastBriefingData.as_of,prevId);
+  renderBriefing(lastBriefingData);
+ }
+}
+function closeBriefingHistoryModal(){
+ const existing=document.querySelector('#briefing-history-modal');
+ if(existing&&typeof existing.remove==='function')existing.remove();
+}
+function renderModalNode(item,isHistory=false){
+ const modal=element('div',undefined,'briefing-modal');
+ modal.dataset.severity=item.severity||'info';
+ modal.setAttribute('role','dialog');
+ modal.setAttribute('aria-modal','true');
+ const head=element('div',undefined,'briefing-modal-head');
+ const titleRow=element('div',undefined,'briefing-title-row');
+ const pill=element('span',item.severity_label||'Thông tin','briefing-pill');
+ pill.dataset.severity=item.severity||'info';
+ titleRow.append(pill,element('h3',item.title));
+ const xBtn=element('button','✕','briefing-modal-x');
+ xBtn.type='button';xBtn.setAttribute('aria-label','Đóng thông báo');
+ xBtn.onclick=()=>closeBriefingModal(!isHistory);
+ head.append(titleRow,xBtn);
+ modal.append(head);
+ const stamp=item.as_of_display||(lastBriefingData?formatBriefingStamp(lastBriefingData):'—');
+ const seenLine=isHistory&&item.seen_at_display?` · ${item.action||'Đã xem'} lúc ${item.seen_at_display}`:'';
+ modal.append(element('small',`Mốc dữ liệu: ${stamp}${seenLine}`,'muted'));
+ if(item.kpi_value){
+  modal.append(element('div',item.kpi_value,'briefing-kpi'));
+  if(item.kpi_sublabel)modal.append(element('div',item.kpi_sublabel,'briefing-kpi-sub'));
+ }
+ modal.append(element('p',item.summary));
+ const formatNum=v=>v===null||v===undefined?'chưa rõ':new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(Number(v));
+ if(item.details?.length){
+  const list=element('ul');
+  item.details.forEach(row=>{
+   if(item.id==='inventory'){
+    const eff=row.effective_cover_days!=null?row.effective_cover_days:row.cover_days;
+    const covTxt=eff==null?'chưa rõ':`${formatNum(eff)} ngày`;
+    list.append(element('li',`${row.product} · ${row.store}: tồn ${formatNum(row.available)}; sắp về ${formatNum(row.incoming)}; độ phủ hiệu dụng ${covTxt}; gợi ý +${formatNum(row.suggested_units)} đơn vị.`));
+   }else if(item.id==='expiry'){
+    const dte=Number(row.days_to_expiry);
+    const dteTxt=dte<0?`quá hạn ${formatNum(Math.abs(dte))} ngày`:dte===0?'hết hạn hôm nay':`còn ${formatNum(dte)} ngày`;
+    const valTxt=Number(row.lot_value||0)>0?`, vốn ${formatBriefingCompactVnd(row.lot_value)}`:'';
+    list.append(element('li',`${row.product} · ${row.store}: SL ${formatNum(row.quantity)}${valTxt} (${dteTxt}, hạn ${row.expires_on_display||'—'}).`));
+   }else if(item.id==='suppliers'){
+    const ovdTxt=Number(row.overdue||0)>0?`quá hạn ${formatBriefingCompactVnd(row.overdue)}`:'quá hạn 0 VND';
+    list.append(element('li',`${row.name}: ${ovdTxt}; mở trễ ${formatNum(row.overdue_open_lines)} dòng; giao trễ ${formatNum(row.late_rate_pct)}%.`));
+   }else if(item.id==='anomalies'){
+    const chg=row.change_pct==null?'—':`${Number(row.change_pct)>0?'+':''}${formatNum(row.change_pct)}%`;
+    list.append(element('li',`Ngày ${row.day_display||row.day}: thực tế ${formatBriefingCompactVnd(row.actual)} vs kỳ vọng ${formatBriefingCompactVnd(row.baseline)} (${chg}).`));
+   }else if(item.id==='customers'){
+    const nm=chatPiiMasked?maskChatPii(row.name):row.name;
+    list.append(element('li',`${nm} (${row.risk_tier||'VIP'}): ngưng ${formatNum(row.recency_days)} ngày (chu kỳ cũ ~${formatNum(row.avg_cycle_days)} ngày), rủi ro ${formatBriefingCompactVnd(row.revenue_at_risk)}.`));
+   }
+  });
+  modal.append(list);
+ }
+ modal.append(element('small',item.data_note||lastBriefingData?.data_note||'Dữ liệu mô phỏng; các gợi ý cần được người quản lý kiểm tra.','muted'));
+ const actions=element('div',undefined,'briefing-modal-actions');
+ if(isHistory){
+  const backBtn=element('button','← Quay lại lịch sử','briefing-act-btn');
+  backBtn.type='button';backBtn.onclick=()=>{closeBriefingModal(false);openBriefingHistoryModal(briefingHistoryFilter);};
+  actions.append(backBtn);
+ }else{
+  const doneBtn=element('button','✓ Đã xem — Đóng','briefing-done-btn');
+  doneBtn.type='button';doneBtn.onclick=()=>closeBriefingModal(true);
+  actions.append(doneBtn);
+ }
+ if(item.action_question){
+  const askBtn=element('button','Hỏi sâu →','briefing-act-btn');
+  askBtn.type='button';
+  askBtn.onclick=()=>{
+   if(!isHistory&&lastBriefingData){
+    recordBriefingHistory(lastBriefingData,item,'Đã hỏi trợ lý');
+    dismissBriefingId(lastBriefingData.as_of,item.id);
+   }
+   closeBriefingModal(false);
+   if(lastBriefingData)renderBriefing(lastBriefingData);
+   askQuestion(item.action_question);
+  };
+  actions.append(askBtn);
+ }
+ if(item.target_tab){
+  const tabLink=element('a',`Mở ${item.target_tab_label||'Dashboard'} ↗`,'briefing-act-link');
+  tabLink.href=`/?tab=${encodeURIComponent(item.target_tab)}`;
+  if(!isHistory&&lastBriefingData){
+   tabLink.onclick=()=>{
+    recordBriefingHistory(lastBriefingData,item,'Đã mở tab');
+    dismissBriefingId(lastBriefingData.as_of,item.id);
+   };
+  }
+  actions.append(tabLink);
+ }
+ if(isHistory){
+  const closeBtn=element('button','Đóng','briefing-done-btn');
+  closeBtn.type='button';closeBtn.onclick=()=>closeBriefingModal(false);
+  actions.append(closeBtn);
+ }
+ modal.append(actions);
+ return modal;
+}
+function openBriefingModal(id){
+ if(!lastBriefingData)return;
+ const item=sortedBriefingItems(lastBriefingData).find(x=>String(x.id)===String(id));
+ if(!item)return;
+ closeBriefingHistoryModal();
+ activeBriefingModalId=String(item.id);
+ if(!document.body||typeof document.body.appendChild!=='function')return;
+ const old=document.querySelector('#briefing-modal');
+ if(old&&typeof old.remove==='function')old.remove();
+ const backdrop=element('div',undefined,'briefing-modal-backdrop');
+ backdrop.id='briefing-modal';
+ backdrop.onclick=e=>{if(e.target===backdrop)closeBriefingModal(true);};
+ backdrop.append(renderModalNode(item,false));
+ document.body.appendChild(backdrop);
+}
+function openHistoryDetailModal(uid){
+ const entry=getBriefingHistory().find(x=>x.uid===uid);
+ if(!entry)return;
+ closeBriefingHistoryModal();
+ activeBriefingModalId=null;
+ if(!document.body||typeof document.body.appendChild!=='function')return;
+ const old=document.querySelector('#briefing-modal');
+ if(old&&typeof old.remove==='function')old.remove();
+ const backdrop=element('div',undefined,'briefing-modal-backdrop');
+ backdrop.id='briefing-modal';
+ backdrop.onclick=e=>{if(e.target===backdrop)closeBriefingModal(false);};
+ backdrop.append(renderModalNode(entry,true));
+ document.body.appendChild(backdrop);
+}
+function openBriefingHistoryModal(filter=briefingHistoryFilter||'all'){
+ briefingHistoryFilter=filter||'all';
+ closeBriefingModal(false);
+ if(!document.body||typeof document.body.appendChild!=='function')return;
+ const old=document.querySelector('#briefing-history-modal');
+ if(old&&typeof old.remove==='function')old.remove();
+ const backdrop=element('div',undefined,'briefing-modal-backdrop');
+ backdrop.id='briefing-history-modal';
+ backdrop.onclick=e=>{if(e.target===backdrop)closeBriefingHistoryModal();};
+ const modal=element('div',undefined,'briefing-modal briefing-history-modal');
+ modal.setAttribute('role','dialog');
+ modal.setAttribute('aria-modal','true');
+ const head=element('div',undefined,'briefing-modal-head');
+ const titleRow=element('div',undefined,'briefing-title-row');
+ titleRow.append(element('span','🕒'),element('h3','Lịch sử thông báo vận hành'));
+ const headRight=element('div',undefined,'briefing-meta-right');
+ const all=getBriefingHistory();
+ if(all.length){
+  const clearBtn=element('button','Xóa lịch sử','briefing-link-btn');
+  clearBtn.type='button';
+  clearBtn.onclick=()=>{clearBriefingHistory();if(lastBriefingData)renderBriefing(lastBriefingData);openBriefingHistoryModal('all');};
+  headRight.append(clearBtn);
+ }
+ const xBtn=element('button','✕','briefing-modal-x');
+ xBtn.type='button';xBtn.setAttribute('aria-label','Đóng lịch sử');xBtn.onclick=closeBriefingHistoryModal;
+ headRight.append(xBtn);
+ head.append(titleRow,headRight);
+ modal.append(head);
+
+ const filterBar=element('div',undefined,'briefing-filter-bar');
+ [['all','Tất cả'],['critical','Khẩn cấp'],['warning','Cần theo dõi'],['ok','Ổn định']].forEach(([k,lbl])=>{
+  const cnt=k==='all'?all.length:all.filter(x=>x.severity===k).length;
+  const fBtn=element('button',`${lbl} (${cnt})`,'briefing-filter-btn'+(briefingHistoryFilter===k?' active':''));
+  fBtn.type='button';
+  fBtn.onclick=()=>openBriefingHistoryModal(k);
+  filterBar.append(fBtn);
+ });
+ modal.append(filterBar);
+
+ const filtered=briefingHistoryFilter==='all'?all:all.filter(x=>x.severity===briefingHistoryFilter);
+ if(filtered.length){
+  const list=element('div',undefined,'briefing-history-list');
+  const curDismissed=lastBriefingData?getDismissedIds(lastBriefingData.as_of):new Set();
+  filtered.forEach(entry=>{
+   const row=element('div',undefined,'briefing-history-row');
+   row.dataset.severity=entry.severity||'info';
+   const main=element('div',undefined,'briefing-history-main');
+   const tRow=element('div',undefined,'briefing-title-row');
+   const pill=element('span',entry.severity_label||'Thông tin','briefing-pill');
+   pill.dataset.severity=entry.severity||'info';
+   tRow.append(pill,element('strong',entry.title));
+   if(entry.kpi_value)tRow.append(element('b',entry.kpi_value,'briefing-notif-kpi'));
+   main.append(tRow,element('small',`${entry.action||'Đã xem'} lúc ${entry.seen_at_display||'—'} · Mốc ${entry.as_of_display||'—'}`,'muted'));
+   const acts=element('div',undefined,'briefing-history-actions');
+   const viewBtn=element('button','Xem chi tiết','briefing-act-btn');
+   viewBtn.type='button';viewBtn.onclick=()=>openHistoryDetailModal(entry.uid);
+   acts.append(viewBtn);
+   if(lastBriefingData&&entry.as_of===lastBriefingData.as_of&&curDismissed.has(String(entry.id))){
+    const restBtn=element('button','Hiện lại','briefing-act-btn');
+    restBtn.type='button';
+    restBtn.onclick=()=>{unDismissBriefingId(lastBriefingData.as_of,entry.id);renderBriefing(lastBriefingData);openBriefingHistoryModal(briefingHistoryFilter);};
+    acts.append(restBtn);
+   }
+   row.append(main,acts);
+   list.append(row);
+  });
+  modal.append(list);
+ }else{
+  modal.append(element('p',all.length?'Không có thông báo nào trong nhóm trạng thái này.':'Chưa có lịch sử thông báo. Khi bạn xem hoặc đóng thông báo, hệ thống sẽ tự lưu tại đây.','briefing-empty-history'));
+ }
+ const foot=element('div',undefined,'briefing-modal-actions');
+ const closeBtn=element('button','Đóng','briefing-done-btn');
+ closeBtn.type='button';closeBtn.onclick=closeBriefingHistoryModal;
+ foot.append(closeBtn);
+ modal.append(foot);
+ backdrop.append(modal);
+ document.body.appendChild(backdrop);
+}
+if(typeof document.addEventListener==='function'){
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  if(document.querySelector('#briefing-modal')){closeBriefingModal(Boolean(activeBriefingModalId));return;}
+  if(document.querySelector('#briefing-history-modal'))closeBriefingHistoryModal();
+ });
+}
+function renderBriefing(data){
+ lastBriefingData=data;
+ const allCards=sortedBriefingItems(data);
+ const dismissed=getDismissedIds(data.as_of);
+ const unread=allCards.filter(it=>!dismissed.has(String(it.id)));
+ const histCount=getBriefingHistory().length;
+ const makeHistBtn=()=>{
+  const btn=element('button',`🕒 Lịch sử${histCount?` (${histCount})`:''}`,'briefing-link-btn');
+  btn.type='button';btn.onclick=()=>openBriefingHistoryModal('all');
+  return btn;
+ };
+ const panel=element('div',undefined,'briefing-panel');
+ if(!unread.length){
+  const doneBar=element('div',undefined,'briefing-done-bar');
+  doneBar.append(element('span',`✓ Đã xem hết thông báo vận hành (${formatBriefingStamp(data)})`));
+  const right=element('div',undefined,'briefing-meta-right');
+  const restoreBtn=element('button',`Xem lại (${allCards.length})`,'briefing-link-btn');
+  restoreBtn.type='button';restoreBtn.onclick=()=>{restoreBriefing(data.as_of);renderBriefing(data);};
+  const refreshBtn=element('button','↻ Làm mới','secondary briefing-refresh');
+  refreshBtn.type='button';refreshBtn.onclick=loadDailyBriefing;
+  right.append(makeHistBtn(),restoreBtn,refreshBtn);
+  doneBar.append(right);
+  panel.append(doneBar);
+  briefing.replaceChildren(panel);
+  return;
+ }
+ const header=element('div',undefined,'briefing-header');
+ const titleRow=element('div',undefined,'briefing-title-row');
+ titleRow.append(element('span','🔔'),element('h2',`Thông báo vận hành (${unread.length})`),element('span',`Mốc ${formatBriefingStamp(data)}`,'muted'));
+ const metaRight=element('div',undefined,'briefing-meta-right');
+ const dismissAllBtn=element('button','Đã xem tất cả','briefing-link-btn');
+ dismissAllBtn.type='button';
+ dismissAllBtn.onclick=()=>{
+  const setObj=getDismissedIds(data.as_of);
+  [...unread].reverse().forEach(it=>{
+   recordBriefingHistory(data,it,'Đã xem tất cả');
+   setObj.add(String(it.id));
+  });
+  saveDismissedIds(data.as_of,setObj);
+  renderBriefing(data);
+ };
+ const refreshBtn=element('button','↻ Làm mới','secondary briefing-refresh');
+ refreshBtn.type='button';refreshBtn.onclick=loadDailyBriefing;
+ metaRight.append(makeHistBtn(),dismissAllBtn,refreshBtn);
+ header.append(titleRow,metaRight);
+ panel.append(header);
+ const list=element('div',undefined,'briefing-notif-list');
+ for(const item of unread){
+  const btn=element('button',undefined,'briefing-notif');
+  btn.type='button';
+  btn.dataset.severity=item.severity||'info';
+  btn.dataset.id=item.id;
+  btn.onclick=()=>openBriefingModal(item.id);
+  const pill=element('span',item.severity_label||'Thông tin','briefing-pill');
+  pill.dataset.severity=item.severity||'info';
+  const title=element('span',item.title,'briefing-notif-title');
+  btn.append(pill,title);
+  if(item.kpi_value)btn.append(element('b',item.kpi_value,'briefing-notif-kpi'));
+  btn.append(element('span','Xem ›','briefing-notif-arrow'));
+  list.append(btn);
+ }
+ panel.append(list);
+ briefing.replaceChildren(panel);
+}
+
+async function loadDailyBriefing(){
+ const epoch=sessionEpoch;
+ briefing.replaceChildren(element('p','Đang tải bản tin theo snapshot dữ liệu gần nhất…','muted'));
+ try{
+  const response=await fetch('/api/briefing',{cache:'no-store'});
+  const data=await response.json();
+  if(epoch!==sessionEpoch)return;
+  if(!response.ok||data.error)throw Error(data.error||`HTTP ${response.status}`);
+  renderBriefing(data);
+ }catch(error){
+  if(epoch!==sessionEpoch)return;
+  const panel=element('div',undefined,'briefing-panel');
+  panel.append(element('h2','Bản tin hỗ trợ vận hành'),element('p',`Chưa tải được bản tin: ${error.message}`,'error-box'));
+  const retry=element('button','Thử tải lại','secondary');retry.type='button';retry.className='secondary briefing-retry';retry.onclick=loadDailyBriefing;
+  panel.append(retry);briefing.replaceChildren(panel);
+ }
+}
+loadDailyBriefing();
+
+const learningSummaryEl=document.querySelector('#learning-summary');
+const learningBodyEl=document.querySelector('#learning-body');
+async function loadLearningSummary(){
+ try{
+  const res=await fetch('/api/feedback/learning',{cache:'no-store'});
+  const data=await res.json();
+  if(!res.ok||data.error)throw Error(data.error||`HTTP ${res.status}`);
+  const rateText=data.helpful_rate_pct===null||data.helpful_rate_pct===undefined?'chưa có đánh giá':`${data.helpful_rate_pct}%`;
+  learningSummaryEl.textContent=`🧠 Học từ phản hồi · ${data.active_synonym_count||0} quy tắc đồng nghĩa đang bật · Tỷ lệ hài lòng: ${rateText} · Chờ duyệt: ${data.pending_count||0}`;
+  const wrap=element('div');
+  const kpis=element('div','','learning-grid');
+  [
+   ['Đánh giá 👍 / 👎',`${data.total_helpful||0} / ${data.total_needs_improvement||0}`],
+   ['Tỷ lệ hài lòng',rateText],
+   ['Quy tắc đang bật',`${data.active_synonym_count||0}`],
+   ['Phản hồi chờ rà soát',`${data.pending_count||0}`],
+  ].forEach(([k,v])=>{
+   const card=element('div','','kpi-card');
+   card.append(element('small',k),element('strong',v));
+   kpis.append(card);
+  });
+  wrap.append(kpis);
+  wrap.append(element('p','Cơ chế học có kiểm duyệt: quản trị viên duyệt từ đồng nghĩa từ phản hồi để chatbot hiểu ngôn ngữ tự nhiên mới nhưng vẫn giữ 100% kiểm tra AST & bảo mật SQL.','muted'));
+  const rForm=element('form','','rule-form');
+  const srcInput=element('input');srcInput.placeholder='Từ người dùng hay hỏi (vd: doanh so)';srcInput.required=true;srcInput.maxLength=80;
+  const dstInput=element('input');dstInput.placeholder='Từ khóa chuẩn hệ thống (vd: doanh thu)';dstInput.required=true;dstInput.maxLength=80;
+  const addBtn=element('button','+ Thêm quy tắc đồng nghĩa');addBtn.type='submit';
+  const rMsg=element('p','','muted');
+  rForm.onsubmit=async ev=>{
+   ev.preventDefault();addBtn.disabled=true;
+   try{
+    const r=await fetch('/api/feedback/synonyms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'add',source_phrase:srcInput.value,target_phrase:dstInput.value})});
+    const out=await r.json();
+    if(!r.ok||!out.ok)throw Error(out.error||`HTTP ${r.status}`);
+    srcInput.value='';dstInput.value='';
+    await loadLearningSummary();
+   }catch(err){rMsg.textContent='Không thêm được quy tắc: '+err.message}finally{addBtn.disabled=false}
+  };
+  rForm.append(srcInput,dstInput,addBtn);wrap.append(rForm,rMsg);
+
+  if(data.synonyms?.length){
+   wrap.append(element('strong','Quy tắc đồng nghĩa đã học'));
+   data.synonyms.forEach(rule=>{
+    const item=element('div','','rule-item');
+    item.append(element('span',`"${rule.source_phrase}" → "${rule.target_phrase}" (${rule.enabled?'Đang bật':'Đang tắt'})`));
+    const acts=element('div','','rule-actions');
+    const tog=element('button',rule.enabled?'Tắt':'Bật','secondary');tog.type='button';
+    tog.onclick=async()=>{await fetch('/api/feedback/synonyms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'toggle',rule_id:rule.rule_id,enabled:!rule.enabled})});loadLearningSummary();};
+    const del=element('button','Xóa','secondary');del.type='button';
+    del.onclick=async()=>{await fetch('/api/feedback/synonyms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',rule_id:rule.rule_id})});loadLearningSummary();};
+    acts.append(tog,del);item.append(acts);wrap.append(item);
+   });
+  }
+  if(data.intent_scores?.length){
+   wrap.append(element('strong','Mức độ hài lòng theo nhóm câu hỏi'));
+   data.intent_scores.forEach(sc=>{
+    const item=element('div','','rule-item');
+    item.append(element('span',`${sc.intent_key}`),element('span',`👍 ${sc.helpful_count} · 👎 ${sc.needs_improvement_count} (${sc.helpful_rate_pct??0}%)`));
+    wrap.append(item);
+   });
+  }
+  learningBodyEl.replaceChildren(wrap);
+ }catch(err){
+  learningBodyEl.textContent='Chưa tải được trạng thái học phản hồi: '+err.message;
+ }
+}
+loadLearningSummary();
+
+(function initQueryBuilder(){
+ const host=document.querySelector('#query-builder-body');
+ if(!host)return;
+ const DOMAINS=[
+  {
+   id:'sales',label:'📊 Doanh thu, Danh mục & Giờ',
+   scope:'Hỗ trợ: doanh thu thuần (chưa VAT, đã trừ trả hàng), giá vốn, lợi nhuận gộp, danh mục ngành hàng, doanh thu/đơn theo từng khung giờ, chiết khấu, Store EBITDA, P&L tháng/năm, AOV và so sánh 2 kỳ. Không tính doanh thu gộp VAT hay dữ liệu thời tiết ngoài sổ cái.',
+   samples:[
+    'Doanh thu theo danh mục sản phẩm tháng 10 năm 2026',
+    'Doanh thu theo từng giờ trong ngày 10/10/2026',
+    'Lãi lỗ tháng 10 năm 2026 theo cửa hàng',
+    'Bảng giá bán và biên lợi nhuận sản phẩm hiện tại',
+   ],
+  },
+  {
+   id:'forecast',label:'🔮 Dự báo & Bất thường',
+   scope:'Hỗ trợ: dự báo doanh thu & lượng bán 1–28 ngày (CQR 90% & ACI), dòng tiền 1–4 hoặc 13 tuần (3 kịch bản), dò bất thường BH-FDR 7–28 ngày và giả lập trễ giao hàng What-If. Không dự báo quá 28 ngày doanh thu.',
+   samples:[
+    'Dự báo doanh thu 14 ngày tới',
+    'Dự báo dòng tiền 13 tuần tới',
+    'Phát hiện bất thường doanh thu 14 ngày gần đây',
+    'Nếu nhà cung cấp giao trễ thêm 4 ngày thì tồn kho bị ảnh hưởng thế nào?',
+   ],
+  },
+  {
+   id:'inventory',label:'📦 Tồn kho ABC/FEFO & Mua hàng PO',
+   scope:'Hỗ trợ: phân loại tồn kho ABC (Pareto), tồn đặt giữ, chính sách tồn kho cửa hàng, đề xuất nhập hàng Newsvendor trần FEFO 65%, thống kê đơn mua PO & phiếu nhập kho, danh sách NCC, lô cận hạn và kế hoạch cứu hàng.',
+   samples:[
+    'Phân tích ABC tồn kho hiện tại',
+    'Danh sách nhà cung cấp và kỳ hạn thanh toán',
+    'Đề xuất nhập hàng tồn kho',
+    'Kế hoạch luân chuyển và xả hàng cận hạn',
+   ],
+  },
+  {
+   id:'customers',label:'👥 Khách hàng, Loyalty & Giỏ hàng',
+   scope:'Hỗ trợ: hạng thành viên & điểm tích lũy, radar VIP nguy cơ rời bỏ (BG/NBD & Gamma–Gamma), khách ngủ đông ≥ 60 ngày, công nợ phải thu (AR), top khách VIP/B2B, khách trả hàng và combo mua kèm (đã ẩn số điện thoại).',
+   samples:[
+    'Phân bố hạng thành viên khách hàng',
+    'Top 5 khách hàng B2B mua nhiều nhất tháng 10 năm 2026',
+    'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?',
+    'Khách hàng nào đang nợ tiền công ty nhiều nhất?',
+   ],
+  },
+  {
+   id:'finance',label:'🏦 BCTC, Nhân sự & Quy trình',
+   scope:'Hỗ trợ: Bảng cân đối kế toán, số dư 24 tài khoản, lưu chuyển tiền tệ, CCC, tài sản cố định & khấu hao, quyết toán thuế GTGT, số lượng/cơ cấu 120 nhân viên (đã ẩn lương cá nhân), bản đồ dữ liệu & tra cứu tài liệu nội bộ.',
+   samples:[
+    'Bảng cân đối kế toán hiện tại thế nào?',
+    'Có bao nhiêu nhân viên ở các cửa hàng?',
+    'Hệ thống có những dữ liệu gì?',
+    'Quyết toán thuế GTGT năm 2026',
+   ],
+  },
+ ];
+
+ let activeTab='sales';
+ const tabs=element('div','','domain-tabs');
+ const scopeBox=element('div','','domain-scope');
+ const sampleWrap=element('div','','followups');
+ function renderDomain(){
+  tabs.replaceChildren();
+  const cur=DOMAINS.find(d=>d.id===activeTab)||DOMAINS[0];
+  DOMAINS.forEach(d=>{
+   const b=element('button',d.label,d.id===cur.id?'active':'');b.type='button';
+   b.onclick=()=>{activeTab=d.id;renderDomain();};
+   tabs.append(b);
+  });
+  scopeBox.textContent=cur.scope;
+  sampleWrap.replaceChildren();
+  cur.samples.forEach(s=>{
+   const b=element('button',s);b.type='button';b.onclick=()=>askQuestion(s);
+   sampleWrap.append(b);
+  });
+ }
+ renderDomain();
+
+ const composer=element('div','','composer-box');
+ composer.append(element('strong','🛠️ Bộ ghép câu hỏi chuẩn 4 thành phần (luôn khớp sổ cái & mô hình)'));
+ const grid=element('div','','composer-grid');
+ function makeSelect(labelText, opts){
+  const wrap=element('div','','composer-field');
+  const lbl=element('label',labelText);
+  const sel=document.createElement('select');
+  opts.forEach(([val,txt])=>{
+   const o=document.createElement('option');o.value=val;o.textContent=txt;sel.append(o);
+  });
+  wrap.append(lbl,sel);
+  return {wrap,sel};
+ }
+ const fMetric=makeSelect('1. Chỉ tiêu muốn xem',[
+  ['revenue','Doanh thu thuần'],
+  ['gp','Lợi nhuận gộp'],
+  ['cogs','Giá vốn (COGS)'],
+  ['orders','Số đơn hàng'],
+  ['returns','Giá trị trả hàng'],
+  ['aov','Giá trị đơn hàng TB (AOV)'],
+  ['pnl','Báo cáo Lãi/Lỗ (P&L)'],
+  ['ebitda','EBITDA & Lãi/Lỗ cửa hàng'],
+  ['payment','Đơn theo phương thức thanh toán'],
+ ]);
+ const fGroup=makeSelect('2. Phân nhóm / Xếp hạng',[
+  ['by_store','Theo từng cửa hàng'],
+  ['by_channel','Theo từng kênh bán'],
+  ['by_product','Top 5 sản phẩm'],
+  ['by_month','Theo từng tháng'],
+  ['by_day','Theo từng ngày'],
+  ['none','Tổng hợp toàn phạm vi'],
+ ]);
+ const fPeriod=makeSelect('3. Khoảng thời gian',[
+  ['tháng 11 năm 2026','Tháng 11/2026'],
+  ['tháng 10 năm 2026','Tháng 10/2026'],
+  ['tháng 9 năm 2026','Tháng 9/2026'],
+  ['quý 3 năm 2026','Quý 3/2026'],
+  ['năm 2026','Cả năm 2026'],
+  ['7 ngày gần đây','7 ngày gần đây'],
+ ]);
+ const fFilter=makeSelect('4. Bộ lọc (tùy chọn)',[
+  ['','Không lọc riêng'],
+  ['kênh ONLINE','Chỉ kênh ONLINE'],
+  ['kênh POS','Chỉ kênh POS'],
+  ['kênh B2B','Chỉ kênh B2B'],
+  ['cửa hàng 1','Chỉ cửa hàng 1'],
+  ['cửa hàng 3','Chỉ cửa hàng 3'],
+ ]);
+ grid.append(fMetric.wrap,fGroup.wrap,fPeriod.wrap,fFilter.wrap);
+
+ const previewBox=element('div','','composer-preview');
+ const previewCode=element('code','');
+ const previewNote=element('p','','muted');
+ const btnActs=element('div','','composer-actions');
+ const fillBtn=element('button','✏️ Điền vào ô hỏi','secondary');fillBtn.type='button';
+ const runBtn=element('button','🚀 Phân tích ngay');runBtn.type='button';
+ btnActs.append(fillBtn,runBtn);
+ previewBox.append(previewCode,btnActs);
+
+ function composeQuestion(){
+  const m=fMetric.sel.value,g=fGroup.sel.value,p=fPeriod.sel.value,fl=fFilter.sel.value;
+  let note='';
+  if(m==='ebitda'){
+   const stPart=fl.startsWith('cửa hàng')?` ${fl}`:'';
+   const pPart=p==='7 ngày gần đây'?'năm 2026':p;
+   if(p==='7 ngày gần đây'||fl.startsWith('kênh'))note='Store EBITDA tổng hợp theo cửa hàng (theo tháng/quý/năm); tự động chọn phạm vi tương thích.';
+   previewNote.textContent=note;
+   return `EBITDA của từng cửa hàng ${pPart}${stPart}`.replace(/\s+/g,' ').trim();
+  }
+  if(m==='payment'){
+   const stPart=fl.startsWith('cửa hàng')?` ${fl}`:'';
+   previewNote.textContent=fl.startsWith('kênh')?'Thống kê phương thức thanh toán tổng hợp theo toàn chuỗi hoặc theo cửa hàng.':'';
+   return `Thống kê đơn hàng theo phương thức thanh toán ${p}${stPart}`.replace(/\s+/g,' ').trim();
+  }
+  if(m==='pnl'){
+   const pSafe=p==='7 ngày gần đây'?'tháng 10 năm 2026':p;
+   let gPhrase='';
+   if(g==='by_store'&&!fl.startsWith('cửa hàng'))gPhrase='theo cửa hàng';
+   else if(g==='by_channel'&&!fl.startsWith('kênh'))gPhrase='theo kênh';
+   else if(pSafe==='năm 2026')gPhrase='theo tháng';
+   if(p==='7 ngày gần đây'||g==='by_day'||g==='by_product')note='Báo cáo Lãi/Lỗ (P&L) tổng hợp ở cấp tháng/quý/năm theo cửa hàng hoặc kênh.';
+   previewNote.textContent=note;
+   return `Lãi lỗ ${gPhrase} ${fl} ${pSafe}`.replace(/\s+/g,' ').trim();
+  }
+  if(m==='aov'){
+   let gPhrase='';
+   if(g==='by_store'&&!fl.startsWith('cửa hàng'))gPhrase='theo cửa hàng';
+   else if(g==='by_channel'&&!fl.startsWith('kênh'))gPhrase='theo kênh';
+   if(g==='by_product'||g==='by_day'||g==='by_month')note='AOV hỗ trợ toàn chuỗi, theo cửa hàng hoặc theo kênh.';
+   previewNote.textContent=note;
+   return `Giá trị đơn hàng trung bình ${gPhrase} ${fl} ${p}`.replace(/\s+/g,' ').trim();
+  }
+  if(g==='by_product'){
+   if(m==='orders'){
+    previewNote.textContent='Đếm số đơn hỗ trợ tổng hợp, theo cửa hàng, kênh hoặc ngày; câu ghép tự chuyển sang theo kênh.';
+    return `Số đơn hàng theo kênh ${fl} ${p}`.replace(/\s+/g,' ').trim();
+   }
+   const prodMetric={revenue:'doanh thu cao nhất',gp:'lợi nhuận gộp cao nhất',cogs:'giá vốn cao nhất',returns:'trả hàng cao nhất'}[m];
+   previewNote.textContent='';
+   return `Top 5 sản phẩm ${prodMetric} ${fl} ${p}`.replace(/\s+/g,' ').trim();
+  }
+  const mLabel={revenue:'Doanh thu thuần',gp:'Lợi nhuận gộp',cogs:'Giá vốn',orders:'Số đơn hàng',returns:'Giá trị trả hàng'}[m];
+  let gLabel='';
+  if(g==='by_store'&&!fl.startsWith('cửa hàng'))gLabel='theo cửa hàng';
+  else if(g==='by_channel'&&!fl.startsWith('kênh'))gLabel='theo kênh';
+  else if(g==='by_month')gLabel='theo tháng';
+  else if(g==='by_day')gLabel='theo ngày';
+  previewNote.textContent='';
+  return `${mLabel} ${gLabel} ${fl} ${p}`.replace(/\s+/g,' ').trim();
+ }
+ function updatePreview(){previewCode.textContent=composeQuestion();}
+ [fMetric.sel,fGroup.sel,fPeriod.sel,fFilter.sel].forEach(s=>s.onchange=updatePreview);
+ updatePreview();
+ fillBtn.onclick=()=>{input.value=composeQuestion();input.focus();};
+ runBtn.onclick=()=>askQuestion(composeQuestion());
+ composer.append(grid,previewBox,previewNote);
+ host.append(tabs,scopeBox,sampleWrap,composer);
+})();
+</script></body></html>

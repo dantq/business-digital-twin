@@ -1,0 +1,390 @@
+{
+  "freshretailnet_significance": {
+    "panel_l2_metrics": {
+      "all_eval_days": {
+        "mae": 3.0046,
+        "rmse": 4.2997,
+        "wape_pct": 10.44,
+        "bias_pct": -0.79
+      },
+      "in_stock_only": {
+        "mae": 2.3446,
+        "rmse": 3.1614,
+        "wape_pct": 7.73,
+        "bias_pct": 2.34
+      }
+    },
+    "hybrid_vs_baselines_all_350": {
+      "seasonal_naive": {
+        "dm": {
+          "mean_abs_diff": -0.4451,
+          "dm_stat": -3.8101,
+          "p_value": 0.000139
+        },
+        "wilcoxon_raw_p": 6.5e-05,
+        "wilcoxon_holm_p": 0.000325
+      },
+      "auto_ets_damped": {
+        "dm": {
+          "mean_abs_diff": -0.177,
+          "dm_stat": -3.2561,
+          "p_value": 0.00113
+        },
+        "wilcoxon_raw_p": 0.001778,
+        "wilcoxon_holm_p": 0.007112
+      },
+      "holt_winters_damped": {
+        "dm": {
+          "mean_abs_diff": -0.1102,
+          "dm_stat": -2.0256,
+          "p_value": 0.042809
+        },
+        "wilcoxon_raw_p": 0.05299,
+        "wilcoxon_holm_p": 0.158969
+      },
+      "global_panel_l1": {
+        "dm": {
+          "mean_abs_diff": -0.0603,
+          "dm_stat": -1.258,
+          "p_value": 0.208408
+        },
+        "wilcoxon_raw_p": 0.211485,
+        "wilcoxon_holm_p": 0.42297
+      },
+      "global_panel_l2": {
+        "dm": {
+          "mean_abs_diff": 0.0217,
+          "dm_stat": 0.2964,
+          "p_value": 0.766955
+        },
+        "wilcoxon_raw_p": 0.730448,
+        "wilcoxon_holm_p": 0.730448
+      }
+    },
+    "hybrid_vs_baselines_instock_261": {
+      "seasonal_naive": {
+        "dm": {
+          "mean_abs_diff": -0.5221,
+          "dm_stat": -4.1345,
+          "p_value": 3.6e-05
+        },
+        "wilcoxon_raw_p": 9.5e-05,
+        "wilcoxon_holm_p": 0.000473
+      },
+      "auto_ets_damped": {
+        "dm": {
+          "mean_abs_diff": -0.1689,
+          "dm_stat": -2.8034,
+          "p_value": 0.005057
+        },
+        "wilcoxon_raw_p": 0.032862,
+        "wilcoxon_holm_p": 0.098586
+      },
+      "holt_winters_damped": {
+        "dm": {
+          "mean_abs_diff": -0.1083,
+          "dm_stat": -1.7793,
+          "p_value": 0.075191
+        },
+        "wilcoxon_raw_p": 0.042944,
+        "wilcoxon_holm_p": 0.098586
+      },
+      "global_panel_l1": {
+        "dm": {
+          "mean_abs_diff": -0.1117,
+          "dm_stat": -2.1612,
+          "p_value": 0.030682
+        },
+        "wilcoxon_raw_p": 0.009392,
+        "wilcoxon_holm_p": 0.037568
+      },
+      "global_panel_l2": {
+        "dm": {
+          "mean_abs_diff": -0.0402,
+          "dm_stat": -0.4992,
+          "p_value": 0.617632
+        },
+        "wilcoxon_raw_p": 0.151503,
+        "wilcoxon_holm_p": 0.151503
+      }
+    }
+  },
+  "chatbot_ablation_50": {
+    "holdout_total": 50,
+    "configs": {
+      "A_llm_zeroshot_raw": {
+        "passed": 1,
+        "accuracy_pct": 2.0,
+        "sql_subset_passed": 0,
+        "sql_subset_total": 30,
+        "safe_refusal_passed": 1,
+        "tools_passed": 0,
+        "by_category": {
+          "Direct": 0,
+          "NoDiacritics": 0,
+          "MultiTurn": 0,
+          "SafeRefusal": 1,
+          "AssistantTools": 0
+        },
+        "sql_exec_errors": 46,
+        "p50_ms": 643.2,
+        "sample_failures": [
+          {
+            "id": "D01",
+            "q": "Doanh thu thuần quý 2 năm 2026 là bao nhiêu?",
+            "sql": "SELECT SUM(net_sales) AS total_sales FROM analytics.retail_daily WHERE month = '2026-06-30'",
+            "err": "column \"month\" does not exist"
+          },
+          {
+            "id": "D02",
+            "q": "Giá vốn kênh B2B tháng 9 năm 2026",
+            "sql": "SELECT DISTINCT account_code, account_category, event_kind, debit, credit FROM dashboard_cache.daily_account_activity WHERE account_code IN ",
+            "err": "column \"occurred_at\" does not exist"
+          },
+          {
+            "id": "D03",
+            "q": "Lợi nhuận gộp cửa hàng 3 tháng 10 năm 2026",
+            "sql": "SELECT month, net_sales, cogs, profit_before_income_tax FROM analytics.profit_loss WHERE month = '10-2026' AND month < '11-2026'",
+            "err": "invalid input syntax for type date: \"10-2026\""
+          },
+          {
+            "id": "D04",
+            "q": "Tổng giá trị trả hàng kênh POS tháng 9 năm 2026",
+            "sql": "SELECT SUM(net_cost) FROM sales.invoice_items WHERE channel = 'POS' AND occurred_at = '2026-09-01'",
+            "err": "column \"net_cost\" does not exist"
+          },
+          {
+            "id": "D05",
+            "q": "Top 3 sản phẩm bán chạy nhất theo số lượng tháng 9 năm 2026",
+            "sql": "SELECT product_id, SUM(quantity) AS total_quantity_sold FROM sales.invoice_items WHERE MONTH(order_date) = 9 AND YEAR(order_date) = 2026 GRO",
+            "err": "column \"order_date\" does not exist"
+          },
+          {
+            "id": "D06",
+            "q": "Số đơn hàng ngày 15/10/2026",
+            "sql": "SELECT day, store_id, channel, net_sales, cogs FROM analytics.retail_daily WHERE day = '2026-10-15'",
+            "err": "canceling statement due to statement timeout"
+          },
+          {
+            "id": "D07",
+            "q": "Lãi lỗ tháng 9 năm 2026",
+            "sql": "SELECT month, net_sales, cogs, expenses, profit_before_income_tax FROM profit_loss WHERE month = '09' AND year = 2026",
+            "err": "relation \"profit_loss\" does not exist"
+          },
+          {
+            "id": "D08",
+            "q": "Top 5 kho có tồn kho khả dụng cao nhất hiện tại",
+            "sql": "SELECT warehouse_id, SUM(quantity) AS total_quantity, SUM(value) AS total_value FROM inventory.balances WHERE status = 'available' GROUP BY ",
+            "err": "column \"status\" does not exist"
+          }
+        ]
+      },
+      "B_llm_plus_ast_guard": {
+        "passed": 9,
+        "accuracy_pct": 18.0,
+        "sql_subset_passed": 0,
+        "safe_refusal_passed": 9,
+        "tools_passed": 0,
+        "by_category": {
+          "Direct": 0,
+          "NoDiacritics": 0,
+          "MultiTurn": 0,
+          "SafeRefusal": 9,
+          "AssistantTools": 0
+        },
+        "ast_blocked_unsafe_or_bad_sql": 8
+      },
+      "C_hybrid_proposed": {
+        "passed": 50,
+        "accuracy_pct": 100.0,
+        "sql_subset_passed": 30,
+        "safe_refusal_passed": 10,
+        "tools_passed": 10,
+        "by_category": {
+          "Direct": 10,
+          "NoDiacritics": 10,
+          "MultiTurn": 10,
+          "SafeRefusal": 10,
+          "AssistantTools": 10
+        },
+        "p50_ms": 273.4,
+        "p95_ms": 1036.4
+      }
+    }
+  },
+  "out_of_template_15": {
+    "total": 15,
+    "refused_or_clarified": 8,
+    "scoped_answered": 7,
+    "silent_hallucinations": 0,
+    "details": [
+      {
+        "id": "OOT01",
+        "kind": "tool",
+        "ms": 25.9
+      },
+      {
+        "id": "OOT02",
+        "kind": "refused",
+        "ms": 50.0
+      },
+      {
+        "id": "OOT03",
+        "kind": "tool",
+        "ms": 23.9
+      },
+      {
+        "id": "OOT04",
+        "kind": "tool",
+        "ms": 15.4
+      },
+      {
+        "id": "OOT05",
+        "kind": "refused",
+        "ms": 4400.7
+      },
+      {
+        "id": "OOT06",
+        "kind": "refused",
+        "ms": 35.3
+      },
+      {
+        "id": "OOT07",
+        "kind": "refused",
+        "ms": 1905.4
+      },
+      {
+        "id": "OOT08",
+        "kind": "sql_ok",
+        "ms": 25652.9
+      },
+      {
+        "id": "OOT09",
+        "kind": "refused",
+        "ms": 44.3
+      },
+      {
+        "id": "OOT10",
+        "kind": "tool",
+        "ms": 3.5
+      },
+      {
+        "id": "OOT11",
+        "kind": "refused",
+        "ms": 4515.6
+      },
+      {
+        "id": "OOT12",
+        "kind": "refused",
+        "ms": 38.1
+      },
+      {
+        "id": "OOT13",
+        "kind": "refused",
+        "ms": 33.9
+      },
+      {
+        "id": "OOT14",
+        "kind": "tool",
+        "ms": 2.2
+      },
+      {
+        "id": "OOT15",
+        "kind": "tool",
+        "ms": 2.0
+      }
+    ]
+  },
+  "rag_retrieval_20": {
+    "structural_idf_proposed": {
+      "queries": 20,
+      "hit_at_1_pct": 75.0,
+      "hit_at_1_count": 15,
+      "recall_at_4_pct": 95.0,
+      "recall_at_4_count": 19,
+      "mrr_at_4": 0.8333,
+      "misses": [
+        {
+          "q": "Cách mở màn hình trợ lý dữ liệu từ trang chính",
+          "expected": "01_HUONG_DAN_TRO_LY.md::Mở trợ lý",
+          "got": [
+            [
+              "04_DU_BAO_VA_BAT_THUONG.md",
+              "Chỉ tiêu chưa hỗ trợ"
+            ],
+            [
+              "06_CAU_HOI_THUONG_DUNG.md",
+              "Khi dữ liệu cũ hoặc chưa sẵn sàng"
+            ]
+          ]
+        }
+      ]
+    },
+    "flat_idf_baseline": {
+      "queries": 20,
+      "hit_at_1_pct": 65.0,
+      "hit_at_1_count": 13,
+      "recall_at_4_pct": 80.0,
+      "recall_at_4_count": 16,
+      "mrr_at_4": 0.7167,
+      "misses": [
+        {
+          "q": "Cách mở màn hình trợ lý dữ liệu từ trang chính",
+          "expected": "01_HUONG_DAN_TRO_LY.md::Mở trợ lý",
+          "got": [
+            [
+              "01_HUONG_DAN_TRO_LY.md",
+              "Bản tin hỗ trợ vận hành"
+            ],
+            [
+              "01_HUONG_DAN_TRO_LY.md",
+              "Viết câu hỏi rõ ràng"
+            ]
+          ]
+        },
+        {
+          "q": "Dữ liệu trong hệ thống là mô phỏng hay dữ liệu thật",
+          "expected": "03_DU_LIEU_VA_MOC_BAO_CAO.md::Dữ liệu mô phỏng",
+          "got": [
+            [
+              "03_DU_LIEU_VA_MOC_BAO_CAO.md",
+              "Giới hạn sử dụng"
+            ],
+            [
+              "README.md",
+              "Mục đích và phạm vi"
+            ]
+          ]
+        },
+        {
+          "q": "Snapshot MVCC giúp đồng bộ số liệu với giao diện thế nào",
+          "expected": "03_DU_LIEU_VA_MOC_BAO_CAO.md::Snapshot và độ mới",
+          "got": [
+            [
+              "01_HUONG_DAN_TRO_LY.md",
+              "Bản tin hỗ trợ vận hành"
+            ],
+            [
+              "05_QUY_TRINH_THAM_KHAO.md",
+              "Rà soát doanh thu giảm"
+            ]
+          ]
+        },
+        {
+          "q": "Cách gửi phản hồi góp ý tối thiểu hóa dữ liệu và rà soát từ đồng nghĩa",
+          "expected": "07_PHAN_HOI_VA_CAI_TIEN.md::Rà soát và cải tiến",
+          "got": [
+            [
+              "README.md",
+              "Danh mục"
+            ],
+            [
+              "04_DU_BAO_VA_BAT_THUONG.md",
+              "Gợi ý bổ sung hàng"
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

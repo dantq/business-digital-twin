@@ -1,0 +1,170 @@
+\chapter{Tái lập thí nghiệm và quy trình kiểm thử}
+\label{app:reproducibility}
+\vspace{-10pt}
+
+Phụ lục này cung cấp các câu lệnh tái lập thí nghiệm khoa học, kiểm thử tự động và kiểm tra chất lượng máy chủ web từ thư mục gốc của kho mã nguồn.
+
+\vspace{-6pt}
+\section{Lệnh tái lập các bộ thí nghiệm khoa học}
+\label{app:exp_commands}
+
+Các thí nghiệm dự báo, tối ưu tồn kho, kinh tế lượng khách hàng và bộ kiểm thử đơn vị trình bày tại Chương~\ref{ch:experiments} và Chương~\ref{ch:testing_security} được chạy lại qua Đoạn mã~\ref{lst:exp_cmds}.
+
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,aboveskip=2pt,belowskip=1pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học, tồn kho 100 kịch bản, xác minh bổ sung và 204 bài kiểm thử}]
+# (*@1. Bộ thực nghiệm khoa học (FreshRetailNet-50K, UCI, Prophet, BG/NBD, doanh nghiệp)@*)
+python scripts/benchmark_scientific_upgrades.py
+# (*@2. Thực nghiệm ghép cặp 100 kịch bản tồn kho (CVaR10 và Wilcoxon--Holm)@*)
+python scripts/experiment_forecast_inventory_scenarios.py
+# (*@3. Xác minh bổ sung (Gamma--Gamma 183 ngày, 10 hạt giống sốc, MPIW, SQLi 24 mẫu)@*)
+python scripts/experiment_supplemental_verification.py
+# (*@4. Toàn bộ 204 bài kiểm thử đơn vị và tích hợp PostgreSQL@*)
+TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
+\end{lstlisting}
+
+Lưu ý: khi chạy tập kiểm thử tích hợp trên PostgreSQL cục bộ, cần nạp biến môi trường từ tệp \texttt{.env} và thiết lập \texttt{TEST\_DATABASE\_URL} bằng \texttt{"dbname=postgres"} để toàn bộ \(204\) bài kiểm thử được thực thi đầy đủ.
+
+\vspace{-6pt}
+\section{Lệnh kiểm thử web, 50 câu ngoài mẫu và áp lực 1.500 kịch bản}
+\label{app:qa_commands}
+
+Sau khi khởi động máy chủ trên cổng \texttt{8765}, các bộ kiểm thử web, đối chiếu \(50\) câu ngoài mẫu sổ cái PostgreSQL, đối chứng loại trừ và áp lực chạy theo Đoạn mã~\ref{lst:qa_cmds}.
+
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,aboveskip=2pt,belowskip=1pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy kiểm thử chất lượng web, ngoài mẫu, đối chứng và áp lực}]
+# (*@1. Khởi động máy chủ phân tích và điều hành (cổng mặc định 8765)@*)
+python scripts/start_analytics.py
+# (*@2. Chạy bộ kiểm thử chất lượng web toàn diện (122 ca)@*)
+python scripts/comprehensive_web_qa_suite.py
+# (*@3. Chạy bộ holdout 50 câu đối chiếu trực tiếp sổ cái PostgreSQL@*)
+python scripts/experiment_chatbot_50_holdout.py
+# (*@4. Chạy đối chứng loại trừ SLM/AST, 15 câu ngoài khung, RAG và DM/Wilcoxon@*)
+python scripts/experiment_phd_audit_ablations.py
+# (*@5. Chạy kiểm thử áp lực chính thức 1.500 kịch bản (8 nhóm và 24 luồng)@*)
+python scripts/stress_test_1500_suite.py
+# (*@6. Chạy kiểm toán logic DOM, SVG, CSV và phân quyền 8 thẻ trên node:vm@*)
+node scripts/audit_full_ui_clickthrough.mjs
+\end{lstlisting}
+
+\chapter{Danh mục tệp báo cáo thực nghiệm và ánh xạ tên mô hình}
+\label{app:artifacts}
+
+\section{Danh mục mười tệp JSON kết quả thực nghiệm}
+\label{app:artifact_list}
+
+Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(10\) tệp JSON kết quả thực thi lưu trong thư mục \texttt{docs/} của dự án (Bảng~\ref{tab:artifact_index}).
+
+\begin{table}[htbp]
+\centering
+\caption{Danh mục 10 tệp kết quả thực nghiệm JSON làm nguồn đối chiếu cho khóa luận}
+\label{tab:artifact_index}
+\footnotesize
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}L{6.8cm}L{7.6cm}@{}}
+\toprule
+\textbf{Đường dẫn tệp báo cáo} & \textbf{Nội dung kiểm chứng chính} \\
+\midrule
+\texttt{docs/EXPERIMENT-SCIENTIFIC-UPGRADES-V5.json} & FreshRetailNet-50K, UCI Online Retail II, chuỗi tháng Prophet, trượt \(3\times 28\) ngày, dòng tiền \(91\) ngày, BG/NBD holdout và Newsvendor \(3\) chế độ. \\
+\texttt{docs/EXPERIMENT-FORECAST-INVENTORY-100SCENARIOS.json} & Ghép cặp \(100\) hạt giống tồn kho FEFO, khoảng tin cậy \(95\%\), \(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\) và kiểm định Wilcoxon--Holm. \\
+\texttt{docs/EXPERIMENT-SUPPLEMENTAL-VERIFICATION.json} & Kiểm đếm \(66\) bảng và \(19\) khung nhìn PostgreSQL, độ trễ \(24/24\) SQLi, holdout \(183\) ngày Gamma--Gamma, độ sắc nét MPIW CQR/ACI và \(10\) hạt giống sốc tồn kho. \\
+\texttt{docs/EXPERIMENT-FRESHRETAILNET-50K.json} & Chi tiết tập con \(50\) chuỗi FreshRetailNet-50K (\(N=350\) toàn kỳ / \(261\) còn hàng) kèm bao phủ CQR. \\
+\texttt{docs/EXPERIMENT-UCI-ONLINE-RETAIL-II.json} & Đối sánh \(20\) mã hàng bán sỉ B2B trên cửa sổ \(3 \times 28 = 84\) ngày holdout (\(N=1.680\)). \\
+\texttt{docs/EXPERIMENT-WEB-CHATBOT-1500-STRESS.json} & Kết quả \(1.500/1.500\) kịch bản áp lực theo \(8\) nhóm, \(p_{50}/p_{95}/p_{99}\), bộ đệm LRU, Singleflight và Circuit Breaker. \\
+\texttt{docs/EXPERIMENT-CHATBOT-50-HOLDOUT.json} & Kết quả \(50/50\) câu holdout độc lập kèm xác minh khớp số học trực tiếp \(30/30\) truy vấn SQL với sổ cái PostgreSQL (\(p_{50} = 248{,}5\,\text{ms}\)). \\
+\texttt{docs/EXPERIMENT-PHD-ABLATIONS.json} & Đối chứng loại trừ 3 cấu hình SLM/AST trên 50 câu, 15 câu ngoài khung, 20 câu RAG và kiểm định DM/Wilcoxon FreshRetailNet-50K. \\
+\texttt{docs/web-qa-comprehensive-report.json} & Kết quả \(122/122\) ca kiểm thử chất lượng web theo \(8\) nhóm chức năng, đa lượt và bảo mật. \\
+\texttt{docs/ml-evaluation.json} & Hồ sơ đánh giá mô hình học máy cơ sở và khóa SHA-256 tập holdout tương lai. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Bảng ánh xạ thuật ngữ mô hình học thuật sang mã nguồn}
+\label{app:model_mapping}
+
+Bảng~\ref{tab:model_name_mapping} cung cấp ánh xạ một--đối--một giữa tên mô hình tiếng Việt sử dụng trong khóa luận và mã định danh tương ứng trong mã nguồn Python cùng các tệp JSON báo cáo.
+
+\begin{table}[htbp]
+\centering
+\caption{Ánh xạ một--đối--một giữa tên học thuật và mã định danh trong mã nguồn/JSON}
+\label{tab:model_name_mapping}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{@{}L{4.8cm}L{5.4cm}L{4.2cm}@{}}
+\toprule
+\textbf{Tên học thuật trong khóa luận} & \textbf{Mã định danh mã nguồn / JSON} & \textbf{Nhóm phân loại} \\
+\midrule
+Mốc lặp tuần trước & \texttt{seasonal\_naive} & 9 ứng viên cơ sở \\
+Trung bình theo thứ & \texttt{weekday\_mean} & 9 ứng viên cơ sở \\
+Trung bình thứ suy giảm & \texttt{weighted\_weekday} & 9 ứng viên cơ sở \\
+Xu hướng theo thứ & \texttt{weekday\_trend} & 9 ứng viên cơ sở \\
+Croston--SBA & \texttt{croston\_sba} & 9 ứng viên cơ sở \\
+Holt--Winters giảm dần & \texttt{holt\_winters\_damped} & 9 ứng viên cơ sở \\
+ETS giảm dần tự động & \texttt{auto\_ets\_damped} & 9 ứng viên cơ sở \\
+Mùa vụ năm--thứ & \texttt{seasonal\_yoy\_weekday} & 9 ứng viên cơ sở \\
+Lai thứ--ngày tháng & \texttt{monthday\_hybrid} & 9 ứng viên cơ sở \\
+\midrule
+Tổ hợp thích nghi & \texttt{adaptive\_ensemble} & Tổ hợp và Panel \\
+Panel toàn cục \(L_1\) & \texttt{global\_panel\_l1} & Tổ hợp và Panel \\
+Panel toàn cục \(L_2\) & \texttt{global\_panel\_l2} & Tổ hợp và Panel \\
+Panel toàn cục Tweedie & \texttt{global\_panel\_tweedie} & Tổ hợp và Panel \\
+Panel khử kiểm duyệt & \texttt{global\_panel\_uncensored} & Tổ hợp và Panel \\
+Mô hình lai Panel--ETS & \texttt{hybrid\_panel\_auto\_ets} & Mô hình lai \\
+Mô hình lai Panel--Thống kê & \texttt{hybrid\_l1\_stat} & Mô hình lai \\
+Mô hình lai GBDT--ETS theo tầm xa & \texttt{horizon\_aware\_gbdt\_ets} & Mô hình lai \\
+\midrule
+Quy tắc tĩnh 21 ngày & \texttt{Heuristic-21d} / \texttt{Static-21d} & Chính sách tồn kho \\
+Offline DQN (tham chiếu) & \texttt{dqn\_offline\_reference} & Chính sách tồn kho \\
+Chính sách Mốc lặp tuần trước & \texttt{Seasonal-Naive-Policy} & Chính sách tồn kho \\
+Chính sách Dự báo Năm--Thứ & \texttt{YoY-Weekday-Policy} & Chính sách tồn kho \\
+Chính sách Dự báo Bảo giác & \texttt{Conformal-Forecast-Policy} & Chính sách tồn kho \\
+Sữa tươi thanh trùng (14 ngày) & \texttt{Fresh-Dairy-14d} & Dòng sản phẩm giả lập \\
+Sữa chua bảo quản lạnh (21 ngày) & \texttt{Chilled-Yogurt-21d} & Dòng sản phẩm giả lập \\
+Thực phẩm khô đóng gói (120 ngày) & \texttt{Dry-Snack-120d} & Dòng sản phẩm giả lập \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\chapter{Cấu trúc tổ chức mã nguồn dự án}
+\label{app:source_tree}
+
+Kho mã nguồn được tổ chức phân tầng rõ ràng giữa mô-đun mô phỏng giao dịch chuẩn kế toán (\texttt{src/twin/}), ứng dụng phân tích, dự báo và trợ lý AI (\texttt{src/retail\_app/}), kịch bản thực nghiệm tái lập và mã nguồn khóa luận (Đoạn mã~\ref{lst:source_tree}).
+
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,label={lst:source_tree},caption={Sơ đồ tổ chức mã nguồn dự án Bản sao Số bán lẻ đa chi nhánh}]
+business-digital-twin/
+|-- src/
+|  |-- twin/                        # (*@Mô phỏng giao dịch, kế toán kép và tổng hợp@*)
+|  |  |-- behavior.py               # (*@Hành vi khách hàng và chi nhánh@*)
+|  |  |-- calendar.py               # (*@Lịch mùa vụ, ngày lễ và kỳ hạch toán@*)
+|  |  |-- catalog.py                # (*@Danh mục 10 cửa hàng, 60 sản phẩm, 10 nhà cung cấp@*)
+|  |  |-- checks.py                 # (*@Bất biến tổng quát (gộp cùng retail/enterprise: 63/63)@*)
+|  |  |-- dashboard_rollups.py      # (*@5 bảng tổng hợp lũy tiến (dashboard\_cache)@*)
+|  |  |-- descriptive_catalog.py    # (*@Bảng danh mục mô tả lược đồ (reference)@*)
+|  |  |-- engine.py                 # (*@Động cơ sinh giao dịch và cập nhật trạng thái@*)
+|  |  |-- enterprise.py / .sql      # (*@Lược đồ và nghiệp vụ doanh nghiệp chuẩn kế toán@*)
+|  |  |-- enterprise_checks.py      # (*@Bất biến sổ cái kép và tồn kho FEFO@*)
+|  |  |-- model.py                  # (*@Cấu trúc thực thể và tham số mô phỏng@*)
+|  |  |-- performance.sql           # (*@Chỉ mục tối ưu hiệu năng PostgreSQL@*)
+|  |  |-- retail.py / .sql          # (*@Lược đồ nghiệp vụ bán lẻ và truy vấn đối chiếu@*)
+|  |  |-- retail_checks.py          # (*@Bất biến luồng bán hàng và trả hàng@*)
+|  |  `-- schema.sql                # (*@Khởi tạo lõi (cùng retail/enterprise: 59 bảng, 16 khung nhìn)@*)
+|  `-- retail_app/                  # (*@Ứng dụng phân tích, dự báo và trợ lý AI@*)
+|     |-- forecast_models.py        # (*@9 mô hình cơ sở, CQR đơn điệu và ACI@*)
+|     |-- panel_forecast.py         # (*@Panel toàn cục L1, L2, Tweedie và khử kiểm duyệt@*)
+|     |-- forecast.py               # (*@Dự báo 28N/13T và Newsvendor trần FEFO@*)
+|     |-- calendar_signals.py       # (*@Tín hiệu lịch và mùa vụ ngày trong tháng@*)
+|     |-- customer_clv.py           # (*@MLE chính xác BG/NBD và Gamma--Gamma@*)
+|     |-- business_ops.py           # (*@CCC, EBITDA cửa hàng, gom đơn mua, cận hạn, giỏ hàng@*)
+|     |-- decision_briefing.py      # (*@Bản tin vận hành 7 đầu mục ưu tiên@*)
+|     |-- decisions.py              # (*@Sổ phê duyệt quyết định khép kín 2 bước@*)
+|     |-- inventory_rl.py           # (*@Môi trường FEFO và đối chứng Offline DQN@*)
+|     |-- ml_models.py / ml_report.py # (*@Học máy đối chứng và giám sát hiệu chuẩn mô hình@*)
+|     |-- sql_chat.py               # (*@Text-to-SQL 2 bước, tiền lọc và AST sqlglot@*)
+|     |-- assistant.py              # (*@Định tuyến 23 công cụ đơn định và RAG cấu trúc@*)
+|     |-- feedback.py / local_ai.py # (*@Học phản hồi và Circuit Breaker Ollama@*)
+|     |-- cache.py / queries.py     # (*@LRU 16 phân đoạn, Singleflight và truy vấn@*)
+|     |-- server.py                 # (*@HTTP API, Snapshot MVCC, CSRF và tiêu đề bảo mật@*)
+|     `-- static/                   # (*@Bảng điều hành 8 thẻ, biểu đồ SVG và trang /chat@*)
+|-- knowledge_base/                 # (*@Kho tri thức Markdown phục vụ truy xuất RAG@*)
+|-- scripts/                        # (*@Kịch bản thực nghiệm khoa học, kiểm thử và áp lực@*)
+|-- tests/                          # (*@204 bài kiểm thử (24 bộ tự động)@*)
+|-- docs/                           # (*@10 tệp JSON báo cáo thực nghiệm và kiểm chứng@*)
+`-- thesis/                         # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
+\end{lstlisting}

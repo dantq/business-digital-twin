@@ -1,0 +1,42 @@
+\thesispart{I}{PHẦN MỞ ĐẦU}
+\label{part:intro}
+
+\partheading{1. Lý do chọn đề tài}
+\label{sec:context}
+
+Trong ngành bán lẻ hiện đại, đặc biệt ở các chuỗi cửa hàng đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống có hạn sử dụng ngắn, việc điều hành dựa trên báo cáo tổng hợp cuối ngày thường tạo ra độ trễ quyết định đáng kể. Khi nhu cầu tại một chi nhánh tăng đột biến hoặc nhà cung cấp đầu mối giao hàng chậm, rủi ro tài chính nhanh chóng phân hóa thành hai thái cực: thiếu hàng tại quầy gây mất doanh thu và suy giảm mức độ gắn bó của khách hàng, hoặc tích trữ quá mức dẫn đến hủy hàng quá hạn sử dụng theo nguyên tắc xuất kho ưu tiên hạn dùng gần nhất (FEFO).
+
+Khái niệm Bản sao Số (Digital Twin) được Grieves và Vickers \cite{grieves2017dt} đề xuất và Tao cùng cộng sự \cite{tao2019dt} hệ thống hóa như một mô hình số phản chiếu đồng bộ trạng thái của hệ thống vật lý để hỗ trợ mô phỏng và ra quyết định. Áp dụng vào bán lẻ, Bản sao Số vượt ra ngoài phạm vi bảng thống kê hồi cố bằng cách duy trì một trạng thái sổ cái thống nhất gồm doanh thu thuần, biên lãi gộp, tồn kho theo từng lô hạn dùng, công nợ và hành vi khách hàng. Trên nền dữ liệu đó, hệ thống tích hợp trực tiếp dự báo nhu cầu có định lượng bất định, mô phỏng kịch bản giả định, tối ưu đặt hàng và trợ lý phân tích AI trung thực với nguồn sổ cái.
+
+\partheading{2. Mục tiêu và câu hỏi nghiên cứu}
+\label{sec:research_questions}
+
+Mục tiêu tổng quát của khóa luận là thiết kế, hiện thực hóa và kiểm chứng định lượng một hệ thống Bản sao Số bán lẻ đa chi nhánh khép kín, kết nối đồng bộ từ cơ sở dữ liệu sổ cái kế toán đến dự báo có định lượng bất định, tối ưu tồn kho khả hoại và trợ lý phân tích AI an toàn. Khóa luận triển khai bốn câu hỏi nghiên cứu trọng tâm:
+
+\begin{itemize}
+  \item Câu hỏi 1 (Dự báo nhu cầu và định lượng bất định): Việc phối hợp danh mục mô hình thống kê giảm dần xu hướng, hồi quy bảng (Panel) toàn cục chuẩn hóa quy mô nhân quả có khử kiểm duyệt hết hàng và hiệu chuẩn bảo giác (CQR/ACI) có cải thiện sai số WAPE và duy trì độ bao phủ khoảng dự báo mục tiêu \(90\%\) trên cả dữ liệu công khai lẫn tập mô phỏng doanh nghiệp hay không?
+  \item Câu hỏi 2 (Tối ưu tồn kho khả hoại và vòng đời khách hàng): Chính sách Newsvendor có trần hạn dùng FEFO (\(\le 65\%\) vòng đời) tích hợp độ trễ giao hàng nhà cung cấp có vượt trội về lợi nhuận và giảm hủy hàng so với quy tắc tĩnh và mạng Q sâu ngoại tuyến (Offline DQN) qua các chế độ biến động hay không? Cặp mô hình BG/NBD và Gamma--Gamma có dự báo tin cậy tần suất mua và giá trị đơn hàng ngoài mẫu hay không?
+  \item Câu hỏi 3 (Độ chính xác ngữ nghĩa và an toàn của trợ lý phân tích AI): Kiến trúc lai gồm \(23\) công cụ đơn định trên ảnh chụp dữ liệu, truy xuất tri thức cấu trúc kiểu BM25 và bộ biên dịch ngữ nghĩa năm thành phần kết hợp xác nhận hai bước, kiểm định cây cú pháp trừu tượng (AST) có bảo đảm khớp số liệu với sổ cái PostgreSQL và chặn các mẫu né tránh SQLi ở độ trễ tương tác hay không?
+  \item Câu hỏi 4 (Khả năng vận hành đồng thời và chuẩn tiếp cận giao diện): Kiến trúc ảnh chụp đa phiên bản (Snapshot MVCC) kết hợp tổng hợp lũy tiến, Bản tin vận hành ưu tiên, sổ phê duyệt quyết định hai bước và chuẩn WCAG 2.1 AA+ \cite{w3c2018wcag} có bảo đảm độ ổn định dưới tải đồng thời và tính nhất quán giao diện tiếng Việt hay không?
+\end{itemize}
+
+Ma trận ánh xạ chi tiết bốn câu hỏi nghiên cứu tới cấu phần kỹ thuật đề xuất, nguồn dữ liệu kiểm chứng và tiêu chí nghiệm thu định lượng được trình bày tại Chương~\ref{ch:experiments} (Bảng~\ref{tab:rq_mapping}).
+
+\partheading{3. Ý nghĩa khoa học và thực tiễn của đề tài}
+\label{sec:significance}
+
+Về ý nghĩa khoa học, khóa luận kết nối thống nhất bốn bài toán thường bị xử lý rời rạc trong các hệ thống thông tin bán lẻ. Thứ nhất là dự báo đa chuỗi có khử kiểm duyệt hết hàng kèm định lượng bất định không tham số bằng hồi quy phân vị hiệu chuẩn bảo giác đơn điệu (CQR) và suy diễn bảo giác thích nghi (ACI) \cite{romano2019cqr,gibbs2021aci}. Thứ hai là tối ưu tồn kho khả hoại Newsvendor dưới ràng buộc vòng đời lô hàng FEFO và bất định trễ cung ứng. Thứ ba là ước lượng hợp lý cực đại (MLE) cho cặp mô hình khách hàng không hợp đồng BG/NBD và Gamma--Gamma. Cuối cùng là cơ chế định tuyến lai kết hợp truy xuất cấu trúc kiểu BM25 \cite{robertson2009bm25} và biên dịch ngữ nghĩa có kiểm định hình thức cây AST trên ảnh chụp dữ liệu nhất quán.
+
+Về ý nghĩa thực tiễn, đề tài cung cấp một kiến trúc tham chiếu cùng hệ thống phần mềm Bản sao Số hoàn chỉnh cho các chuỗi bán lẻ đa chi nhánh kinh doanh hàng tiêu dùng nhanh và thực phẩm tươi sống. Hệ thống giúp người điều hành mô phỏng tác động trễ cung ứng trước khi đặt hàng để giảm hao hụt quá hạn, theo dõi trạng thái thanh khoản vốn lưu động kịp thời, phê duyệt đơn mua hai bước chống ghi trùng ngân sách và ẩn danh thông tin định danh cá nhân (PII) theo Nghị định số 13/2023/NĐ-CP \cite{vietnam2023nd13}.
+
+\partheading{4. Bố cục của khóa luận}
+\label{sec:contributions}
+
+Tuân thủ Hướng dẫn số 1967/HD-ĐHH, nội dung khóa luận sau Phần I được trình bày theo bốn phần tiếp nối và ba phụ lục:
+\begin{itemize}
+  \item Phần~\ref{part:overview} --- Tổng quan vấn đề nghiên cứu: hệ thống hóa bốn hướng nghiên cứu nền tảng, chỉ ra bốn khoảng trống kỹ thuật và đối sánh trực tiếp với giải pháp đề xuất.
+  \item Phần~\ref{part:methods} --- Đối tượng, phạm vi và phương pháp nghiên cứu: xác định đối tượng nghiên cứu, ranh giới dữ liệu kiểm chứng minh bạch và ba nhóm phương pháp nghiên cứu xuyên suốt khóa luận.
+  \item Phần~\ref{part:results} --- Nội dung và kết quả nghiên cứu: gồm bốn chương chi tiết trình bày cơ sở lý thuyết và mô hình toán học đề xuất (Chương~\ref{ch:methods_models}), thiết kế và xây dựng hệ thống (Chương~\ref{ch:system_design}), thực nghiệm và đánh giá khoa học (Chương~\ref{ch:experiments}), và kiểm thử hệ thống, hiệu năng cùng an toàn thông tin (Chương~\ref{ch:testing_security}).
+  \item Phần~\ref{part:conclusion} --- Kết luận và kiến nghị: tổng kết mức độ đáp ứng bốn câu hỏi nghiên cứu, phân tích khách quan năm hạn chế hiện tại và đề xuất lộ trình triển khai sản xuất ba giai đoạn.
+  \item Các Phụ lục~\ref{app:reproducibility}, \ref{app:artifacts} và \ref{app:source_tree} cung cấp câu lệnh tái lập thực nghiệm, danh mục mười tệp JSON đối chứng, bảng ánh xạ tên mô hình và sơ đồ cấu trúc mã nguồn.
+\end{itemize}

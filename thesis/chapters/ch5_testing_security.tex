@@ -1,0 +1,207 @@
+\chapter[Kiểm thử hệ thống, hiệu năng và an toàn thông tin]{Kiểm thử hệ thống, hiệu năng và~an~toàn~thông~tin}
+\label{ch:testing_security}
+
+Chương này đánh giá độ tin cậy kỹ thuật, khả năng chịu tải đồng thời, mức độ an toàn trước tấn công chèn mã SQL và chất lượng giao diện của hệ thống Bản sao Số bán lẻ thông qua sáu tầng kiểm thử độc lập, từ kiểm thử đơn vị đến kiểm thử áp lực, ma trận bảo mật và kiểm toán tương phản WCAG 2.1 AA+.
+
+\section{Tổng quan chiến lược kiểm thử đa tầng}
+\label{sec:test_strategy}
+
+Để kiểm chứng toàn trình một hệ thống kết hợp mô hình thống kê, cơ sở dữ liệu PostgreSQL, trợ lý phân tích AI tích hợp SLM và giao diện web tương tác, quy trình nghiệm thu được tổ chức qua sáu tầng độc lập (Bảng~\ref{tab:test_overview}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Tổng hợp kết quả kiểm thử toàn hệ thống qua sáu tầng kiểm định}
+\label{tab:test_overview}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{5.3cm}R{2.3cm}R{1.9cm}R{2.0cm}R{2.1cm}@{}}
+\toprule
+\textbf{Bộ kiểm thử} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
+\midrule
+Kiểm thử đơn vị và tích hợp (\texttt{unittest}) & \(204 / 204\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
+Kiểm thử chất lượng web toàn diện & \(122 / 122\) & \(100{,}0\%\) & \(181{,}2\) & \(2.563{,}0\) \\
+Kiểm thử độc lập trợ lý phân tích AI & \(50 / 50\) & \(100{,}0\%\) & \(248{,}5\) & \(1.409{,}4\) \\
+Kiểm thử áp lực 1.500 kịch bản & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
+Kiểm thử đồng thời 32 luồng & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
+Kiểm định tương phản WCAG 2.1 AA+ & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.25em}
+\begin{minipage}{\textwidth}
+\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Toàn bộ \(204\) ca thuộc \(24\) bộ kiểm thử tự động (gồm \(10\) ca tích hợp trực tiếp trên PostgreSQL khi thiết lập \texttt{TEST\_DATABASE\_URL}) hoàn tất trong \(38{,}44\,\text{s}\) với \(0\) lỗi và \(0\) ca bỏ qua; khi chạy cục bộ không cấp quyền quản trị tạo cơ sở dữ liệu kiểm thử tạm, \(194/194\) ca lõi đạt và \(10\) ca tích hợp quản trị được tự động bỏ qua có kiểm soát.
+\end{minipage}
+\end{table}
+
+Trong bộ kiểm thử chất lượng web toàn diện (\(122/122\)), cả tám phân nhóm đều đạt \(100\%\): công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Đuôi độ trễ \(p_{95} = 2.563{,}0\,\text{ms}\) xuất phát từ một số truy vấn tổng hợp đa năm chưa nằm trong bộ đệm LRU hoặc yêu cầu tóm tắt của SLM trên CPU. Ở tầng mã nguồn lõi, Bảng~\ref{tab:unit_test_breakdown} phân bổ \(204\) bài kiểm thử theo năm nhóm mô-đun kỹ thuật.
+
+\begin{table}[!htbp]
+\centering
+\caption{Phân bổ 204 bài kiểm thử đơn vị và tích hợp theo năm phân nhóm mô-đun kỹ thuật}
+\label{tab:unit_test_breakdown}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{4.0cm}L{4.8cm}R{1.5cm}L{4.1cm}@{}}
+\toprule
+\textbf{Phân nhóm kiểm thử} & \textbf{Nhóm mô-đun đối chiếu} & \textbf{Số ca} & \textbf{Trọng tâm xác minh} \\
+\midrule
+Trợ lý AI, SQL và giao diện & Trợ lý điều phối, Text-to-SQL, nâng cấp trải nghiệm và phản hồi & \(88\) & AST \texttt{sqlglot}, 23 công cụ, trí nhớ phiên, lọc chi nhánh \\
+Dự báo và khoa học dữ liệu & Ứng viên chuỗi thời gian, Panel, CQR/ACI và chuẩn ngoài & \(51\) & ETS/SBA, CQR đơn điệu, ACI, khử kiểm duyệt, khóa mẫu \\
+Cơ sở dữ liệu và sổ cái & Kiểm toán lược đồ doanh nghiệp và bất biến giao dịch & \(11\) & Bút toán kép, FEFO, công nợ nhiều đợt và mốc tổng hợp \\
+HTTP API, bộ đệm và tổng hợp & Máy chủ web, bộ đệm phân đoạn, tổng hợp lũy tiến & \(30\) & LRU 16 phân đoạn, Singleflight, Circuit Breaker \\
+Tồn kho, khách hàng, vận hành & Tối ưu kho, giả lập học tăng cường, bản tin và sổ quyết định & \(24\) & Newsvendor \(\le 65\%\), BG/NBD, Gamma--Gamma, CCC \\
+\midrule
+\textbf{Tổng cộng} & \(24\) bộ kiểm thử tự động & \textbf{\(204\)} & Đạt \(100{,}0\%\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Phân tích kiểm thử áp lực 1.500 kịch bản}
+\label{sec:stress_1500}
+
+Chiến dịch kiểm thử áp lực \(1.500\) kịch bản được thực thi trên máy trạm CPU Intel Core i5-12400F, bộ nhớ \(16\,\text{GB}\), PostgreSQL cục bộ và dịch vụ Ollama nạp SLM \texttt{qwen2.5:1.5b} trong tổng thời gian \(508{,}74\,\text{s}\). Toàn bộ \(1.500/1.500\) kịch bản đạt chuẩn với độ trễ \(p_{50} = 113{,}4\,\text{ms}\), \(p_{95} = 1.244{,}3\,\text{ms}\) và \(p_{99} = 2.016{,}2\,\text{ms}\) (Bảng~\ref{tab:stress_1500} và Hình~\ref{fig:stress_latency}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Chi tiết 8 nhóm kiểm thử trong bộ kiểm thử áp lực 1.500 tình huống}
+\label{tab:stress_1500}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{5.0cm}R{2.3cm}R{1.9cm}R{2.0cm}R{2.1cm}@{}}
+\toprule
+\textbf{Nhóm kiểm thử} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
+\midrule
+Đối chiếu PostgreSQL gốc & \(174 / 174\) & \(100{,}0\%\) & \(763{,}2\) & \(989{,}2\) \\
+Phân tích phức hợp đa chiều & \(192 / 192\) & \(100{,}0\%\) & \(769{,}4\) & \(1.408{,}9\) \\
+Độ vững vàng ngôn ngữ tự nhiên & \(220 / 220\) & \(100{,}0\%\) & \(590{,}1\) & \(1.004{,}8\) \\
+Trí nhớ hội thoại đa lượt & \(150 / 150\) & \(100{,}0\%\) & \(73{,}5\) & \(715{,}1\) \\
+23 công cụ đơn định & \(134 / 134\) & \(100{,}0\%\) & \(1{,}6\) & \(24{,}6\) \\
+Kiểm thử đối kháng bảo mật & \(250 / 250\) & \(100{,}0\%\) & \(5{,}1\) & \(1.624{,}5\) \\
+Bất biến Bảng điều hành & \(180 / 180\) & \(100{,}0\%\) & \(35{,}8\) & \(149{,}2\) \\
+Tải đột biến đồng thời 24 luồng & \(200 / 200\) & \(100{,}0\%\) & \(227{,}7\) & \(1.741{,}0\) \\
+\midrule
+\textbf{Tổng cộng toàn bộ} & \textbf{\(1.500 / 1.500\)} & \textbf{\(100{,}0\%\)} & \textbf{\(113{,}4\)} & \textbf{\(1.244{,}3\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trong suốt chiến dịch áp lực, Singleflight hợp nhất \(34\) truy vấn đồng thời trùng lặp, bộ đệm LRU ghi nhận \(284\) lượt trúng đệm và Circuit Breaker duy trì trạng thái đóng với \(0\) lỗi chuyển mạch. Phép đo tải đột biến bổ sung ở \(32\) luồng song song (\(160\) yêu cầu) đạt \(160/160\) với \(p_{50} = 63{,}7\,\text{ms}\), \(p_{95} = 179{,}4\,\text{ms}\) và \(p_{99} = 254{,}6\,\text{ms}\).
+
+Đáng chú ý ở nhóm ``Kiểm thử đối kháng bảo mật'', khoảng cách lớn giữa \(p_{50} = 5{,}1\,\text{ms}\) và \(p_{95} = 1.624{,}5\,\text{ms}\) phản ánh đúng cơ chế chặn hai tầng. Phần lớn mẫu tấn công SQLi tường minh bị tiền lọc từ vựng và AST chặn tức thời dưới \(14\,\text{ms}\). Ngược lại, khoảng \(5\%\) câu hỏi đối kháng ngữ nghĩa pha trộn tiếng Việt (không chứa từ khóa SQL cấm) đi sâu tới tầng kiểm tra an toàn của SLM cục bộ trên CPU trước khi bị từ chối. Toàn bộ truy vấn phân tích tự do qua \texttt{dashboard\_cache} vẫn duy trì \(p_{95} \le 1{,}74\,\text{s}\) dưới tải \(24\) luồng, thấp hơn rất nhiều ngưỡng ngắt cứng \(30\,\text{s}\).
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=0.64cm]
+  \draw[color=BorderGray, dashed] (4.9,0.3) -- (4.9,8.7);
+  \draw[color=BorderGray, dashed] (7.2,0.3) -- (7.2,8.7);
+  \draw[color=BorderGray, dashed] (9.5,0.3) -- (9.5,8.7);
+  \draw[color=BorderGray, dashed] (11.8,0.3) -- (11.8,8.7);
+  \node[font=\scriptsize\color{SlateMuted}] at (4.9,0.0) {\(0\,\text{ms}\)};
+  \node[font=\scriptsize\color{SlateMuted}] at (7.2,0.0) {\(500\,\text{ms}\)};
+  \node[font=\scriptsize\color{SlateMuted}] at (9.5,0.0) {\(1.000\,\text{ms}\)};
+  \node[font=\scriptsize\color{SlateMuted}] at (11.8,0.0) {\(1.500\,\text{ms}\)};
+
+  % scale: ms * 0.0046 cm
+  \node[anchor=east,font=\footnotesize] at (4.75,8.0) {23 công cụ đơn định};
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,7.75) rectangle (5.01,8.25);
+  \node[anchor=west,font=\scriptsize\bfseries\color{TealAccent},fill=white,inner sep=1.5pt] at (5.12,8.0) {\(p_{50}=1{,}6\) / \(p_{95}=24{,}6\,\text{ms}\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,7.0) {Kiểm thử đối kháng bảo mật};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,6.75) rectangle (12.37,7.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,7.03) rectangle (4.95,7.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (12.46,7.0) {\(5{,}1 / 1.624{,}5\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,6.0) {Bất biến Bảng điều hành};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,5.75) rectangle (5.59,6.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,6.03) rectangle (5.06,6.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (5.68,6.0) {\(35{,}8 / 149{,}2\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,5.0) {Trí nhớ đa lượt};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,4.75) rectangle (8.19,5.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,5.03) rectangle (5.24,5.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (8.28,5.0) {\(73{,}5 / 715{,}1\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,4.0) {Tải đột biến 24 luồng};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,3.75) rectangle (12.91,4.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,4.03) rectangle (5.95,4.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (12.98,4.0) {\(227{,}7 / 1.741{,}0\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,3.0) {Độ vững vàng ngôn ngữ};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,2.75) rectangle (9.52,3.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,3.03) rectangle (7.61,3.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (9.61,3.0) {\(590{,}1 / 1.004{,}8\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,2.0) {Đối chiếu PostgreSQL gốc};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,1.75) rectangle (9.45,2.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,2.03) rectangle (8.41,2.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (9.54,2.0) {\(763{,}2 / 989{,}2\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.75,1.0) {Phân tích phức hợp đa chiều};
+  \fill[NavyPrimary!45,rounded corners=1.2pt] (4.9,0.75) rectangle (11.38,1.00);
+  \fill[TealAccent,rounded corners=1.2pt] (4.9,1.03) rectangle (8.44,1.28);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.2pt] at (11.47,1.0) {\(769{,}4 / 1.408{,}9\)};
+
+  \draw[thick,color=NavyPrimary] (4.9,0.35) -- (4.9,8.65);
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=1.5pt] at (5.0,8.65) {\textcolor{TealAccent}{\rule{8pt}{4pt}} \(p_{50}\) (trung vị) \quad \textcolor{NavyPrimary!45}{\rule{8pt}{4pt}} \(p_{95}\) (phân vị \(95\))};
+\end{tikzpicture}%
+}
+\caption{Đối sánh độ trễ \(p_{50}\) và \(p_{95}\) (ms) của 8 nhóm trong kiểm thử áp lực 1.500 kịch bản}
+\label{fig:stress_latency}
+\end{figure}
+
+\section{Kiểm thử bảo mật chiều sâu}
+\label{sec:security_audit}
+
+Quy trình kiểm thử đối kháng xác minh toàn diện năm lớp bảo vệ của máy chủ HTTP API và luồng xử lý Text-to-SQL (Bảng~\ref{tab:security_matrix}): gắn đủ bốn tiêu đề bảo mật HTTP trên mọi phản hồi, kiểm tra tiêu đề \texttt{Origin} chống CSRF cho mọi điểm cuối ghi, xác nhận hai bước đồng bộ mã kế hoạch, chặn \(24/24\) mẫu né tránh SQLi nâng cao trong thời gian trung bình \(0{,}74\,\text{ms}\) (tối đa \(13{,}54\,\text{ms}\), Phụ lục~\ref{app:artifact_list}) và khóa đường dẫn phục vụ tệp tĩnh chống leo thang thư mục.
+
+\begin{table}[!htbp]
+\centering
+\caption{Ma trận kiểm thử bảo mật chiều sâu trên cổng API và trợ lý Text-to-SQL}
+\label{tab:security_matrix}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{3.7cm}L{5.9cm}R{1.7cm}R{3.0cm}@{}}
+\toprule
+\textbf{Hạng mục kiểm thử} & \textbf{Phạm vi và cơ chế phòng thủ} & \textbf{Kết quả} & \textbf{Độ trễ / Ghi chú} \\
+\midrule
+Né tránh SQLi nâng cao & Chặn \texttt{lo\_import}, \texttt{VACUUM}, \texttt{CREATE TEMP}, \texttt{SET ROLE}, \texttt{UNION ALL SELECT}, \texttt{pg\_read\_file}, \texttt{pg\_sleep}, \texttt{dblink}, \texttt{\$\$} & \(24 / 24\) & Trung bình \(0{,}74\,\text{ms}\); tối đa \(13{,}54\,\text{ms}\) \\
+Chống CSRF và ghi trùng & Xác thực \texttt{Origin} cho mọi yêu cầu ghi (\texttt{POST /api/decisions}, \texttt{DELETE /api/sessions/\{id\}}) và khóa chống ghi trùng \(40\) lượt gửi & \(6 / 6\) & Chặn \(100\%\) nguồn lạ và trùng lặp \\
+Chống leo thang đường dẫn & Chuẩn hóa và giới hạn đường dẫn tải tệp tĩnh ngoài thư mục gốc & \(6 / 6\) & Chặn mọi chuỗi \texttt{../} \\
+Tiêu đề bảo mật HTTP & \texttt{X-Content-Type-Options: nosniff}, \texttt{X-Frame-Options: DENY}, \texttt{Referrer-Policy: no-referrer}, \texttt{Content-Security-Policy} & \(4 / 4\) & Gắn trên mọi phản hồi HTTP \\
+Đối kháng trợ lý lai & Tấn công thao túng chỉ dẫn và ép rò rỉ lược đồ hệ thống & \(250 / 250\) & Thuộc bộ áp lực \(1.500\) ca \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kiểm thử giao diện người dùng và trải nghiệm đa vai trò}
+\label{sec:ui_audit}
+
+Chất lượng giao diện được xác minh kết hợp giữa kiểm toán logic tự động (thực thi mã giao diện và biểu đồ trên môi trường cô lập \texttt{node:vm} kết nối trực tiếp tới các điểm cuối API đang vận hành) với rà soát trực quan qua tám thẻ Bảng điều hành, bốn vai trò, \(41\) bảng dữ liệu (\(22\) bảng phân trang), năm họ biểu đồ SVG và trang \texttt{/chat}. Kết quả ghi nhận \(0\) lỗi rò rỉ giá trị rỗng \texttt{NaN}/\texttt{undefined}, \(0\) tiêu đề bảng tiếng Anh thô trong bộ kiểm toán bảng biểu và \(16/16\) cặp màu nền--chữ đáp ứng ngưỡng tương phản WCAG 2.1 AA+ \cite{w3c2018wcag}. Trong mã nguồn phiên bản hoàn thiện, các bộ lọc và bảng chính đã được chuẩn hóa định dạng \texttt{dd/mm/yyyy}, Việt hóa nhãn động cơ và thu gọn khoảng đệm bảng \(9\) cột (các ảnh minh họa Hình~\ref{fig:ui_chat_hybrid} và Hình~\ref{fig:ui_forecast_whatif} được chụp trước lượt tinh chỉnh nhãn cuối nên còn lưu hai nhãn kỹ thuật nội bộ và thanh cuộn ngang ở cột cuối bảng giám sát).
+
+Song song đó, quá trình thử nghiệm đóng vai hơn \(60\) tình huống trên sáu nhóm người dùng (Chủ doanh nghiệp, Giám đốc Tài chính, Quản lý Kho, Cửa hàng trưởng, Quản trị Khách hàng và Hội đồng phản biện) đã hoàn thiện sáu nhóm năng lực vận hành (Bảng~\ref{tab:ux_audit_fixes}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Tổng hợp sáu nhóm cải tiến trải nghiệm người dùng từ thử nghiệm đóng vai đa vai trò}
+\label{tab:ux_audit_fixes}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{@{}L{3.2cm}L{5.5cm}L{5.7cm}@{}}
+\toprule
+\textbf{Nhóm trải nghiệm} & \textbf{Yêu cầu nghiệp vụ phát sinh} & \textbf{Giải pháp hoàn thiện và kiểm chứng} \\
+\midrule
+Định tuyến và công cụ & Tránh nhầm giữa hết hàng với hết hạn, giao trễ với công nợ; bổ sung giả định trễ hạn và EBITDA & Tách ranh giới từ vựng, chuẩn hóa \(23\) công cụ đơn định phản hồi \(< 5\,\text{ms}\) \\
+Lọc phạm vi chi nhánh & Câu hỏi nêu đích danh ``Cửa hàng 1'' hoặc ``Quận 3'' cần thu hẹp đúng chi nhánh & Bổ sung bộ phân giải chi nhánh tự động ánh xạ số hiệu và tên quận \\
+Ngữ nghĩa kế toán & Câu hỏi chi phí xóa nợ xấu hoặc hàng bán chậm cần hiểu đúng ngữ cảnh tài chính & Tinh chỉnh nhận diện kế toán, tách tính từ xếp hạng khỏi tên sản phẩm \\
+Truy vấn dài hạn & Truy vấn giá trị đơn trung bình, biên ròng tháng, đối sánh cùng kỳ ở độ trễ thấp & Bổ sung mẫu SQL đọc trực tiếp từ \texttt{dashboard\_cache} (\(8\text{--}460\,\text{ms}\)) \\
+Hội thoại đa lượt & Giữ chiều phân nhóm khi lọc Top-\(K\), tách chiều mới và lưu ngữ cảnh hai nhánh & Đồng bộ toán tử \(\Psi\)~\eqref{eq:semantic_frame} cho cả công cụ lẫn SQL, tự ngắt khi đổi chủ đề \\
+Giao diện \texttt{/chat} và PII & Hỗ trợ gợi ý nhanh khi câu hỏi mơ hồ; che danh tính đồng bộ mọi thành phần & Bổ sung nút gợi ý và che PII đồng bộ trên văn bản, bảng, SVG và CSV \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tiểu kết chương}
+\label{sec:ch5_summary}
+
+Chương~\ref{ch:testing_security} đã khẳng định độ ổn định vận hành và tính an toàn thực tế của hệ thống qua sáu tầng kiểm định bổ trợ nhau, bảo đảm không đánh đổi giữa tốc độ tương tác, độ chính xác kế toán và phòng thủ tấn công. Kết hợp với các bằng chứng thực nghiệm ở Chương~\ref{ch:experiments}, toàn bộ hệ thống sẵn sàng để tổng kết mức độ đáp ứng câu hỏi nghiên cứu, nhận diện thẳng thắn giới hạn và đề xuất lộ trình chuyển giao tại Phần~\ref{part:conclusion}.

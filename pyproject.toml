@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "business-digital-twin"
+version = "0.1.0"
+description = "Business Digital Twin with SQL Chat"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "psycopg[binary]>=3.2",
+    "tzdata>=2025.2",
+    "sqlglot>=30.27",
+    "numpy>=2.5",
+    "scipy>=1.18",
+]
+
+[project.optional-dependencies]
+ml = [
+    "scikit-learn>=1.9",
+    "xgboost>=3.4",
+    "torch>=2.15",
+    "pandas>=3.1",
+    "pyarrow>=26.0",
+    "openpyxl>=3.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["retail_app*", "twin*"]

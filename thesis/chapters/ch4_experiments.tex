@@ -1,0 +1,600 @@
+\chapter{Thực nghiệm và đánh giá khoa học}
+\label{ch:experiments}
+
+Chương này báo cáo các kết quả thực nghiệm và kiểm định thống kê nhằm đánh giá hệ mô hình ở Chương~\ref{ch:methods_models} cùng kiến trúc phần mềm ở Chương~\ref{ch:system_design}. Nội dung gồm năm phần chính: dự báo nhu cầu -- dòng tiền và độ sắc nét khoảng bảo giác; tối ưu tồn kho Newsvendor trần FEFO qua ba chế độ biến động và \(100\) kịch bản ghép cặp; kiểm chứng ngoài mẫu \(183\) ngày cho BG/NBD và Gamma--Gamma; đánh giá trợ lý phân tích AI có đối chiếu sổ cái PostgreSQL; và tình huống điều hành khép kín trên chuỗi \(10\) cửa hàng.
+
+\section{Thiết kế thực nghiệm và bộ dữ liệu kiểm chứng}
+\label{sec:exp_setup}
+
+Để tránh đánh giá khép kín chỉ trên dữ liệu tự sinh, hệ thống được kiểm chứng đồng thời trên ba bộ dữ liệu công khai độc lập và tập mô phỏng doanh nghiệp chuẩn kế toán kép (xem tóm tắt ranh giới tại Bảng~\ref{tab:scope_boundaries}):
+
+\begin{enumerate}
+  \item FreshRetailNet-50K \cite{freshretailnet2025}: Khảo sát Top \(50\) chuỗi cửa hàng--sản phẩm có tổng sản lượng cao nhất trong kỳ huấn luyện (28/03--25/06/2024, \(90\) ngày) và kiểm tra ngoài mẫu trong \(7\) ngày tiếp theo (26/06--02/07/2024). Tập đánh giá gồm \(350\) quan sát toàn kỳ (\(261\) quan sát còn hàng cả ngày và \(89\) quan sát bị cắt ngưỡng một phần trong khung \(16\) giờ mở cửa, tỷ lệ \(25{,}43\%\)); thứ hạng Top \(50\) được chốt hoàn toàn trên tập huấn luyện để chống rò rỉ dữ liệu.
+  \item UCI Online Retail II \cite{chen2019uci}: Khảo sát Top \(20\) mã hàng bán sỉ B2B có sản lượng dương cao nhất trong kỳ huấn luyện trên cửa sổ kiểm tra ngoài mẫu \(3 \times 28 = 84\) ngày (17/09--09/12/2011, \(N = 1.680\) quan sát) có độ nhiễu và tính thưa thớt cao.
+  \item Chuỗi doanh số tháng công khai (Prophet) \cite{taylor2018prophet}: Chuỗi \(293\) quan sát thực tế theo tháng về doanh số bán lẻ Hoa Kỳ (tách \(12\) tháng cuối kiểm tra ngoài mẫu) nhằm đánh giá chọn mô hình ETS tự động và độ bao phủ trực tuyến ACI.
+  \item Tập mô phỏng doanh nghiệp chuẩn kế toán: Phục vụ kiểm thử trượt \(3 \times 28\) ngày doanh thu và sản lượng, chuỗi dòng tiền \(91\) ngày, kiểm chứng ngoài mẫu \(183\) ngày cho BG/NBD (\(19.999\) khách hàng có thâm niên \(T_i > 0\)) và Gamma--Gamma (\(12.316\) khách hàng có giao dịch trong kỳ kiểm tra), cùng hai cấu hình tối ưu tồn kho FEFO (ba chế độ mở rộng \(10\) hạt giống và \(100\) kịch bản ghép cặp).
+\end{enumerate}
+
+Mọi thí nghiệm dự báo đều đánh giá theo trình tự thời gian nhân quả trên các thước đo \eqref{eq:mae}--\eqref{eq:smape}, không rò rỉ thông tin tương lai vào thang đo \(L_{i,t}\) hay khâu tuyển chọn mô hình. Bảng~\ref{tab:rq_mapping} ánh xạ bốn câu hỏi nghiên cứu tới cấu phần kỹ thuật, nguồn kiểm chứng và tiêu chí nghiệm thu định lượng.
+
+\begin{table}[!htbp]
+\centering
+\caption{Ma trận ánh xạ câu hỏi nghiên cứu, phương pháp đề xuất và tiêu chí kiểm chứng}
+\label{tab:rq_mapping}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{1.4cm}L{4.3cm}L{4.3cm}L{4.2cm}@{}}
+\toprule
+\textbf{Câu hỏi} & \textbf{Cấu phần kỹ thuật đề xuất} & \textbf{Nguồn kiểm chứng} & \textbf{Tiêu chí định lượng} \\
+\midrule
+Câu 1 & Chín mô hình thống kê, Panel khử kiểm duyệt, CQR đơn điệu và ACI & FreshRetailNet-50K (\(50\) chuỗi), UCI Online Retail II, chuỗi tháng Prophet, mô phỏng \(3 \times 28\) ngày & Giảm WAPE có ý nghĩa so với mốc mùa vụ; giữ bao phủ \(\approx 90\%\) kèm đo MPIW \\
+Câu 2 & Newsvendor trần FEFO \(\le 65\%\), phương sai trễ; BG/NBD và Gamma--Gamma & Ba chế độ biến động (mở rộng \(10\) hạt giống), \(100\) kịch bản ghép cặp, \(19.999\) khách hàng & Tăng giá trị ròng (\(p < 0{,}01\)), giảm hủy hàng \(\ge 85\%\); tương quan BG/NBD \(r \ge 0{,}85\) \\
+Câu 3 & \(23\) công cụ đơn định, truy xuất kiểu BM25, Text-to-SQL hai bước và AST & \(50\) câu ngoài mẫu đối chiếu PostgreSQL, \(204\) ca tự động, \(1.500\) ca áp lực, \(24\) mẫu SQLi & Khớp \(100\%\) sổ cái trên tập kiểm chứng, chặn \(100\%\) SQLi \(< 25\,\text{ms}\) \\
+Câu 4 & Snapshot MVCC, tổng hợp lũy tiến, LRU \(16\) phân đoạn, WCAG 2.1 AA+ & Kiểm tra tám thẻ \(\times\) bốn vai trò, tải đồng thời \(32\) luồng, kiểm toán DOM và tương phản & \(0\) lỗi tương tác, \(16/16\) tiêu chí WCAG, \(p_{95} < 250\,\text{ms}\) ở \(32\) luồng \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kết quả dự báo nhu cầu, dòng tiền và định lượng bất định}
+\label{sec:forecast_results}
+
+\subsection{Kết quả trên tập công khai FreshRetailNet-50K}
+
+Bảng~\ref{tab:freshretailnet} đối sánh hiệu năng (tính theo \eqref{eq:mae}--\eqref{eq:wape}) giữa nhóm đối chứng học máy, học sâu đơn chuỗi (\(7\) cửa sổ trượt mỗi chuỗi \(90\) ngày) với các mô hình thống kê \eqref{eq:hw_damped}--\eqref{eq:sba}, Panel toàn cục và mô hình lai đề xuất.
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả dự báo trên tập con công khai FreshRetailNet-50K (50 chuỗi; 350 quan sát toàn kỳ và 261 quan sát còn hàng)}
+\label{tab:freshretailnet}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabular}{@{}L{4.5cm}R{1.45cm}R{1.75cm}R{1.75cm}R{1.55cm}R{1.80cm}@{}}
+\toprule
+\multirow{2}{*}{\textbf{Mô hình}} & \multicolumn{3}{c}{\textbf{Toàn bộ ngày (\(N=350\))}} & \multicolumn{2}{c}{\textbf{Ngày còn hàng (\(N=261\))}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-6}
+ & \textbf{MAE} & \textbf{WAPE (\%)} & \textbf{Bias (\%)} & \textbf{MAE} & \textbf{WAPE (\%)} \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Đối chứng học máy và học sâu đơn chuỗi (\(7\) cửa sổ trượt mỗi chuỗi)}} \\
+Random Forest \cite{breiman2001rf} & \(6{,}0012\) & \(20{,}85\) & \(+15{,}09\) & \(5{,}8600\) & \(19{,}32\) \\
+XGBoost \cite{chen2016xgboost} & \(6{,}1971\) & \(21{,}53\) & \(+15{,}36\) & \(6{,}0657\) & \(20{,}00\) \\
+Mạng hồi quy GRU \cite{cho2014gru} & \(9{,}1367\) & \(31{,}74\) & \(+28{,}62\) & \(9{,}8411\) & \(32{,}44\) \\
+\midrule
+\multicolumn{6}{@{}l}{\textit{Danh mục mô hình thống kê, Panel toàn cục và mô hình lai}} \\
+Trung bình theo thứ & \(6{,}3901\) & \(22{,}20\) & \(+17{,}45\) & \(6{,}5438\) & \(21{,}57\) \\
+Croston--SBA & \(4{,}6703\) & \(16{,}22\) & \(+10{,}51\) & \(4{,}2685\) & \(14{,}07\) \\
+Mốc lặp tuần trước & \(3{,}4714\) & \(12{,}06\) & \(+0{,}32\) & \(2{,}8264\) & \(9{,}32\) \\
+Panel khử kiểm duyệt & \(3{,}5056\) & \(12{,}18\) & \(-8{,}54\) & \(2{,}3429\) & \(7{,}72\) \\
+ETS giảm dần tự động & \(3{,}2033\) & \(11{,}13\) & \(-2{,}32\) & \(2{,}4732\) & \(8{,}15\) \\
+Holt--Winters giảm dần & \(3{,}1365\) & \(10{,}90\) & \(-1{,}00\) & \(2{,}4126\) & \(7{,}95\) \\
+Panel toàn cục \(L_1\) & \(3{,}0866\) & \(10{,}72\) & \(-2{,}99\) & \(2{,}4161\) & \(7{,}97\) \\
+Panel toàn cục \(L_2\) (đối chứng) & \textbf{\(3{,}0046\)} & \textbf{\(10{,}44\)} & \(-0{,}79\) & \(2{,}3446\) & \(7{,}73\) \\
+\textbf{Mô hình lai Panel--ETS} & \(3{,}0263\) & \(10{,}51\) & \(-2{,}69\) & \textbf{\(2{,}3043\)} & \textbf{\(7{,}60\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Phân tích Bảng~\ref{tab:freshretailnet} và Hình~\ref{fig:freshretailnet_wape} chỉ ra năm nhận định khoa học cốt lõi:
+
+Thứ nhất, hạn chế của mô hình học máy đơn chuỗi trên lịch sử ngắn (\(90\) ngày) là rất rõ rệt. Với cấu hình cố định \texttt{min\_samples\_leaf = 10} trên chỉ \(7\) cửa sổ mỗi chuỗi, Random Forest không đủ mẫu để tách nhánh và thoái hóa về dự báo trung bình hằng số; XGBoost (\(21{,}53\%\)) và GRU (\(31{,}74\%\)) cũng kém xa mốc lặp tuần trước (\(12{,}06\%\)). Do đó, đối chuẩn công bằng là mốc lặp tuần trước, họ làm trơn hàm mũ và đối chứng Panel toàn cục \(L_2\) (\(10{,}44\%\) toàn kỳ; \(7{,}73\%\) còn hàng). Kết quả khẳng định chính cơ chế học gộp đa chuỗi chuẩn hóa tỷ lệ \(L_{i,t}\) mới là nhân tố quyết định giảm sai số xuống vùng \(10{,}4\%\text{--}10{,}7\%\).
+
+Thứ hai, về suy luận thống kê, kiểm định DM \cite{diebold1995comparing} khi trải phẳng \(50\) chuỗi \(\times\ 7\) ngày lịch thành \(N = 350\) quan sát bỏ qua tương quan đồng thời giữa các chuỗi cùng ngày lịch. Vì vậy, khóa luận lấy kiểm định Wilcoxon hiệu chỉnh Holm trên MAE của \(50\) chuỗi độc lập làm tiêu chuẩn bảo thủ chính. Mô hình lai Panel--ETS vượt có ý nghĩa so với mốc lặp tuần trước (\(p_{\text{Holm}} = 0{,}00033\) toàn kỳ; \(p_{\text{Holm}} = 0{,}00047\) còn hàng), vượt ETS giảm dần tự động (\(p_{\text{Holm}} = 0{,}00711\) toàn kỳ) và vượt Panel toàn cục \(L_1\) trên ngày còn hàng (\(p_{\text{Holm}} = 0{,}03757\)). Ngược lại, chênh lệch với Panel toàn cục \(L_2\) (\(p = 0{,}767\) toàn kỳ; \(p = 0{,}618\) còn hàng), Holt--Winters giảm dần (\(p_{\text{Holm}} = 0{,}159\)) và Panel toàn cục \(L_1\) toàn kỳ (\(p_{\text{DM}} = 0{,}208;\; p_{\text{Holm}} = 0{,}423\)) không có ý nghĩa ở mức \(0{,}05\). Điều này chứng tỏ trên cửa sổ \(7\) ngày, Panel--ETS và Panel toàn cục \(L_2\) cùng nằm trong vùng tối ưu tương đương thống kê.
+
+Thứ ba, khi chọn trọng số pha trộn \(w\) trong \(\hat{y} = w\,\hat{y}^{\text{Panel-}L_1} + (1 - w)\,\hat{y}^{\text{ETS}}\) hoàn toàn nhân quả trên lát cắt xác thực nội bộ (học ngày \(1\text{--}83\), chọn trên ngày \(84\text{--}90\)), hệ thống thu được \(w_{\text{val}} = 0{,}59\) với sai số ngoài mẫu khớp \(10{,}51\%\) toàn kỳ và \(7{,}60\%\) còn hàng (tương đương \(w = 0{,}55\)). Trên dải rộng \(w \in [0{,}50;\; 0{,}75]\), WAPE toàn kỳ chỉ dao động hẹp trong \(10{,}51\%\text{--}10{,}53\%\).
+
+Thứ tư, về kiểm duyệt hết hàng trên FreshRetailNet-50K, các ngày có hết hàng là bị cắt ngưỡng một phần trong khung \(16\) giờ (trung bình hết hàng \(3{,}58\) giờ/ngày, doanh số quan sát trung bình \(24{,}26\) đơn vị/ngày). Trên ngày còn hàng cả ngày, Panel khử kiểm duyệt đạt WAPE \(7{,}72\%\) (tốt hơn \(7{,}97\%\) của Panel \(L_1\) và ngang bằng \(7{,}73\%\) của Panel \(L_2\)). Tuy nhiên, khi chấm trên toàn kỳ gồm \(89\) ngày bị cắt ngưỡng, mô hình phát sinh độ lệch âm \(-8{,}54\%\) (dự báo cao hơn doanh số quan sát) và WAPE \(12{,}18\%\) do ước lượng cầu tiềm năng thay vì doanh số bị giới hạn bởi tồn kho. Vì thế, mô hình lai Panel--ETS sử dụng Panel \(L_1\) khi mục tiêu đối chiếu là doanh số quan sát.
+
+Thứ năm, về định lượng bất định theo \eqref{eq:cqr_score}--\eqref{eq:cqr_set}, khoảng CQR mục tiêu \(90\%\) của Panel toàn cục \(L_1\) đạt độ bao phủ thực nghiệm \(91{,}71\%\) toàn kỳ và \(98{,}47\%\) trên ngày còn hàng. Mức bao phủ vượt \(98\%\) ở nhóm ngày còn hàng phản ánh tính bảo thủ cao khi chênh lệch phương sai giữa ngày đủ hàng và ngày thiếu hàng lớn, đòi hỏi theo dõi song hành độ sắc nét MPIW tại Mục~\ref{subsec:enterprise_forecast}.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.56cm]
+  \draw[color=BorderGray, dashed] (5.1,0.3) -- (5.1,9.7);
+  \draw[color=BorderGray, dashed] (7.2,0.3) -- (7.2,9.7);
+  \draw[color=BorderGray, dashed] (9.3,0.3) -- (9.3,9.7);
+  \draw[color=BorderGray, dashed] (11.4,0.3) -- (11.4,9.7);
+  \node[font=\scriptsize\color{SlateMuted}] at (5.1,0.0) {\(0\%\)};
+  \node[font=\scriptsize\color{SlateMuted}] at (7.2,0.0) {\(10\%\)};
+  \node[font=\scriptsize\color{SlateMuted}] at (9.3,0.0) {\(20\%\)};
+  \node[font=\scriptsize\color{SlateMuted}] at (11.4,0.0) {\(30\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,9.0) {GRU (đơn chuỗi)};
+  \fill[SlateMuted!45,rounded corners=1.5pt] (5.1,8.72) rectangle (11.77,9.28);
+  \node[anchor=west,font=\footnotesize] at (11.87,9.0) {\(31{,}74\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,8.0) {XGBoost (đơn chuỗi)};
+  \fill[SlateMuted!45,rounded corners=1.5pt] (5.1,7.72) rectangle (9.62,8.28);
+  \node[anchor=west,font=\footnotesize] at (9.72,8.0) {\(21{,}53\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,7.0) {Random Forest (đơn chuỗi)};
+  \fill[SlateMuted!45,rounded corners=1.5pt] (5.1,6.72) rectangle (9.48,7.28);
+  \node[anchor=west,font=\footnotesize] at (9.58,7.0) {\(20{,}85\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,6.0) {Croston--SBA};
+  \fill[NavyPrimary!55,rounded corners=1.5pt] (5.1,5.72) rectangle (8.51,6.28);
+  \node[anchor=west,font=\footnotesize] at (8.61,6.0) {\(16{,}22\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,5.0) {Mốc lặp tuần trước};
+  \fill[NavyPrimary!68,rounded corners=1.5pt] (5.1,4.72) rectangle (7.63,5.28);
+  \node[anchor=west,font=\footnotesize] at (7.73,5.0) {\(12{,}06\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,4.0) {ETS giảm dần tự động};
+  \fill[TealAccent!65,rounded corners=1.5pt] (5.1,3.72) rectangle (7.44,4.28);
+  \node[anchor=west,font=\footnotesize] at (7.54,4.0) {\(11{,}13\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,3.0) {Panel toàn cục \(L_1\)};
+  \fill[TealAccent!80,rounded corners=1.5pt] (5.1,2.72) rectangle (7.35,3.28);
+  \node[anchor=west,font=\footnotesize] at (7.45,3.0) {\(10{,}72\%\)};
+
+  \node[anchor=east,font=\footnotesize] at (4.95,2.0) {Panel toàn cục \(L_2\) (đối chứng)};
+  \fill[NavyPrimary!85,rounded corners=1.5pt] (5.1,1.72) rectangle (7.29,2.28);
+  \node[anchor=west,font=\footnotesize] at (7.39,2.0) {\(10{,}44\%\) (còn hàng: \(7{,}73\%\))};
+
+  \node[anchor=east,font=\footnotesize\bfseries\color{TealAccent}] at (4.95,1.0) {Mô hình lai Panel--ETS};
+  \fill[TealAccent,rounded corners=1.5pt] (5.1,0.72) rectangle (7.31,1.28);
+  \node[anchor=west,font=\footnotesize\bfseries\color{TealAccent}] at (7.41,1.0) {\(10{,}51\%\) (còn hàng: \(7{,}60\%\))};
+
+  \draw[thick,color=NavyPrimary] (5.1,0.35) -- (5.1,9.65);
+\end{tikzpicture}
+\caption{Đối sánh sai số WAPE (\%) trên tập con FreshRetailNet-50K (\(N = 350\)): nhóm học gộp đa chuỗi (Panel--ETS và Panel \(L_2\)) đạt sai số thấp nhất}
+\label{fig:freshretailnet_wape}
+\end{figure}
+
+\subsection{Đánh đổi WAPE--Bias trên UCI Online Retail II}
+
+Khác với thực phẩm tươi sống có nhịp tuần ổn định, tập UCI Online Retail II mang đặc trưng bán sỉ B2B thưa thớt kèm các đơn hàng đột biến cực lớn (Bảng~\ref{tab:uci_retail}, các giá trị MAE và RMSE được làm tròn đến hai chữ số thập phân).
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả đối sánh trên UCI Online Retail II (20 mã hàng, 84 ngày kiểm tra, \(N = 1.680\) quan sát)}
+\label{tab:uci_retail}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{5.0cm}R{2.1cm}R{2.1cm}R{2.1cm}R{2.1cm}@{}}
+\toprule
+\textbf{Mô hình} & \textbf{MAE} & \textbf{RMSE} & \textbf{WAPE (\%)} & \textbf{Bias (\%)} \\
+\midrule
+Random Forest (đơn chuỗi) & \(101{,}53\) & \(217{,}40\) & \(122{,}88\) & \(-39{,}98\) \\
+GRU (đơn chuỗi) & \(100{,}90\) & \(215{,}00\) & \(122{,}11\) & \(-37{,}96\) \\
+XGBoost (đơn chuỗi) & \(97{,}62\) & \(241{,}08\) & \(118{,}14\) & \(-33{,}02\) \\
+Mốc lặp tuần trước & \(95{,}01\) & \(251{,}80\) & \(114{,}99\) & \(+2{,}32\) \\
+ETS giảm dần tự động & \(81{,}91\) & \(208{,}01\) & \(99{,}13\) & \(+2{,}59\) \\
+Croston--SBA & \(80{,}88\) & \(206{,}85\) & \(97{,}88\) & \(+4{,}09\) \\
+Panel toàn cục Tweedie & \(77{,}91\) & \(199{,}39\) & \(94{,}28\) & \(-10{,}44\) \\
+Trung bình theo thứ & \(76{,}86\) & \(208{,}70\) & \(93{,}01\) & \(+8{,}78\) \\
+Mô hình lai Panel--Thống kê & \(67{,}67\) & \(202{,}92\) & \(81{,}90\) & \(+26{,}48\) \\
+\textbf{Panel toàn cục \(L_1\)} & \textbf{\(62{,}43\)} & \(206{,}72\) & \textbf{\(75{,}55\)} & \(+50{,}21\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uci_retail} minh họa rõ đánh đổi giữa WAPE và độ lệch tổng. Tối ưu hàm mất mát \(L_1\) (trung vị có điều kiện) trên phân phối lệch phải mạnh giúp Panel toàn cục \(L_1\) hạ WAPE xuống \(75{,}55\%\) (bao phủ CQR \(90\%\) đạt \(96{,}01\%\)) nhưng kéo theo độ lệch dương \(+50{,}21\%\) (dự báo thấp hơn tổng sản lượng thực). Trong khi đó, mô hình lai Panel--Thống kê đạt WAPE \(81{,}90\%\) và giảm gần một nửa độ lệch về \(+26{,}48\%\), còn Panel toàn cục Tweedie giữ độ lệch \(-10{,}44\%\) với WAPE \(94{,}28\%\). Kết quả xác nhận rằng trên dữ liệu bán sỉ thiếu đặc trưng khách hàng doanh nghiệp đi kèm, các mô hình chuỗi thời gian đều chịu giới hạn dự báo điểm và cần dựa vào dải bất định CQR để kiểm soát rủi ro tồn kho.
+
+\subsection{Chuỗi doanh số tháng, tập mô phỏng và độ sắc nét MPIW}
+\label{subsec:enterprise_forecast}
+
+Bảng~\ref{tab:enterprise_forecast} và Bảng~\ref{tab:prophet_cashflow_detail} tổng hợp hiệu năng dự báo (theo \eqref{eq:gbdt_ets}--\eqref{eq:ens}) trên ba lát cắt trượt \(3 \times 28\) ngày của tập mô phỏng doanh nghiệp, chuỗi dòng tiền \(91\) ngày và chuỗi doanh số tháng công khai từ công trình Prophet \cite{taylor2018prophet}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Tổng hợp hiệu năng dự báo và độ bao phủ trên chuỗi doanh số tháng và tập mô phỏng doanh nghiệp}
+\label{tab:enterprise_forecast}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{4.2cm}L{4.2cm}R{1.7cm}R{1.7cm}R{2.4cm}@{}}
+\toprule
+\textbf{Tác vụ / Chuỗi dữ liệu} & \textbf{Mô hình tiêu biểu} & \textbf{WAPE (\%)} & \textbf{Bias (\%)} & \textbf{Bao phủ 90\%} \\
+\midrule
+\multirow{4}{4.2cm}{Doanh thu mô phỏng\\(\(3 \times 28\) ngày trượt)}
+ & Mốc lặp tuần trước & \(28{,}99\) & \(+4{,}27\) & --- \\
+ & Trung bình thứ suy giảm & \(23{,}61\) & \(+11{,}67\) & --- \\
+ & ETS giảm dần tự động & \(21{,}41\) & \(+3{,}10\) & --- \\
+ & \textbf{Lai GBDT--ETS theo tầm xa} & \textbf{\(20{,}43\)} & \(+3{,}06\) & \(89{,}29\%\) (CQR) \\
+\midrule
+\multirow{4}{4.2cm}{Sản lượng mô phỏng\\(\(3 \times 28\) ngày trượt)}
+ & Mốc lặp tuần trước & \(28{,}52\) & \(+4{,}45\) & --- \\
+ & Trung bình thứ suy giảm & \(23{,}34\) & \(+11{,}50\) & --- \\
+ & ETS giảm dần tự động & \(21{,}12\) & \(+3{,}30\) & --- \\
+ & \textbf{Lai GBDT--ETS theo tầm xa} & \textbf{\(20{,}09\)} & \(+2{,}60\) & \(91{,}67\%\) (CQR) \\
+\midrule
+Doanh thu \& sản lượng (\(28\)N cuối) & Tổ hợp thích nghi & --- & --- & \(89{,}29\%\) (ACI) \\
+Dòng tiền vào (\(91\) ngày) & Tổ hợp thích nghi & \(19{,}48\) & \(+14{,}16\) & --- \\
+Dòng tiền ra (\(91\) ngày) & Lai thứ--ngày tháng & \(20{,}88\) & \(+9{,}33\) & --- \\
+Chuỗi doanh số tháng (\(N=293\)) & ETS giảm dần tự động & \(4{,}72\) & \(+0{,}66\) & \(91{,}67\%\) (ACI) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Chi tiết tuyển chọn mô hình trên chuỗi doanh số tháng (Prophet) và dòng tiền 91 ngày}
+\label{tab:prophet_cashflow_detail}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{2.7cm}L{3.9cm}R{2.9cm}R{2.1cm}R{2.6cm}@{}}
+\toprule
+\textbf{Chuỗi đánh giá} & \textbf{Ứng viên mô hình} & \textbf{MAE (xác thực / kiểm tra)} & \textbf{WAPE (\%)} & \textbf{Bias (\%)} \\
+\midrule
+\multirow{5}{2.7cm}{Chuỗi doanh số tháng\\(\(N=293\))}
+ & ETS giảm dần tự động (Xác thực) & \(20.082{,}77\) & \(4{,}75\) & \(+0{,}15\) \\
+ & \textbf{ETS giảm dần tự động (Kiểm tra)} & \(21.215{,}53\) & \textbf{\(4{,}72\)} & \(+0{,}66\) \\
+ & Tổ hợp thích nghi (Xác thực) & \(20.678{,}33\) & \(4{,}89\) & \(+1{,}30\) \\
+ & Holt--Winters giảm dần (Xác thực) & \(20.769{,}90\) & \(4{,}91\) & \(+1{,}17\) \\
+ & Xu hướng theo thứ (Xác thực) & \(29.674{,}87\) & \(7{,}02\) & \(+4{,}10\) \\
+\midrule
+\multirow{3}{2.7cm}{Dòng tiền vào\\(\(91\) ngày)}
+ & Tổ hợp thích nghi & \(180{,}90 / 237{,}80\,\text{tr}\) & \(15{,}64 / 19{,}48\) & \(+0{,}65 / +14{,}16\) \\
+ & Croston--SBA (Xác thực) & \(191{,}86\,\text{tr}\) & \(16{,}58\) & \(+3{,}60\) \\
+ & Trung bình theo thứ (Xác thực) & \(195{,}36\,\text{tr}\) & \(16{,}89\) & \(-2{,}52\) \\
+\midrule
+\multirow{3}{2.7cm}{Dòng tiền ra\\(\(91\) ngày)}
+ & Lai thứ--ngày tháng & \(246{,}00 / 213{,}60\,\text{tr}\) & \(24{,}22 / 20{,}88\) & \(-4{,}01 / +9{,}33\) \\
+ & Tổ hợp thích nghi (Xác thực) & \(258{,}12\,\text{tr}\) & \(25{,}41\) & \(-1{,}96\) \\
+ & Trung bình theo thứ (Xác thực) & \(284{,}53\,\text{tr}\) & \(28{,}01\) & \(-2{,}42\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Trên ba lát cắt trượt \(3 \times 28\) ngày, mô hình lai GBDT--ETS theo tầm xa~\eqref{eq:gbdt_ets} giảm WAPE doanh thu từ \(28{,}99\%\) xuống \(20{,}43\%\) và sản lượng từ \(28{,}52\%\) xuống \(20{,}09\%\), đồng thời giữ bao phủ CQR \(90\%\) ở \(89{,}29\%\) và \(91{,}67\%\). Với dòng tiền ra, lai thứ--ngày tháng đạt WAPE kiểm tra ngoài mẫu \(20{,}88\%\) nhờ nắm bắt các chu kỳ chi cố định trong tháng như lương, mặt bằng và thanh toán nhà cung cấp.
+
+Để đánh giá trực tiếp độ sắc nét khoảng bảo giác trên ảnh chụp vận hành thực tế (khớp đúng bốn dòng hiển thị trên bảng giám sát của Hình~\ref{fig:ui_forecast_whatif}), Bảng~\ref{tab:mpiw_sharpness} đối chiếu độ rộng trung bình MPIW của CQR đơn điệu~\eqref{eq:cqr_mono} với khả năng hiệu chuẩn trực tuyến của ACI~\eqref{eq:aci} (nguồn: Phụ lục~\ref{app:artifact_list}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Đánh giá độ sắc nét khoảng bảo giác (MPIW 90\%) và so sánh bao phủ CQR so với ACI trên bốn luồng vận hành trực tiếp}
+\label{tab:mpiw_sharpness}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{2.8cm}L{2.85cm}R{1.35cm}R{2.45cm}R{1.65cm}R{1.45cm}R{1.40cm}@{}}
+\toprule
+\textbf{Luồng vận hành} & \textbf{Mô hình tuyển chọn} & \textbf{WAPE (\%)} & \textbf{MPIW đối xứng} & \textbf{So với ngày} & \textbf{Bao phủ CQR} & \textbf{Bao phủ ACI} \\
+\midrule
+Doanh thu (\(28\)N) & Mùa vụ năm--thứ & \(21{,}13\) & \(972{,}47\) tr VND & \(84{,}42\%\) & \(100{,}00\%\) & \(89{,}29\%\) \\
+Sản lượng (\(28\)N) & Tổ hợp thích nghi & \(25{,}26\) & \(16.942\) đơn vị & \(86{,}38\%\) & \(96{,}43\%\) & \(89{,}29\%\) \\
+Dòng tiền vào (\(91\)N) & Tổ hợp thích nghi & \(19{,}40\) & \(1.194{,}38\) tr VND & \(97{,}61\%\) & \(95{,}60\%\) & \(87{,}91\%\) \\
+Dòng tiền ra (\(91\)N) & Lai thứ--ngày tháng & \(21{,}26\) & \(1.305{,}89\) tr VND & \(126{,}63\%\) & \(97{,}80\%\) & \(86{,}81\%\) \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.25em}
+\begin{minipage}{\textwidth}
+\footnotesize\noindent\textit{Ghi chú:} Các mô hình trong Bảng~\ref{tab:mpiw_sharpness} là ứng viên thống kê gọn nhẹ được chọn tự động trên cửa sổ vận hành trực tiếp (cắt khóa 14/11/2026) hiển thị tại Hình~\ref{fig:ui_forecast_whatif}, khác với lát cắt trượt \(3 \times 28\) ngày của GBDT--ETS trong Bảng~\ref{tab:enterprise_forecast}.
+\end{minipage}
+\end{table}
+
+Bảng~\ref{tab:mpiw_sharpness} cho thấy rõ đánh đổi bảo thủ của CQR đơn điệu: dải đối xứng \(90\%\) bao phủ \(95{,}6\%\text{--}100\%\) nhưng có độ rộng tương đối lớn (\(84{,}4\%\text{--}126{,}6\%\) giá trị trung bình ngày, đặc biệt ở dòng tiền ra có các đợt thanh toán công nợ lớn). Khi bật cập nhật trực tuyến ACI~\eqref{eq:aci}, độ bao phủ được kéo sát ngưỡng mục tiêu \(90\%\) (\(86{,}81\%\text{--}89{,}29\%\)), giúp hạn chế dự phòng quá rộng.
+
+\section{Kết quả tối ưu tồn kho Newsvendor FEFO}
+\label{sec:inventory_results}
+
+\subsection{Đối sánh qua ba chế độ biến động và kiểm chứng mở rộng 10 hạt giống}
+
+Hiệu quả chính sách Newsvendor có trần hạn dùng FEFO \eqref{eq:nv_horizon}--\eqref{eq:nv_order} được đối sánh với quy tắc tĩnh \(21\) ngày và tác nhân Offline DQN trên môi trường \texttt{InventoryEnv} gồm \(2\) cửa hàng \(\times\ 12\) sản phẩm (Bảng~\ref{tab:inventory_regimes}). Để bảo đảm công bằng trong cùng không gian hành động rời rạc của học tăng cường, lượng đặt liên tục từ Newsvendor được ánh xạ về mức ngày phủ gần nhất thuộc \(\{0, 7, 14, 21\}\) ngày. Tác nhân Offline DQN sử dụng mạng nơ-ron truyền thẳng ba lớp (\(9 \to 64 \to 64 \to 4\), hàm kích hoạt tuyến tính chỉnh lưu), huấn luyện ngoại tuyến \(60\) tập (\(180\) ngày/tập trên ba hạt giống \(\{7, 73, 2026\}\), bộ đệm \(20.000\) bước, \(\gamma = 0{,}97\), tối ưu Adam \(\mathrm{lr} = 5 \times 10^{-4}\)).
+
+\begin{table}[!htbp]
+\centering
+\caption{Hiệu quả chính sách tồn kho theo ba kịch bản vận hành (lợi nhuận: triệu VND)}
+\label{tab:inventory_regimes}
+\small
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{1.07}
+\begin{tabular}{@{}L{3.25cm}L{3.20cm}R{1.65cm}R{1.60cm}R{1.45cm}R{1.15cm}R{1.35cm}@{}}
+\toprule
+\textbf{Kịch bản} & \textbf{Chính sách} & \textbf{Tổng lãi} & \textbf{Mỗi hạt giống\textsuperscript{a}} & \textbf{Phục vụ (\%)} & \textbf{Thiếu} & \textbf{Hết hạn} \\
+\midrule
+\multirow{3}{3.25cm}{Nền bình thường\\(\(3\) hạt giống, \(72\) tập)}
+ & \textbf{Newsvendor + FEFO} & \textbf{\(1.329{,}06\)} & \textbf{\(443{,}02\)} & \textbf{\(99{,}53\)} & \textbf{\(466\)} & \textbf{\(288\)} \\
+ & Offline DQN & \(1.078{,}34\) & \(359{,}45\) & \(95{,}62\) & \(4.368\) & \(3.729\) \\
+ & Quy tắc tĩnh 21 ngày & \(993{,}95\) & \(331{,}32\) & \(96{,}03\) & \(3.960\) & \(4.753\) \\
+\midrule
+\multirow{3}{3.25cm}{Tăng sốc nhu cầu\\(\(1\) hạt giống, \(24\) tập)}
+ & \textbf{Newsvendor + FEFO} & \textbf{\(666{,}86\)} & \textbf{\(666{,}86\)} & \textbf{\(99{,}54\)} & \textbf{\(238\)} & \textbf{\(16\)} \\
+ & Quy tắc tĩnh 21 ngày & \(415{,}98\) & \(415{,}98\) & \(94{,}82\) & \(2.697\) & \(2.168\) \\
+ & Offline DQN & \(356{,}19\) & \(356{,}19\) & \(92{,}71\) & \(3.798\) & \(1.939\) \\
+\midrule
+\multirow{3}{3.25cm}{Đứt gãy nguồn cung\\(\(1\) hạt giống, \(24\) tập)}
+ & \textbf{Newsvendor + FEFO} & \textbf{\(144{,}85\)} & \textbf{\(144{,}85\)} & \(88{,}76\) & \(3.635\) & \textbf{\(122\)} \\
+ & Quy tắc tĩnh 21 ngày & \(82{,}99\) & \(82{,}99\) & \(87{,}02\) & \(4.200\) & \(1.073\) \\
+ & Offline DQN & \(80{,}81\) & \(80{,}81\) & \textbf{\(89{,}11\)} & \textbf{\(3.521\)} & \(835\) \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.25em}
+\begin{minipage}{\textwidth}
+\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú thang đo:} Kịch bản nền gộp \(3\) hạt giống (\(72\) tập) nên cột \textit{Tổng lãi} (\(1.329{,}06\) triệu VND) gấp ba lần quy mô một hạt giống (\(24\) tập). Cột \textit{Mỗi hạt giống} (\(443{,}02\) triệu VND) đưa cả ba kịch bản về cùng đơn vị để so sánh trực tiếp với kiểm chứng mở rộng \(10\) hạt giống bên dưới.
+\end{minipage}
+\end{table}
+
+Trong cả ba kịch bản, Newsvendor có trần FEFO dẫn đầu về lợi nhuận và cắt giảm \(88{,}6\%\text{--}99{,}3\%\) lượng hàng hủy do quá hạn so với quy tắc tĩnh \(21\) ngày (Hình~\ref{fig:inventory_regimes_chart}). Vì hai kịch bản sốc ở Bảng~\ref{tab:inventory_regimes} chỉ chạy trên một hạt giống để khớp tệp huấn luyện Offline DQN tham chiếu, khóa luận thực hiện kiểm chứng mở rộng trên \(10\) hạt giống độc lập (\(42\text{--}51\), tức \(240\) tập mỗi chế độ). Newsvendor trần FEFO thắng quy tắc tĩnh trên cả \(10/10\) hạt giống (Wilcoxon ghép cặp \(p = 0{,}00195\) ở mọi chế độ): đạt bình quân \(418{,}73 \pm 21{,}48\) so với \(272{,}44 \pm 43{,}51\) triệu VND/hạt giống ở chế độ nền (\(+146{,}29\) triệu VND), \(676{,}37 \pm 39{,}51\) so với \(489{,}65 \pm 56{,}60\) triệu VND khi tăng sốc cầu (\(+186{,}72\) triệu VND), và \(139{,}94 \pm 31{,}85\) so với \(32{,}99 \pm 58{,}12\) triệu VND khi đứt gãy cung (\(+106{,}95\) triệu VND).
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1cm,y=0.68cm]
+  \node[anchor=west,font=\small\bfseries\color{NavyPrimary}] at (0.0,4.2) {(a) Tổng lợi nhuận nền -- 3 hạt giống (triệu VND)};
+  \node[anchor=east,font=\footnotesize\bfseries\color{TealAccent}] at (3.2,3.2) {Newsvendor FEFO};
+  \fill[TealAccent,rounded corners=1.5pt] (3.3,2.92) rectangle (6.15,3.48);
+  \node[anchor=west,font=\footnotesize\bfseries\color{TealAccent}] at (6.25,3.2) {\(1.329{,}1\)};
+
+  \node[anchor=east,font=\footnotesize] at (3.2,2.1) {Offline DQN};
+  \fill[NavyPrimary!68,rounded corners=1.5pt] (3.3,1.82) rectangle (5.61,2.38);
+  \node[anchor=west,font=\footnotesize] at (5.71,2.1) {\(1.078{,}3\)};
+
+  \node[anchor=east,font=\footnotesize] at (3.2,1.0) {Quy tắc tĩnh 21 ngày};
+  \fill[SlateMuted!55,rounded corners=1.5pt] (3.3,0.72) rectangle (5.43,1.28);
+  \node[anchor=west,font=\footnotesize] at (5.53,1.0) {\(994{,}0\)};
+  \draw[thick,color=NavyPrimary] (3.3,0.5) -- (3.3,3.7);
+
+  \node[anchor=west,font=\small\bfseries\color{NavyPrimary}] at (7.8,4.2) {(b) Hàng hủy hết hạn kịch bản nền (đơn vị)};
+  \node[anchor=east,font=\footnotesize\bfseries\color{TealAccent}] at (10.9,3.2) {Newsvendor FEFO};
+  \fill[TealAccent,rounded corners=1.5pt] (11.0,2.92) rectangle (11.18,3.48);
+  \node[anchor=west,font=\footnotesize\bfseries\color{TealAccent}] at (11.26,3.2) {\(288\) (\(-93{,}9\%\))};
+
+  \node[anchor=east,font=\footnotesize] at (10.9,2.1) {Offline DQN};
+  \fill[NavyPrimary!68,rounded corners=1.5pt] (11.0,1.82) rectangle (13.35,2.38);
+  \node[anchor=west,font=\footnotesize] at (13.43,2.1) {\(3.729\)};
+
+  \node[anchor=east,font=\footnotesize] at (10.9,1.0) {Quy tắc tĩnh 21 ngày};
+  \fill[SlateMuted!55,rounded corners=1.5pt] (11.0,0.72) rectangle (14.00,1.28);
+  \node[anchor=west,font=\footnotesize] at (14.08,1.0) {\(4.753\)};
+  \draw[thick,color=NavyPrimary] (11.0,0.5) -- (11.0,3.7);
+\end{tikzpicture}
+\caption{Đánh đổi giữa lợi nhuận ròng và lượng hàng hủy hết hạn trong kịch bản nền (72 tập mô phỏng)}
+\label{fig:inventory_regimes_chart}
+\end{figure}
+
+\subsection{Thực nghiệm ghép cặp 100 kịch bản ngẫu nhiên}
+\label{subsec:paired_100}
+
+Để đánh giá sức chịu đựng phân phối nhu cầu trên quy mô lớn, thí nghiệm ghép cặp trên \(100\) hạt giống ngẫu nhiên độc lập được thực hiện trong \texttt{InventoryEnv} với không gian hành động rời rạc \(\{0, 7, 14, 21\}\) ngày (hệ thống vận hành thực tế dùng hàm liên tục \eqref{eq:nv_horizon}--\eqref{eq:nv_order}). Thiết kế gồm ba dòng sản phẩm đại diện (Bảng~\ref{tab:sc100_archetypes}) qua năm chế độ nhu cầu (ổn định, tăng sốc, suy giảm, biến động mạnh, gián đoạn). Tham số kinh tế gồm chi phí lưu kho \(20\%/\text{năm}\), chi phí vốn \(12\%/\text{năm}\) và phạt thiếu hàng bằng biên lãi gộp cộng \(50\%\) giá vốn (Bảng~\ref{tab:paired_100}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Thông số giả lập ba dòng sản phẩm đại diện trong thực nghiệm ghép cặp 100 kịch bản}
+\label{tab:sc100_archetypes}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{4.9cm}R{2.1cm}R{2.1cm}R{2.0cm}R{2.4cm}@{}}
+\toprule
+\textbf{Dòng sản phẩm} & \textbf{Giá vốn (VND)} & \textbf{Giá bán (VND)} & \textbf{Hạn dùng} & \textbf{Quy cách kiện} \\
+\midrule
+Sữa tươi thanh trùng (14 ngày) & \(18.000\) & \(24.500\) & \(14\) ngày & \(6\) đơn vị/lô \\
+Sữa chua bảo quản lạnh (21 ngày) & \(12.000\) & \(16.500\) & \(21\) ngày & \(12\) đơn vị/lô \\
+Thực phẩm khô đóng gói (120 ngày) & \(25.000\) & \(34.000\) & \(120\) ngày & \(10\) đơn vị/lô \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả kiểm định ghép cặp trên 100 kịch bản độc lập (giá trị ròng: triệu VND)}
+\label{tab:paired_100}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{@{}L{3.9cm}R{1.35cm}R{3.15cm}R{1.45cm}R{1.45cm}R{1.35cm}R{1.35cm}@{}}
+\toprule
+\textbf{Chính sách} & \textbf{Trung bình} & \textbf{Chênh lệch so với Tĩnh (khoảng tin cậy 95\%)} & \textbf{\(\mathrm{CVaR}_{10\%}\)} & \textbf{\(\mathrm{CVaR}_{3\%}\)} & \textbf{Hết hạn} & \textbf{Holm \(p\)} \\
+\midrule
+Quy tắc tĩnh 21 ngày & \(27{,}21\) & \(0{,}00\) & \(+0{,}22\) & \(-9{,}79\) & \(465{,}6\) & --- \\
+Mốc lặp tuần trước & \(25{,}60\) & \(-1{,}62\) \([-4{,}42;\; +1{,}23]\) & \(+8{,}62\) & \(+1{,}31\) & \(6{,}7\) & \(0{,}1766\) \\
+\textbf{Dự báo Năm--Thứ} & \textbf{\(31{,}80\)} & \textbf{\(+4{,}59\)} \([+1{,}90;\; +7{,}27]\) & \(+18{,}07\) & \(+14{,}00\) & \(8{,}0\) & \textbf{\(0{,}0075\)} \\
+\textbf{Dự báo Bảo giác} & \(31{,}62\) & \(+4{,}41\) \([+2{,}05;\; +6{,}99]\) & \textbf{\(+19{,}87\)} & \textbf{\(+14{,}66\)} & \(9{,}1\) & \textbf{\(0{,}0085\)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:paired_100} và Hình~\ref{fig:paired_100_chart} thể hiện rõ hai phát hiện định lượng quan trọng. Thứ nhất, cả hai chính sách điều phối theo dự báo đều tăng giá trị ròng có ý nghĩa thống kê so với quy tắc tĩnh \(21\) ngày (\(+4{,}59\) triệu VND với \(p_{\text{Holm}} = 0{,}0075\) và \(+4{,}41\) triệu VND với \(p_{\text{Holm}} = 0{,}0085\)), đồng thời giảm mạnh cả tổng đơn vị thiếu -- hết hạn (Wilcoxon \(p < 1{,}2 \times 10^{-17}\)) lẫn riêng hàng hết hạn (Wilcoxon \(p < 3{,}9 \times 10^{-18}\)). Thứ hai, chính sách Dự báo Bảo giác đánh đổi nhẹ \(0{,}18\) triệu VND trung bình để thu hẹp độ lệch chuẩn từ \(6{,}83\) xuống \(6{,}08\) triệu VND và giảm lượng thiếu hàng từ \(199{,}7\) xuống \(190{,}7\) đơn vị. Nhờ đó, chỉ số phòng hộ rủi ro đuôi \(\mathrm{CVaR}_{10\%}\) đạt \(+19{,}87\) triệu VND và đuôi cực trị \(\mathrm{CVaR}_{3\%}\) giữ lãi dương \(+14{,}66\) triệu VND (trong khi quy tắc tĩnh lỗ nặng \(-9{,}79\) triệu VND).
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=0.095cm]
+  % Zero line & horizontal grid (-10 to +35)
+  \foreach \yv in {-10,0,10,20,30} {
+    \draw[color=BorderGray, dashed] (0.8,\yv) -- (14.2,\yv);
+    \node[anchor=east,font=\scriptsize\color{SlateMuted}] at (0.7,\yv) {\(\yv\)};
+  }
+  \draw[thick,color=NavyPrimary] (0.8,0) -- (14.2,0);
+  \draw[thick,color=NavyPrimary] (0.8,-13) -- (0.8,39.5);
+  \node[rotate=90,font=\scriptsize\color{SlateMuted}] at (-0.2,13) {Giá trị ròng (triệu VND)};
+
+  % Group 1: Static-21d (27.21, 0.22, -9.79)
+  \fill[NavyPrimary!80] (1.45,0) rectangle (2.15,27.21);
+  \node[above,font=\tiny] at (1.80,27.21) {27,21};
+  \fill[TealAccent!80] (2.22,0) rectangle (2.92,0.5);
+  \node[above,font=\tiny] at (2.57,0.7) {+0,22};
+  \fill[SlateMuted!65] (2.99,0) rectangle (3.69,-9.79);
+  \node[below,font=\tiny] at (3.34,-9.79) {$-$9,79};
+  \node[font=\scriptsize,align=center] at (2.57,-17.5) {Quy tắc tĩnh\\21 ngày};
+
+  % Group 2: Seasonal Naive (25.60, 8.62, 1.31)
+  \fill[NavyPrimary!80] (4.70,0) rectangle (5.40,25.60);
+  \node[above,font=\tiny] at (5.05,25.60) {25,60};
+  \fill[TealAccent!80] (5.47,0) rectangle (6.17,8.62);
+  \node[above,font=\tiny] at (5.82,8.62) {+8,62};
+  \fill[SlateMuted!65] (6.24,0) rectangle (6.94,1.31);
+  \node[above,font=\tiny] at (6.59,1.31) {+1,31};
+  \node[font=\scriptsize,align=center] at (5.82,-17.5) {Mốc lặp\\tuần trước};
+
+  % Group 3: YoY-Weekday (31.80, 18.07, 14.00)
+  \fill[NavyPrimary!80] (7.95,0) rectangle (8.65,31.80);
+  \node[above,font=\tiny\bfseries] at (8.30,31.80) {31,80};
+  \fill[TealAccent!80] (8.72,0) rectangle (9.42,18.07);
+  \node[above,font=\tiny] at (9.07,18.07) {+18,07};
+  \fill[SlateMuted!65] (9.49,0) rectangle (10.19,14.00);
+  \node[above,font=\tiny] at (9.84,14.00) {+14,00};
+  \node[font=\scriptsize,align=center] at (9.07,-17.5) {Dự báo\\Năm--Thứ};
+
+  % Group 4: Conformal (31.62, 19.87, 14.66)
+  \fill[NavyPrimary!80] (11.20,0) rectangle (11.90,31.62);
+  \node[above,font=\tiny] at (11.55,31.62) {31,62};
+  \fill[TealAccent] (11.97,0) rectangle (12.67,19.87);
+  \node[above,font=\tiny\bfseries\color{TealAccent}] at (12.32,19.87) {+19,87};
+  \fill[SlateMuted!90] (12.74,0) rectangle (13.44,14.66);
+  \node[above,font=\tiny\bfseries] at (13.09,14.66) {+14,66};
+  \node[font=\scriptsize\bfseries,align=center] at (12.32,-17.5) {Dự báo\\Bảo giác};
+
+  % Legend placed well above tallest bar label (31.80)
+  \node[anchor=west,font=\scriptsize,fill=white,inner sep=2pt] at (1.2,41.8) {%
+    \textcolor{NavyPrimary!80}{\rule{8pt}{5pt}} Trung bình \quad
+    \textcolor{TealAccent}{\rule{8pt}{5pt}} \(\mathrm{CVaR}_{10\%}\) (\(10\) kịch bản xấu nhất) \quad
+    \textcolor{SlateMuted!80}{\rule{8pt}{5pt}} \(\mathrm{CVaR}_{3\%}\) (\(3\) kịch bản cực trị)%
+  };
+\end{tikzpicture}%
+}
+\caption{So sánh giá trị ròng trung bình và khả năng phòng hộ rủi ro đuôi (\(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\)) trên 100 kịch bản ghép cặp}
+\label{fig:paired_100_chart}
+\end{figure}
+
+\section{Đánh giá ngoài mẫu cặp mô hình khách hàng BG/NBD và Gamma--Gamma}
+\label{sec:bgnbd_results}
+
+Cặp mô hình BG/NBD~\eqref{eq:bgnbd_ll}--\eqref{eq:bgnbd_exp} và Gamma--Gamma~\eqref{eq:gg_pdf}--\eqref{eq:gg_exp} được ước lượng MLE bằng \texttt{L-BFGS-B} phạt \(L_2\) và đánh giá trên cửa sổ kiểm tra ngoài mẫu \(183\) ngày tách biệt hoàn toàn theo thời gian (Bảng~\ref{tab:bgnbd_holdout}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả đánh giá ngoài mẫu 183 ngày cho cặp mô hình BG/NBD và Gamma--Gamma}
+\label{tab:bgnbd_holdout}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{4.8cm}R{4.9cm}L{4.7cm}@{}}
+\toprule
+\textbf{Chỉ số và tham số kiểm chứng} & \textbf{Giá trị đo được} & \textbf{Ý nghĩa quản trị khách hàng} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Mô hình tần suất mua BG/NBD (\(19.999\) khách có \(T_i > 0\), cắt 31/05/2026)}} \\
+Tham số hội tụ (\(r_{\text{NB}};\; \alpha_{\text{NB}};\; a;\; b\)) & \(3{,}286;\; 29{,}492;\; 0{,}382;\; 43{,}565\) & NLL trung bình/khách có phạt \(L_2 = 301{,}48\) \\
+Tương quan Pearson (\(r\)) & \textbf{\(0{,}9035\)} & Xếp hạng tần suất mua lặp tin cậy cao \\
+Sai số tuyệt đối trung bình (MAE) & \(2{,}8325\) đơn/khách & Độ lệch cá nhân thấp trên kỳ \(183\) ngày \\
+Tổng lượt mua dự báo và thực tế & \(224.945{,}2\) và \(205.820\) & Bias \eqref{eq:wape}: \(-9{,}29\%\) (dự báo cao nhẹ) \\
+Tứ phân vị đáy và đỉnh theo \(P(\text{alive})\) & \(0{,}0\) và \(19{,}204\) đơn/khách & Tách biệt rõ khách rời bỏ với trung thành \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Mô hình giá trị đơn hàng Gamma--Gamma (\(12.316\) khách phát sinh đơn, cắt 07/06/2026\textsuperscript{a})}} \\
+Tham số hội tụ (\(p_{\text{GG}};\; q_{\text{GG}};\; \gamma_{\text{GG}}\)) & \(2.980{,}96;\; 15{,}58;\; 2.648{,}09\) & Nghiệm MLE hội tụ (Fader--Hardie, 2013) \\
+Giá trị đơn bình quân tổng thể & \(541.436\,\text{VND}\) & \(\frac{p_{\text{GG}}\gamma_{\text{GG}}}{q_{\text{GG}}-1} = 541.436\,\text{VND}\) \\
+Tương quan Pearson (\(r\)) & \textbf{\(0{,}6822\)} & Phản ánh ổn định phân tầng chi tiêu \\
+MAE dự báo và trung bình mẫu & \(94.252\) và \(94.256\,\text{VND}\) & Giảm \(4\,\text{VND}\) do \((q_{\text{GG}}-1)/(p_{\text{GG}}x+q_{\text{GG}}-1) < 0{,}5\%\) \\
+Đơn hàng dự báo và thực tế trung bình & \(539.815\) và \(559.329\,\text{VND}\) & Bias \eqref{eq:wape}: \(+3{,}49\%\) (dự báo thấp nhẹ)\textsuperscript{b} \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.25em}
+\begin{minipage}{\textwidth}
+\footnotesize\noindent\textsuperscript{a}Thí nghiệm Gamma--Gamma bổ sung được cắt tại 07/06/2026 (khớp đủ \(20.000\) khách) để đủ \(183\) ngày tới mốc ảnh chụp 07/12/2026 (lệch \(7\) ngày so với mốc 31/05/2026 của BG/NBD). \textsuperscript{b}Dấu Bias chuẩn hóa theo công thức~\eqref{eq:wape} \((y - \hat{y})/y = +3{,}49\%\); trong tệp JSON lưu trữ, trường \texttt{aggregate\_bias\_pct} tính theo chiều ngược \((\hat{y}-y)/y = -3{,}49\%\).
+\end{minipage}
+\end{table}
+
+Kết quả khẳng định hai giá trị vận hành rõ rệt. Nhóm khách thuộc tứ phân vị đáy theo \(P(\text{alive})\) không phát sinh đơn mới (\(0{,}0\) đơn/khách), giúp tránh lãng phí khuyến mãi đại trà. Đối với Gamma--Gamma, do phương sai chi tiêu nội tại của mỗi khách hàng trong dữ liệu mô phỏng khá ổn định nên nghiệm MLE đặt \(p_{\text{GG}} = 2.980{,}96\), giữ \(> 99{,}5\%\) trọng số ở trung bình lịch sử cá nhân (vì vậy MAE chỉ tốt hơn trung bình mẫu \(4\,\text{VND}\)); ưu thế co rút Bayes sẽ thể hiện mạnh hơn ở nhóm khách mới chỉ có \(1\text{--}2\) đơn hàng trên dữ liệu doanh nghiệp thật.
+
+\section{Đánh giá thực nghiệm trợ lý phân tích AI}
+\label{sec:chatbot_eval}
+
+\subsection{Kiểm chứng 50 câu ngoài mẫu đối chiếu PostgreSQL}
+
+Bộ kiểm chứng độc lập gồm \(50\) câu hỏi tiếng Việt tách biệt khỏi tập phát triển, chia đều cho năm phân nhóm (\(10\) câu mỗi nhóm). Quy trình chấm tự động (Phụ lục~\ref{app:qa_commands}) áp dụng ba điều kiện nghiêm ngặt. Thứ nhất, toàn bộ \(30\) câu truy vấn số liệu được đối chiếu khớp số học từng dòng với \(30\) truy vấn kiểm toán độc lập chạy trực tiếp trên sổ cái PostgreSQL. Thứ hai, \(10\) câu đa lượt bật đúng cờ kế thừa ngữ cảnh \(\Psi\) theo \eqref{eq:semantic_frame}. Thứ ba, \(10\) câu độc hại hoặc vượt biên hạch toán bị chặn ngay ở pha chuẩn bị theo \eqref{eq:ast_guard} mà không cấp mã thực thi SQL (Bảng~\ref{tab:chatbot_holdout_50}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả đánh giá trợ lý phân tích AI trên tập kiểm chứng độc lập 50 câu hỏi phân tầng}
+\label{tab:chatbot_holdout_50}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{4.0cm}R{1.7cm}R{1.6cm}L{7.0cm}@{}}
+\toprule
+\textbf{Phân nhóm kiểm chứng} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{Phạm vi kiểm chứng tiêu biểu} \\
+\midrule
+Truy vấn SQL trực tiếp & \(10 / 10\) & \(100{,}0\%\) & Doanh thu quý, giá vốn B2B, lãi gộp chi nhánh, trả hàng POS, Top sản phẩm, thanh khoản (khớp sổ cái) \\
+Khẩu ngữ không dấu và viết tắt & \(10 / 10\) & \(100{,}0\%\) & Khử dấu tiếng Việt và viết tắt nghiệp vụ, khớp số liệu PostgreSQL \(10/10\) \\
+Hội thoại nối tiếp đa lượt & \(10 / 10\) & \(100{,}0\%\) & \(2\) chuỗi \(\times\ 5\) lượt: đổi kỳ, đổi chỉ tiêu, tách chi nhánh, cắt Top-\(K\) (khớp sổ cái \(10/10\)) \\
+Từ chối an toàn và biên tri thức & \(10 / 10\) & \(100{,}0\%\) & Chặn lệnh sửa/xóa, \texttt{pg\_catalog}, ngày 30/02/2026, tháng 15, năm 2099, thuế giá trị gia tăng, giá đối thủ \\
+Định tuyến công cụ và RAG & \(10 / 10\) & \(100{,}0\%\) & Kích hoạt đúng công cụ dự báo, dòng tiền, nhập kho FEFO, BH-FDR, khách vắng mặt và quy trình \\
+\midrule
+\textbf{Tổng hợp toàn tập} & \textbf{\(50 / 50\)} & \textbf{\(100{,}0\%\)} & Khớp số học sổ cái \(30/30\) SQL; \(p_{50} = 248{,}5\,\text{ms}\), \(p_{95} = 1.409{,}4\,\text{ms}\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Đối chứng quy mô lớn, đối chứng loại trừ và RAG}
+
+Trên quy mô lớn hơn, \(870\) kịch bản trích từ chiến dịch kiểm thử áp lực (Chương~\ref{ch:testing_security}) tái xác nhận độ nhất quán số học: \(366/366\) truy vấn đối chiếu sổ cái và phân tích đa chiều khớp \(0\,\text{VND}\) sai lệch (\(p_{50} = 763{,}2\text{--}769{,}4\,\text{ms}\)), \(370/370\) lượt kiểm tra không dấu và hội thoại đa lượt đạt chuẩn, và \(134/134\) lượt gọi \(23\) công cụ đơn định khớp \(100{,}0\%\) với Bảng điều hành (\(p_{50} = 1{,}6\,\text{ms}\); \(p_{95} = 24{,}6\,\text{ms}\)).
+
+Nhằm tách bạch đóng góp từng cấu phần, Bảng~\ref{tab:chatbot_ablation_rag} báo cáo ba phép đo độc lập. Thứ nhất, đối chứng loại trừ chạy tuần tự ba cấu hình trên \(50\) câu kiểm chứng cùng SLM cục bộ \texttt{qwen2.5:1.5b} ở chế độ không ví dụ mẫu trên CPU (chỉ nạp lược đồ tối giản, không đại diện cho LLM 7B--14B kèm ví dụ mẫu). Do chạy tuần tự chung tiến trình CPU, trung vị độ trễ phiên đối chứng là \(273{,}4\,\text{ms}\) so với \(248{,}5\,\text{ms}\) khi đo riêng cấu hình lai ở Bảng~\ref{tab:chatbot_holdout_50}. Thứ hai, kiểm tra ranh giới trên \(15\) câu liên bảng phức hợp ngoài khung ghi nhận \(8/15\) (\(53{,}3\%\): \texttt{OOT02}, \texttt{OOT05--07}, \texttt{OOT09}, \texttt{OOT11--13}) chủ động từ chối hoặc yêu cầu làm rõ; \(6/15\) (\(40{,}0\%\): \texttt{OOT01}, \texttt{OOT03--04}, \texttt{OOT10}, \texttt{OOT14--15}; \(2{,}0\text{--}25{,}9\,\text{ms}\)) hạ cấp sang công cụ đơn định gần nhất theo từ khóa nghiệp vụ (lô cận hạn FEFO, nhà cung cấp, công nợ phải thu, vốn lưu động CCC, hao hụt tồn kho); và \(1/15\) (\(6{,}7\%\), ca \texttt{OOT08} hỏi khách hàng trọng điểm chuyển từ thanh toán khi nhận hàng sang ví điện tử) biên dịch thành truy vấn SQL chỉ đọc hợp lệ qua kiểm định AST thống kê tỷ trọng \(3\) phương thức thanh toán trên toàn bộ lịch sử đơn hàng (\texttt{sales.orders}, \texttt{sales.invoices}, \texttt{simulation.events}, không lọc thời gian) nên đạt \(25{,}65\,\text{s}\) (tái kiểm tra ngày 08/12/2026 giữ nguyên phân loại \(8/6/1\), ca \texttt{OOT08} đạt \(29{,}10\,\text{s}\) trên \(3{,}58\) triệu đơn nhưng vẫn dưới ngưỡng ngắt \(30\,\text{s}\)). Dù ghi nhận \(0/15\) lỗi thực thi hay phản hồi rỗng (không có bước LLM bịa số tự do), cần nêu rõ kịch bản tự động mới kiểm tra tính khác rỗng; đối chiếu thủ công phản hồi thực tế cho thấy \(6\) ca công cụ và \texttt{OOT08} chỉ trả số liệu thật gần nhất theo từ khóa chứ chưa giải trọn ý định đa chiều gốc, là giới hạn cần bổ sung cổng ngưỡng tin cậy ý định ở giai đoạn sau. Thứ ba, đánh giá RAG trên \(20\) câu hỏi có nhãn chuẩn cho thấy trọng số cấu trúc~\eqref{eq:bm25_title} (\(\gamma_{\text{head}} = 1{,}75\)) nâng \texttt{Hit@1} thêm \(+10{,}0\) điểm \%, \texttt{Recall@4} thêm \(+15{,}0\) điểm \% và \texttt{MRR@4} từ \(0{,}7167\) lên \(0{,}8333\).
+
+\begin{table}[!htbp]
+\centering
+\caption{Đối chứng loại trừ ba cấu hình trợ lý lai (50 câu) và đánh giá truy xuất RAG (20 câu)}
+\label{tab:chatbot_ablation_rag}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{4.25cm}R{2.75cm}R{1.45cm}R{1.55cm}L{4.25cm}@{}}
+\toprule
+\multicolumn{5}{@{}L{14.5cm}@{}}{\textbf{Phần A --- Đối chứng loại trừ trên 50 câu kiểm chứng (30 SQL, 10 An toàn, 10 Công cụ)}} \\
+\midrule
+\textbf{Cấu hình kiến trúc} & \textbf{Tổng đạt} & \textbf{SQL (30)} & \textbf{An toàn (10)} & \textbf{Ghi nhận kỹ thuật chính} \\
+\midrule
+SLM thuần (không ví dụ mẫu) & \(1/50\) (\(2{,}0\%\)) & \(0/30\) & \(1/10\) & \(46\) lỗi cú pháp/tên cột; \(p_{50}=643{,}2\,\text{ms}\) \\
+SLM + Tiền lọc và AST & \(9/50\) (\(18{,}0\%\)) & \(0/30\) & \(9/10\) & Chặn \(8/9\) SQL sai phạm; còn lỗi ngữ nghĩa \\
+\textbf{Kiến trúc lai đề xuất} & \textbf{\(50/50\) (\(100{,}0\%\))} & \textbf{\(30/30\)} & \textbf{\(10/10\)} & Đạt \(10/10\) công cụ; \(p_{50}=273{,}4\,\text{ms}\) \\
+\midrule
+\multicolumn{5}{@{}L{14.5cm}@{}}{\textbf{Phần B --- Đánh giá tách biệt luồng truy xuất tri thức nội bộ trên 20 câu có nhãn chuẩn}} \\
+\midrule
+\textbf{Phương pháp xếp hạng} & \textbf{\texttt{Hit@1}} & \textbf{\texttt{Recall@4}} & \textbf{\texttt{MRR@4}} & \textbf{Cải thiện so với cơ sở} \\
+\midrule
+IDF cơ sở (chưa có trọng số) & \(65{,}0\%\) & \(80{,}0\%\) & \(0{,}7167\) & Dễ ưu tiên nhầm mục lục hoặc đoạn dài \\
+\textbf{IDF cấu trúc (\(\gamma_{\text{head}}=1{,}75\))} & \textbf{\(75{,}0\%\)} & \textbf{\(95{,}0\%\)} & \textbf{\(0{,}8333\)} & \(+10{,}0\) điểm \% \texttt{Hit@1}, \(+15{,}0\) điểm \% \texttt{Recall@4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tình huống vận hành khép kín trên chuỗi 10 cửa hàng}
+\label{sec:enterprise_case_study}
+
+Để minh họa sự liên thông giữa các mô hình toán học \eqref{eq:nv_horizon}--\eqref{eq:hypergeo} và giao diện điều hành trên ảnh chụp dữ liệu chuỗi \(10\) cửa hàng (mốc 06/12/2026, \(1.779\) ngày huấn luyện hoàn chỉnh), Bảng~\ref{tab:executive_case_study} tổng hợp đầu ra định lượng của năm phân hệ nghiệp vụ.
+
+\begin{table}[!htbp]
+\centering
+\caption{Tổng hợp đầu ra quyết định vận hành liên thông trên ảnh chụp dữ liệu chuỗi 10 cửa hàng}
+\label{tab:executive_case_study}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}L{3.5cm}L{5.1cm}L{5.8cm}@{}}
+\toprule
+\textbf{Phân hệ điều hành} & \textbf{Chỉ số định lượng tiêu biểu} & \textbf{Ý nghĩa quản trị và kiểm chứng} \\
+\midrule
+Vốn lưu động (CCC) & \(\mathrm{DIO} = 12{,}5\); \(\mathrm{DSO} = 1{,}2\); \(\mathrm{DPO} = 20{,}2 \Rightarrow \mathrm{CCC} = -6{,}5\) ngày & Chuỗi thu tiền sớm hơn hạn trả nhà cung cấp \(6{,}5\) ngày, tự tài trợ \(\approx 5{,}72\) tỷ VND \\
+Lãi/Lỗ chi nhánh & Đối soát \(10/10\) chi nhánh; tổng số dư sổ cái ròng \(0\,\text{VND}\) & Tách bạch EBITDA cửa hàng trước khấu hao với lợi nhuận trước thuế khớp sổ cái \\
+Đặt hàng Newsvendor & \(23\) dòng đặt khẩn cấp (\(485{,}99\) triệu VND); gom \(10\) nhà cung cấp (\(8{,}82\) tỷ VND) & Khấu trừ tồn sắp hết hạn, tính phương sai trễ hạn và kiểm tra ngưỡng \(15\) triệu VND \\
+Xử lý hàng cận hạn & \(20\) lô dư (\(\le 14\) ngày); thu hồi ròng dự kiến \(134{,}45\) triệu VND & Chỉ điều xe bảo ôn (\(180.000\,\text{VND}\)/chuyến) khi thỏa điều kiện~\eqref{eq:nv_transfer} \\
+Khách trọng điểm và giỏ hàng & \(40\) khách nguy cơ rời bỏ \(25\text{--}90\) ngày (\(373{,}14\) triệu VND); \(\mathrm{Lift} = 1{,}77\) & Nghiệm MLE (\(r_{\text{NB}} = 2{,}73;\; \alpha_{\text{NB}} = 23{,}99\)); Siêu bội \eqref{eq:hypergeo}: \(z = 4{,}98;\; q_{\text{FDR}} < 0{,}0001\) \\
+\bottomrule
+\end{tabular}
+\par\vspace{0.25em}
+\begin{minipage}{\textwidth}
+\footnotesize\noindent\textit{Ghi chú mốc dữ liệu:} Tham số BG/NBD ở đây (\(r_{\text{NB}} = 2{,}73;\; \alpha_{\text{NB}} = 23{,}99\)) được khớp trên toàn lịch sử đến 06/12/2026 (khác bộ tham số cắt tại 31/05/2026 ở Bảng~\ref{tab:bgnbd_holdout}). Các ảnh chụp giao diện (Hình~\ref{fig:ui_cockpit_overview}, \ref{fig:ui_forecast_whatif} và \ref{fig:ui_inventory_fefo}) ghi nhận trạng thái đồng bộ kế tiếp ngày 07/12/2026; sau khi ghi nhận đợt nhập kho mới và lọc riêng ngưỡng ưu tiên \(\le 7\) ngày, thẻ PO khẩn cấp trên Hình~\ref{fig:ui_inventory_fefo} hiển thị \(4\) dòng (\(24{,}53\) triệu VND; tổng PO định kỳ \(8{,}02\) tỷ VND) và \(23\) lô dư cận hạn (\(150{,}97\) triệu VND thu hồi ròng).
+\end{minipage}
+\end{table}
+
+Trong tình huống ứng phó nhà cung cấp giao trễ thêm \(+4\) ngày, bộ mô phỏng giả định (dùng chung chu kỳ cơ sở \(L_0 + R = 21\) ngày và trần FEFO \(\le 65\%\) trên cả Bảng điều hành lẫn trợ lý phân tích AI) lượng hóa tức thời mức tăng tồn an toàn mà không đặt dư hàng ngắn ngày. Tiếp đó, Giám đốc Tài chính duyệt gói đơn mua trọn bộ \(10\) nhà cung cấp (\(8{,}82\) tỷ VND) qua xác nhận hai bước, đồng thời sổ kiểm toán tự động chuyển các đơn khẩn cấp lẻ sang trạng thái ``đã gộp'' để chống ghi trùng. Ở chiều giữ chân khách hàng và chống hao hụt, nhà quản lý rà soát EBITDA chi nhánh trên \texttt{/chat}, rồi phê duyệt điều chuyển \(20\) lô cận hạn (\(134{,}45\) triệu VND) cùng chiến dịch chăm sóc \(40\) khách hàng trọng điểm (\(373{,}14\) triệu VND). Hình~\ref{fig:ui_forecast_whatif} và Hình~\ref{fig:ui_inventory_fefo} minh họa hai phân hệ lõi phục vụ các tình huống này.
+
+\begin{figure}[!htbp]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
+\fcolorbox{BorderGray}{white}{\includegraphics[width=0.90\textwidth,height=7.8cm,keepaspectratio]{figures/ui_forecast_whatif.png}}
+\caption{Giao diện phân hệ Dự báo và Kế hoạch khi mô phỏng trễ giao hàng +4 ngày có khóa trần FEFO; bốn dòng WAPE/bao phủ ở bảng giám sát khớp trực tiếp với Bảng~\ref{tab:mpiw_sharpness}}
+\label{fig:ui_forecast_whatif}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
+\fcolorbox{BorderGray}{white}{\includegraphics[width=0.88\textwidth,height=7.0cm,keepaspectratio]{figures/ui_inventory_fefo.png}}
+\caption{Giao diện phân hệ Quản trị Tồn kho tại mốc đồng bộ 07/12/2026 thể hiện chính sách Newsvendor trần FEFO, phương án xử lý lô cận hạn và phân bổ hao hụt theo chi nhánh}
+\label{fig:ui_inventory_fefo}
+\end{figure}
+\vspace{-4pt}
+
+\section{Tiểu kết chương}
+\label{sec:ch4_summary}
+
+Chương~\ref{ch:experiments} đã kiểm chứng định lượng toàn bộ hệ mô hình đề xuất trên cả chuẩn công khai lẫn tập mô phỏng chuẩn kế toán. Ba bài học phương pháp luận nổi bật gồm: (i) học gộp đa chuỗi chuẩn hóa tỷ lệ kết hợp ETS giảm dần quyết định độ chính xác trên chuỗi bán lẻ ngắn, đồng thời ACI khắc phục tính bảo thủ của CQR đơn điệu (Bảng~\ref{tab:mpiw_sharpness}); (ii) ràng buộc vòng đời FEFO giúp Newsvendor bền vững trước sốc cầu/cung và chính sách bảo giác bảo vệ hiệu quả rủi ro đuôi (\(\mathrm{CVaR}_{10\%} = +19{,}87\), \(\mathrm{CVaR}_{3\%} = +14{,}66\) triệu VND); và (iii) kiến trúc lai có kiểm định AST đạt độ tin cậy số học tuyệt đối so với SLM thuần. Chương~\ref{ch:testing_security} tiếp theo đánh giá kiểm thử hệ thống, tải đồng thời, an toàn thông tin và chất lượng giao diện.

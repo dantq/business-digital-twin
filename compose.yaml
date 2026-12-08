@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:17.6
+    environment:
+      POSTGRES_DB: twin
+      POSTGRES_USER: twin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${PGPASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twin -d twin"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  generator:
+    build: .
+    command: ["python", "-m", "twin", "run", "--config", "config.v4.json", "--continuous"]
+    environment:
+      PGHOST: db
+      PGDATABASE: twin
+      PGUSER: twin
+      PGPASSWORD: ${POSTGRES_PASSWORD:-${PGPASSWORD:?Set POSTGRES_PASSWORD}}
+      TWIN_SEED: ${TWIN_SEED:-42}
+      TWIN_SCENARIO: ${TWIN_SCENARIO:-baseline}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+  analytics:
+    build: .
+    command: ["python", "-m", "retail_app.server"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      PGHOST: db
+      PGDATABASE: twin
+      PGUSER: twin
+      PGPASSWORD: ${POSTGRES_PASSWORD:-${PGPASSWORD:?Set POSTGRES_PASSWORD}}
+      RETAIL_AI_MODEL: ${RETAIL_AI_MODEL:-eos-copilot:latest}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: on-failure
+volumes:
+  pgdata:

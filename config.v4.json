@@ -1,0 +1,18 @@
+{
+  "seed": 42,
+  "scenario": "baseline",
+  "products": 60,
+  "customers": 20000,
+  "stores": 10,
+  "suppliers": 10,
+  "orders_per_day": 2000,
+  "initial_capital": 5000000000,
+  "credit_line": 2000000000,
+  "liquidity_floor": 200000000,
+  "customer_credit_limit": 5000000,
+  "annual_interest_bps": 1200,
+  "card_fee_bps": 150,
+  "card_settlement_days": 2,
+  "adaptive_policy": true,
+  "competition_erosion": 0.02
+}

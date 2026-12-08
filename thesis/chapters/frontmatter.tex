@@ -1,0 +1,251 @@
+% ==================== MẪU 1: BÌA CỨNG NGOÀI CÙNG (CÓ GÁY BÌA) ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % Khung gáy bìa bên trái (21,0cm x 29,7cm; x = 1,50..2,80cm, tâm x = 2,15cm)
+  \draw[line width=0.9pt,color=black]
+    ($(current page.north west)+(1.50cm,-2.0cm)$) rectangle
+    ($(current page.south west)+(2.80cm,2.0cm)$);
+  \node[anchor=center,inner sep=0pt]
+    at ($(current page.north west)+(2.15cm,-14.85cm)$)
+    {\rotatebox{-90}{\fontsize{10.5pt}{13pt}\selectfont\bfseries
+      TRỊNH QUỐC DÂN -- KHÓA LUẬN TỐT NGHIỆP -- KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO -- HUẾ 2026}};
+
+  % Khung bìa chính bên phải (x = 3,25..19,50cm, rộng 16,25cm, tâm x = 11,375cm)
+  \draw[line width=0.9pt,color=black]
+    ($(current page.north west)+(3.25cm,-2.0cm)$) rectangle
+    ($(current page.south east)+(-1.50cm,2.0cm)$);
+
+  % Khối trên và giữa căn tâm chính xác theo khung bìa phải (x = 11,375cm)
+  \node[anchor=north,text width=14.8cm,align=center,inner sep=0pt]
+    at ($(current page.north west)+(11.375cm,-2.60cm)$) {%
+      {\fontsize{14pt}{19pt}\selectfont ĐẠI HỌC HUẾ}\\[2pt]
+      {\fontsize{14pt}{19pt}\selectfont\bfseries TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\[2pt]
+      {\fontsize{14pt}{19pt}\selectfont\bfseries BỘ MÔN KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[0.18cm]
+      \rule{4.8cm}{0.6pt}\\[0.55cm]
+      \includegraphics[height=3.0cm]{figures/huet_logo.png}\\[1.05cm]
+      {\fontsize{14pt}{20pt}\selectfont\bfseries TRỊNH QUỐC DÂN}\\[1.30cm]
+      {\fontsize{23.5pt}{31pt}\selectfont\bfseries
+        XÂY DỰNG BẢN SAO SỐ BÁN LẺ:\\
+        DỰ BÁO NHU CẦU, TỐI ƯU TỒN KHO\\
+        VÀ TRỢ LÝ AI}\\[1.60cm]
+      {\fontsize{24pt}{31pt}\selectfont\bfseries
+        KHÓA LUẬN TỐT NGHIỆP\\
+        KHOA HỌC DỮ LIỆU\\
+        VÀ TRÍ TUỆ NHÂN TẠO}%
+    };
+
+  % Khối đáy căn tâm theo khung bìa phải
+  \node[anchor=south,text width=14.8cm,align=center,inner sep=0pt]
+    at ($(current page.south west)+(11.375cm,2.55cm)$) {%
+      {\fontsize{14pt}{20pt}\selectfont\bfseries THÀNH PHỐ HUẾ, NĂM 2026}%
+    };
+\end{tikzpicture}
+\null
+\end{titlepage}
+
+% ==================== MẪU 2: TRANG BÌA PHỤ ====================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=0.9pt,color=black]
+    ($(current page.north west)+(2.5cm,-2.0cm)$) rectangle
+    ($(current page.south east)+(-1.5cm,2.0cm)$);
+\end{tikzpicture}
+
+\centering
+\vspace*{0.05cm}
+{\fontsize{14pt}{19pt}\selectfont ĐẠI HỌC HUẾ}\\
+{\fontsize{14pt}{19pt}\selectfont\bfseries TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\
+{\fontsize{14pt}{19pt}\selectfont\bfseries BỘ MÔN KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[0.2cm]
+\rule{5.8cm}{0.6pt}\\[0.5cm]
+
+\includegraphics[height=2.9cm]{figures/huet_logo.png}\\[0.95cm]
+
+{\fontsize{14pt}{20pt}\selectfont\bfseries TRỊNH QUỐC DÂN -- 22E1020014}\\[1.15cm]
+
+\parbox{15.4cm}{\centering\fontsize{23pt}{30pt}\selectfont\bfseries
+XÂY DỰNG BẢN SAO SỐ BÁN LẺ:\\
+DỰ BÁO NHU CẦU, TỐI ƯU TỒN KHO\\
+VÀ TRỢ LÝ AI}\\[1.35cm]
+
+\parbox{15.4cm}{\centering\fontsize{20pt}{26pt}\selectfont\bfseries
+KHÓA LUẬN TỐT NGHIỆP\\
+KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[1.35cm]
+
+{\fontsize{14pt}{20pt}\selectfont Người hướng dẫn:}\\
+{\fontsize{14pt}{20pt}\selectfont\bfseries TS. Nguyễn Thị Hà Phương}
+
+\vfill
+{\fontsize{14pt}{20pt}\selectfont\bfseries THÀNH PHỐ HUẾ, NĂM 2026}
+\vspace*{0.05cm}
+\end{titlepage}
+
+% ==================== MẪU 3: LỜI CAM ĐOAN ====================
+\clearpage
+\phantomsection
+\setcounter{page}{1}
+\addcontentsline{toc}{chapter}{LỜI CAM ĐOAN}
+\chapter*{Lời cam đoan}
+
+Tôi xin cam đoan đây là công trình nghiên cứu của riêng tôi và được sự hướng dẫn khoa học của TS. Nguyễn Thị Hà Phương tại Trường Kỹ thuật và Công nghệ -- Đại học Huế. Các nội dung nghiên cứu, thiết kế hệ thống và kết quả trình bày trong khóa luận tốt nghiệp này là trung thực và chưa từng được công bố dưới bất kỳ hình thức nào trước đây. Toàn bộ bảng số liệu phục vụ phân tích, đánh giá đều được trích xuất từ nhật ký thực thi mã nguồn và các tệp kết quả kiểm chứng thực tế; khóa luận phân tách rõ ràng giữa ba bộ dữ liệu công khai độc lập với tập dữ liệu doanh nghiệp bán lẻ mô phỏng chuẩn kế toán kép, đồng thời tuân thủ nghiêm ngặt quy tắc chống rò rỉ dữ liệu tương lai.
+
+Ngoài ra, trong khóa luận còn sử dụng một số lý thuyết, phương pháp, bộ dữ liệu chuẩn đối sánh và nhận xét khoa học của các tác giả, tổ chức khác; toàn bộ đều đã được trích dẫn và chú thích nguồn gốc đầy đủ theo chuẩn IEEE trong phần Tài liệu tham khảo.
+
+Nếu phát hiện có bất kỳ sự gian lận nào, tôi xin hoàn toàn chịu trách nhiệm về nội dung khóa luận tốt nghiệp của mình. Trường Kỹ thuật và Công nghệ -- Đại học Huế không liên quan đến những vi phạm tác quyền, bản quyền do tôi gây ra trong quá trình thực hiện (nếu có).
+
+\vspace{0.8cm}
+\hfill
+\begin{minipage}{8.8cm}
+\centering
+\textit{Thành phố Huế, ngày \ldots{} tháng \ldots{} năm 2026}\\[0.1cm]
+\textbf{SINH VIÊN}\\[1.8cm]
+\textbf{Trịnh Quốc Dân}
+\end{minipage}
+\clearpage
+
+% ==================== MẪU 4: LỜI CẢM ƠN ====================
+\phantomsection
+\addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
+\chapter*{Lời cảm ơn}
+
+Trước tiên, em xin bày tỏ lòng biết ơn sâu sắc và sự kính trọng chân thành tới TS. Nguyễn Thị Hà Phương --- người đã tận tâm định hướng khoa học, kiên nhẫn đồng hành và đóng góp nhiều ý kiến phản biện sâu sắc xuyên suốt quá trình em nghiên cứu, thực nghiệm và hoàn thiện khóa luận này. Những yêu cầu chặt chẽ của Cô về kỷ luật chống rò rỉ dữ liệu theo thời gian, đối chứng công bằng trên các bộ dữ liệu công khai độc lập, định lượng bất định và an toàn cho trợ lý truy vấn dữ liệu là nền tảng giúp khóa luận được hoàn chỉnh hơn về mặt phương pháp luận.
+
+Em xin gửi lời tri ân tới Ban Giám hiệu cùng toàn thể quý thầy cô Trường Kỹ thuật và Công nghệ -- Đại học Huế, đặc biệt là các thầy cô Bộ môn Khoa học Dữ liệu và Trí tuệ Nhân tạo, những người đã tận tình truyền đạt nền tảng tri thức về xác suất thống kê, học máy, tối ưu hóa, cơ sở dữ liệu và an toàn hệ thống thông tin trong suốt thời gian học tập tại trường.
+
+Em xin cảm ơn tập thể sinh viên lớp Khoa học Dữ liệu và Trí tuệ Nhân tạo khóa 3 đã luôn sẻ chia tài liệu, trao đổi học thuật và hỗ trợ kiểm thử giao diện qua nhiều tình huống vận hành khác nhau. Khóa luận cũng trân trọng ghi nhận đóng góp của cộng đồng nghiên cứu mở đã chia sẻ các bộ dữ liệu đối sánh và hệ sinh thái phần mềm nguồn mở tin cậy.
+
+Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và những người thân yêu đã luôn chở che, tin tưởng và động viên trong suốt chặng đường đại học. Dù đã cố gắng hoàn thiện ở mức cao nhất trong phạm vi thời gian cho phép, khóa luận khó tránh khỏi những thiếu sót nhất định; em rất mong nhận được ý kiến đóng góp quý báu của quý thầy cô trong Hội đồng đánh giá.
+
+\vspace{0.3cm}
+\hfill
+\begin{minipage}{8.8cm}
+\centering
+\textit{Thành phố Huế, ngày \ldots{} tháng \ldots{} năm 2026}\\[0.1cm]
+\textbf{SINH VIÊN}\\[1.5cm]
+\textbf{Trịnh Quốc Dân}
+\end{minipage}
+\clearpage
+
+% ==================== MẪU 13: PHIẾU GIAO NHIỆM VỤ (BẢN MẪU TRẮNG THÔNG TIN) ====================
+\phantomsection
+\addcontentsline{toc}{chapter}{PHIẾU GIAO NHIỆM VỤ}
+\thispagestyle{plain}
+{\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\fontsize{12.5pt}{18pt}\selectfont
+\def\fdots{\leaders\hbox to 3.2pt{\hss.\hss}\hfill\kern0pt}%
+\vspace*{-0.95cm}
+\noindent
+\begin{minipage}[t]{7.3cm}
+\centering\fontsize{10.5pt}{15pt}\selectfont
+ĐẠI HỌC HUẾ\\
+\textbf{TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\
+\rule{4.6cm}{0.5pt}
+\end{minipage}\hfill
+\begin{minipage}[t]{8.4cm}
+\centering\fontsize{10.5pt}{15pt}\selectfont
+\textbf{CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM}\\
+\textbf{Độc lập -- Tự do -- Hạnh phúc}\\
+\rule{4.8cm}{0.5pt}
+\end{minipage}
+
+\vspace{0.35cm}
+\hfill\textit{Thành phố Huế, ngày \ldots\ldots{} tháng \ldots\ldots{} năm 20\ldots\ldots}
+
+\vspace{0.35cm}
+\begin{center}
+{\fontsize{14pt}{19pt}\selectfont\bfseries PHIẾU GIAO NHIỆM VỤ}\\[4pt]
+{\bfseries KHÓA LUẬN TỐT NGHIỆP NGÀNH} \makebox[5.2cm]{\fdots}\\[3pt]
+Chuyên ngành: \makebox[8.2cm]{\fdots}
+\end{center}
+
+\vspace{0.25cm}
+\textbf{1. Thông tin sinh viên:}
+
+\noindent Họ và tên: \fdots\quad MSSV: \makebox[2.8cm]{\fdots}\quad Điện thoại: \makebox[2.8cm]{\fdots}
+
+\vspace{0.1cm}
+\noindent\textbf{2. Tên của đề tài:} \fdots
+
+\noindent\makebox[\textwidth]{\fdots}
+
+\noindent\makebox[\textwidth]{\fdots}
+
+\vspace{0.1cm}
+\noindent\textbf{3. Thời gian thực hiện:} Từ ngày \ldots\ldots/\ldots\ldots/20\ldots\ldots{} đến ngày \ldots\ldots/\ldots\ldots/20\ldots\ldots
+
+\vspace{0.1cm}
+\noindent\textbf{4. Giảng viên hướng dẫn và các nhiệm vụ cụ thể của đề tài:}
+
+\noindent\hspace*{0.5cm}Giảng viên hướng dẫn: \fdots
+
+\noindent\hspace*{0.5cm}-- Nhiệm vụ 1 (\ldots\ldots\%): \fdots
+
+\noindent\hspace*{0.5cm}\makebox[\dimexpr\textwidth-0.5cm\relax]{\fdots}
+
+\noindent\hspace*{0.5cm}-- Nhiệm vụ 2 (\ldots\ldots\%): \fdots
+
+\noindent\hspace*{0.5cm}\makebox[\dimexpr\textwidth-0.5cm\relax]{\fdots}
+
+\noindent\hspace*{0.5cm}-- Nhiệm vụ 3 (\ldots\ldots\%): \fdots
+
+\noindent\hspace*{0.5cm}\makebox[\dimexpr\textwidth-0.5cm\relax]{\fdots}
+
+\noindent\hspace*{0.5cm}-- Nhiệm vụ 4 (\ldots\ldots\%): \fdots
+
+\noindent\hspace*{0.5cm}\makebox[\dimexpr\textwidth-0.5cm\relax]{\fdots}
+
+\vspace{0.9cm}
+\noindent
+\begin{minipage}[t]{7.8cm}
+\centering\fontsize{11.2pt}{16pt}\selectfont
+\textbf{TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}
+\end{minipage}\hfill
+\begin{minipage}[t]{7.6cm}
+\centering\fontsize{11.2pt}{16pt}\selectfont
+\textbf{GIẢNG VIÊN HƯỚNG DẪN}\\
+\textit{(Ký và ghi rõ họ tên)}
+\end{minipage}
+}
+\clearpage
+
+% ==================== MẪU 5: TÓM TẮT (KHÔNG QUÁ 01 TRANG) ====================
+\phantomsection
+\addcontentsline{toc}{chapter}{TÓM TẮT}
+{\setlength{\parskip}{4pt}
+\vspace*{-1.0cm}
+\begin{center}
+{\fontsize{13pt}{17pt}\selectfont\bfseries XÂY DỰNG BẢN SAO SỐ BÁN LẺ:\\DỰ BÁO NHU CẦU, TỐI ƯU TỒN KHO VÀ TRỢ LÝ AI}\\[0.25cm]
+{\fontsize{14pt}{19pt}\selectfont\bfseries TÓM TẮT}
+\end{center}
+\vspace{0.05cm}
+
+Trong quản trị chuỗi bán lẻ đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống, các hệ thống báo cáo truyền thống thường dừng ở thống kê hồi cố, thiếu định lượng bất định nhu cầu, bỏ qua kiểm duyệt hết hàng và chưa tích hợp trợ lý truy vấn dữ liệu an toàn. Khóa luận thiết kế, xây dựng và kiểm chứng hệ thống Bản sao Số bán lẻ đa chi nhánh tích hợp bốn cấu phần: dự báo nhu cầu hiệu chuẩn bất định, tối ưu tồn kho khả hoại và vòng đời khách hàng, trợ lý phân tích lai phòng thủ năm lớp và bảng điều hành khép kín.
+
+Ở cấu phần dự báo và tồn kho, hệ thống phối hợp chín mô hình thống kê, hồi quy bảng toàn cục chuẩn hóa nhân quả có khử kiểm duyệt hết hàng cùng suy diễn bảo giác (CQR đơn điệu và ACI). Trên tập con \(50\) chuỗi công khai FreshRetailNet-50K, mô hình lai Panel--ETS đạt WAPE \(10{,}51\%\) toàn kỳ và \(7{,}60\%\) ngày còn hàng (tương đương vùng tối ưu với đối chứng Panel toàn cục \(L_2\) \(10{,}44\%\) và vượt có ý nghĩa mốc lặp tuần trước \(12{,}06\%\), \(p_{\text{Holm}} = 0{,}00033\)), trong khi khoảng CQR \(90\%\) đạt bao phủ \(91{,}71\%\) toàn kỳ. Với hàng xuất kho theo hạn dùng gần nhất (FEFO), chính sách Newsvendor có trần \(\le 65\%\) vòng đời đạt lợi nhuận nền \(1.329{,}06\) triệu VND (tổng ba hạt giống, bình quân \(443{,}02\) triệu VND/hạt giống; giảm hàng hủy từ \(4.753\) xuống \(288\) đơn vị), tăng \(+4{,}59\) triệu VND/kịch bản trên \(100\) kịch bản ghép cặp (\(p_{\text{Holm}} = 0{,}0075\); chính sách bảo giác nâng \(\mathrm{CVaR}_{10\%}\) lên \(+19{,}87\) triệu VND). Kiểm chứng ngoài mẫu \(183\) ngày của BG/NBD và Gamma--Gamma đạt tương quan \(r = 0{,}9035\) và \(r = 0{,}6822\).
+
+Ở tầng tương tác an toàn, trợ lý phân tích AI kết hợp \(23\) công cụ đơn định trên ảnh chụp dữ liệu MVCC, truy xuất tri thức cấu trúc kiểu BM25 và bộ biên dịch ngữ nghĩa năm thành phần tái sinh SQL chính tắc từ AST \texttt{sqlglot} với xác nhận hai bước. Hệ thống đạt \(50/50\) câu kiểm tra ngoài mẫu khớp trực tiếp sổ cái PostgreSQL (\(30/30\) SQL khớp số học, \(p_{50} = 248{,}5\,\text{ms}\)), \(1.500/1.500\) kịch bản áp lực (\(p_{50} = 113{,}4\,\text{ms}\)), \(204/204\) bài kiểm thử tự động, chặn \(24/24\) mẫu né tránh SQLi dưới \(14\,\text{ms}\) và đạt \(16/16\) tiêu chí WCAG 2.1 AA+ cùng ẩn danh dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.
+
+\noindent\textbf{Từ khóa:} Bản sao Số bán lẻ; dự báo nhu cầu; suy diễn bảo giác; tối ưu tồn kho FEFO; BG/NBD; Gamma--Gamma; Text-to-SQL; cây cú pháp trừu tượng.}
+\clearpage
+
+% ==================== MẪU 5E: ABSTRACT (KHÔNG QUÁ 01 TRANG) ====================
+\begin{otherlanguage}{english}
+\phantomsection
+\addcontentsline{toc}{chapter}{ABSTRACT}
+{\setlength{\parskip}{4pt}
+\vspace*{-1.0cm}
+\begin{center}
+{\fontsize{13pt}{17pt}\selectfont\bfseries BUILDING A RETAIL BUSINESS DIGITAL TWIN:\\DEMAND FORECASTING, INVENTORY OPTIMIZATION,\\AND AN AI ASSISTANT}\\[0.25cm]
+{\fontsize{14pt}{19pt}\selectfont\bfseries ABSTRACT}
+\end{center}
+\vspace{0.05cm}
+
+Conventional multi-branch retail analytics systems generally stop at retrospective reporting, lacking demand uncertainty quantification, stockout-censoring awareness, shelf-life-constrained replenishment, and verifiable natural-language querying. This thesis designs, builds, and evaluates a Multi-Branch Retail Business Digital Twin uniting four components: uncertainty-calibrated forecasting, perishable inventory and customer lifetime value optimization, a five-layer defended hybrid assistant, and a closed-loop executive cockpit.
+
+For forecasting and inventory control, the engine combines nine statistical baselines, causally scaled global panel regression with stockout uncensoring, and monotonic Conformalized Quantile Regression (CQR) with Adaptive Conformal Inference (ACI). On the 50-series FreshRetailNet-50K benchmark, hybrid Panel--ETS attains \(10.51\%\) overall and \(7.60\%\) in-stock Weighted Absolute Percentage Error (WAPE), matching the Global Panel \(L_2\) control (\(10.44\%\)) and outperforming Seasonal Naive (\(12.06\%\), \(p_{\text{Holm}} = 0.00033\)), while \(90\%\) CQR achieves \(91.71\%\) overall coverage. Under First-Expired, First-Out (FEFO) constraints, shelf-life-capped Newsvendor (\(\le 65\%\) shelf life) yields \(1{,}329.06\,\text{M VND}\) baseline profit (3-seed sum; \(443.02\,\text{M VND}\)/seed; \(288\) versus \(4{,}753\) expired units) and \(+4.59\,\text{M VND}\) paired gain across 100 scenarios (\(p_{\text{Holm}} = 0.0075\); conformal safety stock raises tail \(\mathrm{CVaR}_{10\%}\) to \(+19.87\,\text{M VND}\)). On 183-day holdouts, Beta-Geometric/Negative Binomial Distribution (BG/NBD) and Gamma--Gamma achieve correlations \(r = 0.9035\) and \(r = 0.6822\).
+
+For safe querying, the hybrid assistant pairs 23 deterministic Multi-Version Concurrency Control (MVCC) snapshot tools, structured Best Matching 25 (BM25) retrieval, and a five-tuple semantic compiler with two-step \texttt{sqlglot} Abstract Syntax Tree (AST) SQL regeneration. Evaluation achieves \(50/50\) PostgreSQL-verified holdout accuracy (\(p_{50} = 248.5\,\text{ms}\)), \(1{,}500/1{,}500\) stress reliability (\(p_{50} = 113.4\,\text{ms}\)), \(204/204\) automated tests, \(24/24\) SQL injection evasions blocked within \(14\,\text{ms}\), and \(16/16\) Web Content Accessibility Guidelines (WCAG) 2.1 AA+ compliance with personal data masking.
+
+\noindent\textbf{Keywords:} retail digital twin; demand forecasting; conformal prediction; perishable inventory; BG/NBD; Gamma--Gamma; safe Text-to-SQL; abstract syntax tree.}
+\end{otherlanguage}
+\clearpage

@@ -1,0 +1,103 @@
+% !TEX program = pdflatex
+% !TEX encoding = UTF-8 Unicode
+% !BIB program = bibtex
+
+\RequirePackage{fix-cm}
+\documentclass[12pt,a4paper,oneside]{report}
+
+\input{preamble}
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+% ==================== PHẦN MỞ ĐẦU (1967/HD-ĐHH Mục 1.2) ====================
+% (1) Bìa cứng (Mẫu 1), (2) Trang phụ bìa (Mẫu 2), (3) Lời cam đoan (Mẫu 3),
+% (4) Lời cảm ơn (Mẫu 4), (5) Phiếu giao nhiệm vụ (Mẫu 13), (6) Tóm tắt & Abstract (Mẫu 5, 5E)
+\pagenumbering{roman}
+\input{chapters/frontmatter}
+
+% (7) Mục lục (Mẫu 6)
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{MỤC LỤC}
+{\setlength{\parskip}{0pt}\tableofcontents}
+\setcounter{tocdepth}{2}
+\clearpage
+
+% (8) Danh mục các chữ viết tắt và ký hiệu (Mẫu 7)
+\input{chapters/abbreviations}
+
+% (9) Danh mục các bảng, biểu (Mẫu 8 — đặt trước Danh mục hình)
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC BẢNG, BIỂU}
+\chapter*{Danh mục các bảng, biểu}
+\vspace{-10pt}
+{\setlength{\parskip}{0pt}\setcounter{tocdepth}{2}%
+\noindent\makebox[6.8em][l]{\textbf{\textit{Số hiệu bảng}}}\textbf{\textit{Tên bảng, biểu}}\hfill\textbf{\textit{Trang}}\par\vspace{4pt}%
+\let\oldnumberline\numberline
+\renewcommand{\numberline}[1]{\oldnumberline{Bảng\ #1}}%
+\makeatletter\@starttoc{lot}\makeatother}
+\clearpage
+
+% (10) Danh mục các sơ đồ, đồ thị, hình vẽ (Mẫu 9)
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC SƠ ĐỒ, ĐỒ THỊ, HÌNH VẼ}
+\chapter*{Danh mục các sơ đồ, đồ thị, hình vẽ}
+\vspace{-12pt}
+{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.8pt}\selectfont\setcounter{tocdepth}{2}%
+\noindent\makebox[6.8em][l]{\textbf{\textit{Số hiệu hình}}}\textbf{\textit{Tên sơ đồ, đồ thị, hình vẽ}}\hfill\textbf{\textit{Trang}}\par\vspace{3pt}%
+\let\oldnumberline\numberline
+\renewcommand{\numberline}[1]{\oldnumberline{Hình\ #1}}%
+\makeatletter\@starttoc{lof}\makeatother}
+\clearpage
+
+% ==================== NỘI DUNG CHÍNH THEO 5 PHẦN (1967/HD-ĐHH Mục 1.2 & Mẫu 6) ====================
+\pagenumbering{arabic}
+
+% (11) PHẦN I. PHẦN MỞ ĐẦU
+\input{chapters/part1_intro}
+
+% (12) PHẦN II. TỔNG QUAN VẤN ĐỀ NGHIÊN CỨU
+\input{chapters/part2_overview}
+
+% (13) PHẦN III. ĐỐI TƯỢNG, PHẠM VI VÀ PHƯƠNG PHÁP NGHIÊN CỨU
+\input{chapters/part3_methods}
+
+% (14) PHẦN IV. NỘI DUNG VÀ KẾT QUẢ NGHIÊN CỨU (Chương 1, Chương 2, Chương 3, Chương 4)
+\thesispartchapters{IV}{NỘI DUNG VÀ KẾT QUẢ NGHIÊN CỨU}
+\label{part:results}
+\input{chapters/ch1_models}
+\input{chapters/ch3_system_design}
+\input{chapters/ch4_experiments}
+\input{chapters/ch5_testing_security}
+
+% (15) PHẦN V. KẾT LUẬN VÀ KIẾN NGHỊ
+\input{chapters/part5_conclusion}
+
+% (16) TÀI LIỆU THAM KHẢO (IEEE, theo thứ tự xuất hiện)
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{IEEEtran}
+{\setlength{\parskip}{2pt}\setlength{\bibsep}{3.5pt}
+\bibliography{references}}
+
+% (17) PHỤ LỤC
+\clearpage
+\appendix
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thetable}{\thechapter.\arabic{table}}
+\renewcommand{\thefigure}{\thechapter.\arabic{figure}}
+\renewcommand{\theequation}{\thechapter.\arabic{equation}}
+\phantomsection
+\addcontentsline{toc}{chapter}{PHỤ LỤC}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\input{chapters/appendix}
+
+% (18) GIẤY XÁC NHẬN QUYỀN SỞ HỮU SẢN PHẨM KHÓA LUẬN TỐT NGHIỆP (Mẫu 10)
+\input{chapters/mau10_ip_declaration}
+
+\end{document}

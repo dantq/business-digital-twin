@@ -1,0 +1,45 @@
+{
+  "total_tests": 122,
+  "passed": 122,
+  "failed_count": 0,
+  "pass_rate_pct": 100.0,
+  "latency_ms": {
+    "p50": 181.2,
+    "p95": 2563.0
+  },
+  "by_group": {
+    "AssistantTools": {
+      "total": 8,
+      "passed": 8
+    },
+    "Concurrency": {
+      "total": 2,
+      "passed": 2
+    },
+    "DataLogic": {
+      "total": 13,
+      "passed": 13
+    },
+    "HTTP": {
+      "total": 16,
+      "passed": 16
+    },
+    "Intelligence": {
+      "total": 5,
+      "passed": 5
+    },
+    "MultiTurn": {
+      "total": 9,
+      "passed": 9
+    },
+    "Security": {
+      "total": 24,
+      "passed": 24
+    },
+    "Versatile": {
+      "total": 45,
+      "passed": 45
+    }
+  },
+  "failures": []
+}

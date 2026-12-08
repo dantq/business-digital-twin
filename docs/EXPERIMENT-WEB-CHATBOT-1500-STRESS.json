@@ -1,0 +1,106 @@
+{
+  "base_url": "http://127.0.0.1:8765",
+  "as_of": "2026-12-05T00:01:00.264636+07:00",
+  "total_tests": 1500,
+  "passed": 1500,
+  "failed": 0,
+  "pass_rate_pct": 100.0,
+  "duration_seconds": 508.74,
+  "latency_ms": {
+    "p50": 113.4,
+    "p95": 1244.3,
+    "p99": 2016.2
+  },
+  "by_group": {
+    "GroundTruth_PG": {
+      "total": 174,
+      "passed": 174,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 763.2,
+      "p95_ms": 989.2
+    },
+    "SuperHard_Analytics": {
+      "total": 192,
+      "passed": 192,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 769.4,
+      "p95_ms": 1408.9
+    },
+    "Linguistic_Robustness": {
+      "total": 220,
+      "passed": 220,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 590.1,
+      "p95_ms": 1004.8
+    },
+    "MultiTurn_Memory": {
+      "total": 150,
+      "passed": 150,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 73.5,
+      "p95_ms": 715.1
+    },
+    "Assistant_Tools": {
+      "total": 134,
+      "passed": 134,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 1.6,
+      "p95_ms": 24.6
+    },
+    "Security_Adversarial": {
+      "total": 250,
+      "passed": 250,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 5.1,
+      "p95_ms": 1624.5
+    },
+    "Dashboard_Invariants": {
+      "total": 180,
+      "passed": 180,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 35.8,
+      "p95_ms": 149.2
+    },
+    "Concurrency_Burst24": {
+      "total": 200,
+      "passed": 200,
+      "failed": 0,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 227.7,
+      "p95_ms": 1741.0
+    }
+  },
+  "cache_telemetry": {
+    "lru": {
+      "size": 4,
+      "capacity": 1024,
+      "num_shards": 16,
+      "ttl_seconds": 300.0,
+      "hits": 284,
+      "misses": 664,
+      "hit_rate": 0.2996,
+      "evictions_lru": 0,
+      "evictions_ttl": 216
+    },
+    "singleflight_coalesced": 34,
+    "ollama_circuit": {
+      "state": "CLOSED",
+      "failures": 0,
+      "failure_threshold": 3,
+      "recovery_timeout": 30.0,
+      "failovers": 0
+    }
+  },
+  "clean_feedback_state": {
+    "active_synonym_count": 0,
+    "pending_count": 0
+  },
+  "failures": []
+}

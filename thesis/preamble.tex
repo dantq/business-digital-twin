@@ -1,0 +1,310 @@
+% !TEX program = pdflatex
+% Cấu hình định dạng chuẩn Hướng dẫn số 1967/HD-ĐHH (04/12/2024)
+% Trường Kỹ thuật và Công nghệ -- Đại học Huế
+% Tương thích 100% với cả MiKTeX cục bộ và Overleaf Free (pdfLaTeX + BibTeX).
+
+\usepackage{iftex}
+\usepackage{etoolbox}
+
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1,T5]{fontenc}
+  \usepackage[english,vietnamese]{babel}
+  \usepackage{tgtermes}
+  \usepackage{tgheros}
+  \usepackage[scale=0.86]{tgcursor}
+  % Đồng bộ phông chữ số và toán tử trong chế độ toán sang TeX Gyre Termes (Times)
+  \DeclareSymbolFont{operators}{OT1}{qtm}{m}{n}
+  \SetSymbolFont{operators}{bold}{OT1}{qtm}{b}{n}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setdefaultlanguage{vietnamese}
+  \setotherlanguage{english}
+  \setmainfont{TeX Gyre Termes}
+  \setsansfont{TeX Gyre Heros}
+  \setmonofont[Scale=0.86]{DejaVu Sans Mono}
+\fi
+
+% Cỡ chữ chính xác 13pt, giãn dòng 1.5 lines (13pt x 1.5 = 19.5pt) theo Mục 1.3.1
+\makeatletter
+\renewcommand{\normalsize}{%
+  \@setfontsize\normalsize{13pt}{19.5pt}%
+  \abovedisplayskip 8pt \@plus 2pt \@minus 3pt
+  \abovedisplayshortskip 2pt \@plus 2pt
+  \belowdisplayshortskip 6pt \@plus 2pt \@minus 2pt
+  \belowdisplayskip \abovedisplayskip
+  \let\@listi\@listI}
+\renewcommand{\small}{\@setfontsize\small{11pt}{15pt}}
+\renewcommand{\footnotesize}{\@setfontsize\footnotesize{10pt}{13.5pt}}
+\renewcommand{\scriptsize}{\@setfontsize\scriptsize{8.5pt}{11pt}}
+\renewcommand{\large}{\@setfontsize\large{14pt}{20pt}}
+\renewcommand{\Large}{\@setfontsize\Large{16pt}{22pt}}
+\renewcommand{\LARGE}{\@setfontsize\LARGE{18pt}{24pt}}
+\renewcommand{\huge}{\@setfontsize\huge{21pt}{27pt}}
+\renewcommand{\Huge}{\@setfontsize\Huge{24pt}{30pt}}
+\normalsize
+\makeatother
+
+% Căn lề chuẩn 1967/HD-ĐHH Mục 1.3.1: trên 3cm, dưới 3cm, trái 3cm, phải 2cm
+\usepackage[
+  a4paper,
+  top=3.0cm,
+  bottom=3.0cm,
+  left=3.0cm,
+  right=2.0cm,
+  footskip=1.2cm
+]{geometry}
+
+% Đoạn văn chuẩn 1967/HD-ĐHH: thụt đầu dòng 1cm, cách đoạn 6pt (before/after 6pt)
+\usepackage{indentfirst}
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{1.8em}
+
+% Đánh số trang căn giữa phía dưới (không chạy header thừa theo 1.3.1)
+\pagestyle{plain}
+
+% Chống dòng mồ côi/góa phụ (1 dòng cụt đầu hoặc cuối trang)
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+
+% Tối ưu phân bố bảng/hình tránh mảng trắng lớn
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.82}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.78}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
+% Toán học & bảng biểu
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage[font=normalsize,labelfont=bf,labelsep=period,skip=6pt]{caption}
+
+% Đồ họa, màu sắc & sơ đồ TikZ
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\definecolor{NavyPrimary}{HTML}{1B365D}
+\definecolor{TealAccent}{HTML}{0F766E}
+\definecolor{SlateMuted}{HTML}{475569}
+\definecolor{LightTint}{HTML}{F1F5F9}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+
+% Liệt kê gọn gàng (giữ đồng bộ khoảng cách đoạn)
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.35cm,itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.35cm,itemsep=2pt,topsep=3pt,parsep=0pt}
+
+% Tiêu đề chương/mục chuẩn học thuật + chống tiêu đề mồ côi cuối trang
+\usepackage[nobottomtitles*]{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\centering}
+  {\MakeUppercase{\chaptertitlename}\ \thechapter}{4pt}{\Large\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-14pt}{16pt}
+
+\titleformat{\section}
+  {\normalfont\large\bfseries}{\thesection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{4pt}
+
+\titleformat{\subsection}
+  {\normalfont\normalsize\bfseries}{\thesubsection.}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\itshape}{\thesubsubsection.}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% Tiêu đề mục nội bộ cho các PHẦN I, II, III, V (không đẩy số La Mã vào Mục lục chuẩn Mẫu 6)
+\makeatletter
+\newcommand{\partheading}[1]{%
+  \par\vspace{6pt}%
+  \noindent{\normalfont\normalsize\bfseries #1}\par\nobreak\vspace{2pt}%
+  \@afterindenttrue\@afterheading
+}
+\makeatother
+
+% Mã nguồn sạch trong phụ lục (chú thích đặt phía trên theo chuẩn)
+\usepackage{listings}
+\lstdefinestyle{bashstyle}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{LightTint},
+  frame=single,
+  rulecolor=\color{BorderGray},
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  escapeinside={(*@}{@*)},
+  captionpos=t
+}
+
+% Tài liệu tham khảo chuẩn IEEE với BibTeX (hỗ trợ IEEEtranBSTCTL rút gọn et al.)
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{url}
+\makeatletter
+\def\bstctlcite{\@ifnextchar[{\@bstctlcite}{\@bstctlcite[@auxout]}}
+\def\@bstctlcite[#1]#2{\@bsphack
+  \@for\@citeb:=#2\do{%
+    \edef\@citeb{\expandafter\@firstofone\@citeb}%
+    \if@filesw\immediate\write\csname #1\endcsname{\string\citation{\@citeb}}\fi}%
+  \@esphack}
+\makeatother
+
+% Siêu liên kết PDF (tải sau cùng)
+\usepackage[
+  unicode=true,
+  pdfencoding=auto,
+  bookmarks=true,
+  bookmarksnumbered=true,
+  bookmarksdepth=2,
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black,
+  pdftitle={Xây dựng Bản sao Số bán lẻ: Dự báo nhu cầu, tối ưu tồn kho và trợ lý AI},
+  pdfauthor={Trịnh Quốc Dân}
+]{hyperref}
+
+% Chuẩn hóa nhãn tiếng Việt chuẩn Mẫu 6, Mẫu 8, Mẫu 9 của 1967/HD-ĐHH
+\ifPDFTeX
+  \addto\captionsvietnamese{%
+    \renewcommand{\contentsname}{Mục lục}%
+    \renewcommand{\listtablename}{Danh mục các bảng, biểu}%
+    \renewcommand{\listfigurename}{Danh mục các sơ đồ, đồ thị, hình vẽ}%
+    \renewcommand{\bibname}{Tài liệu tham khảo}%
+    \renewcommand{\chaptername}{Chương}%
+    \renewcommand{\figurename}{Hình}%
+    \renewcommand{\tablename}{Bảng}%
+    \renewcommand{\appendixname}{Phụ lục}%
+    \renewcommand{\lstlistingname}{Đoạn mã}%
+  }
+\else
+  \gappto\captionsvietnamese{%
+    \renewcommand{\contentsname}{Mục lục}%
+    \renewcommand{\listtablename}{Danh mục các bảng, biểu}%
+    \renewcommand{\listfigurename}{Danh mục các sơ đồ, đồ thị, hình vẽ}%
+    \renewcommand{\bibname}{Tài liệu tham khảo}%
+    \renewcommand{\chaptername}{Chương}%
+    \renewcommand{\figurename}{Hình}%
+    \renewcommand{\tablename}{Bảng}%
+    \renewcommand{\appendixname}{Phụ lục}%
+    \renewcommand{\lstlistingname}{Đoạn mã}%
+  }
+\fi
+\AtBeginDocument{\renewcommand{\lstlistingname}{Đoạn mã}}
+
+% Xả bảng/hình còn tồn trong hàng đợi trước Tiểu kết chương (thuần LaTeX)
+\makeatletter
+\newcommand{\flushpendingfloats}{\ifx\@deferlist\@empty\else\clearpage\fi}
+\makeatother
+
+% Tùy biến Mục lục (Mẫu 6), Danh mục bảng (Mẫu 8) và Danh mục hình (Mẫu 9) theo 1967/HD-ĐHH
+\makeatletter
+% Định nghĩa lệnh chia PHẦN I, II, III, V (không mở trang bìa riêng, đồng nhất Mẫu 6)
+\newif\if@skipnextchapclear
+\@skipnextchapclearfalse
+
+\newcommand{\thesispart}[2]{%
+  \clearpage
+  \phantomsection
+  \def\@currentlabel{#1}%
+  \addcontentsline{toc}{chapter}{PHẦN #1.\ #2}%
+  \setcounter{section}{0}%
+  \setcounter{subsection}{0}%
+  \setcounter{table}{0}%
+  \setcounter{figure}{0}%
+  \setcounter{equation}{0}%
+  \renewcommand{\thesection}{#1.\arabic{section}}%
+  \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+  \renewcommand{\thetable}{#1.\arabic{table}}%
+  \renewcommand{\thefigure}{#1.\arabic{figure}}%
+  \renewcommand{\theequation}{#1.\arabic{equation}}%
+  \vspace*{-10pt}%
+  {\centering\normalfont\Large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
+  \vspace{12pt}%
+  \@afterindenttrue\@afterheading
+}
+
+% PHẦN IV bao ngoài các Chương 1, 2, 3 (bắt đầu cùng trang với Chương 1 như Mẫu 6)
+\newcommand{\thesispartchapters}[2]{%
+  \clearpage
+  \phantomsection
+  \def\@currentlabel{#1}%
+  \addcontentsline{toc}{chapter}{PHẦN #1.\ #2}%
+  \setcounter{chapter}{0}%
+  \renewcommand{\thesection}{\thechapter.\arabic{section}}%
+  \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+  \renewcommand{\thetable}{\thechapter.\arabic{table}}%
+  \renewcommand{\thefigure}{\thechapter.\arabic{figure}}%
+  \renewcommand{\theequation}{\thechapter.\arabic{equation}}%
+  \vspace*{-10pt}%
+  {\centering\normalfont\Large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
+  \vspace{10pt}%
+  \@skipnextchapcleartrue
+}
+
+% Cho phép Chương 1 bắt đầu ngay dưới PHẦN IV mà không nhảy trang (khớp Mẫu 6)
+\renewcommand\chapter{%
+  \if@skipnextchapclear
+    \@skipnextchapclearfalse
+    \vspace{4pt}%
+  \else
+    \if@openright\cleardoublepage\else\clearpage\fi
+  \fi
+  \thispagestyle{plain}%
+  \global\@topnum\z@
+  \@afterindenttrue
+  \secdef\@chapter\@schapter}
+
+% Định dạng chuẩn tiền tố Chương/Phụ lục và kẻ chấm dẫn dày mịn trong Mục lục (Mẫu 6)
+\renewcommand{\@dotsep}{1.2}
+\renewcommand{\@pnumwidth}{2.0em}
+\renewcommand{\@tocrmarg}{3.8em}
+\newcommand{\huetchapnum}[1]{%
+  \hspace*{1.2em}\ifboolexpr{test {\ifstrequal{#1}{A}} or test {\ifstrequal{#1}{B}} or test {\ifstrequal{#1}{C}}}{Phụ lục\ #1.\ }{Chương\ #1.\ }%
+}
+\def\l@chapter#1#2{%
+  \ifnum \c@tocdepth >\m@ne
+    \addpenalty{-\@highpenalty}%
+    \vskip 0.25em \@plus\p@
+    \begingroup
+      \parindent \z@ \rightskip \@pnumwidth
+      \parfillskip -\@pnumwidth
+      \leavevmode \bfseries
+      \let\numberline\huetchapnum
+      #1\nobreak\leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+      \penalty\@highpenalty
+    \endgroup
+  \fi}
+\newcommand{\huetsecnum}[1]{\hb@xt@\@tempdima{#1.\hfil}}
+\renewcommand*\l@section[2]{{\let\numberline\huetsecnum\@dottedtocline{1}{1.9em}{2.2em}{{\bfseries\itshape #1}}{{\bfseries\itshape #2}}}}
+\renewcommand*\l@subsection[2]{{\let\numberline\huetsecnum\@dottedtocline{2}{3.4em}{3.1em}{{\itshape #1}}{{\itshape #2}}}}
+
+% Mẫu 8 (Danh mục các bảng, biểu) và Mẫu 9 (Danh mục các sơ đồ, đồ thị, hình vẽ)
+\def\l@table#1#2{\@dottedtocline{1}{0em}{6.8em}{#1}{#2}}
+\def\l@figure#1#2{\@dottedtocline{1}{0em}{6.8em}{#1}{#2}}
+\makeatother
+
+% Lệnh hỗ trợ bảng biểu và ô căn trái/phải/giữa
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Tự động đồng bộ độ đậm ký hiệu toán học khi dùng \textbf hoặc \bfseries
+\makeatletter
+\g@addto@macro\bfseries{\boldmath}
+\g@addto@macro\mdseries{\unboldmath}
+\makeatother

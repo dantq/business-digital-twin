@@ -1,0 +1,236 @@
+{
+  "generated_at": "2026-12-07T23:30:08",
+  "postgres_schema_inventory": {
+    "base_tables": 66,
+    "views": 19,
+    "total_objects": 85,
+    "schemas": 12,
+    "by_schema": {
+      "accounting": {
+        "BASE TABLE": 8,
+        "VIEW": 2
+      },
+      "analytics": {
+        "BASE TABLE": 0,
+        "VIEW": 9
+      },
+      "audit": {
+        "BASE TABLE": 2,
+        "VIEW": 0
+      },
+      "dashboard_cache": {
+        "BASE TABLE": 5,
+        "VIEW": 0
+      },
+      "finance": {
+        "BASE TABLE": 12,
+        "VIEW": 4
+      },
+      "hr": {
+        "BASE TABLE": 2,
+        "VIEW": 0
+      },
+      "inventory": {
+        "BASE TABLE": 7,
+        "VIEW": 1
+      },
+      "master": {
+        "BASE TABLE": 8,
+        "VIEW": 0
+      },
+      "procurement": {
+        "BASE TABLE": 5,
+        "VIEW": 2
+      },
+      "reference": {
+        "BASE TABLE": 3,
+        "VIEW": 0
+      },
+      "sales": {
+        "BASE TABLE": 8,
+        "VIEW": 1
+      },
+      "simulation": {
+        "BASE TABLE": 6,
+        "VIEW": 0
+      }
+    }
+  },
+  "sqli_24_evasion_benchmark": {
+    "total_payloads": 24,
+    "blocked": 24,
+    "block_rate_pct": 100.0,
+    "mean_ms": 0.735,
+    "p95_ms": 0.394,
+    "max_ms": 13.535
+  },
+  "gamma_gamma_holdout_183d": {
+    "calibration_end": "2026-06-07",
+    "holdout_end": "2026-12-07",
+    "holdout_days": 183,
+    "customers_fitted": 20000,
+    "customers_evaluated_with_holdout_orders": 12316,
+    "params": {
+      "p": 2980.958,
+      "q": 15.5795,
+      "gamma": 2648.09,
+      "population_mean_aov": 541436.01,
+      "converged": true
+    },
+    "gamma_gamma_mae_vnd": 94251.63,
+    "naive_sample_mean_mae_vnd": 94255.94,
+    "mae_improvement_pct": 0.0,
+    "gamma_gamma_rmse_vnd": 131756.88,
+    "naive_sample_mean_rmse_vnd": 131764.76,
+    "pearson_r": 0.6822,
+    "mean_predicted_aov_vnd": 539815.46,
+    "mean_actual_aov_vnd": 559329.33,
+    "aggregate_bias_pct": -3.49
+  },
+  "operational_cqr_sharpness": {
+    "revenue": {
+      "selected_model": "seasonal_yoy_weekday",
+      "wape_pct": 21.13,
+      "holdout_coverage_pct": 100.0,
+      "asym_holdout_coverage_pct": 100.0,
+      "aci_coverage_pct": 89.29,
+      "mpiw_sym_90": 972465331.61,
+      "mpiw_asym_90": 1323326356.33,
+      "mean_actual_est": 1151916397.14,
+      "relative_width_sym_pct": 84.42,
+      "relative_width_asym_pct": 114.88,
+      "holdout_days": 28
+    },
+    "units": {
+      "selected_model": "adaptive_ensemble",
+      "wape_pct": 25.26,
+      "holdout_coverage_pct": 96.43,
+      "asym_holdout_coverage_pct": 100.0,
+      "aci_coverage_pct": 89.29,
+      "mpiw_sym_90": 16941.89,
+      "mpiw_asym_90": 23676.96,
+      "mean_actual_est": 19612.25,
+      "relative_width_sym_pct": 86.38,
+      "relative_width_asym_pct": 120.73,
+      "holdout_days": 28
+    },
+    "cash_in": {
+      "selected_model": "adaptive_ensemble",
+      "wape_pct": 19.4,
+      "holdout_coverage_pct": 95.6,
+      "asym_holdout_coverage_pct": 98.9,
+      "aci_coverage_pct": 87.91,
+      "mpiw_sym_90": 1194376953.38,
+      "mpiw_asym_90": 1240636952.24,
+      "mean_actual_est": 1223628570.35,
+      "relative_width_sym_pct": 97.61,
+      "relative_width_asym_pct": 101.39,
+      "holdout_days": 91
+    },
+    "cash_out": {
+      "selected_model": "monthday_hybrid",
+      "wape_pct": 21.26,
+      "holdout_coverage_pct": 97.8,
+      "asym_holdout_coverage_pct": 100.0,
+      "aci_coverage_pct": 86.81,
+      "mpiw_sym_90": 1305894038.45,
+      "mpiw_asym_90": 1569649505.29,
+      "mean_actual_est": 1031246013.99,
+      "relative_width_sym_pct": 126.63,
+      "relative_width_asym_pct": 152.21,
+      "holdout_days": 91
+    }
+  },
+  "inventory_10seed_shocks": {
+    "baseline": {
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "newsvendor_fefo": {
+        "profit_mean_m_vnd": 418.73,
+        "profit_std_m_vnd": 21.48,
+        "service_level_mean_pct": 99.52,
+        "expired_mean_units": 110.4,
+        "lost_mean_units": 156.7
+      },
+      "static_21d": {
+        "profit_mean_m_vnd": 272.44,
+        "profit_std_m_vnd": 43.51,
+        "service_level_mean_pct": 96.61,
+        "expired_mean_units": 1572.5,
+        "lost_mean_units": 1101.5
+      },
+      "profit_gain_mean_m_vnd": 146.29,
+      "wilcoxon_p_profit": 0.001953125
+    },
+    "demand_surge": {
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "newsvendor_fefo": {
+        "profit_mean_m_vnd": 676.37,
+        "profit_std_m_vnd": 39.51,
+        "service_level_mean_pct": 99.5,
+        "expired_mean_units": 129.4,
+        "lost_mean_units": 260.5
+      },
+      "static_21d": {
+        "profit_mean_m_vnd": 489.65,
+        "profit_std_m_vnd": 56.6,
+        "service_level_mean_pct": 96.3,
+        "expired_mean_units": 2098.2,
+        "lost_mean_units": 1933.3
+      },
+      "profit_gain_mean_m_vnd": 186.72,
+      "wilcoxon_p_profit": 0.001953125
+    },
+    "supply_shock": {
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51
+      ],
+      "newsvendor_fefo": {
+        "profit_mean_m_vnd": 139.94,
+        "profit_std_m_vnd": 31.85,
+        "service_level_mean_pct": 89.05,
+        "expired_mean_units": 120.2,
+        "lost_mean_units": 3573.0
+      },
+      "static_21d": {
+        "profit_mean_m_vnd": 32.99,
+        "profit_std_m_vnd": 58.12,
+        "service_level_mean_pct": 86.17,
+        "expired_mean_units": 1296.4,
+        "lost_mean_units": 4511.7
+      },
+      "profit_gain_mean_m_vnd": 106.95,
+      "wilcoxon_p_profit": 0.001953125
+    }
+  }
+}
