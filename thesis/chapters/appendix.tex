@@ -1,16 +1,17 @@
 \chapter{Tái lập thí nghiệm và quy trình kiểm thử}
 \label{app:reproducibility}
+\vspace{-12pt}
+
+{\setlength{\parskip}{2pt}
+Phụ lục này cung cấp lệnh tái lập thí nghiệm khoa học và kiểm thử hệ thống. Toàn bộ mã nguồn cùng \(10\) tệp JSON kết quả lưu tại \url{https://github.com/dantq/business-digital-twin}; bản trình diễn web trực tuyến tại \url{https://dantq.github.io/business-digital-twin/}. Môi trường kiểm chứng gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama chạy \texttt{qwen2.5:1.5b} (\texttt{Q4\_K\_M}, \cite{qwen2024qwen25}) ở mốc đo khóa luận.
+
 \vspace{-10pt}
-
-Phụ lục này cung cấp các câu lệnh tái lập thí nghiệm khoa học, kiểm thử tự động và kiểm tra chất lượng máy chủ web từ thư mục gốc của kho mã nguồn.
-
-\vspace{-6pt}
 \section{Lệnh tái lập các bộ thí nghiệm khoa học}
 \label{app:exp_commands}
-
+\vspace{-4pt}
 Các thí nghiệm dự báo, tối ưu tồn kho, kinh tế lượng khách hàng và bộ kiểm thử đơn vị trình bày tại Chương~\ref{ch:experiments} và Chương~\ref{ch:testing_security} được chạy lại qua Đoạn mã~\ref{lst:exp_cmds}.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,aboveskip=2pt,belowskip=1pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học, tồn kho 100 kịch bản, xác minh bổ sung và 204 bài kiểm thử}]
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.6pt}{7.8pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học, tồn kho 100 kịch bản, xác minh bổ sung và 204 bài kiểm thử}]
 # (*@1. Bộ thực nghiệm khoa học (FreshRetailNet-50K, UCI, Prophet, BG/NBD, doanh nghiệp)@*)
 python scripts/benchmark_scientific_upgrades.py
 # (*@2. Thực nghiệm ghép cặp 100 kịch bản tồn kho (CVaR10 và Wilcoxon--Holm)@*)
@@ -21,15 +22,15 @@ python scripts/experiment_supplemental_verification.py
 TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
 \end{lstlisting}
 
-Lưu ý: khi chạy tập kiểm thử tích hợp trên PostgreSQL cục bộ, cần nạp biến môi trường từ tệp \texttt{.env} và thiết lập \texttt{TEST\_DATABASE\_URL} bằng \texttt{"dbname=postgres"} để toàn bộ \(204\) bài kiểm thử được thực thi đầy đủ.
+Lưu ý: khi chạy kiểm thử tích hợp trên PostgreSQL cục bộ, nạp \texttt{.env} và đặt \texttt{TEST\_DATABASE\_URL="dbname=postgres"} để chạy đủ \(204\) bài kiểm thử mốc khóa luận (kho GitHub sau mốc đóng băng bổ sung kiểm thử khẩu ngữ mở rộng và bản trình diễn tĩnh GitHub Pages nhưng giữ nguyên \(10\) tệp JSON ở Phụ lục~\ref{app:artifact_list}).
 
-\vspace{-6pt}
+\vspace{-10pt}
 \section{Lệnh kiểm thử web, 50 câu ngoài mẫu và áp lực 1.500 kịch bản}
 \label{app:qa_commands}
-
+\vspace{-4pt}
 Sau khi khởi động máy chủ trên cổng \texttt{8765}, các bộ kiểm thử web, đối chiếu \(50\) câu ngoài mẫu sổ cái PostgreSQL, đối chứng loại trừ và áp lực chạy theo Đoạn mã~\ref{lst:qa_cmds}.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,aboveskip=2pt,belowskip=1pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy kiểm thử chất lượng web, ngoài mẫu, đối chứng và áp lực}]
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.6pt}{7.8pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy kiểm thử chất lượng web, ngoài mẫu, đối chứng và áp lực}]
 # (*@1. Khởi động máy chủ phân tích và điều hành (cổng mặc định 8765)@*)
 python scripts/start_analytics.py
 # (*@2. Chạy bộ kiểm thử chất lượng web toàn diện (122 ca)@*)
@@ -43,6 +44,7 @@ python scripts/stress_test_1500_suite.py
 # (*@6. Chạy kiểm toán logic DOM, SVG, CSV và phân quyền 8 thẻ trên node:vm@*)
 node scripts/audit_full_ui_clickthrough.mjs
 \end{lstlisting}
+}
 
 \chapter{Danh mục tệp báo cáo thực nghiệm và ánh xạ tên mô hình}
 \label{app:artifacts}

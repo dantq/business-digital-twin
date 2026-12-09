@@ -1,7 +1,7 @@
 \chapter[Kiểm thử hệ thống, hiệu năng và an toàn thông tin]{Kiểm thử hệ thống, hiệu năng và~an~toàn~thông~tin}
 \label{ch:testing_security}
 
-Chương này đánh giá độ tin cậy kỹ thuật, khả năng chịu tải đồng thời, mức độ an toàn trước tấn công chèn mã SQL và chất lượng giao diện của hệ thống Bản sao Số bán lẻ thông qua sáu tầng kiểm thử độc lập, từ kiểm thử đơn vị đến kiểm thử áp lực, ma trận bảo mật và kiểm toán tương phản WCAG 2.1 AA+.
+Chương này đánh giá độ tin cậy kỹ thuật, khả năng chịu tải đồng thời, mức độ an toàn trước tấn công chèn mã SQL và chất lượng giao diện của hệ thống nguyên mẫu Bản sao Số bán lẻ thông qua sáu tầng kiểm thử độc lập, từ kiểm thử đơn vị đến kiểm thử áp lực, ma trận bảo mật và kiểm toán tương phản màu theo ngưỡng WCAG 2.1 mức AA.
 
 \section{Tổng quan chiến lược kiểm thử đa tầng}
 \label{sec:test_strategy}
@@ -23,7 +23,7 @@ Kiểm thử chất lượng web toàn diện & \(122 / 122\) & \(100{,}0\%\) & 
 Kiểm thử độc lập trợ lý phân tích AI & \(50 / 50\) & \(100{,}0\%\) & \(248{,}5\) & \(1.409{,}4\) \\
 Kiểm thử áp lực 1.500 kịch bản & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
 Kiểm thử đồng thời 32 luồng & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
-Kiểm định tương phản WCAG 2.1 AA+ & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
+Kiểm định tương phản màu WCAG 2.1 mức AA & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
 \bottomrule
 \end{tabular}
 \par\vspace{0.25em}
@@ -176,7 +176,7 @@ Tiêu đề bảo mật HTTP & \texttt{X-Content-Type-Options: nosniff}, \texttt
 \section{Kiểm thử giao diện người dùng và trải nghiệm đa vai trò}
 \label{sec:ui_audit}
 
-Chất lượng giao diện được xác minh kết hợp giữa kiểm toán logic tự động (thực thi mã giao diện và biểu đồ trên môi trường cô lập \texttt{node:vm} kết nối trực tiếp tới các điểm cuối API đang vận hành) với rà soát trực quan qua tám thẻ Bảng điều hành, bốn vai trò, \(41\) bảng dữ liệu (\(22\) bảng phân trang), năm họ biểu đồ SVG và trang \texttt{/chat}. Kết quả ghi nhận \(0\) lỗi rò rỉ giá trị rỗng \texttt{NaN}/\texttt{undefined}, \(0\) tiêu đề bảng tiếng Anh thô trong bộ kiểm toán bảng biểu và \(16/16\) cặp màu nền--chữ đáp ứng ngưỡng tương phản WCAG 2.1 AA+ \cite{w3c2018wcag}. Trong mã nguồn phiên bản hoàn thiện, các bộ lọc và bảng chính đã được chuẩn hóa định dạng \texttt{dd/mm/yyyy}, Việt hóa nhãn động cơ và thu gọn khoảng đệm bảng \(9\) cột (các ảnh minh họa Hình~\ref{fig:ui_chat_hybrid} và Hình~\ref{fig:ui_forecast_whatif} được chụp trước lượt tinh chỉnh nhãn cuối nên còn lưu hai nhãn kỹ thuật nội bộ và thanh cuộn ngang ở cột cuối bảng giám sát).
+Chất lượng giao diện được xác minh kết hợp giữa kiểm toán logic tự động (thực thi mã giao diện và biểu đồ trên môi trường cô lập \texttt{node:vm} kết nối trực tiếp tới các điểm cuối API đang vận hành) với rà soát trực quan qua tám thẻ Bảng điều hành, bốn vai trò, \(41\) bảng dữ liệu (\(22\) bảng phân trang), năm họ biểu đồ SVG và trang \texttt{/chat}. Kết quả ghi nhận \(0\) lỗi rò rỉ giá trị rỗng \texttt{NaN}/\texttt{undefined}, \(0\) tiêu đề bảng tiếng Anh thô trong bộ kiểm toán bảng biểu và \(16/16\) cặp màu nền--chữ đáp ứng ngưỡng tương phản màu WCAG 2.1 mức AA (\(\ge 4{,}5:1\)) \cite{w3c2018wcag}. Cần lưu ý kiểm định này chỉ xác nhận tiêu chí tương phản màu sắc đã chọn; mức độ tuân thủ toàn diện WCAG 2.1 AA (bao gồm điều hướng bàn phím, trạng thái focus, nhãn biểu mẫu, cấu trúc tiêu đề, trình đọc màn hình và khả năng co giãn reflow) cần được kiểm chứng bổ sung khi triển khai thực tế. Trong mã nguồn phiên bản hoàn thiện, các bộ lọc và bảng chính đã được chuẩn hóa định dạng \texttt{dd/mm/yyyy}, Việt hóa nhãn động cơ và thu gọn khoảng đệm bảng \(9\) cột (các ảnh minh họa Hình~\ref{fig:ui_chat_hybrid} và Hình~\ref{fig:ui_forecast_whatif} được chụp trước lượt tinh chỉnh nhãn cuối nên còn lưu hai nhãn kỹ thuật nội bộ và thanh cuộn ngang ở cột cuối bảng giám sát).
 
 Song song đó, quá trình thử nghiệm đóng vai hơn \(60\) tình huống trên sáu nhóm người dùng (Chủ doanh nghiệp, Giám đốc Tài chính, Quản lý Kho, Cửa hàng trưởng, Quản trị Khách hàng và Hội đồng phản biện) đã hoàn thiện sáu nhóm năng lực vận hành (Bảng~\ref{tab:ux_audit_fixes}).
 

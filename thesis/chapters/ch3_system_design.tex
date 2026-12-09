@@ -201,7 +201,7 @@ Trên lớp dịch vụ API, bộ đệm LRU phân mảnh \(16\) phân đoạn (
 
 Ở nhánh công cụ đơn định (Bảng~\ref{tab:deterministic_tools}), \(23\) hàm phân tích chuyên biệt phục vụ trực tiếp sáu nhóm tác vụ điều hành: dự báo nhu cầu và dòng tiền \(13\) tuần; bổ sung tồn kho FEFO theo \eqref{eq:nv_horizon}--\eqref{eq:nv_order}, mô phỏng giả định giao trễ và gom đơn theo nhà cung cấp (ngưỡng tối thiểu \(15\) triệu VND và cảnh báo giữ tín dụng); cùng xử lý hàng cận hạn theo điều kiện \eqref{eq:nv_transfer}. Bên cạnh đó, trợ lý lai đảm nhiệm cảnh báo khách hàng trọng điểm nguy cơ rời bỏ theo \eqref{eq:bgnbd_alive}--\eqref{eq:gg_exp}, tính chu kỳ tiền mặt theo \eqref{eq:ccc}, đối chiếu EBITDA cửa hàng với lợi nhuận trước thuế, phát hiện bất thường theo \eqref{eq:mad_z}, giám sát hiệu chuẩn mô hình và khai phá giỏ hàng theo \eqref{eq:hypergeo}. Bộ phân giải chi nhánh tự động ánh xạ cả số hiệu (như ``Cửa hàng 1'') lẫn tên quận, tuyến đường, trong khi nhánh RAG nội bộ sử dụng công thức~\eqref{eq:bm25_title} để trích dẫn nguyên văn quy trình nghiệp vụ.
 
-Ở nhánh Text-to-SQL xác nhận hai bước, bộ biên dịch ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} chuyển câu hỏi mở thành câu lệnh SQL chính tắc qua hai pha tường minh. Ở pha chuẩn bị (\texttt{/api/prepare}), hệ thống sinh bản xem trước SQL kèm diễn giải tiếng Việt và lưu mã kế hoạch vào bộ đệm \(8\) phân đoạn (thời gian sống \(600\,\text{s}\)). Ở pha thực thi (\texttt{/api/execute}), máy chủ chỉ chạy truy vấn sau khi nhận mã kế hoạch hợp lệ, điều tiết bởi \(16\) khe đồng thời trên vai trò chỉ đọc và lưu ngữ cảnh phiên \(7.200\,\text{s}\). Mô hình SLM cục bộ (\texttt{qwen2.5:1.5b}) chỉ hỗ trợ chọn báo cáo định sẵn hoặc tóm tắt JSON có kiểm soát, không tự sinh SQL thực thi trực tiếp.
+Ở nhánh Text-to-SQL xác nhận hai bước, bộ biên dịch ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} chuyển câu hỏi mở thành câu lệnh SQL chính tắc qua hai pha tường minh. Ở pha chuẩn bị (\texttt{/api/prepare}), hệ thống sinh bản xem trước SQL kèm diễn giải tiếng Việt và lưu mã kế hoạch vào bộ đệm \(8\) phân đoạn (thời gian sống \(600\,\text{s}\)). Ở pha thực thi (\texttt{/api/execute}), máy chủ chỉ chạy truy vấn sau khi nhận mã kế hoạch hợp lệ, điều tiết bởi \(16\) khe đồng thời trên vai trò chỉ đọc và lưu ngữ cảnh phiên \(7.200\,\text{s}\). Mô hình SLM cục bộ chạy qua nền tảng Ollama (\texttt{qwen2.5:1.5b}, họ Qwen2.5 lượng tử hóa \texttt{Q4\_K\_M} \cite{qwen2024qwen25} ở mốc thực nghiệm khóa luận) chỉ hỗ trợ chọn báo cáo định sẵn hoặc tóm tắt JSON có kiểm soát, không tự sinh SQL thực thi trực tiếp.
 
 Trí nhớ hội thoại đa lượt hoạt động thống nhất cho cả nhánh công cụ lẫn nhánh SQL qua toán tử \(\Psi\) trong \eqref{eq:semantic_frame}. Ngoài ra, trang \texttt{/chat} tích hợp cơ chế thu thập phản hồi tối thiểu hóa dữ liệu: chỉ lưu nhãn đánh giá kèm góp ý ngắn (\(\le 500\) ký tự) tối đa \(90\) ngày, không lưu hội thoại thô và lọc bỏ mọi từ khóa SQL trước khi kích hoạt quy tắc đồng nghĩa mới (\(\le 80\) ký tự).
 
@@ -269,7 +269,7 @@ Tri thức và điều hướng & \(2\) & Tra cứu quy trình nội bộ có tr
 
 \subsection{Mô hình phòng thủ chiều sâu năm lớp}
 
-Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi qua năm lớp bảo vệ độc lập (Hình~\ref{fig:security_layers}) dựa trên khuyến nghị của OWASP \cite{owasp2024sqli}, kiểm định hình thức \eqref{eq:ast_guard} và Nghị định 13/2023/NĐ-CP \cite{vietnam2023nd13}.
+Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi qua năm lớp bảo vệ độc lập (Hình~\ref{fig:security_layers}) dựa trên khuyến nghị của OWASP \cite{owasp2024sqli}, kiểm định hình thức \eqref{eq:ast_guard} cùng định hướng kỹ thuật bảo vệ dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định số 356/2025/NĐ-CP \cite{vietnam2025luat91,vietnam2025nd356} (kế thừa và thay thế Nghị định số 13/2023/NĐ-CP \cite{vietnam2023nd13} từ ngày 01/01/2026). Cần lưu ý rằng chế độ ẩn danh PII trên giao diện là một biện pháp bảo vệ kỹ thuật ở tầng hiển thị, không tự động thay thế quy trình đánh giá tuân thủ pháp lý toàn diện của doanh nghiệp.
 
 \begin{figure}[!htbp]
 \centering
@@ -287,7 +287,7 @@ Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi q
 
 \node[layer, below=of l1] (l2) {\textcolor{TealAccent}{\textbf{Lớp 2 --- Tiền lọc từ vựng và né tránh SQLi:}} Chặn sớm dưới \(14\,\text{ms}\) các lệnh ghi và thay đổi cấu trúc (\texttt{VACUUM}, \texttt{CREATE TEMP}, \texttt{SET ROLE}), \texttt{UNION ALL SELECT}, hàm kênh phụ (\texttt{lo\_import}, \texttt{pg\_read\_file}, \texttt{pg\_sleep}, \texttt{dblink}, \texttt{current\_setting}), bảng hệ thống và khối \texttt{\$\$}.};
 
-\node[layer, below=of l2] (l3) {\textcolor{TealAccent}{\textbf{Lớp 3 --- Kiểm định AST với \texttt{sqlglot}:}} Phân tích đầy đủ cây AST theo \eqref{eq:ast_guard}; ép buộc duy nhất nút gốc \texttt{SELECT} hoặc \texttt{UNION}, giới hạn \(\le 700\) nút, danh sách trắng \(19\) hàm và \(25\) bảng, cấm bảng danh mục (\mbox{\texttt{pg\_catalog}}, \mbox{\texttt{information\_schema}}) và tái sinh SQL chính tắc.};
+\node[layer, below=of l2] (l3) {\textcolor{TealAccent}{\textbf{Lớp 3 --- Kiểm định AST với \texttt{sqlglot} (v30.27) \cite{sqlglot2026}:}} Phân tích đầy đủ cây AST theo \eqref{eq:ast_guard}; ép buộc duy nhất nút gốc \texttt{SELECT} hoặc \texttt{UNION}, giới hạn \(\le 700\) nút, danh sách trắng \(19\) hàm và \(25\) bảng, cấm bảng danh mục (\mbox{\texttt{pg\_catalog}}, \mbox{\texttt{information\_schema}}) và tái sinh SQL chính tắc.};
 
 \node[layer, below=of l3] (l4) {\textcolor{TealAccent}{\textbf{Lớp 4 --- Xác nhận hai bước và ngữ cảnh phiên:}} Truy vấn ngoài nhóm công cụ đơn định bắt buộc đi qua pha xem trước kế hoạch và xác nhận đúng mã kế hoạch hợp lệ trước khi thực thi.};
 
@@ -308,7 +308,7 @@ Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi q
 
 Giao diện web được xây dựng gọn nhẹ trên nền tảng web chuẩn (ngôn ngữ đánh dấu, định kiểu giao diện và JavaScript thuần) không phụ thuộc thư viện nặng bên ngoài, hướng tới tính khép kín từ phân tích đến hành động điều hành.
 
-Về phân hệ chức năng, Bảng điều hành gồm tám thẻ liên thông chia thành hai nhóm rõ rệt. Nhóm phân tích kinh doanh -- tài chính gồm bốn thẻ: Tổng quan điều hành, Phân tích bán hàng (tách bạch EBITDA cửa hàng với lợi nhuận trước thuế, kèm giỏ hàng Siêu bội và BH-FDR), Khách hàng (tham số BG/NBD, \(P(\text{alive})\), \(\mathrm{CLV}_{90\text{d}}\) và nhóm nguy cơ rời bỏ \(25\text{--}90\) ngày) và Dòng tiền -- vốn lưu động (CCC). Nhóm hoạch định -- điều hành gồm bốn thẻ còn lại: Quản trị tồn kho (Newsvendor trần FEFO và xử lý lô cận hạn), Nhà cung cấp (gom đơn mua theo \(10\) nhà cung cấp kiểm tra đơn tối thiểu và giữ tín dụng), Dự báo -- kế hoạch (giám sát hiệu chuẩn mô hình và bộ mô phỏng giả định bốn chiều) và Trợ lý phân tích. Thanh điều khiển cho phép chuyển đổi giữa bốn vai trò (Bảng~\ref{tab:cockpit_roles}), xuất tệp CSV tiêu đề tiếng Việt, ẩn danh PII đồng bộ và đáp ứng chuẩn tương phản WCAG 2.1 AA+ \cite{w3c2018wcag}.
+Về phân hệ chức năng, Bảng điều hành gồm tám thẻ liên thông chia thành hai nhóm rõ rệt. Nhóm phân tích kinh doanh -- tài chính gồm bốn thẻ: Tổng quan điều hành, Phân tích bán hàng (tách bạch EBITDA cửa hàng với lợi nhuận trước thuế, kèm giỏ hàng Siêu bội và BH-FDR), Khách hàng (tham số BG/NBD, \(P(\text{alive})\), \(\mathrm{CLV}_{90\text{d}}\) và nhóm nguy cơ rời bỏ \(25\text{--}90\) ngày) và Dòng tiền -- vốn lưu động (CCC). Nhóm hoạch định -- điều hành gồm bốn thẻ còn lại: Quản trị tồn kho (Newsvendor trần FEFO và xử lý lô cận hạn), Nhà cung cấp (gom đơn mua theo \(10\) nhà cung cấp kiểm tra đơn tối thiểu và giữ tín dụng), Dự báo -- kế hoạch (giám sát hiệu chuẩn mô hình và bộ mô phỏng giả định bốn chiều) và Trợ lý phân tích. Thanh điều khiển cho phép chuyển đổi giữa bốn vai trò (Bảng~\ref{tab:cockpit_roles}), xuất tệp CSV tiêu đề tiếng Việt, ẩn danh PII đồng bộ và đáp ứng ngưỡng tương phản màu WCAG 2.1 mức AA \cite{w3c2018wcag}.
 
 \begin{table}[!htbp]
 \centering
@@ -368,7 +368,7 @@ Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họ
 \begin{figure}[!htbp]
 \centering
 \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
-\fcolorbox{BorderGray}{white}{\includegraphics[width=0.86\textwidth,height=6.25cm,keepaspectratio]{figures/ui_cockpit_overview.png}}
+\fcolorbox{BorderGray}{white}{\includegraphics[width=0.76\textwidth,height=4.30cm,keepaspectratio]{figures/ui_cockpit_overview.png}}
 \caption{Giao diện Bảng điều hành tám thẻ tích hợp chuyển đổi bốn vai trò, chế độ ẩn danh PII, thanh phê duyệt quyết định khép kín và bộ lọc ngày dd/mm/yyyy}
 \label{fig:ui_cockpit_overview}
 \end{figure}
@@ -377,7 +377,7 @@ Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họ
 \centering
 \vspace{-4pt}
 \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
-\fcolorbox{BorderGray}{white}{\includegraphics[width=0.86\textwidth,height=6.25cm,keepaspectratio]{figures/ui_chat_hybrid.png}}
+\fcolorbox{BorderGray}{white}{\includegraphics[width=0.76\textwidth,height=4.30cm,keepaspectratio]{figures/ui_chat_hybrid.png}}
 \caption{Giao diện trợ lý phân tích AI (\texttt{/chat}) hiển thị thẻ xác nhận hai bước và bản xem trước SQL chỉ đọc qua kiểm định AST (ảnh ghi nhận trước đợt Việt hóa hai nhãn kỹ thuật nội bộ và định dạng ngày trong thẻ tóm tắt)}
 \label{fig:ui_chat_hybrid}
 \end{figure}

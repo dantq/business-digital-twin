@@ -1,4 +1,4 @@
-{\setlength{\parskip}{3pt}
+{\setlength{\parskip}{2pt}
 \thesispart{III}{ĐỐI TƯỢNG, PHẠM VI VÀ PHƯƠNG PHÁP NGHIÊN CỨU}
 \label{part:methods}
 
@@ -7,7 +7,7 @@ Phần này xác định rõ đối tượng nghiên cứu, phạm vi thực th�
 \partheading{1. Đối tượng nghiên cứu}
 \label{sec:research_object}
 
-Đối tượng nghiên cứu của khóa luận là quy trình ra quyết định dựa trên dữ liệu và kiến trúc phần mềm Bản sao Số phục vụ điều hành chuỗi bán lẻ đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống. Trọng tâm phân tích gồm hai trục chính: (i) trục mô hình định lượng gồm dự báo nhu cầu -- dòng tiền có khoảng bất định, bổ sung tồn kho khả hoại theo FEFO, ước lượng giá trị vòng đời khách hàng, giám sát vốn lưu động và phát hiện bất thường có kiểm soát FDR; (ii) trục tương tác điều hành gồm trợ lý phân tích AI tiếng Việt bảo đảm khớp số liệu sổ cái trên ảnh chụp dữ liệu nhất quán.
+Đối tượng nghiên cứu của khóa luận là quy trình ra quyết định dựa trên dữ liệu và kiến trúc phần mềm nguyên mẫu (prototype) Bản sao Số trên nền dữ liệu doanh nghiệp mô phỏng chuẩn kế toán kép phục vụ điều hành chuỗi bán lẻ đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống. Trọng tâm phân tích gồm hai trục chính: (i) trục mô hình định lượng gồm dự báo nhu cầu -- dòng tiền có khoảng bất định, bổ sung tồn kho khả hoại theo FEFO, ước lượng giá trị vòng đời khách hàng, giám sát vốn lưu động và phát hiện bất thường có kiểm soát FDR; (ii) trục tương tác điều hành gồm trợ lý phân tích AI tiếng Việt bảo đảm khớp số liệu sổ cái trên ảnh chụp dữ liệu nhất quán.
 
 \partheading{2. Phạm vi nghiên cứu và ranh giới dữ liệu}
 \label{sec:scope_data}
@@ -22,7 +22,7 @@ Về nguyên tắc minh bạch, khóa luận phân tách rạch ròi giữa tậ
 \caption{Ranh giới giữa tập dữ liệu mô phỏng nội bộ và ba bộ dữ liệu công khai độc lập}
 \label{tab:scope_boundaries}
 \footnotesize
-\renewcommand{\arraystretch}{0.96}
+\renewcommand{\arraystretch}{0.91}
 \begin{tabular}{@{}L{4.0cm}L{5.1cm}L{5.4cm}@{}}
 \toprule
 \textbf{Tập dữ liệu} & \textbf{Quy mô và đặc điểm} & \textbf{Vai trò và giới hạn diễn giải} \\
@@ -31,7 +31,7 @@ Mô phỏng doanh nghiệp (nội bộ) & Sinh từ 01/01/2022 (hạt giống \(
 Khóa kiểm tra tương lai & Cửa sổ khóa 15/11--12/12/2026 kiểm chứng băm SHA-256 & Bảo vệ nghiêm ngặt tập kiểm tra ngoài mẫu (holdout) chống rò rỉ dữ liệu tương lai \\
 FreshRetailNet-50K \cite{freshretailnet2025} & Top \(50\) chuỗi sản lượng cao nhất (\(90\) ngày học / \(7\) ngày kiểm tra; \(350\) điểm toàn kỳ, \(261\) điểm còn hàng) & Chuẩn công khai đánh giá khử kiểm duyệt hết hàng và khoảng bảo giác CQR; chưa đại diện nhóm đuôi dài \\
 UCI Online Retail II \cite{chen2019uci} & Top \(20\) mã hàng bán sỉ B2B (\(3 \times 28 = 84\) ngày, \(N = 1.680\) quan sát) & Đánh giá giới hạn độ lệch hàm mất mát \(L_1\) trên dữ liệu bán sỉ thưa nhiễu cao \\
-Chuỗi doanh số tháng (Prophet) \cite{taylor2018prophet} & \(293\) tháng doanh số bán lẻ Hoa Kỳ (tách \(12\) tháng cuối kiểm tra ngoài mẫu) & Kiểm chứng lựa chọn ETS giảm dần tự động và bao phủ trực tuyến ACI \\
+Chuỗi doanh số tháng Hoa Kỳ \cite{uscensus2016retail,taylor2018prophet} & \(293\) tháng doanh số bán lẻ (1992--2016, \(12\) tháng cuối kiểm tra) & Kiểm chứng lựa chọn ETS giảm dần tự động và bao phủ trực tuyến ACI \\
 \bottomrule
 \end{tabular}
 \end{table}

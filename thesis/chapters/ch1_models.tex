@@ -117,7 +117,7 @@ Về hàm mất mát, hàm \(L_1\) tối ưu trung vị có điều kiện giúp
 \section{Định lượng bất định không tham số: CQR và ACI}
 \label{sec:conformal}
 
-Thay vì giả định phần dư chuẩn đối xứng, hệ thống áp dụng suy diễn bảo giác để xây dựng khoảng dự báo \([L_t, U_t]\) với mức rủi ro mục tiêu \(\alpha_{\text{cov}} = 0{,}10\) (độ tin cậy \(90\%\)). Với lớp Panel toàn cục, hai mô hình cây phân vị \(\hat{q}_{\alpha_{\text{cov}}/2}(\cdot)\) và \(\hat{q}_{1-\alpha_{\text{cov}}/2}(\cdot)\) được huấn luyện trong không gian chuẩn hóa \(L_{i,t}\). Trên tập hiệu chuẩn \(\mathcal{D}_{\text{cal},w}\) của tuần tầm xa \(w\), điểm không phù hợp chuẩn hóa \cite{romano2019cqr} và khoảng CQR quy đổi về đơn vị gốc là:
+Thay vì giả định phần dư chuẩn đối xứng, hệ thống áp dụng suy diễn hiệu chuẩn Conformal (thường dịch là \textit{bảo giác} theo nghĩa toán học bảo toàn phân vị, tách biệt hoàn toàn với hiện tượng ảo giác của AI) để xây dựng khoảng dự báo \([L_t, U_t]\) với mức rủi ro mục tiêu \(\alpha_{\text{cov}} = 0{,}10\) (độ tin cậy \(90\%\)). Với lớp Panel toàn cục, hai mô hình cây phân vị \(\hat{q}_{\alpha_{\text{cov}}/2}(\cdot)\) và \(\hat{q}_{1-\alpha_{\text{cov}}/2}(\cdot)\) được huấn luyện trong không gian chuẩn hóa \(L_{i,t}\). Trên tập hiệu chuẩn \(\mathcal{D}_{\text{cal},w}\) của tuần tầm xa \(w\), điểm không phù hợp chuẩn hóa \cite{romano2019cqr} và khoảng CQR quy đổi về đơn vị gốc là:
 \begin{align}
   E_{i,t} &= \max\left\{ \hat{q}_{\alpha_{\text{cov}}/2}(\mathbf{x}_{i,t}) - \frac{y_{i,t}}{L_{i,t}},\; \frac{y_{i,t}}{L_{i,t}} - \hat{q}_{1-\alpha_{\text{cov}}/2}(\mathbf{x}_{i,t}) \right\}, \label{eq:cqr_score} \\
   \hat{C}_{\text{CQR}}(\mathbf{x}_{i,n+1}) &= \Bigl[ \max\!\bigl(0,\; L_{i,n+1}(\hat{q}_{\alpha_{\text{cov}}/2}(\mathbf{x}_{i,n+1}) - Q_{1-\alpha_{\text{cov}},w})\bigr), \nonumber \\
@@ -146,7 +146,7 @@ Mở rộng khuôn khổ Newsvendor \cite{arrow1951inventory} cho hàng khả ho
   H_{\max} = \max\!\left(5,\; \lfloor 0{,}65\,L_{\text{shelf}} \rfloor\right), \qquad
   H_{\text{eff}} = \min\!\left(L_{\text{eff}} + R,\; H_{\max}\right).
 \end{equation}
-Với chi phí thiếu hàng \(c_u = p_{\text{sell}} - c_{\text{unit}}\) và chi phí dư thừa \(c_o = c_{\text{unit}}\bigl(0{,}20 \cdot H_{\text{eff}}/365 + H_{\text{eff}}/L_{\text{shelf}}\bigr)\), phân vị tới hạn \(q^*\), độ lệch chuẩn gộp \(\sigma_{H_{\text{eff}}}\), mức tồn mục tiêu \(S_{\text{cap}}\) và lượng đặt làm tròn theo kiện \(m_{\text{pack}}\) (trên tồn khả dụng \(I_t^{\text{avail}}\), phần sắp hết hạn \(W_t^{\text{exp}}\) và hàng đang về \(I_t^{\text{on-order}}\)) được xác định bởi:
+Lưu ý rằng bất đẳng thức \(H_{\max} \le 0{,}65\,L_{\text{shelf}}\) nghiệm đúng chặt với mọi mặt hàng có \(L_{\text{shelf}} \ge 8\) ngày (bao phủ toàn bộ danh mục thử nghiệm hiện tại có \(L_{\text{shelf}} \ge 14\) ngày); với nhóm hàng siêu ngắn hạn dưới \(8\) ngày, sàn \(5\) ngày đóng vai trò chu kỳ bổ sung tối thiểu cần được thu hẹp tương ứng khi mở rộng thực tế. Với chi phí thiếu hàng \(c_u = p_{\text{sell}} - c_{\text{unit}}\) và chi phí dư thừa \(c_o = c_{\text{unit}}\bigl(0{,}20 \cdot H_{\text{eff}}/365 + H_{\text{eff}}/L_{\text{shelf}}\bigr)\), phân vị tới hạn \(q^*\), độ lệch chuẩn gộp \(\sigma_{H_{\text{eff}}}\), mức tồn mục tiêu \(S_{\text{cap}}\) và lượng đặt làm tròn lên (\(\lceil \cdot \rceil\)) theo bội số kiện \(m_{\text{pack}}\) nhằm không đặt thiếu dưới ngưỡng mục tiêu (trên tồn khả dụng \(I_t^{\text{avail}}\), phần sắp hết hạn \(W_t^{\text{exp}}\) và hàng đang về \(I_t^{\text{on-order}}\)) được xác định bởi:
 \begin{align}
   q^* &= \mathrm{clip}\!\left(\frac{c_u}{c_u + c_o},\; 0{,}50,\; 0{,}975\right), \qquad
   \sigma_{H_{\text{eff}}} = \sqrt{H_{\text{eff}}\,\sigma_d^2 + \mu_d^2 \sigma_L^2}, \label{eq:nv_quantile} \\
@@ -213,7 +213,7 @@ Về thanh khoản, trên cửa sổ \(90\) ngày hoàn chỉnh gần nhất có
   \mathrm{CCC} &= \mathrm{DIO} + \mathrm{DSO} - \mathrm{DPO}.
   \label{eq:ccc}
 \end{align}
-Ở phân tích giỏ hàng \cite{agrawal1994apriori} trên \(N\) hóa đơn gần nhất, mỗi cặp sản phẩm \((A, B)\) có tần suất \(n_A, n_B, n_{AB}\) được kiểm định độc lập theo phân phối Siêu bội trên bảng tiếp liên \(2 \times 2\) kèm hiệu chỉnh BH-FDR:
+Trong \eqref{eq:ccc}, việc dùng giá vốn bình quân ngày \(\bar{C}_{90}\) làm đại diện cho giá trị mua hàng tín dụng bình quân ngày khi tính \(\mathrm{DPO}\) là phép xấp xỉ kế toán quản trị chuẩn; độ chính xác của phép xấp xỉ này có thể sai lệch nhẹ trong các kỳ doanh nghiệp gom tồn kho đột biến. Ở phân tích giỏ hàng \cite{agrawal1994apriori} trên \(N\) hóa đơn gần nhất, mỗi cặp sản phẩm \((A, B)\) có tần suất \(n_A, n_B, n_{AB}\) được kiểm định độc lập theo phân phối Siêu bội trên bảng tiếp liên \(2 \times 2\) kèm hiệu chỉnh BH-FDR:
 \begin{align}
   \mathbb{E}_{H_0}[n_{AB}] &= \frac{n_A n_B}{N}, \qquad
   \mathrm{Var}_{H_0}(n_{AB}) = \frac{n_A n_B (N - n_A)(N - n_B)}{N^2 (N - 1)}, \nonumber \\
@@ -237,7 +237,7 @@ Kho tri thức nội bộ (tối đa \(200\) tệp, phân đoạn tối đa \(1.
   \mathcal{Q}_t = \Psi(\mathcal{Q}_{t-1}, \Delta u_t),
   \label{eq:semantic_frame}
 \end{equation}
-tương ứng chỉ tiêu (\(\mathcal{M}_t\)), chiều phân nhóm (\(\mathcal{D}_t\)), miền thời gian (\(\mathcal{T}_t\)), bộ lọc thực thể (\(\mathcal{F}_t\)) và xếp hạng cắt ngưỡng (\(\mathcal{K}_t\), \(K \in [1, 100]\)). Mọi câu lệnh SQL ứng viên (\(\le 6.000\) ký tự) đều đi qua tiền lọc từ vựng và kiểm định hình thức cây AST \texttt{sqlglot} \cite{owasp2024sqli}:
+tương ứng chỉ tiêu (\(\mathcal{M}_t\)), chiều phân nhóm (\(\mathcal{D}_t\)), miền thời gian (\(\mathcal{T}_t\)), bộ lọc thực thể (\(\mathcal{F}_t\)) và xếp hạng cắt ngưỡng (\(\mathcal{K}_t\), \(K \in [1, 100]\)). Mọi câu lệnh SQL ứng viên (\(\le 6.000\) ký tự) đều đi qua tiền lọc từ vựng và kiểm định hình thức cây AST bằng thư viện \texttt{sqlglot} \cite{sqlglot2026,owasp2024sqli}:
 \begin{align}
   \mathcal{V}(T_{\text{AST}}) = \mathbb{I}\Bigl(\,&\mathrm{root}(T_{\text{AST}}) \in \{\texttt{SELECT}, \texttt{UNION}\} \;\wedge\; |V(T_{\text{AST}})| \le 700 \nonumber \\
   &\wedge\; \mathcal{F}_{\text{fn}}(T_{\text{AST}}) \subseteq \mathcal{A}_{\text{fn}} \;\wedge\; \mathcal{R}_{\text{tbl}}(T_{\text{AST}}) \subseteq \mathcal{A}_{\text{tbl}}\,\Bigr),
