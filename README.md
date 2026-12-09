@@ -6,6 +6,30 @@ Hệ thống **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ l�
 
 ---
 
+## 0. Hiểu nhanh đồ án trong 1 phút (Dành cho mọi người đọc)
+
+Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn bộ hệ thống giải quyết **một vòng điều hành khép kín của chuỗi 10 siêu thị bán cả hàng khô lẫn thực phẩm tươi sống** qua 4 bước dễ hiểu:
+
+1. **Sổ sách sống chuẩn kế toán (`Bản sao Số dữ liệu`):** Mọi hóa đơn bán lẻ, lô sữa/thực phẩm có hạn sử dụng, đơn nhập hàng, công nợ và bút toán Nợ–Có đều liên kết chặt trên PostgreSQL (`66` bảng, kiểm tra tự động `63/63` quy tắc không lệch một đồng).
+2. **Dự báo kèm khoảng an toàn (`9 mô hình + Conformal`):** Không chỉ đoán một con số dễ sai, hệ thống bù lại lượng cầu bị hụt những lúc kệ cháy hàng và đưa ra **khoảng dự báo trên–dưới bao phủ ~90% thực tế** cho cả lượng hàng bán 28 ngày lẫn dòng tiền 13 tuần.
+3. **Đặt hàng không để thối hỏng & Giữ chân khách VIP (`Newsvendor FEFO + CLV`):** Hàng tươi sống bán theo quy tắc *lô sắp hết hạn xuất trước (`FEFO`)* và **khóa trần lượng đặt dưới 65% hạn sử dụng**, nhờ đó giảm **88,6%–99,3%** lượng hàng phải vứt bỏ vì hết hạn. Song song đó, mô hình xác suất `BG/NBD` phát hiện sớm khách quen có nguy cơ bỏ đi để chăm sóc đúng người.
+4. **Hỏi đáp tiếng Việt không bịa số & Duyệt quyết định 2 bước (`Chatbot 5 lớp + Cockpit 8 thẻ`):** Dashboard và Chatbot đọc chung một ảnh chụp dữ liệu đóng băng (`Snapshot MVCC`) nên số liệu luôn khớp nhau 100%; câu hỏi mở được dịch sang SQL chỉ đọc và kiểm duyệt cây ngữ pháp (`AST sqlglot`) trước khi chạy.
+
+### Bảng giải nghĩa nhanh các con số kết quả chính trong khóa luận
+
+| Con số trong báo cáo | Ý nghĩa thực tế dễ hiểu | Quy tắc đọc |
+| :--- | :--- | :--- |
+| **`WAPE 10,51%` (còn hàng `7,60%`)** | Tỷ lệ sai số dự báo trên tập siêu thị thực tế `FreshRetailNet-50K` (bán 100 đơn vị chỉ lệch ~7,6–10,5 đơn vị). | Càng thấp càng chính xác |
+| **`p_Holm = 0,00033` (`< 0,05`)** | Bằng chứng thống kê khẳng định mô hình dự báo thắng cách lặp tuần cũ **không phải do ăn may**. | `< 0,05` là có ý nghĩa thống kê |
+| **Bao phủ `CQR 91,71%` (mục tiêu `90%`)** | Hơn 91% số ngày thực tế nằm gọn bên trong khoảng dự báo an toàn dưới–trên của hệ thống. | Càng sát/vượt nhẹ 90% càng tốt |
+| **Giảm `88,6%–99,3%` hàng hủy** | Tỷ lệ thực phẩm tươi sống hết hạn phải vứt bỏ được cắt giảm so với cách nhập cố định 21 ngày (thắng `10/10` đợt thử). | Giảm càng nhiều càng tiết kiệm |
+| **`CVaR 10% = +19,87` triệu VND** | Mức lãi trung bình giữ được trong **10% kịch bản khủng hoảng xấu nhất** (trong khi quy tắc cũ bị lỗ `-9,79` triệu VND). | Càng dương càng chống rủi ro tốt |
+| **`BG/NBD r = 0,9035`, `-60%` MAE** | Giảm 60% sai số đoán số lần mua lại của khách trong 6 tháng tới nhờ nhận diện đúng khách đã ngầm rời bỏ. | `r` gần `1` là xếp hạng rất chuẩn |
+| **`50/50` câu & chặn `24/24` SQLi `< 14 ms`** | Trợ lý AI trả lời khớp sổ cái 50/50 câu kiểm chứng và chặn đứng 24 đòn tấn công chèn mã độc SQL trong chưa tới 0,014 giây. | Đạt 100% an toàn & chính xác |
+| **Tải `32` luồng `p95 = 179,4 ms`** | Khi 32 người dùng truy cập cùng lúc, 95% lượt bấm trả kết quả trong chưa tới **0,18 giây** (`1.500/1.500` ca áp lực không lỗi). | Càng nhỏ hệ thống càng mượt |
+
+---
+
 ## 1. Live Demo Trực tuyến & Khởi chạy nhanh Hệ thống V5
 
 - **Live Interactive Demo (GitHub Pages — bấm xem ngay không cần cài đặt):**
@@ -33,7 +57,7 @@ Hệ thống **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ l�
 | Ứng dụng phân tích & Trợ lý AI V5 | `src/retail_app/` | Động cơ dự báo V5, Newsvendor FEFO, BG/NBD, Text-to-SQL AST, HTTP API & Cockpit |
 | Mô hình dữ liệu doanh nghiệp V4 | `src/twin/` | Động cơ mô phỏng kế toán kép, lô FEFO, công nợ nhiều đợt & rollup lũy tiến |
 | Kho tri thức nội bộ RAG | [knowledge_base/](knowledge_base/README.md) | Tài liệu nghiệp vụ & từ điển chỉ tiêu phục vụ truy xuất BM25 |
-| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh (`74` trang), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
+| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
 | Bản Live Demo GitHub Pages | `site/` · [build_github_pages.py](scripts/build_github_pages.py) · [pages.yml](.github/workflows/pages.yml) | Bản web tĩnh tương tác đủ 8 tab + What-If + Trợ lý Snapshot/RAG tự động deploy lên GitHub Pages |
 | Kiểm thử tự động | `tests/` | 24 tệp kiểm thử đơn vị và tích hợp (`213` bài kiểm thử; `10` ca ghi CSDL opt-in qua `RUN_V4_DB_TESTS=1`) |
 

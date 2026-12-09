@@ -6,7 +6,7 @@ Chương này đánh giá độ tin cậy kỹ thuật, khả năng chịu tải
 \section{Tổng quan chiến lược kiểm thử đa tầng}
 \label{sec:test_strategy}
 
-Để kiểm chứng toàn trình một hệ thống kết hợp mô hình thống kê, cơ sở dữ liệu PostgreSQL, trợ lý phân tích AI tích hợp SLM và giao diện web tương tác, quy trình nghiệm thu được tổ chức qua sáu tầng độc lập (Bảng~\ref{tab:test_overview}).
+Để kiểm chứng toàn trình một hệ thống kết hợp mô hình thống kê, cơ sở dữ liệu PostgreSQL, trợ lý phân tích AI tích hợp SLM và giao diện web tương tác, quy trình nghiệm thu được tổ chức qua sáu tầng độc lập (Bảng~\ref{tab:test_overview}). Trong các bảng đo tốc độ phản hồi của chương này (\(1.000\,\text{ms} = 1\) giây), \(p_{50}\) (trung vị) là thời gian mà \(50\%\) số lượt truy cập hoàn tất nhanh hơn mức đó, còn \(p_{95}\) là ngưỡng thời gian bao phủ \(95\%\) số lượt truy cập (phản ánh độ mượt ngay cả với nhóm truy vấn nặng; cả hai chỉ số càng thấp hệ thống càng nhanh).
 
 \begin{table}[!htbp]
 \centering

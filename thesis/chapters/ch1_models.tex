@@ -53,14 +53,14 @@ Cho chuỗi giá trị thực tế \(\{y_t\}_{t=1}^T\) và dự báo điểm tư
   \mathrm{sMAPE} &= \frac{200\%}{N} \sum_{t \in \mathcal{E}} \frac{\left| y_t - \hat{y}_t \right|}{\left| y_t \right| + \left| \hat{y}_t \right| + \varepsilon}. \label{eq:smape}
 \end{align}
 
-Khác với sai số phần trăm tuyệt đối trung bình vốn chia từng điểm cho \(y_t\) và phân kỳ khi \(y_t = 0\), thước đo WAPE chuẩn hóa tổng sai số tuyệt đối theo tổng khối lượng thực tế nên phản ánh trực tiếp tác động tài chính trên toàn kỳ kế hoạch. Thước đo RMSE nhạy với các sai lệch cực trị ở ngày đột biến, còn Bias trong \eqref{eq:wape} phản ánh độ lệch hệ thống dương (\(\hat{y}_t < y_t\), dự báo thấp hơn thực tế) hoặc âm (\(\hat{y}_t > y_t\), dự báo cao hơn thực tế). Hệ thống tổ chức danh mục chín ứng viên chuỗi thời gian cơ sở cùng lớp Panel toàn cục và các biến thể lai (Bảng~\ref{tab:v5_model_zoo}), được tuyển chọn hoàn toàn trên các cửa sổ xác thực trượt trước khi đánh giá ngoài mẫu; ánh xạ tên học thuật sang mã nguồn nằm tại Phụ lục~\ref{app:model_mapping}.
+Khác với sai số phần trăm tuyệt đối trung bình phân kỳ khi \(y_t = 0\), thước đo WAPE chuẩn hóa tổng sai số tuyệt đối theo tổng khối lượng thực tế (tức tổng lượng dự báo lệch chiếm bao nhiêu phần trăm tổng lượng bán --- càng thấp càng chính xác). Thước đo RMSE phạt nặng các ngày lệch đột biến, còn dấu của Bias trong \eqref{eq:wape} chỉ rõ mô hình đoán thiếu hàng (Bias dương, \(\hat{y}_t < y_t\)) hay đoán thừa hàng (Bias âm, \(\hat{y}_t > y_t\)). Hệ thống tổ chức chín ứng viên chuỗi thời gian cơ sở cùng lớp Panel toàn cục và các biến thể lai (Bảng~\ref{tab:v5_model_zoo}), tuyển chọn hoàn toàn trên các cửa sổ xác thực trượt trước khi đánh giá ngoài mẫu (ánh xạ tên mô hình tại Phụ lục~\ref{app:model_mapping}).
 
 \begin{table}[!htbp]
 \centering
 \caption{Danh mục ứng viên mô hình dự báo chuỗi thời gian, Panel toàn cục và mô hình lai}
 \label{tab:v5_model_zoo}
 \small
-\renewcommand{\arraystretch}{1.06}
+\renewcommand{\arraystretch}{1.00}
 \begin{tabular}{@{}L{4.5cm}L{3.2cm}L{6.7cm}@{}}
 \toprule
 \textbf{Tên mô hình} & \textbf{Nhóm phương pháp} & \textbf{Cơ chế và miền dữ liệu phù hợp} \\
@@ -95,7 +95,7 @@ Nhân tử \(\phi(1 - \phi^h)/(1 - \phi)\) bị chặn trên bởi \(\phi/(1-\ph
 
 \subsection{Hồi quy bảng (Panel) toàn cục, khử kiểm duyệt hết hàng và mô hình lai}
 
-Bên cạnh các đối chứng đơn chuỗi như Random Forest \cite{breiman2001rf}, XGBoost \cite{chen2016xgboost}, mạng bộ nhớ dài--ngắn \cite{hochreiter1997lstm} và GRU \cite{cho2014gru}, lớp mô hình Panel toàn cục huấn luyện chung trên tập đa chuỗi \(\{(i, t)\}\) bằng cây tăng cường độ dốc biểu đồ \cite{ke2017lightgbm}. Vectơ đặc trưng \(\mathbf{x}_{i,t}\) gồm độ trễ (\(1, 7, 14, 28\) ngày), trung bình và độ lệch chuẩn trượt \(7\) và \(28\) ngày, đặc trưng lịch cùng chỉ báo hết hàng \(I_{i,t}^{\text{stockout}} \in \{0, 1\}\). Toàn bộ mục tiêu và đặc trưng trễ được chuẩn hóa theo thang đo trượt nhân quả \(L_{i,t} = \max(\bar{y}_{i,t-28:t-1},\; 0{,}5)\). Trên tập dữ liệu có ghi nhận số giờ hết hàng \(h_{i,t}^{\text{oos}} > 0\) trong khung \(16\) giờ mở cửa \cite{freshretailnet2025}, bước khử kiểm duyệt nhân quả co rút giá trị quy đổi \(y_{i,t}/\max(0{,}25;\; 1 - h_{i,t}^{\text{oos}}/16)\) theo trọng số \(\lambda = \min(0{,}85;\; h_{i,t}^{\text{oos}}/16)\) về trung vị nhân quả của tối đa \(8\) ngày còn hàng cùng thứ gần nhất và luôn giữ chặn dưới \(\hat{D}_{i,t} \ge y_{i,t}\).
+Bên cạnh các đối chứng đơn chuỗi như Random Forest \cite{breiman2001rf}, XGBoost \cite{chen2016xgboost}, mạng bộ nhớ dài--ngắn \cite{hochreiter1997lstm} và GRU \cite{cho2014gru}, lớp mô hình Panel toàn cục huấn luyện chung trên tập đa chuỗi \(\{(i, t)\}\) bằng cây tăng cường độ dốc biểu đồ \cite{ke2017lightgbm}. Vectơ đặc trưng \(\mathbf{x}_{i,t}\) gồm độ trễ (\(1, 7, 14, 28\) ngày), trung bình và độ lệch chuẩn trượt \(7\) và \(28\) ngày, đặc trưng lịch cùng chỉ báo hết hàng \(I_{i,t}^{\text{stockout}} \in \{0, 1\}\). Toàn bộ mục tiêu và đặc trưng trễ được chuẩn hóa theo thang đo trượt nhân quả \(L_{i,t} = \max(\bar{y}_{i,t-28:t-1},\; 0{,}5)\). Trên tập dữ liệu có số giờ hết hàng \(h_{i,t}^{\text{oos}} > 0\) trong khung \(16\) giờ mở cửa \cite{freshretailnet2025}, bước khử kiểm duyệt nhân quả co rút \(y_{i,t}/\max(0{,}25;\; 1 - h_{i,t}^{\text{oos}}/16)\) theo trọng số \(\lambda = \min(0{,}85;\; h_{i,t}^{\text{oos}}/16)\) về trung vị nhân quả của tối đa \(8\) ngày còn hàng cùng thứ gần nhất với chặn dưới \(\hat{D}_{i,t} \ge y_{i,t}\) (trực quan: nếu cửa hàng hết sạch hàng từ giờ thứ \(12\), công thức bù lượng khách lẽ ra còn mua trong \(4\) giờ cuối nhưng kéo nhẹ về mức bán quen thuộc của ngày đủ hàng cùng thứ để tránh thổi phồng nhu cầu ảo).
 
 Về hàm mất mát, hàm \(L_1\) tối ưu trung vị có điều kiện giúp hạ mạnh MAE/WAPE nhưng có thể tạo độ lệch dương trên phân phối bán sỉ lệch phải, còn phân phối Tweedie (\(\mathrm{Var}(Y) \propto \mu^{p_{\text{Tw}}}\), \(p_{\text{Tw}} \in (1, 2)\)) giữ cân bằng tốt hơn cho tổng doanh số kỳ vọng. Để dung hòa học chéo đa chuỗi và độ ổn định phương sai, hệ thống triển khai ba mô hình lai và một tổ hợp thích nghi:
 \begin{enumerate}
@@ -136,6 +136,7 @@ ngăn khoảng dự báo thu hẹp nghịch lý ở tầm xa hơn. Trước dị
   \label{eq:aci}
   \alpha_{t+1} = \mathrm{clip}\!\left(\alpha_t + \gamma_{\text{ACI}} \left( \alpha_{\text{cov}} - \mathrm{err}_t \right),\; \alpha_{\min},\; \alpha_{\max}\right).
 \end{equation}
+Hiểu trực quan, CQR dựng biên dưới -- trên từ độ chệch quá khứ để chứa \(\approx 90\%\) kết quả, còn ACI tự nới biên ngay khi thực tế lọt ra ngoài (\(\mathrm{err}_t = 1\)) và thu gọn lại khi dự báo ổn định.
 
 \section{Tối ưu tồn kho Newsvendor có trần hạn dùng FEFO}
 \label{sec:newsvendor}
@@ -160,7 +161,7 @@ Với lô cận hạn (\(\le 14\) ngày) có lượng dư \(Q_{\text{trans}}\), 
   \label{eq:nv_transfer}
   0{,}98\, c_{\text{unit}} \cdot Q_{\text{trans}} - F_{\text{van}} > \min\!\left(c_{\text{unit}},\; p_{\text{sell}}(1 - \delta_{\text{md}})\right) \cdot \eta_{\text{sell}} \cdot Q_{\text{trans}}.
 \end{equation}
-Ở chế độ mô phỏng giả định trên cả Bảng điều hành lẫn trợ lý phân tích AI, hai kênh dùng chung chu kỳ cơ sở \(L_0 + R = 21\) ngày cùng trần FEFO \(H_{\max}\): khi độ trễ bổ sung \(\Delta L \in [0, 10]\) ngày tăng lên, hệ số ghi nhận lượng hàng đang về giảm theo \(1 - \Delta L/(5 + \Delta L)\) và tồn an toàn hiệu chỉnh theo \(\sqrt{(21 + \Delta L)/21}\) nhưng luôn bị khóa dưới trần FEFO.
+Ở chế độ mô phỏng giả định trên cả Bảng điều hành lẫn trợ lý phân tích AI, hai kênh dùng chung chu kỳ cơ sở \(L_0 + R = 21\) ngày cùng trần FEFO \(H_{\max}\): khi độ trễ bổ sung \(\Delta L \in [0, 10]\) ngày tăng lên, hệ số ghi nhận lượng hàng đang về giảm theo \(1 - \Delta L/(5 + \Delta L)\) và tồn an toàn hiệu chỉnh theo \(\sqrt{(21 + \Delta L)/21}\) nhưng luôn bị khóa dưới trần FEFO (trực quan: \(q^*\) cân bằng giữa lãi hụt khi thiếu hàng \(c_u\) với thiệt hại khi dư hàng \(c_o\), còn \(H_{\max}\) chặn không đặt vượt sức bán trước ngày hết hạn).
 
 \section{Mô hình giá trị vòng đời khách hàng: BG/NBD và Gamma--Gamma}
 \label{sec:bgnbd}
@@ -190,6 +191,7 @@ Giá trị chi tiêu trung bình mỗi giao dịch \(m_x > 0\) của khách hàn
   \mathrm{CLV}_{90\text{d}} = \mathbb{E}[Y(90)] \times \mathbb{E}[M].
   \label{eq:gg_exp}
 \end{equation}
+Hiểu trực quan, BG/NBD đối chiếu thời gian khách vắng mặt với nhịp mua cũ để tách khách tạm nghỉ với khách rời bỏ hẳn qua \(P(\text{alive})\), rồi nhân số đơn dự kiến với mức chi tiêu đơn của Gamma--Gamma để ra \(\mathrm{CLV}_{90\text{d}}\).
 
 \section{Phát hiện bất thường, vốn lưu động và kiểm định giỏ hàng}
 \label{sec:bhfdr}
@@ -213,7 +215,7 @@ Về thanh khoản, trên cửa sổ \(90\) ngày hoàn chỉnh gần nhất có
   \mathrm{CCC} &= \mathrm{DIO} + \mathrm{DSO} - \mathrm{DPO}.
   \label{eq:ccc}
 \end{align}
-Trong \eqref{eq:ccc}, việc dùng giá vốn bình quân ngày \(\bar{C}_{90}\) làm đại diện cho giá trị mua hàng tín dụng bình quân ngày khi tính \(\mathrm{DPO}\) là phép xấp xỉ kế toán quản trị chuẩn; độ chính xác của phép xấp xỉ này có thể sai lệch nhẹ trong các kỳ doanh nghiệp gom tồn kho đột biến. Ở phân tích giỏ hàng \cite{agrawal1994apriori} trên \(N\) hóa đơn gần nhất, mỗi cặp sản phẩm \((A, B)\) có tần suất \(n_A, n_B, n_{AB}\) được kiểm định độc lập theo phân phối Siêu bội trên bảng tiếp liên \(2 \times 2\) kèm hiệu chỉnh BH-FDR:
+Trong \eqref{eq:ccc}, \(\mathrm{CCC}\) đo số ngày vốn tiền mặt bị giam trong hàng tồn (nếu \(\mathrm{CCC} < 0\), chuỗi bán lẻ thu tiền mặt từ khách mua trước khi đến hạn phải thanh toán công nợ cho nhà cung cấp); việc dùng giá vốn bình quân ngày \(\bar{C}_{90}\) làm đại diện cho giá trị mua hàng tín dụng bình quân ngày khi tính \(\mathrm{DPO}\) là phép xấp xỉ kế toán quản trị chuẩn, có thể sai lệch nhẹ trong các kỳ doanh nghiệp gom tồn kho đột biến. Ở phân tích giỏ hàng \cite{agrawal1994apriori} trên \(N\) hóa đơn gần nhất, mỗi cặp sản phẩm \((A, B)\) có tần suất \(n_A, n_B, n_{AB}\) được kiểm định độc lập theo phân phối Siêu bội trên bảng tiếp liên \(2 \times 2\) kèm hiệu chỉnh BH-FDR:
 \begin{align}
   \mathbb{E}_{H_0}[n_{AB}] &= \frac{n_A n_B}{N}, \qquad
   \mathrm{Var}_{H_0}(n_{AB}) = \frac{n_A n_B (N - n_A)(N - n_B)}{N^2 (N - 1)}, \nonumber \\
@@ -243,10 +245,11 @@ tương ứng chỉ tiêu (\(\mathcal{M}_t\)), chiều phân nhóm (\(\mathcal{D
   &\wedge\; \mathcal{F}_{\text{fn}}(T_{\text{AST}}) \subseteq \mathcal{A}_{\text{fn}} \;\wedge\; \mathcal{R}_{\text{tbl}}(T_{\text{AST}}) \subseteq \mathcal{A}_{\text{tbl}}\,\Bigr),
   \label{eq:ast_guard}
 \end{align}
-với danh sách trắng \(\mathcal{A}_{\text{fn}}\) gồm \(19\) hàm thuần túy cùng \(10\) kiểu ép dữ liệu và \(\mathcal{A}_{\text{tbl}}\) gồm \(25\) bảng/khung nhìn nghiệp vụ (cấm bảng danh mục hệ thống và mệnh đề đệ quy/ghi). Máy chủ chỉ thực thi SQL tái sinh chính tắc từ \(T_{\text{AST}}\) trên vai trò chỉ đọc dưới giới hạn thời gian mặc định \(30\,\text{s}\).
+với danh sách trắng \(\mathcal{A}_{\text{fn}}\) gồm \(19\) hàm thuần túy cùng \(10\) kiểu ép dữ liệu và \(\mathcal{A}_{\text{tbl}}\) gồm \(25\) bảng/khung nhìn nghiệp vụ (cấm bảng danh mục hệ thống và mệnh đề đệ quy/ghi). Máy chủ chỉ thực thi SQL tái sinh chính tắc từ \(T_{\text{AST}}\) trên vai trò chỉ đọc dưới giới hạn \(30\,\text{s}\) (tức bóc tách câu lệnh thành cây ngữ pháp AST để kiểm duyệt từng bảng và hàm thay vì chạy chữ thô).
 
 \flushpendingfloats
+\vspace{-8pt}
 \section{Tiểu kết chương}
 \label{sec:ch1_summary}
-
-Chương~\ref{ch:methods_models} đã hình thức hóa trọn vẹn sáu khối toán học liên thông (Hình~\ref{fig:math_pipeline}) thành \(27\) phương trình có nhãn rõ ràng từ dự báo chuỗi thời gian, khử kiểm duyệt, CQR/ACI, Newsvendor trần FEFO, BG/NBD và Gamma--Gamma đến kiểm định AST Text-to-SQL. Hệ công thức thống nhất này loại trừ sự tùy tiện về quy ước đo lường giữa các phân hệ, tạo nền tảng để thiết kế kiến trúc phần mềm bốn tầng và cơ chế đồng bộ ảnh chụp đa phiên bản ở Chương~\ref{ch:system_design}.
+\vspace{-4pt}
+Chương~\ref{ch:methods_models} đã hình thức hóa sáu khối toán học liên thông (Hình~\ref{fig:math_pipeline}) thành \(27\) phương trình thống nhất từ dự báo, khử kiểm duyệt, CQR/ACI, Newsvendor trần FEFO, BG/NBD -- Gamma--Gamma đến kiểm định AST SQL, làm cơ sở thiết kế kiến trúc bốn tầng và đồng bộ Snapshot MVCC ở Chương~\ref{ch:system_design}.

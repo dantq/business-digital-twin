@@ -40,7 +40,7 @@ Câu 4 & Snapshot MVCC, tổng hợp lũy tiến, LRU \(16\) phân đoạn, tư�
 
 \subsection{Kết quả trên tập công khai FreshRetailNet-50K}
 
-Bảng~\ref{tab:freshretailnet} đối sánh hiệu năng (tính theo \eqref{eq:mae}--\eqref{eq:wape}) giữa nhóm đối chứng học máy, học sâu đơn chuỗi (\(7\) cửa sổ trượt mỗi chuỗi \(90\) ngày) với các mô hình thống kê \eqref{eq:hw_damped}--\eqref{eq:sba}, Panel toàn cục và mô hình lai đề xuất.
+Bảng~\ref{tab:freshretailnet} đối sánh hiệu năng (tính theo \eqref{eq:mae}--\eqref{eq:wape}) giữa nhóm đối chứng học máy, học sâu đơn chuỗi (\(7\) cửa sổ trượt mỗi chuỗi \(90\) ngày) với các mô hình thống kê \eqref{eq:hw_damped}--\eqref{eq:sba}, Panel toàn cục và mô hình lai đề xuất. Khi đọc các bảng dự báo trong mục này, các chỉ số sai số MAE, RMSE và WAPE càng thấp thì dự báo càng sát thực tế; Bias càng gần \(0\%\) càng ít lệch thừa hoặc thiếu; và trị số kiểm định \(p < 0{,}05\) khẳng định sự cải thiện có ý nghĩa thống kê (không phải do may rủi ngẫu nhiên).
 
 \begin{table}[!htbp]
 \centering
@@ -239,7 +239,7 @@ Chuỗi doanh số tháng (\(N=293\)) & ETS giảm dần tự động & \(4{,}72
 
 Trên ba lát cắt trượt \(3 \times 28\) ngày, mô hình lai GBDT--ETS theo tầm xa~\eqref{eq:gbdt_ets} giảm WAPE doanh thu từ \(28{,}99\%\) xuống \(20{,}43\%\) và sản lượng từ \(28{,}52\%\) xuống \(20{,}09\%\), đồng thời giữ bao phủ CQR \(90\%\) ở \(89{,}29\%\) và \(91{,}67\%\). Với dòng tiền ra, lai thứ--ngày tháng đạt WAPE kiểm tra ngoài mẫu \(20{,}88\%\) nhờ nắm bắt các chu kỳ chi cố định trong tháng như lương, mặt bằng và thanh toán nhà cung cấp.
 
-Để đánh giá trực tiếp độ sắc nét khoảng Conformal trên ảnh chụp vận hành thực tế (khớp đúng bốn dòng hiển thị trên bảng giám sát của Hình~\ref{fig:ui_forecast_whatif}), Bảng~\ref{tab:mpiw_sharpness} đối chiếu độ rộng trung bình MPIW của CQR đơn điệu~\eqref{eq:cqr_mono} với khả năng hiệu chuẩn trực tuyến của ACI~\eqref{eq:aci} (nguồn: Phụ lục~\ref{app:artifact_list}).
+Để đánh giá trực tiếp độ sắc nét khoảng Conformal trên ảnh chụp vận hành thực tế (khớp đúng bốn dòng hiển thị trên bảng giám sát của Hình~\ref{fig:ui_forecast_whatif}), Bảng~\ref{tab:mpiw_sharpness} đối chiếu độ rộng trung bình MPIW của CQR đơn điệu~\eqref{eq:cqr_mono} với khả năng hiệu chuẩn trực tuyến của ACI~\eqref{eq:aci} (độ rộng MPIW càng nhỏ khoảng dự báo càng gọn sắc nét, còn độ bao phủ càng sát \(90\%\) càng đúng mục tiêu thiết kế; nguồn: Phụ lục~\ref{app:artifact_list}).
 
 \begin{table}[!htbp]
 \centering
@@ -271,7 +271,7 @@ Bảng~\ref{tab:mpiw_sharpness} phản ánh rõ sự đánh đổi thực nghi�
 
 \subsection{Đối sánh qua ba chế độ biến động và kiểm chứng mở rộng 10 hạt giống}
 
-Hiệu quả chính sách Newsvendor có trần hạn dùng FEFO \eqref{eq:nv_horizon}--\eqref{eq:nv_order} được đối sánh với quy tắc tĩnh \(21\) ngày và tác nhân Offline DQN trên môi trường \texttt{InventoryEnv} gồm \(2\) cửa hàng \(\times\ 12\) sản phẩm (Bảng~\ref{tab:inventory_regimes}). Để bảo đảm công bằng trong cùng không gian hành động rời rạc của học tăng cường, lượng đặt liên tục từ Newsvendor được ánh xạ về mức ngày phủ gần nhất thuộc \(\{0, 7, 14, 21\}\) ngày. Tác nhân Offline DQN sử dụng mạng nơ-ron truyền thẳng ba lớp (\(9 \to 64 \to 64 \to 4\), hàm kích hoạt tuyến tính chỉnh lưu), huấn luyện ngoại tuyến \(60\) tập (\(180\) ngày/tập trên ba hạt giống \(\{7, 73, 2026\}\), bộ đệm \(20.000\) bước, \(\gamma = 0{,}97\), tối ưu Adam \(\mathrm{lr} = 5 \times 10^{-4}\)).
+Hiệu quả chính sách Newsvendor có trần hạn dùng FEFO \eqref{eq:nv_horizon}--\eqref{eq:nv_order} được đối sánh với quy tắc tĩnh \(21\) ngày và tác nhân Offline DQN trên môi trường \texttt{InventoryEnv} gồm \(2\) cửa hàng \(\times\ 12\) sản phẩm (Bảng~\ref{tab:inventory_regimes}; trong bảng này, Tổng lãi và tỷ lệ Phục vụ càng cao càng tốt, còn số lượng Thiếu hàng và Hết hạn phải hủy càng thấp càng hiệu quả). Để bảo đảm công bằng trong cùng không gian hành động rời rạc của học tăng cường, lượng đặt liên tục từ Newsvendor được ánh xạ về mức ngày phủ gần nhất thuộc \(\{0, 7, 14, 21\}\) ngày. Tác nhân Offline DQN sử dụng mạng nơ-ron truyền thẳng ba lớp (\(9 \to 64 \to 64 \to 4\), hàm kích hoạt tuyến tính chỉnh lưu), huấn luyện ngoại tuyến \(60\) tập (\(180\) ngày/tập trên ba hạt giống \(\{7, 73, 2026\}\), bộ đệm \(20.000\) bước, \(\gamma = 0{,}97\), tối ưu Adam \(\mathrm{lr} = 5 \times 10^{-4}\)).
 
 \begin{table}[!htbp]
 \centering
@@ -346,7 +346,7 @@ Trong cả ba kịch bản, Newsvendor có trần FEFO đạt lợi nhuận cao 
 \subsection{Thực nghiệm ghép cặp 100 kịch bản ngẫu nhiên}
 \label{subsec:paired_100}
 
-Khác với thiết lập ở mục trên (đánh giá quy mô chuỗi \(2\) cửa hàng \(\times\ 12\) sản phẩm qua ba chế độ vận hành để so sánh trực tiếp Newsvendor với quy tắc tĩnh và Offline DQN), thí nghiệm ghép cặp dưới đây tách riêng bài toán phòng hộ rủi ro phân phối nhu cầu trên quy mô \(100\) hạt giống ngẫu nhiên độc lập trong \texttt{InventoryEnv} với không gian hành động rời rạc \(\{0, 7, 14, 21\}\) ngày (hệ thống vận hành thực tế dùng hàm liên tục \eqref{eq:nv_horizon}--\eqref{eq:nv_order}). Thiết kế gồm ba dòng sản phẩm chuẩn hóa đại diện cho ba ngưỡng hạn dùng (Bảng~\ref{tab:sc100_archetypes}) qua năm chế độ nhu cầu (ổn định, tăng sốc, suy giảm, biến động mạnh, gián đoạn) với mục tiêu đo phân phối lợi nhuận đuôi (\(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\)) khi kết hợp khoảng dự báo Conformal. Tham số kinh tế gồm chi phí lưu kho \(20\%/\text{năm}\), chi phí vốn \(12\%/\text{năm}\) và phạt thiếu hàng bằng biên lãi gộp cộng \(50\%\) giá vốn (Bảng~\ref{tab:paired_100}).
+Khác với thiết lập ở mục trên (đánh giá quy mô chuỗi \(2\) cửa hàng \(\times\ 12\) sản phẩm qua ba chế độ vận hành để so sánh trực tiếp Newsvendor với quy tắc tĩnh và Offline DQN), thí nghiệm ghép cặp dưới đây tách riêng bài toán phòng hộ rủi ro phân phối nhu cầu trên quy mô \(100\) hạt giống ngẫu nhiên độc lập trong \texttt{InventoryEnv} với không gian hành động rời rạc \(\{0, 7, 14, 21\}\) ngày (hệ thống vận hành thực tế dùng hàm liên tục \eqref{eq:nv_horizon}--\eqref{eq:nv_order}). Thiết kế gồm ba dòng sản phẩm chuẩn hóa đại diện cho ba ngưỡng hạn dùng (Bảng~\ref{tab:sc100_archetypes}) qua năm chế độ nhu cầu (ổn định, tăng sốc, suy giảm, biến động mạnh, gián đoạn) với mục tiêu đo phân phối lợi nhuận đuôi (\(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\) --- tức mức lãi trung bình trong \(10\%\) và \(3\%\) kịch bản xấu nhất, càng dương càng an toàn) khi kết hợp khoảng dự báo Conformal. Tham số kinh tế gồm chi phí lưu kho \(20\%/\text{năm}\), chi phí vốn \(12\%/\text{năm}\) và phạt thiếu hàng bằng biên lãi gộp cộng \(50\%\) giá vốn (Bảng~\ref{tab:paired_100}).
 
 \begin{table}[!htbp]
 \centering
@@ -450,7 +450,7 @@ Bảng~\ref{tab:paired_100} và Hình~\ref{fig:paired_100_chart} thể hiện r�
 \section{Đánh giá ngoài mẫu cặp mô hình khách hàng BG/NBD và Gamma--Gamma}
 \label{sec:bgnbd_results}
 
-Cặp mô hình BG/NBD~\eqref{eq:bgnbd_ll}--\eqref{eq:bgnbd_exp} và Gamma--Gamma~\eqref{eq:gg_pdf}--\eqref{eq:gg_exp} được ước lượng MLE bằng \texttt{L-BFGS-B} phạt \(L_2\) và đánh giá trên cửa sổ kiểm tra ngoài mẫu \(183\) ngày tách biệt hoàn toàn theo thời gian (Bảng~\ref{tab:bgnbd_holdout}).
+Cặp mô hình BG/NBD~\eqref{eq:bgnbd_ll}--\eqref{eq:bgnbd_exp} và Gamma--Gamma~\eqref{eq:gg_pdf}--\eqref{eq:gg_exp} được ước lượng MLE bằng \texttt{L-BFGS-B} phạt \(L_2\) và đánh giá trên cửa sổ kiểm tra ngoài mẫu \(183\) ngày tách biệt hoàn toàn theo thời gian (Bảng~\ref{tab:bgnbd_holdout}; hệ số tương quan \(r \in [0, 1]\) càng gần \(1\) chứng tỏ xếp hạng thứ tự khách mua nhiều -- ít càng đúng, còn sai số MAE và RMSE càng thấp dự báo càng sát).
 
 \begin{table}[!htbp]
 \centering
