@@ -385,7 +385,12 @@ def detect_unsupported_construct(question):
         return None
 
     # 1. Unsupported statistical / financial modeling operators
-    if any(t in q for t in ('tuong quan', 'he so tuong quan', 'hoi quy tuyen tinh', 'he so hoi quy', 'do lech chuan', 'phuong sai')):
+    if any(t in q for t in (
+        'tuong quan', 'he so tuong quan', 'hoi quy tuyen tinh', 'he so hoi quy',
+        'do lech chuan', 'phuong sai', 'kiem dinh anova', 'anova', 'chi binh phuong',
+        'chi-square', 'kiem dinh t', 't-test', 'monte carlo', 'huan luyen lai mo hinh',
+        'train arima', 'mo phong monte carlo',
+    )):
         if any(t in q for t in ('fefo', 'lo hang', 'het han', 'can han', 'han su dung', 'tuoi lo')):
             sugg = [
                 'Lô hàng sắp hết hạn trong 30 ngày',
@@ -451,6 +456,26 @@ def detect_unsupported_construct(question):
                 'Giá trị đơn hàng trung bình tháng 10 năm 2026 là bao nhiêu?',
                 'Phát hiện bất thường doanh thu 14 ngày gần đây',
                 'So sánh doanh thu tháng 9 và tháng 10 năm 2026',
+            ],
+        }
+
+    if any(t in q for t in (
+        'tiktok', 'shopee', 'lazada', 'facebook ads', 'google ads', 'roas',
+        'cam bien nhiet do', 'camera cctv', 'cctv', 'dem luot khach vao cua',
+        'khi thai carbon', 'diem esg', 'planogram',
+    )):
+        return {
+            'category': 'out_of_schema',
+            'title': 'Chưa kết nối dữ liệu cảm biến IoT, sàn thương mại điện tử ngoài hoặc quảng cáo bên thứ ba',
+            'message': (
+                'Hệ thống hiện chỉ truy vấn trên sổ cái nội bộ PostgreSQL (bán hàng POS/Online/B2B, tồn kho FEFO, mua hàng, tài chính – kế toán), '
+                'chưa tích hợp dữ liệu quảng cáo ngoài (TikTok/Shopee/Ads ROAS), cảm biến IoT/CCTV hay chỉ số ESG. '
+                'Bạn có thể phân tích doanh thu và biên lãi gộp theo 3 kênh bán nội bộ bên dưới:'
+            ),
+            'suggestions': [
+                'Tỷ trọng doanh thu theo kênh tháng 11 năm 2026',
+                'Lãi gộp theo cửa hàng tháng 11 năm 2026',
+                'Cơ cấu chi phí hoạt động tháng 10 năm 2026',
             ],
         }
 
@@ -614,7 +639,7 @@ def detect_unsupported_construct(question):
             'title': 'Thông tin số điện thoại và liên hệ cá nhân được bảo vệ theo chính sách bảo mật dữ liệu',
             'message': (
                 'Chatbot không truy xuất số điện thoại hay thông tin liên hệ cá nhân của khách hàng '
-                '(tuân thủ nguyên tắc bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP và phân quyền cột chỉ đọc retail_chat_reader). '
+                '(tuân thủ nguyên tắc bảo vệ dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15, Nghị định 356/2025/NĐ-CP và phân quyền cột chỉ đọc retail_chat_reader). '
                 'Bạn có thể tra cứu phân khúc khách hàng, hạng thành viên tích điểm, Top khách hàng theo doanh thu hoặc công nợ phải thu.'
             ),
             'suggestions': [

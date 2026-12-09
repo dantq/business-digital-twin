@@ -220,6 +220,22 @@ class ScientificUpgradesTests(unittest.TestCase):
         self.assertEqual(res['rows'][0]['calendar_context'], 'Kỳ nghỉ Tết Âm lịch')
         self.assertLessEqual(res['rows'][0]['fdr_adjusted_p'], 0.05)
 
+    def test_strict_split_cqr_preserves_disjoint_calibration_quantiles(self):
+        start = date(2024, 1, 1)
+        dates = [start + timedelta(days=i) for i in range(95)]
+        rng = np.random.default_rng(123)
+        series_list = [
+            {'values': [40.0 + (i % 7) * 3.0 + float(rng.normal(0.0, 2.0)) for i in range(88)], 'dates': dates[:88]}
+            for _ in range(6)
+        ]
+        strict_model = GlobalPanelForecaster(
+            horizon=7, min_history=28, max_iter=50, enable_cqr=True, strict_split_cqr=True
+        ).fit(series_list)
+        pred, lo, hi = strict_model.predict(series_list[0]['values'], dates[:88], horizon=7, return_intervals=True)
+        self.assertEqual(len(pred), 7)
+        self.assertTrue(np.all(lo >= 0.0))
+        self.assertTrue(np.all(hi > lo))
+
 
 if __name__ == '__main__':
     unittest.main()

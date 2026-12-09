@@ -818,7 +818,7 @@ class Handler(BaseHTTPRequestHandler):
             },200 if data and not error else 503);return
         if path=='/api/sessions':
             self.send_json(
-                {'error':'Không cho phép liệt kê chéo danh sách phiên hội thoại để bảo vệ dữ liệu cá nhân (NĐ 13/2023/NĐ-CP).'},
+                {'error':'Không cho phép liệt kê chéo danh sách phiên hội thoại để bảo vệ dữ liệu cá nhân (Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP).'},
                 403,
             );return
         if path.startswith('/api/sessions/'):

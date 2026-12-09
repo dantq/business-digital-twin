@@ -2,47 +2,42 @@
 \label{app:reproducibility}
 \vspace{-12pt}
 
-{\setlength{\parskip}{2pt}
-Phụ lục này cung cấp lệnh tái lập thí nghiệm khoa học và kiểm thử hệ thống. Toàn bộ mã nguồn cùng \(11\) tệp JSON kết quả lưu tại \url{https://github.com/dantq/business-digital-twin}; bản trình diễn web trực tuyến tại \url{https://dantq.github.io/business-digital-twin/}. Môi trường kiểm chứng gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama chạy \texttt{qwen2.5:1.5b} (\texttt{Q4\_K\_M}, \cite{qwen2024qwen25}) ở mốc đo khóa luận.
+{\setlength{\parskip}{1.2pt}
+Phụ lục này cung cấp lệnh tái lập thí nghiệm tại thẻ phát hành cố định \texttt{thesis-final-2026-12-09} trên kho \url{https://github.com/dantq/business-digital-twin} (trình diễn trực tuyến: \url{https://dantq.github.io/business-digital-twin/}). Môi trường gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama nạp \texttt{eos-copilot:latest} (\texttt{Qwen2.5-7B-Instruct Q4\_K\_M} \cite{qwen2024qwen25}) cùng \texttt{qwen2.5:1.5b} (đối chứng loại trừ).
 
-\vspace{-10pt}
+\vspace{-12pt}
 \section{Lệnh tái lập các bộ thí nghiệm khoa học}
 \label{app:exp_commands}
-\vspace{-4pt}
-Các thí nghiệm dự báo, tối ưu tồn kho, kinh tế lượng khách hàng và bộ kiểm thử đơn vị trình bày tại Chương~\ref{ch:experiments} và Chương~\ref{ch:testing_security} được chạy lại qua Đoạn mã~\ref{lst:exp_cmds}.
+\vspace{-5pt}
+Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(215\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.6pt}{7.8pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học, tồn kho 100 kịch bản, xác minh bổ sung và 204 bài kiểm thử}]
-# (*@1. Bộ thực nghiệm khoa học (FreshRetailNet-50K, UCI, Prophet, BG/NBD, doanh nghiệp)@*)
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.3pt}{7.3pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học V5/V6, kiểm chứng băm SHA-256 và 215 bài kiểm thử tự động}]
+git checkout thesis-final-2026-12-09
+python scripts/experiment_freshretailnet_rigor_v6.py
+python scripts/experiment_inventory_rigor_v6.py
 python scripts/benchmark_scientific_upgrades.py
-# (*@2. Thực nghiệm ghép cặp 100 kịch bản tồn kho (CVaR10 và Wilcoxon--Holm)@*)
 python scripts/experiment_forecast_inventory_scenarios.py
-# (*@3. Xác minh bổ sung (Gamma--Gamma, 10 hạt giống sốc, MPIW, SQLi 24 mẫu) và kiểm toán CLV@*)
 python scripts/experiment_supplemental_verification.py
 python scripts/experiment_clv_calibration_audit.py
-# (*@4. Toàn bộ 204 bài kiểm thử đơn vị và tích hợp PostgreSQL@*)
 TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
+python scripts/verify_thesis_reproducibility.py
 \end{lstlisting}
 
-Lưu ý: khi chạy kiểm thử tích hợp trên PostgreSQL cục bộ, nạp \texttt{.env} và đặt \texttt{TEST\_DATABASE\_URL="dbname=postgres"} để chạy đủ \(204\) bài kiểm thử mốc khóa luận (kho GitHub sau mốc đóng băng bổ sung kiểm thử khẩu ngữ mở rộng và bản trình diễn tĩnh GitHub Pages nhưng giữ nguyên \(11\) tệp JSON ở Phụ lục~\ref{app:artifact_list}).
+Thẻ \texttt{thesis-final-2026-12-09} chốt đồng bộ tuyệt đối giữa mã nguồn, README và PDF (\(24\) công cụ đơn định, \(215\) kiểm thử và \(15\) tệp JSON kèm băm SHA-256 ở Phụ lục~\ref{app:artifact_list}).
 
-\vspace{-10pt}
-\section{Lệnh kiểm thử web, 50 câu ngoài mẫu và áp lực 1.500 kịch bản}
+\vspace{-12pt}
+\section{Lệnh kiểm thử web, bộ chuẩn 250 câu AI và ma trận tải 5.000 yêu cầu}
 \label{app:qa_commands}
-\vspace{-4pt}
-Sau khi khởi động máy chủ trên cổng \texttt{8765}, các bộ kiểm thử web, đối chiếu \(50\) câu ngoài mẫu sổ cái PostgreSQL, đối chứng loại trừ và áp lực chạy theo Đoạn mã~\ref{lst:qa_cmds}.
+\vspace{-5pt}
+Sau khi bật máy chủ cổng \texttt{8765}, các bộ kiểm thử web, \(250\) câu AI và áp lực chạy theo Đoạn mã~\ref{lst:qa_cmds}.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.6pt}{7.8pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy kiểm thử chất lượng web, ngoài mẫu, đối chứng và áp lực}]
-# (*@1. Khởi động máy chủ phân tích và điều hành (cổng mặc định 8765)@*)
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.3pt}{7.3pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy bộ chuẩn 250 câu AI, ma trận tải 5.000 yêu cầu và áp lực 1.500 ca}]
 python scripts/start_analytics.py
-# (*@2. Chạy bộ kiểm thử chất lượng web toàn diện (122 ca)@*)
+python scripts/experiment_ai_system_rigor_v6.py
 python scripts/comprehensive_web_qa_suite.py
-# (*@3. Chạy bộ holdout 50 câu đối chiếu trực tiếp sổ cái PostgreSQL@*)
 python scripts/experiment_chatbot_50_holdout.py
-# (*@4. Chạy đối chứng loại trừ SLM/AST, 15 câu ngoài khung, RAG và DM/Wilcoxon@*)
 python scripts/experiment_phd_audit_ablations.py
-# (*@5. Chạy kiểm thử áp lực chính thức 1.500 kịch bản (8 nhóm và 24 luồng)@*)
 python scripts/stress_test_1500_suite.py
-# (*@6. Chạy kiểm toán logic DOM, SVG, CSV và phân quyền 8 thẻ trên node:vm@*)
 node scripts/audit_full_ui_clickthrough.mjs
 \end{lstlisting}
 }
@@ -51,24 +46,28 @@ node scripts/audit_full_ui_clickthrough.mjs
 \label{app:artifacts}
 \vspace{-10pt}
 
-\section{Danh mục 11 tệp JSON kết quả thực nghiệm}
+\section{Danh mục 15 tệp JSON thực nghiệm và bản kê tái lập SHA-256}
 \label{app:artifact_list}
 \vspace{-4pt}
-Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(11\) tệp JSON kết quả lưu trong thư mục \texttt{docs/} của dự án (Bảng~\ref{tab:artifact_index}).
+Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(14\) tệp JSON kết quả thực nghiệm cùng \(1\) bản kê mã băm SHA-256 lưu trong thư mục \texttt{docs/} (Bảng~\ref{tab:artifact_index}).
 
-\begin{table}[!htbp]
+\begin{table}[H]
 \centering
-\vspace{-4pt}
-\caption{Danh mục 11 tệp kết quả thực nghiệm JSON làm nguồn đối chiếu cho khóa luận}
+\vspace{-6pt}
+\caption{Danh mục 15 tệp kết quả thực nghiệm và bản kê đối chiếu SHA-256 của khóa luận}
 \label{tab:artifact_index}
-\scriptsize
-\renewcommand{\arraystretch}{1.02}
-\begin{tabular}{@{}L{6.5cm}L{7.9cm}@{}}
+\fontsize{6.8pt}{8.0pt}\selectfont
+\renewcommand{\arraystretch}{0.92}
+\begin{tabular}{@{}L{6.6cm}L{7.8cm}@{}}
 \toprule
 \textbf{Đường dẫn tệp báo cáo} & \textbf{Nội dung kiểm chứng chính} \\
 \midrule
-\texttt{docs/EXPERIMENT-SCIENTIFIC-UPGRADES-V5.json} & FreshRetailNet-50K, UCI Online Retail II, chuỗi tháng Prophet, trượt \(3\times 28\) ngày, dòng tiền \(91\) ngày, BG/NBD holdout và Newsvendor \(3\) chế độ. \\
-\texttt{docs/EXPERIMENT-FORECAST-INVENTORY-100SCENARIOS.json} & Ghép cặp \(100\) hạt giống tồn kho FEFO, khoảng tin cậy \(95\%\), \(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\) và kiểm định Wilcoxon--Holm. \\
+\texttt{docs/EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json} & Che khuất cầu giờ thực có ground truth (\(1.504\) ngày, \texttt{S1--S5}), gốc trượt \(5\) cửa sổ (\(N=1.750\)), CQR tách mẫu nghiêm ngặt và \(3\) tầng sản lượng (\(150\) chuỗi). \\
+\texttt{docs/EXPERIMENT-INVENTORY-RIGOR-V6.json} & Ghép cặp \(1.000\) kịch bản (\(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\)), \(30\) hạt giống \(\times\ 3\) chế độ (\(2.160\) tập), độ nhạy trần FEFO \(50\%\text{--}100\%\) và bội số kiện \(6\text{--}48\). \\
+\texttt{docs/EXPERIMENT-AI-SYSTEM-RIGOR-V6.json} & Đánh giá BG/NBD nhóm \(Q_2\text{--}Q_4\) \& \(\mathrm{ROC\text{-}AUC}\) \(P(\text{alive})\), đồng nhất Gamma--Gamma, bộ chuẩn \(250\) câu AI (4 chỉ số) và ma trận tải \(1\text{--}64\) luồng (\(5.000\) yêu cầu). \\
+\texttt{docs/REPRODUCIBILITY-MANIFEST-V6.json} & Bản kê phiên bản Python/PostgreSQL/\texttt{sqlglot}/SLM, kiểm đếm \(24\) công cụ \& \(215\) kiểm thử, đối chiếu bảng--JSON và mã băm SHA-256 toàn dự án. \\
+\texttt{docs/EXPERIMENT-SCIENTIFIC-UPGRADES-V5.json} & Lát cắt 7 ngày FreshRetailNet-50K, UCI Online Retail II, chuỗi tháng MRTS, trượt \(3\times 28\) ngày, dòng tiền \(91\) ngày, BG/NBD và Newsvendor \(3\) chế độ. \\
+\texttt{docs/EXPERIMENT-FORECAST-INVENTORY-100SCENARIOS.json} & Phép thử sơ bộ \(100\) hạt giống tồn kho FEFO, khoảng tin cậy \(95\%\), \(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\) và kiểm định Wilcoxon--Holm. \\
 \texttt{docs/EXPERIMENT-SUPPLEMENTAL-VERIFICATION.json} & Kiểm đếm \(66\) bảng và \(19\) khung nhìn PostgreSQL, độ trễ \(24/24\) SQLi, holdout \(183\) ngày Gamma--Gamma, độ sắc nét MPIW CQR/ACI và \(10\) hạt giống sốc tồn kho. \\
 \texttt{docs/EXPERIMENT-FRESHRETAILNET-50K.json} & Chi tiết tập con \(50\) chuỗi FreshRetailNet-50K (\(N=350\) toàn kỳ / \(261\) còn hàng) kèm bao phủ CQR. \\
 \texttt{docs/EXPERIMENT-UCI-ONLINE-RETAIL-II.json} & Đối sánh \(20\) mã hàng bán sỉ B2B trên cửa sổ \(3 \times 28 = 84\) ngày holdout (\(N=1.680\)). \\
@@ -121,6 +120,7 @@ Offline DQN (tham chiếu) & \texttt{dqn\_offline\_reference} & Chính sách t�
 Chính sách Mốc lặp tuần trước & \texttt{Seasonal-Naive-Policy} & Chính sách tồn kho \\
 Chính sách Dự báo Năm--Thứ & \texttt{YoY-Weekday-Policy} & Chính sách tồn kho \\
 Chính sách Dự báo Conformal & \texttt{Conformal-Forecast-Policy} & Chính sách tồn kho \\
+Newsvendor kiện rời rạc FEFO & \texttt{Discrete-Pack-Newsvendor-FEFO} & Chính sách tồn kho \\
 Sữa tươi thanh trùng (14 ngày) & \texttt{Fresh-Dairy-14d} & Dòng sản phẩm giả lập \\
 Sữa chua bảo quản lạnh (21 ngày) & \texttt{Chilled-Yogurt-21d} & Dòng sản phẩm giả lập \\
 Thực phẩm khô đóng gói (120 ngày) & \texttt{Dry-Snack-120d} & Dòng sản phẩm giả lập \\
@@ -163,14 +163,14 @@ business-digital-twin/
 |     |-- inventory_rl.py           # (*@Môi trường FEFO và đối chứng Offline DQN@*)
 |     |-- ml_models.py / ml_report.py # (*@Học máy đối chứng và giám sát hiệu chuẩn mô hình@*)
 |     |-- sql_chat.py               # (*@Text-to-SQL 2 bước, tiền lọc và AST sqlglot@*)
-|     |-- assistant.py              # (*@Định tuyến 23 công cụ đơn định và RAG cấu trúc@*)
+|     |-- assistant.py              # (*@Định tuyến 24 công cụ đơn định và RAG cấu trúc@*)
 |     |-- feedback.py / local_ai.py # (*@Học phản hồi và Circuit Breaker Ollama@*)
 |     |-- cache.py / queries.py     # (*@LRU 16 phân đoạn, Singleflight và truy vấn@*)
 |     |-- server.py                 # (*@HTTP API, Snapshot MVCC, CSRF và tiêu đề bảo mật@*)
 |     `-- static/                   # (*@Bảng điều hành 8 thẻ, biểu đồ SVG và trang /chat@*)
 |-- knowledge_base/                 # (*@Kho tri thức Markdown phục vụ truy xuất RAG@*)
-|-- scripts/                        # (*@Kịch bản thực nghiệm khoa học, kiểm thử và áp lực@*)
-|-- tests/                          # (*@204 bài kiểm thử (24 bộ tự động)@*)
-|-- docs/                           # (*@11 tệp JSON báo cáo thực nghiệm và kiểm chứng@*)
+|-- scripts/                        # (*@Kịch bản thực nghiệm V5/V6, kiểm thử và đối chiếu SHA-256@*)
+|-- tests/                          # (*@215 bài kiểm thử (24 bộ tự động)@*)
+|-- docs/                           # (*@15 tệp JSON báo cáo thực nghiệm và bản kê tái lập@*)
 `-- thesis/                         # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
 \end{lstlisting}

@@ -33,7 +33,7 @@ Hệ thống được tổ chức theo bốn tầng mô-đun tách biệt nhằm
 
 \node[box, above=0.56cm of mvcc, xshift=2.65cm, text width=9.6cm, minimum height=1.25cm] (api)
   {\textbf{Máy chủ HTTP API và Trợ lý phân tích AI}\\
-   23 công cụ ảnh chụp đơn định \textbullet{} Text-to-SQL hai bước + AST \texttt{sqlglot}\\
+   24 công cụ ảnh chụp đơn định \textbullet{} Text-to-SQL hai bước + AST \texttt{sqlglot}\\
    Sổ phê duyệt quyết định (chống ghi trùng) \textbullet{} Singleflight \textbullet{} CSRF và Ẩn danh PII};
 
 \node[core, above=0.56cm of api, text width=9.6cm, minimum height=1.25cm] (ui)
@@ -197,11 +197,11 @@ Trên lớp dịch vụ API, bộ đệm LRU phân mảnh \(16\) phân đoạn (
 
 \subsection{Định tuyến lai giữa công cụ đơn định, RAG và Text-to-SQL}
 
-Để dung hòa tính chính xác số liệu cho các bài toán quản trị cốt lõi với tính linh hoạt của truy vấn mở, trợ lý phân tích AI tổ chức định tuyến lai ba luồng gồm \(23\) công cụ đơn định trên ảnh chụp dữ liệu, nhánh truy xuất tri thức cấu trúc kiểu BM25 và nhánh Text-to-SQL xác nhận hai bước (Hình~\ref{fig:hybrid_routing}).
+Để dung hòa tính chính xác số liệu cho các bài toán quản trị cốt lõi với tính linh hoạt của truy vấn mở, trợ lý phân tích AI tổ chức định tuyến lai ba luồng gồm \(24\) công cụ đơn định trên ảnh chụp dữ liệu, nhánh truy xuất tri thức cấu trúc kiểu BM25 và nhánh Text-to-SQL xác nhận hai bước (Hình~\ref{fig:hybrid_routing}).
 
-Ở nhánh công cụ đơn định (Bảng~\ref{tab:deterministic_tools}), \(23\) hàm phân tích chuyên biệt phục vụ trực tiếp sáu nhóm tác vụ điều hành: dự báo nhu cầu và dòng tiền \(13\) tuần; bổ sung tồn kho FEFO theo \eqref{eq:nv_horizon}--\eqref{eq:nv_order}, mô phỏng giả định giao trễ và gom đơn theo nhà cung cấp (ngưỡng tối thiểu \(15\) triệu VND và cảnh báo giữ tín dụng); cùng xử lý hàng cận hạn theo điều kiện \eqref{eq:nv_transfer}. Bên cạnh đó, trợ lý lai đảm nhiệm cảnh báo khách hàng trọng điểm nguy cơ rời bỏ theo \eqref{eq:bgnbd_alive}--\eqref{eq:gg_exp}, tính chu kỳ tiền mặt theo \eqref{eq:ccc}, đối chiếu EBITDA cửa hàng với lợi nhuận trước thuế, phát hiện bất thường theo \eqref{eq:mad_z}, giám sát hiệu chuẩn mô hình và khai phá giỏ hàng theo \eqref{eq:hypergeo}. Bộ phân giải chi nhánh tự động ánh xạ cả số hiệu (như ``Cửa hàng 1'') lẫn tên quận, tuyến đường, trong khi nhánh RAG nội bộ sử dụng công thức~\eqref{eq:bm25_title} để trích dẫn nguyên văn quy trình nghiệp vụ.
+Ở nhánh công cụ đơn định (Bảng~\ref{tab:deterministic_tools}), \(24\) hàm phân tích chuyên biệt phục vụ trực tiếp sáu nhóm tác vụ điều hành: dự báo nhu cầu và dòng tiền \(13\) tuần; bổ sung tồn kho FEFO theo \eqref{eq:nv_horizon}--\eqref{eq:nv_discrete_pack}, mô phỏng giả định giao trễ và gom đơn theo nhà cung cấp (ngưỡng tối thiểu \(15\) triệu VND và cảnh báo giữ tín dụng); cùng xử lý hàng cận hạn theo điều kiện \eqref{eq:nv_transfer}. Bên cạnh đó, trợ lý lai đảm nhiệm cảnh báo khách hàng trọng điểm nguy cơ rời bỏ theo \eqref{eq:bgnbd_alive}--\eqref{eq:gg_exp}, tính chu kỳ tiền mặt theo \eqref{eq:ccc}, đối chiếu EBITDA cửa hàng với lợi nhuận trước thuế, phát hiện bất thường theo \eqref{eq:mad_z}, giám sát hiệu chuẩn mô hình, khai phá giỏ hàng theo \eqref{eq:hypergeo} và tra cứu bản đồ danh mục dữ liệu \(8\) miền nghiệp vụ. Bộ phân giải chi nhánh tự động ánh xạ cả số hiệu (như ``Cửa hàng 1'') lẫn tên quận, tuyến đường, trong khi nhánh RAG nội bộ sử dụng công thức~\eqref{eq:bm25_title} để trích dẫn nguyên văn quy trình nghiệp vụ.
 
-Ở nhánh Text-to-SQL xác nhận hai bước, bộ biên dịch ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} chuyển câu hỏi mở thành câu lệnh SQL chính tắc qua hai pha tường minh. Ở pha chuẩn bị (\texttt{/api/prepare}), hệ thống sinh bản xem trước SQL kèm diễn giải tiếng Việt và lưu mã kế hoạch vào bộ đệm \(8\) phân đoạn (thời gian sống \(600\,\text{s}\)). Ở pha thực thi (\texttt{/api/execute}), máy chủ chỉ chạy truy vấn sau khi nhận mã kế hoạch hợp lệ, điều tiết bởi \(16\) khe đồng thời trên vai trò chỉ đọc và lưu ngữ cảnh phiên \(7.200\,\text{s}\). Mô hình SLM cục bộ chạy qua nền tảng Ollama (\texttt{qwen2.5:1.5b}, họ Qwen2.5 lượng tử hóa \texttt{Q4\_K\_M} \cite{qwen2024qwen25} ở mốc thực nghiệm khóa luận) chỉ hỗ trợ chọn báo cáo định sẵn hoặc tóm tắt JSON có kiểm soát, không tự sinh SQL thực thi trực tiếp.
+Ở nhánh Text-to-SQL xác nhận hai bước, bộ biên dịch ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} chuyển câu hỏi mở thành câu lệnh SQL chính tắc qua hai pha tường minh. Ở pha chuẩn bị (\texttt{/api/prepare}), hệ thống sinh bản xem trước SQL kèm diễn giải tiếng Việt và lưu mã kế hoạch vào bộ đệm \(8\) phân đoạn (thời gian sống \(600\,\text{s}\)). Ở pha thực thi (\texttt{/api/execute}), máy chủ chỉ chạy truy vấn sau khi nhận mã kế hoạch hợp lệ, điều tiết bởi \(16\) khe đồng thời trên vai trò chỉ đọc và lưu ngữ cảnh phiên \(7.200\,\text{s}\). Dịch vụ SLM cục bộ qua nền tảng Ollama nạp mặc định mô hình \texttt{eos-copilot:latest} (tinh chỉnh chỉ dẫn trên nền \texttt{Qwen2.5-7B-Instruct} lượng tử hóa \texttt{Q4\_K\_M}, \(7{,}6\) tỷ tham số \cite{qwen2024qwen25}) cho vận hành tương tác, đồng thời hỗ trợ \texttt{qwen2.5:1.5b} (\texttt{Q4\_K\_M}) trong phép đo đối chứng loại trừ trên CPU; trong mọi chế độ, SLM chỉ hỗ trợ chọn báo cáo định sẵn hoặc tóm tắt JSON có kiểm soát chứ không bao giờ tự thực thi SQL trực tiếp.
 
 Trí nhớ hội thoại đa lượt hoạt động thống nhất cho cả nhánh công cụ lẫn nhánh SQL qua toán tử \(\Psi\) trong \eqref{eq:semantic_frame}. Ngoài ra, trang \texttt{/chat} tích hợp cơ chế thu thập phản hồi tối thiểu hóa dữ liệu: chỉ lưu nhãn đánh giá kèm góp ý ngắn (\(\le 500\) ký tự) tối đa \(90\) ngày, không lưu hội thoại thô và lọc bỏ mọi từ khóa SQL trước khi kích hoạt quy tắc đồng nghĩa mới (\(\le 80\) ký tự).
 
@@ -215,7 +215,7 @@ Trí nhớ hội thoại đa lượt hoạt động thống nhất cho cả nhá
 ]
   \node[inb] (q) {\textbf{Câu hỏi tiếng Việt}\\Phiên và ngữ cảnh lượt trước};
   \node[br, right=0.9cm of q] (rag) {\textbf{Nhánh RAG cấu trúc kiểu BM25}\\Trọng số tiêu đề \(1{,}75\times\) trên kho tri thức nội bộ, trích nguyên văn};
-  \node[br, above=0.38cm of rag] (t1) {\textbf{Nhánh 1: 23 công cụ đơn định trên Snapshot MVCC}\\Lọc chi nhánh tự động (\(< 5\,\text{ms}\)), trả bảng và gợi ý hỏi tiếp};
+  \node[br, above=0.38cm of rag] (t1) {\textbf{Nhánh 1: 24 công cụ đơn định trên Snapshot MVCC}\\Lọc chi nhánh tự động (\(< 5\,\text{ms}\)), trả bảng và gợi ý hỏi tiếp};
   \node[br, below=0.38cm of rag] (sql) {\textbf{Nhánh 2: Text-to-SQL xác nhận hai bước}\\Tiền lọc \(\to\) AST \texttt{sqlglot} \(\to\) Xác nhận \(\to\) Thực thi chỉ đọc};
 
   \draw[arr] (q.east) -- ++(0.35,0) |- (t1.west);
@@ -228,7 +228,7 @@ Trí nhớ hội thoại đa lượt hoạt động thống nhất cho cả nhá
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân nhóm 23 công cụ phân tích đơn định trên ảnh chụp dữ liệu và mô hình nền tảng}
+\caption{Phân nhóm 24 công cụ phân tích đơn định trên ảnh chụp dữ liệu và mô hình nền tảng}
 \label{tab:deterministic_tools}
 \small
 \renewcommand{\arraystretch}{1.05}
@@ -241,7 +241,7 @@ Tồn kho và mua hàng & \(7\) & Bổ sung kho, gom đơn nhà cung cấp, lô 
 Khách hàng và giỏ hàng & \(3\) & Cảnh báo khách hàng trọng điểm rời bỏ, khách vắng mặt 60 ngày, mua kèm & BG/NBD + Gamma--Gamma \eqref{eq:bgnbd_ll}--\eqref{eq:gg_exp}; Siêu bội \eqref{eq:hypergeo} + BH-FDR \\
 Tài chính và kiểm soát & \(5\) & Chu kỳ tiền mặt CCC, công nợ phải trả/phải thu, EBITDA cửa hàng và EBT, hao hụt & Công thức CCC \eqref{eq:ccc}; tách EBITDA với khấu hao \\
 Giám sát và bất thường & \(2\) & Phát hiện bất thường doanh thu/lãi gộp/sản lượng, trạng thái hiệu chuẩn mô hình & Sàn MAD \eqref{eq:mad_z} + BH-FDR; kiểm tra bao phủ và khóa SHA-256 \\
-Tri thức và điều hướng & \(2\) & Tra cứu quy trình nội bộ có trích dẫn và hướng dẫn năng lực theo vai trò & Xếp hạng IDF cấu trúc kiểu BM25 \eqref{eq:bm25_title} \\
+Tri thức và điều hướng & \(3\) & Tra cứu quy trình nội bộ có trích dẫn, bản đồ dữ liệu 8 miền và hướng dẫn năng lực & Xếp hạng IDF cấu trúc kiểu BM25 \eqref{eq:bm25_title} và từ điển siêu dữ liệu \\
 \bottomrule
 \end{tabular}
 \end{table}

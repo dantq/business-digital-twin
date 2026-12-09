@@ -121,6 +121,7 @@ class GlobalPanelForecaster:
         l2_regularization=1.0,
         max_origins_per_series=180,
         enable_cqr=True,
+        strict_split_cqr=False,
         alpha=0.10,
         random_state=42,
     ):
@@ -134,6 +135,7 @@ class GlobalPanelForecaster:
         self.l2_regularization = l2_regularization
         self.max_origins_per_series = max_origins_per_series
         self.enable_cqr = enable_cqr
+        self.strict_split_cqr = bool(strict_split_cqr)
         self.alpha = float(alpha)
         self.random_state = int(random_state)
         self.point_model_ = None
@@ -267,18 +269,22 @@ class GlobalPanelForecaster:
         self.point_model_ = self._make_point_estimator()
         self.point_model_.fit(X, y_ratio, sample_weight=w)
         if self.enable_cqr:
-            self.low_model_ = HistGradientBoostingRegressor(
-                loss='quantile', quantile=self.alpha / 2.0,
-                max_iter=min(120, self.max_iter), max_depth=self.max_depth,
-                learning_rate=self.learning_rate, min_samples_leaf=self.min_samples_leaf,
-                random_state=self.random_state,
-            ).fit(X, y_ratio, sample_weight=w)
-            self.high_model_ = HistGradientBoostingRegressor(
-                loss='quantile', quantile=1.0 - self.alpha / 2.0,
-                max_iter=min(120, self.max_iter), max_depth=self.max_depth,
-                learning_rate=self.learning_rate, min_samples_leaf=self.min_samples_leaf,
-                random_state=self.random_state,
-            ).fit(X, y_ratio, sample_weight=w)
+            if self.strict_split_cqr and cal_raw:
+                self.low_model_ = q_low_est
+                self.high_model_ = q_high_est
+            else:
+                self.low_model_ = HistGradientBoostingRegressor(
+                    loss='quantile', quantile=self.alpha / 2.0,
+                    max_iter=min(120, self.max_iter), max_depth=self.max_depth,
+                    learning_rate=self.learning_rate, min_samples_leaf=self.min_samples_leaf,
+                    random_state=self.random_state,
+                ).fit(X, y_ratio, sample_weight=w)
+                self.high_model_ = HistGradientBoostingRegressor(
+                    loss='quantile', quantile=1.0 - self.alpha / 2.0,
+                    max_iter=min(120, self.max_iter), max_depth=self.max_depth,
+                    learning_rate=self.learning_rate, min_samples_leaf=self.min_samples_leaf,
+                    random_state=self.random_state,
+                ).fit(X, y_ratio, sample_weight=w)
         return self
 
     def predict(self, values, dates, horizon=None, stockout_hours=None, return_intervals=False):

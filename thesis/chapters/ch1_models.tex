@@ -124,7 +124,7 @@ Thay vì giả định phần dư chuẩn đối xứng, hệ thống áp dụng
   &\qquad\quad L_{i,n+1}\bigl(\hat{q}_{1-\alpha_{\text{cov}}/2}(\mathbf{x}_{i,n+1}) + Q_{1-\alpha_{\text{cov}},w}\bigr) \Bigr],
   \label{eq:cqr_set}
 \end{align}
-với \(Q_{1-\alpha_{\text{cov}},w}\) là phân vị hữu hạn mẫu bậc \(\lceil (|\mathcal{D}_{\text{cal},w}| + 1)(1 - \alpha_{\text{cov}}) \rceil / |\mathcal{D}_{\text{cal},w}|\). Trong cài đặt thực tế (Phụ lục~\ref{app:model_mapping}), sau khi ước lượng \(Q_{1-\alpha_{\text{cov}},w}\), hai mô hình phân vị được huấn luyện lại trên toàn tập huấn luyện nhằm tận dụng dữ liệu gần nhất. Vì bước này nới lỏng điều kiện tách mẫu nghiêm ngặt của CQR tách mẫu lý thuyết, cả độ bao phủ lẫn độ sắc nét MPIW đều được kiểm chứng trực tiếp ngoài mẫu ở Chương~\ref{ch:experiments}.
+với \(Q_{1-\alpha_{\text{cov}},w}\) là phân vị hữu hạn mẫu bậc \(\lceil (|\mathcal{D}_{\text{cal},w}| + 1)(1 - \alpha_{\text{cov}}) \rceil / |\mathcal{D}_{\text{cal},w}|\). Để bảo toàn tính khả hoán tách mẫu theo đúng định lý Romano và cộng sự \cite{romano2019cqr}, chế độ CQR tách mẫu nghiêm ngặt (\texttt{strict\_split\_cqr = True}) giữ cố định cặp mô hình phân vị đã khớp trên tập con huấn luyện \(\mathcal{D}_{\text{train}} \subset \mathcal{D}\) (tách rời hoàn toàn với \(\mathcal{D}_{\text{cal},w}\)) mà không huấn luyện lại sau hiệu chuẩn. Chương~\ref{ch:experiments} đối chứng trực tiếp chế độ tách mẫu nghiêm ngặt này với biến thể huấn luyện lại sau hiệu chuẩn trên năm cửa sổ gốc trượt để lượng hóa tác động tới phương sai độ bao phủ và độ sắc nét MPIW.
 
 Với các mô hình thống kê dự báo điểm \(\hat{y}_{t+h}\), cặp bán kính phần dư có dấu không âm \((\delta_w^{-}, \delta_w^{+})\) theo tuần tầm xa \(w \in \{1, \dots, W\}\) được chiếu qua toán tử bao trên đơn điệu không giảm:
 \begin{equation}
@@ -147,14 +147,22 @@ Mở rộng khuôn khổ Newsvendor \cite{arrow1951inventory} cho hàng khả ho
   H_{\max} = \max\!\left(5,\; \lfloor 0{,}65\,L_{\text{shelf}} \rfloor\right), \qquad
   H_{\text{eff}} = \min\!\left(L_{\text{eff}} + R,\; H_{\max}\right).
 \end{equation}
-Lưu ý rằng bất đẳng thức \(H_{\max} \le 0{,}65\,L_{\text{shelf}}\) nghiệm đúng chặt với mọi mặt hàng có \(L_{\text{shelf}} \ge 8\) ngày (bao phủ toàn bộ danh mục thử nghiệm hiện tại có \(L_{\text{shelf}} \ge 14\) ngày); với nhóm hàng siêu ngắn hạn dưới \(8\) ngày, sàn \(5\) ngày đóng vai trò chu kỳ bổ sung tối thiểu cần được thu hẹp tương ứng khi mở rộng thực tế. Với chi phí thiếu hàng \(c_u = p_{\text{sell}} - c_{\text{unit}}\) và chi phí dư thừa \(c_o = c_{\text{unit}}\bigl(0{,}20 \cdot H_{\text{eff}}/365 + H_{\text{eff}}/L_{\text{shelf}}\bigr)\), phân vị tới hạn \(q^*\), độ lệch chuẩn gộp \(\sigma_{H_{\text{eff}}}\), mức tồn mục tiêu \(S_{\text{cap}}\) và lượng đặt làm tròn lên (\(\lceil \cdot \rceil\)) theo bội số kiện \(m_{\text{pack}}\) nhằm không đặt thiếu dưới ngưỡng mục tiêu (trên tồn khả dụng \(I_t^{\text{avail}}\), phần sắp hết hạn \(W_t^{\text{exp}}\) và hàng đang về \(I_t^{\text{on-order}}\)) được xác định bởi:
+Lưu ý rằng bất đẳng thức \(H_{\max} \le 0{,}65\,L_{\text{shelf}}\) nghiệm đúng chặt với mọi mặt hàng có \(L_{\text{shelf}} \ge 8\) ngày (bao phủ toàn bộ danh mục thử nghiệm hiện tại có \(L_{\text{shelf}} \ge 14\) ngày); với nhóm hàng siêu ngắn hạn dưới \(8\) ngày, sàn \(5\) ngày đóng vai trò chu kỳ bổ sung tối thiểu cần được thu hẹp tương ứng khi mở rộng thực tế. Với chi phí thiếu hàng \(c_u = p_{\text{sell}} - c_{\text{unit}}\) và chi phí dư thừa \(c_o = c_{\text{unit}}\bigl(0{,}20 \cdot H_{\text{eff}}/365 + H_{\text{eff}}/L_{\text{shelf}}\bigr)\), phân vị tới hạn \(q^*\), độ lệch chuẩn gộp \(\sigma_{H_{\text{eff}}}\) (dưới giả định độc lập chuẩn giữa biến động cầu ngày và biến động thời gian giao hàng), mức tồn mục tiêu \(S_{\text{cap}}\) và lượng đặt làm tròn lên (\(\lceil \cdot \rceil\)) theo bội số kiện \(m_{\text{pack}}\) (trên tồn khả dụng sau khấu trừ phần cận hạn \(I_t^{\text{net}} = \max(0, I_t^{\text{avail}} - W_t^{\text{exp}}) + I_t^{\text{on-order}}\)) được xác định bởi:
 \begin{align}
   q^* &= \mathrm{clip}\!\left(\frac{c_u}{c_u + c_o},\; 0{,}50,\; 0{,}975\right), \qquad
   \sigma_{H_{\text{eff}}} = \sqrt{H_{\text{eff}}\,\sigma_d^2 + \mu_d^2 \sigma_L^2}, \label{eq:nv_quantile} \\
   S_{\text{NV}} &= \left\lceil \mu_d H_{\text{eff}} + \Phi^{-1}(q^*)\,\sigma_{H_{\text{eff}}} \right\rceil, \qquad
   S_{\text{cap}} = \min\!\left(S_{\text{NV}},\; \left\lceil \mu_d H_{\max} \right\rceil\right), \label{eq:nv_cap} \\
-  Q_t &= \max\left(0,\; m_{\text{pack}} \left\lceil \frac{S_{\text{cap}} - \max(0, I_t^{\text{avail}} - W_t^{\text{exp}}) - I_t^{\text{on-order}}}{m_{\text{pack}}} \right\rceil \right). \label{eq:nv_order}
+  Q_t^{\text{ceil}} &= \max\left(0,\; m_{\text{pack}} \left\lceil \frac{S_{\text{cap}} - I_t^{\text{net}}}{m_{\text{pack}}} \right\rceil \right). \label{eq:nv_order}
 \end{align}
+Cần phân biệt rõ \textit{trần thời gian FEFO} \(H_{\max}\) với \textit{mức tồn mục tiêu đơn vị} \(S_{\text{cap}}\): quy tắc làm tròn lên \eqref{eq:nv_order} tránh đặt thiếu dưới \(S_{\text{cap}}\) nhưng có thể dư tối đa \(m_{\text{pack}} - 1\) đơn vị. Để tối ưu trực tiếp quyết định kiện rời rạc \(Q \in \{0, m_{\text{pack}}, 2m_{\text{pack}}, \dots\}\) có phạt vượt hạn dùng \(\lceil \mu_d L_{\text{shelf}} \rceil\), khóa luận đồng thời khảo sát hàm chi phí kỳ vọng rời rạc:
+\begin{equation}
+  \label{eq:nv_discrete_pack}
+  \begin{aligned}
+  Q_t^* = \arg\min_{Q \in m_{\text{pack}}\mathbb{N}_0} \Bigl\{ &c_u\,\mathbb{E}\bigl[(D_{H_{\text{eff}}} - I_t^{\text{net}} - Q)_+\bigr] + c_o\,\mathbb{E}\bigl[(I_t^{\text{net}} + Q - D_{H_{\text{eff}}})_+\bigr] \\
+  &+ c_{\text{unit}}\bigl(I_t^{\text{net}} + Q - \lceil \mu_d L_{\text{shelf}}\rceil\bigr)_+ \Bigr\}.
+  \end{aligned}
+\end{equation}
 
 Với lô cận hạn (\(\le 14\) ngày) có lượng dư \(Q_{\text{trans}}\), điều chuyển bằng xe bảo ôn (\(F_{\text{van}} = 180.000\,\text{VND}\)/chuyến, hệ số bảo toàn \(0{,}98\), thu hồi ròng tối thiểu \(250.000\,\text{VND}\)) chỉ kích hoạt khi vượt phương án giảm giá tại chỗ (chiết khấu \(\delta_{\text{md}} \in \{40\%, 25\%, 15\%\}\), tỷ lệ tiêu thụ \(\eta_{\text{sell}} \in \{0{,}82;\; 0{,}88;\; 0{,}92\}\)):
 \begin{equation}
@@ -245,7 +253,7 @@ tương ứng chỉ tiêu (\(\mathcal{M}_t\)), chiều phân nhóm (\(\mathcal{D
   &\wedge\; \mathcal{F}_{\text{fn}}(T_{\text{AST}}) \subseteq \mathcal{A}_{\text{fn}} \;\wedge\; \mathcal{R}_{\text{tbl}}(T_{\text{AST}}) \subseteq \mathcal{A}_{\text{tbl}}\,\Bigr),
   \label{eq:ast_guard}
 \end{align}
-với danh sách trắng \(\mathcal{A}_{\text{fn}}\) gồm \(19\) hàm thuần túy cùng \(10\) kiểu ép dữ liệu và \(\mathcal{A}_{\text{tbl}}\) gồm \(25\) bảng/khung nhìn nghiệp vụ (cấm bảng danh mục hệ thống và mệnh đề đệ quy/ghi). Máy chủ chỉ thực thi SQL tái sinh chính tắc từ \(T_{\text{AST}}\) trên vai trò chỉ đọc dưới giới hạn \(30\,\text{s}\) (tức bóc tách câu lệnh thành cây ngữ pháp AST để kiểm duyệt từng bảng và hàm thay vì chạy chữ thô).
+với danh sách trắng \(\mathcal{A}_{\text{fn}}\) (\(19\) hàm thuần túy, \(10\) kiểu ép dữ liệu) và \(\mathcal{A}_{\text{tbl}}\) (\(25\) bảng/khung nhìn nghiệp vụ, cấm bảng danh mục hệ thống và mệnh đề ghi). Máy chủ chỉ chạy SQL tái sinh chính tắc từ \(T_{\text{AST}}\) trên vai trò chỉ đọc dưới giới hạn \(30\,\text{s}\) (tức kiểm duyệt cây ngữ pháp AST thay vì chạy chữ thô).
 
 \flushpendingfloats
 \vspace{-8pt}

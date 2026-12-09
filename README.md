@@ -1,6 +1,6 @@
-# Retail Business Digital Twin & Executive Decision Cockpit (V5)
+# Retail Business Digital Twin & Executive Decision Cockpit (V6 — Thesis Freeze `thesis-final-2026-12-09`)
 
-Hệ thống **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI (phiên bản V5)** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh).
+Hệ thống nguyên mẫu **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; đóng băng tái lập tại thẻ Git `thesis-final-2026-12-09`).
 
 > **Lưu ý dữ liệu mô phỏng:** Toàn bộ giao dịch kinh doanh nội bộ trên `twin` là **100% MÔ PHỎNG** chuẩn kế toán kép phục vụ nghiên cứu đồ án; không đại diện cho doanh nghiệp thực. Các đánh giá khoa học bổ sung được kiểm chứng độc lập trên ba bộ dữ liệu công khai ngoài (`FreshRetailNet-50K`, `UCI Online Retail II`, chuỗi tháng `us_retail_sales`).
 
@@ -19,14 +19,14 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 | Con số trong báo cáo | Ý nghĩa thực tế dễ hiểu | Quy tắc đọc |
 | :--- | :--- | :--- |
-| **`WAPE 10,51%` (còn hàng `7,60%`)** | Tỷ lệ sai số dự báo trên tập siêu thị thực tế `FreshRetailNet-50K` (bán 100 đơn vị chỉ lệch ~7,6–10,5 đơn vị). | Càng thấp càng chính xác |
-| **`p_Holm = 0,00033` (`< 0,05`)** | Bằng chứng thống kê khẳng định mô hình dự báo thắng cách lặp tuần cũ **không phải do ăn may**. | `< 0,05` là có ý nghĩa thống kê |
-| **Bao phủ `CQR 91,71%` (mục tiêu `90%`)** | Hơn 91% số ngày thực tế nằm gọn bên trong khoảng dự báo an toàn dưới–trên của hệ thống. | Càng sát/vượt nhẹ 90% càng tốt |
-| **Giảm `88,6%–99,3%` hàng hủy** | Tỷ lệ thực phẩm tươi sống hết hạn phải vứt bỏ được cắt giảm so với cách nhập cố định 21 ngày (thắng `10/10` đợt thử). | Giảm càng nhiều càng tiết kiệm |
-| **`CVaR 10% = +19,87` triệu VND** | Mức lãi trung bình giữ được trong **10% kịch bản khủng hoảng xấu nhất** (trong khi quy tắc cũ bị lỗ `-9,79` triệu VND). | Càng dương càng chống rủi ro tốt |
-| **`BG/NBD r = 0,9035`, `-60%` MAE** | Giảm 60% sai số đoán số lần mua lại của khách trong 6 tháng tới nhờ nhận diện đúng khách đã ngầm rời bỏ. | `r` gần `1` là xếp hạng rất chuẩn |
-| **`50/50` câu & chặn `24/24` SQLi `< 14 ms`** | Trợ lý AI trả lời khớp sổ cái 50/50 câu kiểm chứng và chặn đứng 24 đòn tấn công chèn mã độc SQL trong chưa tới 0,014 giây. | Đạt 100% an toàn & chính xác |
-| **Tải `32` luồng `p95 = 179,4 ms`** | Khi 32 người dùng truy cập cùng lúc, 95% lượt bấm trả kết quả trong chưa tới **0,18 giây** (`1.500/1.500` ca áp lực không lỗi). | Càng nhỏ hệ thống càng mượt |
+| **`Panel–ETS 11,85%` (`5` cửa sổ, `N=1.750`)** | Qua 5 tuần gốc trượt trên `FreshRetailNet-50K`, mô hình lai dẫn đầu toàn diện (thắng `Panel L2` `12,88%`, `p_Holm = 4,94×10⁻⁶`; tuần cuối `10,51%` / còn hàng `7,60%`). | Càng thấp càng chính xác |
+| **Khôi phục cầu ẩn `3,04%–8,25%` (`1.504` ngày)** | Thí nghiệm che khuất giờ thực trên 1.504 ngày đủ hàng chứng minh thuật toán khử kiểm duyệt khôi phục sát nhu cầu thực khi kệ đứt hàng 2–6 giờ (`p_Holm ≤ 0,0026`). | Càng thấp càng sát cầu thực |
+| **Bao phủ `Split-CQR 88,74% / 91,03%`** | CQR tách mẫu nghiêm ngặt giữ ổn định ~90% thực tế nằm trong biên an toàn trên–dưới qua cả 5 cửa sổ (`SD = 4,29%`, khắc phục hẳn biến động khi huấn luyện lại). | Càng sát 90% càng chuẩn |
+| **Thắng `30/30` hạt giống, giảm `99,1%` hàng hủy** | Newsvendor khóa trần FEFO `60%–65%` hạn dùng thắng quy tắc tĩnh 21 ngày trên cả `30/30` hạt giống ở 3 chế độ (`2.160` tập, `p = 1,86×10⁻⁹`). | Giảm càng nhiều càng tiết kiệm |
+| **`CVaR 10% = +19,19..+21,16` triệu (`1.000` kịch bản)** | Mức lãi trung bình giữ được trong **100 kịch bản xấu nhất** (và `+14,96..+17,79` triệu ở `CVaR 3%`, trong khi quy tắc cũ lỗ `-9,16` triệu VND). | Càng dương càng chống rủi ro tốt |
+| **`BG/NBD AUC = 0,9896`, `-31,0%` MAE nhóm `Q2–Q4`** | Giảm `60,0%` MAE lượt mua lại toàn tập và vẫn giảm `31,0%` khi bỏ hẳn nhóm đã rời bỏ `Q1`; `Gamma–Gamma` giảm `16,0%` MAE so với trung bình toàn cục (`r = 0,6828`). | `AUC` và `r` gần `1` là rất chuẩn |
+| **Bộ chuẩn `250` câu AI (4 chỉ số độc lập)** | Đạt `93,33%` chính xác thực thi (`140/140 = 100%` ở câu đơn lượt & `24` công cụ; `28/40` ở hội thoại 5 lượt sâu), `94,29%` (`33/35`) từ chối sạch ngoài miền và chặn `35/35` tấn công (`AST 0,52 ms`). | Tách bạch 4 chiều đánh giá |
+| **Ma trận tải `5.000` yêu cầu (`1–64` luồng, `0%` lỗi)** | Mở rộng thông lượng lên `59,6 req/s` với RAM phẳng `192–194 MB` (tải đệm `32` luồng `p95 = 179,4 ms`; bộ áp lực `1.500/1.500` ca đạt `p95 = 1.244,3 ms`). | Càng nhỏ và 0% lỗi càng mượt |
 
 ---
 
@@ -35,9 +35,9 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 - **Live Interactive Demo (GitHub Pages — bấm xem ngay không cần cài đặt):**
   - **Cockpit Điều hành 8 Tab:** https://dantq.github.io/business-digital-twin/
   - **Trợ lý Phân tích AI (`/chat`):** https://dantq.github.io/business-digital-twin/chat.html
-  - *(Chạy 100% trên trình duyệt với đầy đủ 8 tab, 4 vai trò + che PII, What-If Simulator 4 chiều, chốt quyết định 2 bước, 44 truy vấn kiểm chứng & RAG BM25 từ `site/` qua [.github/workflows/pages.yml](.github/workflows/pages.yml); để tái tạo snapshot mới từ máy cục bộ chạy `.\.venv\Scripts\python.exe scripts\build_github_pages.py`.)*
+  - *(Chạy 100% trên trình duyệt với đầy đủ 8 tab, 4 vai trò + che PII, What-If Simulator 4 chiều, chốt quyết định 2 bước, 58 truy vấn kiểm chứng & RAG BM25 từ `site/` qua [.github/workflows/pages.yml](.github/workflows/pages.yml); để tái tạo snapshot mới từ máy cục bộ chạy `.\.venv\Scripts\python.exe scripts\build_github_pages.py`.)*
 - **Cockpit Điều hành (8 tab — bản Full-Stack cục bộ):** chạy [start-analytics.bat](start-analytics.bat) hoặc `.\.venv\Scripts\python.exe scripts\start_analytics.py`, mở http://127.0.0.1:8765.
-- **Trợ lý Phân tích AI (`/chat`):** mở http://127.0.0.1:8765/chat hoặc chạy [start-sql-chat.bat](start-sql-chat.bat) (sử dụng mô hình Ollama cục bộ `eos-copilot:latest` trên `127.0.0.1:11434` cho nhánh câu hỏi mở, tự động khởi chạy qua `scripts/start_analytics.py` và có Circuit Breaker dự phòng).
+- **Trợ lý Phân tích AI (`/chat`):** mở http://127.0.0.1:8765/chat hoặc chạy [start-sql-chat.bat](start-sql-chat.bat) (vận hành mặc định mô hình Ollama cục bộ `eos-copilot:latest` nền `Qwen2.5-7B-Instruct Q4_K_M` trên `127.0.0.1:11434`, đồng thời hỗ trợ `qwen2.5:1.5b` cho phép đo đối chứng loại trừ trên CPU, có Circuit Breaker dự phòng).
 - **Bộ sinh dữ liệu doanh nghiệp V4 (`twin`):** chạy [run-generator.bat](run-generator.bat) / `./start-v4.ps1` (hoặc `./start-local.ps1`, cấu hình tại [config.v4.json](config.v4.json)). Kiểm tra nhanh trạng thái dữ liệu qua [check-status.bat](check-status.bat).
 
 ---
@@ -57,9 +57,9 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 | Ứng dụng phân tích & Trợ lý AI V5 | `src/retail_app/` | Động cơ dự báo V5, Newsvendor FEFO, BG/NBD, Text-to-SQL AST, HTTP API & Cockpit |
 | Mô hình dữ liệu doanh nghiệp V4 | `src/twin/` | Động cơ mô phỏng kế toán kép, lô FEFO, công nợ nhiều đợt & rollup lũy tiến |
 | Kho tri thức nội bộ RAG | [knowledge_base/](knowledge_base/README.md) | Tài liệu nghiệp vụ & từ điển chỉ tiêu phục vụ truy xuất BM25 |
-| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
+| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `84` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
 | Bản Live Demo GitHub Pages | `site/` · [build_github_pages.py](scripts/build_github_pages.py) · [pages.yml](.github/workflows/pages.yml) | Bản web tĩnh tương tác đủ 8 tab + What-If + Trợ lý Snapshot/RAG tự động deploy lên GitHub Pages |
-| Kiểm thử tự động | `tests/` | 24 tệp kiểm thử đơn vị và tích hợp (`213` bài kiểm thử; `10` ca ghi CSDL opt-in qua `RUN_V4_DB_TESTS=1`) |
+| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V6.json](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `24` bộ kiểm thử tự động (`215` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `15` tệp JSON thực nghiệm kèm băm SHA-256 |
 
 ### Tài liệu tham khảo & Bảo vệ Đồ án
 - [Dữ liệu hiện hành (`DATA-CARD-CURRENT.md`)](docs/DATA-CARD-CURRENT.md) · [Nghiệp vụ V4 (`V4.md`)](docs/V4.md) · [Lược đồ quan hệ (`ERD-v4.md`)](docs/ERD-v4.md) · [SQL mẫu (`queries-v4.sql`)](docs/queries-v4.sql)
@@ -68,17 +68,24 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 ---
 
-## 4. Tái lập Thí nghiệm & Kiểm thử
+## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ đóng băng `thesis-final-2026-12-09`)
 
 ```powershell
-# 1. Bộ kiểm thử đơn vị & tích hợp (213 test cases)
+# 0. Chuyển về đúng thẻ phát hành đóng băng của khóa luận
+git checkout thesis-final-2026-12-09
+
+# 1. Bộ kiểm thử đơn vị & tích hợp (215 test cases trên 24 bộ) và kiểm chứng băm SHA-256
 $env:PYTHONPATH = "$PWD\src"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility.py
 
-# 2. Thực nghiệm khoa học V5 (FreshRetailNet-50K, UCI Online Retail II, Prophet, V4)
+# 2. Bộ thực nghiệm nâng cấp V6 (re-censoring giờ thực, 5 cửa sổ gốc trượt, 1.000 kịch bản FEFO, 30 hạt giống, 250 câu AI, tải 5.000 req)
+.\.venv\Scripts\python.exe scripts/experiment_freshretailnet_rigor_v6.py
+.\.venv\Scripts\python.exe scripts/experiment_inventory_rigor_v6.py
+.\.venv\Scripts\python.exe scripts/experiment_ai_system_rigor_v6.py
+
+# 3. Thực nghiệm cơ sở V5 & ghép cặp 100 kịch bản sơ bộ
 .\.venv\Scripts\python.exe scripts/benchmark_scientific_upgrades.py
-
-# 3. Thực nghiệm ghép cặp 100 kịch bản tồn kho (Wilcoxon hiệu chỉnh Holm)
 .\.venv\Scripts\python.exe scripts/experiment_forecast_inventory_scenarios.py
 
 # 4. Kiểm thử Web QA (122 ca), Stress-test 1.500 kịch bản và DOM/SVG click-through

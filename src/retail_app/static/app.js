@@ -769,7 +769,7 @@ function renderRoleControls(){
   ?stores.map(s=>`<option value="${esc(s)}" ${execStore===s?'selected':''}>🏪 ${esc(s)}</option>`).join('')
   :`<option value="" ${!execStore?'selected':''}>🏢 Toàn chuỗi (${stores.length||10} CH)</option>`+stores.map(s=>`<option value="${esc(s)}" ${execStore===s?'selected':''}>📍 ${esc(s)}</option>`).join('');
  const storeSel=stores.length?`<select class="role-select" aria-label="Bộ lọc chi nhánh toàn cục" onchange="setExecStore(this.value)">${storeOpts}</select>`:'';
- const piiBtn=`<button type="button" class="role-select ${piiMasked?'pii-active':''}" onclick="togglePiiMask()" title="Bảo vệ dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP">${piiMasked?'🔒 Đang che PII':'🔓 Hiện PII'}</button>`;
+ const piiBtn=`<button type="button" class="role-select ${piiMasked?'pii-active':''}" onclick="togglePiiMask()" title="Bảo vệ dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP">${piiMasked?'🔒 Đang che PII':'🔓 Hiện PII'}</button>`;
  bar.innerHTML=`<select class="role-select" aria-label="Góc nhìn vai trò điều hành" onchange="setExecRole(this.value)">${Object.entries(ROLE_LABELS).map(([k,lbl])=>`<option value="${k}" ${execRole===k?'selected':''}>👤 ${esc(lbl)}</option>`).join('')}</select>${storeSel}${piiBtn}`;
 }
 function renderRoleBanner(){
@@ -785,7 +785,7 @@ function renderRoleBanner(){
   parts.push(`📍 <b>Đang lọc chi nhánh: ${esc(execStore)}</b> — Bảng P&L cửa hàng, tồn kho, PO, lô cận hạn và hao hụt chỉ hiển thị riêng chi nhánh này.`);
  }
  if(piiMasked){
-  parts.push('🔒 <b>Chế độ Bảo mật PII (NĐ 13/2023)</b>: Đã ẩn danh họ tên khách hàng trên bảng và CSV.');
+  parts.push('🔒 <b>Chế độ Bảo mật PII (Luật 91/2025 & NĐ 356/2025)</b>: Đã ẩn danh họ tên khách hàng trên bảng và CSV.');
  }
  if(!parts.length)return '';
  return `<div class="role-banner"><span>${parts.join(' · ')}</span><button type="button" onclick="execStore='';piiMasked=false;setExecRole('ceo')">Đặt lại mặc định</button></div>`;

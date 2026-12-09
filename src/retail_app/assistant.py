@@ -1602,7 +1602,8 @@ def _is_capabilities_question(question):
     if not has_explicit_period and any(term in normalized for term in (
         'toi co the hoi gi', 'toi co the hoi nhung', 'toi hoi duoc gi', 'hoi duoc nhung gi',
         'hoi nhung cau hoi nao', 'hoi nhu the nao', 'cach dat cau hoi',
-        'dat cau hoi dung', 'ho tro nhung cau hoi nao', 'danh muc chi tieu', 'goi y cau hoi',
+        'dat cau hoi dung', 'ho tro nhung cau hoi nao', 'tra loi nhung loai cau hoi', 'tra loi nhung cau hoi',
+        'danh muc chi tieu', 'goi y cau hoi',
         'ban co the giup gi', 'ban lam duoc gi', 'co the lam gi',
         'huong dan su dung tro ly', 'gioi thieu chuc nang', 'giup gi cho toi',
     )):
@@ -1829,7 +1830,7 @@ def _answer_data_catalog_overview(data):
     ]
     answer = (
         f"Bản sao Số Bán lẻ tại mốc {_format_as_of_vi((data or {}).get('as_of'))} đang kết nối trực tiếp toàn bộ 8 miền dữ liệu nghiệp vụ "
-        f"(chỉ đọc qua role retail_chat_reader; tự động chặn ghi/xóa và bảo vệ SĐT/lương cá nhân theo NĐ 13/2023/NĐ-CP):\n"
+        f"(chỉ đọc qua role retail_chat_reader; tự động chặn ghi/xóa và bảo vệ SĐT/lương cá nhân theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP):\n"
         f"• Quy mô vận hành: {stores_cnt} cửa hàng, {prods_cnt} sản phẩm thuộc 6 danh mục, {sup_cnt} nhà cung cấp, 120 nhân viên và 20.000 khách hàng định danh.\n"
         "• Tài chính – Kế toán – Điều hành: Bảng cân đối kế toán, 24 tài khoản sổ cái, P&L & Store EBITDA, lưu chuyển tiền tệ, khấu hao TSCĐ, quyết toán thuế GTGT, phân tích ABC và doanh thu từng khung giờ.\n"
         "Bạn có thể hỏi tự nhiên bằng tiếng Việt hoặc bấm nhanh các câu mẫu dưới đây."

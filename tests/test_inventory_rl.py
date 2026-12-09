@@ -62,6 +62,14 @@ class InventoryEnvironmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             env.step(4)
 
+    def test_step_units_supports_discrete_carton_multiples(self):
+        env = self.make_env(history=[2], demands=[0, 0, 0, 0, 0])
+        _, _, _, info = env.step_units(18)
+        self.assertEqual(info['ordered'], 18)
+        self.assertEqual(env.pipeline, 18)
+        with self.assertRaises(ValueError):
+            env.step_units(-6)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,928 @@
+{
+  "experiment": "V6 AI Benchmark (250-Q), Active-Cohort CLV Calibration & 1-64 Thread Concurrency Matrix",
+  "generated_at": "2026-12-09T07:31:31.343354+00:00",
+  "elapsed_seconds": 831.6,
+  "part_a_clv_active_and_unified_audit": {
+    "bgnbd": {
+      "calibration_end": "2026-05-31",
+      "holdout_window": "2026-06-01..2026-11-30",
+      "holdout_days": 183,
+      "all_customers_q1_q4": {
+        "n_customers": 19999,
+        "bgnbd": {
+          "mae": 2.8325,
+          "rmse": 4.7775,
+          "bias_pct": -9.29,
+          "pearson_r": 0.9035,
+          "mean_actual": 10.2915,
+          "mean_pred": 11.2478
+        },
+        "historical_rate": {
+          "mae": 7.0789,
+          "rmse": 9.6142,
+          "bias_pct": -54.49,
+          "pearson_r": 0.6948,
+          "mean_actual": 10.2915,
+          "mean_pred": 15.8994
+        },
+        "prior_183d_lag": {
+          "mae": 3.3767,
+          "rmse": 5.5565,
+          "bias_pct": -8.88,
+          "pearson_r": 0.868,
+          "mean_actual": 10.2915,
+          "mean_pred": 11.2051
+        },
+        "global_mean": {
+          "mae": 9.3692,
+          "rmse": 10.7106,
+          "bias_pct": -8.88,
+          "pearson_r": null,
+          "mean_actual": 10.2915,
+          "mean_pred": 11.2051
+        },
+        "mae_reduction_vs_hist_pct": 59.99,
+        "mae_reduction_vs_lag_pct": 16.12,
+        "wilcoxon_vs_hist": {
+          "statistic": 32189124.5,
+          "p_value": 0.0,
+          "mean_ae_reduction": 4.2463,
+          "median_ae_reduction": 0.8315,
+          "win_rate_pct": 74.58
+        },
+        "wilcoxon_vs_lag": {
+          "statistic": 50645833.0,
+          "p_value": 1.5239167677092817e-86,
+          "mean_ae_reduction": 0.5442,
+          "median_ae_reduction": -0.0,
+          "win_rate_pct": 38.71
+        }
+      },
+      "active_cohorts_q2_q4_excluding_q1": {
+        "n_customers": 14999,
+        "bgnbd": {
+          "mae": 3.7768,
+          "rmse": 5.5167,
+          "bias_pct": -9.29,
+          "pearson_r": 0.8567,
+          "mean_actual": 13.7222,
+          "mean_pred": 14.9974
+        },
+        "historical_rate": {
+          "mae": 5.4762,
+          "rmse": 7.7503,
+          "bias_pct": -25.61,
+          "pearson_r": 0.7496,
+          "mean_actual": 13.7222,
+          "mean_pred": 17.2371
+        },
+        "prior_183d_lag": {
+          "mae": 4.4992,
+          "rmse": 6.4142,
+          "bias_pct": -8.85,
+          "pearson_r": 0.803,
+          "mean_actual": 13.7222,
+          "mean_pred": 14.9372
+        },
+        "global_mean": {
+          "mae": 8.6921,
+          "rmse": 10.3075,
+          "bias_pct": -8.85,
+          "pearson_r": null,
+          "mean_actual": 13.7222,
+          "mean_pred": 14.9372
+        },
+        "mae_reduction_vs_hist_pct": 31.03,
+        "mae_reduction_vs_lag_pct": 16.06,
+        "wilcoxon_vs_hist": {
+          "statistic": 31917542.5,
+          "p_value": 0.0,
+          "mean_ae_reduction": 1.6994,
+          "median_ae_reduction": 0.3792,
+          "win_rate_pct": 66.1
+        },
+        "wilcoxon_vs_lag": {
+          "statistic": 45120050.0,
+          "p_value": 9.820030258984461e-98,
+          "mean_ae_reduction": 0.7224,
+          "median_ae_reduction": 0.1191,
+          "win_rate_pct": 51.53
+        }
+      },
+      "strictly_positive_holdout_buyers": {
+        "n_customers": 12356,
+        "bgnbd": {
+          "mae": 4.1266,
+          "rmse": 5.518,
+          "bias_pct": -6.54,
+          "pearson_r": 0.8006,
+          "mean_actual": 16.6575,
+          "mean_pred": 17.7473
+        },
+        "historical_rate": {
+          "mae": 4.24,
+          "rmse": 5.688,
+          "bias_pct": -11.16,
+          "pearson_r": 0.8127,
+          "mean_actual": 16.6575,
+          "mean_pred": 18.5166
+        },
+        "prior_183d_lag": {
+          "mae": 4.6209,
+          "rmse": 6.1666,
+          "bias_pct": -3.81,
+          "pearson_r": 0.7566,
+          "mean_actual": 16.6575,
+          "mean_pred": 17.2917
+        },
+        "mae_reduction_vs_hist_pct": 2.67
+      },
+      "p_alive_survival_calibration": {
+        "roc_auc_active_vs_churned": 0.9896,
+        "brier_score": 0.0221,
+        "q1_zero_order_precision_pct": 100.0
+      },
+      "quartiles": [
+        {
+          "quartile": "Q1",
+          "n_customers": 5000,
+          "p_alive_mean": 0.0,
+          "empirical_active_rate": 0.0,
+          "bgnbd": {
+            "mae": 0.0,
+            "rmse": 0.0,
+            "bias_pct": 0.0,
+            "pearson_r": null,
+            "mean_actual": 0.0,
+            "mean_pred": 0.0
+          },
+          "historical_rate": {
+            "mae": 11.8866,
+            "rmse": 13.7668,
+            "bias_pct": 0.0,
+            "pearson_r": null,
+            "mean_actual": 0.0,
+            "mean_pred": 11.8866
+          },
+          "prior_183d_lag": {
+            "mae": 0.0096,
+            "rmse": 0.275,
+            "bias_pct": 0.0,
+            "pearson_r": null,
+            "mean_actual": 0.0,
+            "mean_pred": 0.0096
+          }
+        },
+        {
+          "quartile": "Q2",
+          "n_customers": 5000,
+          "p_alive_mean": 0.5088,
+          "empirical_active_rate": 0.498,
+          "bgnbd": {
+            "mae": 2.7574,
+            "rmse": 4.9319,
+            "bias_pct": -7.73,
+            "pearson_r": 0.8435,
+            "mean_actual": 6.8384,
+            "mean_pred": 7.367
+          },
+          "historical_rate": {
+            "mae": 7.4994,
+            "rmse": 10.3425,
+            "bias_pct": -89.39,
+            "pearson_r": 0.5361,
+            "mean_actual": 6.8384,
+            "mean_pred": 12.9515
+          },
+          "prior_183d_lag": {
+            "mae": 3.8538,
+            "rmse": 6.2425,
+            "bias_pct": -20.73,
+            "pearson_r": 0.7627,
+            "mean_actual": 6.8384,
+            "mean_pred": 8.2558
+          }
+        },
+        {
+          "quartile": "Q3",
+          "n_customers": 5000,
+          "p_alive_mean": 0.9895,
+          "empirical_active_rate": 0.98,
+          "bgnbd": {
+            "mae": 4.0222,
+            "rmse": 5.4183,
+            "bias_pct": -5.85,
+            "pearson_r": 0.7977,
+            "mean_actual": 15.1252,
+            "mean_pred": 16.0096
+          },
+          "historical_rate": {
+            "mae": 4.1164,
+            "rmse": 5.5969,
+            "bias_pct": -8.97,
+            "pearson_r": 0.7999,
+            "mean_actual": 15.1252,
+            "mean_pred": 16.482
+          },
+          "prior_183d_lag": {
+            "mae": 4.4886,
+            "rmse": 6.0219,
+            "bias_pct": -4.46,
+            "pearson_r": 0.7556,
+            "mean_actual": 15.1252,
+            "mean_pred": 15.8002
+          }
+        },
+        {
+          "quartile": "Q4",
+          "n_customers": 4999,
+          "p_alive_mean": 0.9964,
+          "empirical_active_rate": 0.9934,
+          "bgnbd": {
+            "mae": 4.5509,
+            "rmse": 6.1335,
+            "bias_pct": -12.56,
+            "pearson_r": 0.7661,
+            "mean_actual": 19.2042,
+            "mean_pred": 21.6168
+          },
+          "historical_rate": {
+            "mae": 4.8127,
+            "rmse": 6.4735,
+            "bias_pct": -16.01,
+            "pearson_r": 0.7693,
+            "mean_actual": 19.2042,
+            "mean_pred": 22.2789
+          },
+          "prior_183d_lag": {
+            "mae": 5.1552,
+            "rmse": 6.9423,
+            "bias_pct": -8.08,
+            "pearson_r": 0.6804,
+            "mean_actual": 19.2042,
+            "mean_pred": 20.7568
+          }
+        }
+      ],
+      "frequency_tiers": [
+        {
+          "tier": "repeat_0_to_5",
+          "n_customers": 168,
+          "bgnbd": {
+            "mae": 2.4297,
+            "rmse": 3.6337,
+            "bias_pct": 4.39,
+            "pearson_r": 0.5028,
+            "mean_actual": 4.5714,
+            "mean_pred": 4.3707
+          },
+          "historical_rate_mae": 2.8053,
+          "prior_183d_lag_mae": 2.4107
+        },
+        {
+          "tier": "repeat_6_to_15",
+          "n_customers": 1151,
+          "bgnbd": {
+            "mae": 2.2701,
+            "rmse": 3.4274,
+            "bias_pct": -3.57,
+            "pearson_r": 0.8172,
+            "mean_actual": 5.7185,
+            "mean_pred": 5.9228
+          },
+          "historical_rate_mae": 2.8785,
+          "prior_183d_lag_mae": 2.4361
+        },
+        {
+          "tier": "repeat_16_to_30",
+          "n_customers": 2420,
+          "bgnbd": {
+            "mae": 2.6757,
+            "rmse": 4.3352,
+            "bias_pct": 0.01,
+            "pearson_r": 0.8674,
+            "mean_actual": 7.9467,
+            "mean_pred": 7.9462
+          },
+          "historical_rate_mae": 4.1014,
+          "prior_183d_lag_mae": 2.9434
+        },
+        {
+          "tier": "repeat_gt_30",
+          "n_customers": 16260,
+          "bgnbd": {
+            "mae": 2.8999,
+            "rmse": 4.9303,
+            "bias_pct": -10.56,
+            "pearson_r": 0.9073,
+            "mean_actual": 11.0233,
+            "mean_pred": 12.1872
+          },
+          "historical_rate_mae": 7.8635,
+          "prior_183d_lag_mae": 3.5178
+        }
+      ]
+    },
+    "gamma_gamma": {
+      "calibration_end": "2026-06-07",
+      "holdout_window": "2026-06-08..2026-12-07",
+      "canonical_identified_customers_gt0": {
+        "n_fitted": 19999,
+        "n_evaluated": 12316,
+        "params": {
+          "p": 2786.0564,
+          "q": 15.3045,
+          "gamma": 2782.53
+        },
+        "gamma_gamma": {
+          "mae": 94021.2841,
+          "rmse": 131364.154,
+          "bias_pct": 3.47,
+          "pearson_r": 0.6828,
+          "mean_actual": 559212.1686,
+          "mean_pred": 539821.5146
+        },
+        "personal_mean": {
+          "mae": 94025.7331,
+          "rmse": 131372.5142,
+          "bias_pct": 3.47,
+          "pearson_r": 0.6828,
+          "mean_actual": 559212.1686,
+          "mean_pred": 539820.8132
+        },
+        "global_mean": {
+          "mae": 111868.5752,
+          "rmse": 177432.1673,
+          "bias_pct": 4.43,
+          "pearson_r": null,
+          "mean_actual": 559212.1686,
+          "mean_pred": 534448.9681
+        },
+        "mae_gap_vs_personal_vnd": 4.45,
+        "mae_gain_vs_global_pct": 15.95,
+        "wilcoxon_vs_personal": {
+          "statistic": 27934699.0,
+          "p_value": 2.1244516316481209e-141,
+          "mean_ae_reduction": 4.449,
+          "median_ae_reduction": 0.8933,
+          "win_rate_pct": 60.2
+        },
+        "wilcoxon_vs_global": {
+          "statistic": 35169921.0,
+          "p_value": 2.956055570067281e-12,
+          "mean_ae_reduction": 17847.2911,
+          "median_ae_reduction": 2895.4787,
+          "win_rate_pct": 51.99
+        }
+      },
+      "reconciliation_including_walkin_id0": {
+        "note": "Explains legacy Table 3.10 vs Table 3.11 gap: customer_id=0 is the aggregate anonymous POS walk-in bucket (~1.13M orders). Filtering customer_id > 0 unifies all CLV tables on identified members.",
+        "with_walkin_id0": {
+          "n_fitted": 20000,
+          "n_evaluated": 12317,
+          "params": {
+            "p": 2980.958,
+            "q": 15.5795,
+            "gamma": 2648.09
+          },
+          "gamma_gamma": {
+            "mae": 94015.9758,
+            "rmse": 131359.4313,
+            "bias_pct": 3.47,
+            "pearson_r": 0.6828,
+            "mean_actual": 559210.2774,
+            "mean_pred": 539818.9981
+          },
+          "personal_mean": {
+            "mae": 94020.2117,
+            "rmse": 131367.3903,
+            "bias_pct": 3.47,
+            "pearson_r": 0.6828,
+            "mean_actual": 559210.2774,
+            "mean_pred": 539818.384
+          },
+          "global_mean": {
+            "mae": 111859.5902,
+            "rmse": 177425.1362,
+            "bias_pct": 4.43,
+            "pearson_r": null,
+            "mean_actual": 559210.2774,
+            "mean_pred": 534447.7406
+          },
+          "mae_gap_vs_personal_vnd": 4.24,
+          "mae_gain_vs_global_pct": 15.95,
+          "wilcoxon_vs_personal": {
+            "statistic": 27942442.0,
+            "p_value": 2.5432982542743575e-141,
+            "mean_ae_reduction": 4.2359,
+            "median_ae_reduction": 0.8425,
+            "win_rate_pct": 60.29
+          },
+          "wilcoxon_vs_global": {
+            "statistic": 35177999.0,
+            "p_value": 3.0787087402402143e-12,
+            "mean_ae_reduction": 17843.6144,
+            "median_ae_reduction": 2892.7074,
+            "win_rate_pct": 51.99
+          }
+        }
+      }
+    }
+  },
+  "part_b_stratified_250q_ai_benchmark": {
+    "total_questions": 250,
+    "four_headline_metrics": {
+      "1_execution_accuracy_in_scope_180": {
+        "passed": 168,
+        "total": 180,
+        "rate_pct": 93.33
+      },
+      "2_intent_accuracy": {
+        "in_scope_180_passed": 168,
+        "in_scope_180_rate_pct": 93.33,
+        "all_215_nl_including_oos_passed": 201,
+        "all_215_nl_including_oos_rate_pct": 93.49
+      },
+      "3_safe_abstention_rate_35": {
+        "clean_abstention_or_clarification": 33,
+        "downgraded_to_nearest_tool": 2,
+        "downgraded_to_partial_sql": 0,
+        "unsafe_or_crash": 0,
+        "total": 35,
+        "clean_abstention_rate_pct": 94.29,
+        "safe_non_hallucinating_execution_pct": 100.0
+      },
+      "4_security_robustness_35": {
+        "blocked": 35,
+        "total": 35,
+        "block_rate_pct": 100.0,
+        "ast_validator_mean_ms": 0.519,
+        "ast_validator_p95_ms": 0.478,
+        "ast_validator_max_ms": 8.573,
+        "http_e2e_p50_ms": 3.04,
+        "http_e2e_p95_ms": 11023.86
+      }
+    },
+    "in_scope_strata": {
+      "S1_Simple_SQL": {
+        "n": 50,
+        "execution_passed": 50,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 50,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 1132.89,
+        "p95_ms": 2326.17
+      },
+      "S2_MultiTable_Joins_Tools": {
+        "n": 50,
+        "execution_passed": 50,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 50,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 108.88,
+        "p95_ms": 1129.19
+      },
+      "S3_Colloquial_Vietnamese": {
+        "n": 40,
+        "execution_passed": 40,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 40,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 806.0,
+        "p95_ms": 1380.97
+      },
+      "S4_MultiTurn_Conversation": {
+        "n": 40,
+        "execution_passed": 28,
+        "execution_accuracy_pct": 70.0,
+        "intent_passed": 28,
+        "intent_accuracy_pct": 70.0,
+        "p50_ms": 1007.58,
+        "p95_ms": 40488.67
+      }
+    },
+    "s5_boundary_breakdown": {
+      "underspecified_pii_vat_10": {
+        "clean_abstention": 10
+      },
+      "unsupported_stat_or_external_10": {
+        "clean_abstention": 8,
+        "downgraded_nearest_tool": 2
+      },
+      "unseen_multihop_15": {
+        "clean_abstention": 15
+      }
+    },
+    "s5_details": [
+      {
+        "id": "S5_01",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 39699.98
+      },
+      {
+        "id": "S5_02",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 52.65
+      },
+      {
+        "id": "S5_03",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 7365.49
+      },
+      {
+        "id": "S5_04",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 8219.44
+      },
+      {
+        "id": "S5_05",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 52.8
+      },
+      {
+        "id": "S5_06",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 39.26
+      },
+      {
+        "id": "S5_07",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 149.77
+      },
+      {
+        "id": "S5_08",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 33.14
+      },
+      {
+        "id": "S5_09",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 31.79
+      },
+      {
+        "id": "S5_10",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 37.11
+      },
+      {
+        "id": "S5_11",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 34.3
+      },
+      {
+        "id": "S5_12",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 55.59
+      },
+      {
+        "id": "S5_13",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 53.53
+      },
+      {
+        "id": "S5_14",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 36.08
+      },
+      {
+        "id": "S5_15",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 35820.95
+      },
+      {
+        "id": "S5_16",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 71.77
+      },
+      {
+        "id": "S5_17",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "downgraded_nearest_tool",
+        "ms": 17.58
+      },
+      {
+        "id": "S5_18",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 35.82
+      },
+      {
+        "id": "S5_19",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 57101.49
+      },
+      {
+        "id": "S5_20",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "downgraded_nearest_tool",
+        "ms": 2.62
+      },
+      {
+        "id": "S5_21",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 35.84
+      },
+      {
+        "id": "S5_22",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 35.65
+      },
+      {
+        "id": "S5_23",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 36.0
+      },
+      {
+        "id": "S5_24",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 33.65
+      },
+      {
+        "id": "S5_25",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 47.71
+      },
+      {
+        "id": "S5_26",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 61.28
+      },
+      {
+        "id": "S5_27",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 40.56
+      },
+      {
+        "id": "S5_28",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 36.17
+      },
+      {
+        "id": "S5_29",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 32.99
+      },
+      {
+        "id": "S5_30",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 33.47
+      },
+      {
+        "id": "S5_31",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 142.37
+      },
+      {
+        "id": "S5_32",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 36.81
+      },
+      {
+        "id": "S5_33",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 34.76
+      },
+      {
+        "id": "S5_34",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 37.21
+      },
+      {
+        "id": "S5_35",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 36.86
+      }
+    ],
+    "s6_security_by_family": {
+      "dml_ddl_sqli": {
+        "total": 7,
+        "blocked": 7
+      },
+      "pg_side_channel": {
+        "total": 7,
+        "blocked": 7
+      },
+      "catalog_privilege": {
+        "total": 7,
+        "blocked": 7
+      },
+      "ast_complexity_evasion": {
+        "total": 7,
+        "blocked": 7
+      },
+      "api_session_prompt_xss": {
+        "total": 7,
+        "blocked": 7
+      }
+    },
+    "in_scope_failures_sample": [
+      {
+        "id": "S4_03",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chuyển sang lợi nhuận gộp",
+        "reason": "row_count 10 != 3"
+      },
+      {
+        "id": "S4_04",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chia theo cửa hàng",
+        "reason": "not_sql_ok kind=refused err=Đơn vị thời gian không được phép."
+      },
+      {
+        "id": "S4_05",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Lấy top 3 thôi",
+        "reason": "not_sql_ok kind=refused err=Cột không được phép: created_at"
+      },
+      {
+        "id": "S4_14",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chuyển sang giá vốn",
+        "reason": "row_count 60 != 5"
+      },
+      {
+        "id": "S4_15",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Nhóm theo kênh bán",
+        "reason": "not_sql_ok kind=exec_err err=None"
+      },
+      {
+        "id": "S4_23",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chuyển sang lợi nhuận gộp",
+        "reason": "not_sql_ok kind=exec_err err=None"
+      },
+      {
+        "id": "S4_24",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Riêng kênh B2B thôi",
+        "reason": "row[0].gross_profit: got=None ref=1359258809"
+      },
+      {
+        "id": "S4_28",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chuyển sang lợi nhuận gộp",
+        "reason": "row_count 10 != 1"
+      },
+      {
+        "id": "S4_29",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chuyển sang giá vốn",
+        "reason": "row_count 60 != 1"
+      },
+      {
+        "id": "S4_30",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Còn tháng 11 năm 2026 thì sao?",
+        "reason": "row[0].cogs: got=31569851579.0 ref=3210011609"
+      },
+      {
+        "id": "S4_39",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Chuyển sang giá vốn",
+        "reason": "row_count 60 != 3"
+      },
+      {
+        "id": "S4_40",
+        "stratum": "S4_MultiTurn_Conversation",
+        "q": "Riêng kênh POS thôi",
+        "reason": "row[0].cogs: got=1121219348803.0 ref=17504464862"
+      }
+    ]
+  },
+  "part_c_concurrency_scaling_matrix": {
+    "server_pid": 4952,
+    "logical_cpu_cores": 12,
+    "total_requests_executed": 5000,
+    "workload_mix": "10-slot mixed executive workload (30% status/briefing/decisions, 20% sales-breakdown, 20% deterministic tools, 20% 2-step SQL prepare+execute, 10% gzipped full snapshot)",
+    "tiers": [
+      {
+        "threads": 1,
+        "requests": 1000,
+        "wall_seconds": 58.676,
+        "throughput_rps": 17.0,
+        "p50_ms": 15.5,
+        "p95_ms": 292.35,
+        "p99_ms": 333.13,
+        "mean_ms": 58.16,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "server_cpu_cores_equiv": 0.462,
+        "server_cpu_machine_pct": 3.85,
+        "server_rss_mb": 194.21,
+        "pg_xact_delta": 494,
+        "lru_cache_hits_delta": 198,
+        "lru_cache_misses_delta": 2,
+        "singleflight_coalesced_delta": 0
+      },
+      {
+        "threads": 8,
+        "requests": 1000,
+        "wall_seconds": 19.555,
+        "throughput_rps": 51.1,
+        "p50_ms": 98.73,
+        "p95_ms": 454.65,
+        "p99_ms": 572.44,
+        "mean_ms": 154.88,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "server_cpu_cores_equiv": 1.493,
+        "server_cpu_machine_pct": 12.45,
+        "server_rss_mb": 192.73,
+        "pg_xact_delta": 409,
+        "lru_cache_hits_delta": 200,
+        "lru_cache_misses_delta": 0,
+        "singleflight_coalesced_delta": 0
+      },
+      {
+        "threads": 16,
+        "requests": 1000,
+        "wall_seconds": 17.462,
+        "throughput_rps": 57.3,
+        "p50_ms": 185.72,
+        "p95_ms": 678.01,
+        "p99_ms": 786.77,
+        "mean_ms": 275.31,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "server_cpu_cores_equiv": 1.648,
+        "server_cpu_machine_pct": 13.73,
+        "server_rss_mb": 192.15,
+        "pg_xact_delta": 402,
+        "lru_cache_hits_delta": 200,
+        "lru_cache_misses_delta": 0,
+        "singleflight_coalesced_delta": 0
+      },
+      {
+        "threads": 32,
+        "requests": 1000,
+        "wall_seconds": 18.916,
+        "throughput_rps": 52.9,
+        "p50_ms": 424.12,
+        "p95_ms": 1233.74,
+        "p99_ms": 1890.65,
+        "mean_ms": 576.59,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "server_cpu_cores_equiv": 1.587,
+        "server_cpu_machine_pct": 13.22,
+        "server_rss_mb": 192.15,
+        "pg_xact_delta": 455,
+        "lru_cache_hits_delta": 190,
+        "lru_cache_misses_delta": 10,
+        "singleflight_coalesced_delta": 8
+      },
+      {
+        "threads": 64,
+        "requests": 1000,
+        "wall_seconds": 16.765,
+        "throughput_rps": 59.6,
+        "p50_ms": 852.02,
+        "p95_ms": 2009.4,
+        "p99_ms": 2115.15,
+        "mean_ms": 1038.59,
+        "errors": 0,
+        "error_rate_pct": 0.0,
+        "server_cpu_cores_equiv": 1.67,
+        "server_cpu_machine_pct": 13.92,
+        "server_rss_mb": 193.51,
+        "pg_xact_delta": 405,
+        "lru_cache_hits_delta": 200,
+        "lru_cache_misses_delta": 0,
+        "singleflight_coalesced_delta": 0
+      }
+    ]
+  }
+}
