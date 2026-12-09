@@ -2,19 +2,19 @@
 \thesispart{III}{ĐỐI TƯỢNG, PHẠM VI VÀ PHƯƠNG PHÁP NGHIÊN CỨU}
 \label{part:methods}
 
-Phần này xác định rõ đối tượng nghiên cứu, phạm vi thực thể cùng ranh giới minh bạch giữa dữ liệu mô phỏng với các bộ chuẩn công khai, đồng thời khái quát ba nhóm phương pháp nghiên cứu triển khai xuyên suốt Phần~\ref{part:results}.
+Phần này xác định đối tượng nghiên cứu, phạm vi thực thể cùng ranh giới giữa tập dữ liệu mô phỏng nội bộ và ba bộ dữ liệu công khai độc lập, đồng thời trình bày ba nhóm phương pháp nghiên cứu triển khai xuyên suốt Phần~\ref{part:results}.
 
 \partheading{1. Đối tượng nghiên cứu}
 \label{sec:research_object}
 
-Đối tượng nghiên cứu của khóa luận là quy trình ra quyết định dựa trên dữ liệu và kiến trúc phần mềm nguyên mẫu (prototype) Bản sao Số trên nền dữ liệu doanh nghiệp mô phỏng chuẩn kế toán kép phục vụ điều hành chuỗi bán lẻ đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống. Trọng tâm phân tích gồm hai trục chính: (i) trục mô hình định lượng gồm dự báo nhu cầu -- dòng tiền có khoảng bất định, bổ sung tồn kho khả hoại theo FEFO, ước lượng giá trị vòng đời khách hàng, giám sát vốn lưu động và phát hiện bất thường có kiểm soát FDR; (ii) trục tương tác điều hành gồm trợ lý phân tích AI tiếng Việt bảo đảm khớp số liệu sổ cái trên ảnh chụp dữ liệu nhất quán.
+Đối tượng nghiên cứu của khóa luận là quy trình hỗ trợ ra quyết định định lượng và kiến trúc phần mềm của hệ thống nguyên mẫu Bản sao Số trên nền dữ liệu doanh nghiệp mô phỏng kế toán kép cho chuỗi bán lẻ đa chi nhánh kinh doanh hàng tiêu dùng nhanh và thực phẩm tươi sống. Nội dung nghiên cứu gồm hai trục liên kết: (i) trục mô hình khoa học dữ liệu và vận trù học (dự báo nhu cầu -- dòng tiền có khoảng bất định, bổ sung tồn kho khả hoại theo FEFO, mô hình xác suất vòng đời khách hàng, phân tích vốn lưu động và phát hiện bất thường có kiểm soát tỷ lệ phát hiện sai); và (ii) trục kỹ nghệ hệ thống và trợ lý phân tích AI tiếng Việt đọc chung ảnh chụp dữ liệu nhất quán với giao diện điều hành.
 
 \partheading{2. Phạm vi nghiên cứu và ranh giới dữ liệu}
 \label{sec:scope_data}
 
-Về phạm vi thực thể, hệ thống mô hình hóa chuỗi \(10\) cửa hàng tại TP. Hồ Chí Minh trên ba kênh bán (POS, Trực tuyến, B2B), quản lý \(60\) sản phẩm đa vòng đời hạn dùng, \(10\) nhà cung cấp và \(20.000\) khách hàng định danh (kèm mã \(0\) khách vãng lai). Cơ sở dữ liệu PostgreSQL gồm \(66\) bảng gốc và \(19\) khung nhìn trên \(12\) lược đồ (\(59\) bảng và \(16\) khung nhìn lõi, \(5\) bảng tổng hợp \texttt{dashboard\_cache}, \(2\) bảng danh mục mô tả và \(3\) khung nhìn phân tích), thỏa mãn \(63/63\) bất biến kế toán kép.
+Về phạm vi mô hình hóa nghiệp vụ, tập dữ liệu mô phỏng nội bộ biểu diễn chuỗi \(10\) cửa hàng tại TP. Hồ Chí Minh trên ba kênh bán (POS tại quầy, Trực tuyến và bán sỉ B2B), quản lý \(60\) mặt hàng có hạn sử dụng khác nhau, \(10\) nhà cung cấp và \(20.000\) khách hàng thành viên định danh (cùng mã gộp \(0\) cho giao dịch khách lẻ vãng lai). Cơ sở dữ liệu PostgreSQL được tổ chức trên \(12\) lược đồ gồm \(66\) bảng gốc và \(19\) khung nhìn, kiểm chứng tự động qua \(63\) bất biến kế toán kép và vận hành (chi tiết kiến trúc lược đồ tại Chương~\ref{ch:system_design}).
 
-Về tính nhân quả thời gian, khóa luận phân tách rạch ròi ba mốc ngày trên tập mô phỏng nội bộ: (i) \textit{cửa sổ huấn luyện khóa cứng} 01/01/2022--14/11/2026 (\(1.779\) ngày); (ii) \textit{khung kiểm tra tương lai trên trục lịch mô phỏng} 15/11--12/12/2026 (\(28\) ngày sinh theo hạt giống cố định và niêm phong SHA-256, không phải số liệu đời thực vượt sau ngày chạy máy); và (iii) \textit{mốc đồng bộ Snapshot MVCC} khi trích xuất tình huống và kiểm thử (06--09/12/2026), tách biệt với ba bộ dữ liệu công khai (Bảng~\ref{tab:scope_boundaries}).
+Về kỷ luật nhân quả thời gian, khóa luận tách biệt tường minh ba mốc lịch trên tập dữ liệu mô phỏng nội bộ: (i) \textit{cửa sổ huấn luyện khóa cứng} từ 01/01/2022 đến 14/11/2026 (\(1.779\) ngày hoàn chỉnh); (ii) \textit{tập kiểm tra độc lập (holdout) trên khung lịch mô phỏng} từ 15/11 đến 12/12/2026 (\(28\) ngày được sinh tất định theo hạt giống cố định và niêm phong bằng mã băm SHA-256, không phải dữ liệu thực địa thu thập sau thời điểm chạy máy); và (iii) \textit{thời điểm trích xuất Snapshot MVCC và thực thi kiểm thử} (06--09/12/2026). Toàn bộ dữ liệu mô phỏng nội bộ được phân biệt rạch ròi với ba bộ dữ liệu thực nghiệm công khai theo Bảng~\ref{tab:scope_boundaries}.
 
 \begin{table}[!htbp]
 \centering
@@ -27,11 +27,11 @@ Về tính nhân quả thời gian, khóa luận phân tách rạch ròi ba mố
 \toprule
 \textbf{Tập dữ liệu} & \textbf{Quy mô và đặc điểm} & \textbf{Vai trò và giới hạn diễn giải} \\
 \midrule
-Mô phỏng doanh nghiệp (nội bộ) & Sinh từ 01/01/2022 (hạt giống \(42\)): \(10\) cửa hàng, \(60\) sản phẩm, \(20.000\) khách hàng, \(66\) bảng và \(19\) khung nhìn & Môi trường chuẩn kế toán kép phục vụ kiểm thử toàn trình; không thay thế số liệu POS doanh nghiệp thật \\
-Khóa kiểm tra tương lai & Khung lịch mô phỏng 15/11--12/12/2026 (khóa học tại 14/11/2026, băm SHA-256) & Niêm phong tập holdout mô phỏng chống rò rỉ dữ liệu tương lai; tách biệt với ngày chạy thực nghiệm (06--09/12/2026) \\
-FreshRetailNet-50K \cite{freshretailnet2025} & \(5\) cửa sổ gốc trượt (\(N=1.750\)), \(1.504\) ngày đối chứng giờ thực và \(3\) tầng sản lượng (\(150\) chuỗi: cao, trung bình, đuôi dài) & Chuẩn công khai kiểm chứng khử kiểm duyệt có ground truth \cite{yin2026cadre}, CQR tách mẫu và phân tầng tốc độ bán \\
-UCI Online Retail II \cite{chen2019uci} & Top \(20\) mã hàng bán sỉ B2B (\(3 \times 28 = 84\) ngày, \(N = 1.680\) quan sát) & Đánh giá giới hạn độ lệch hàm mất mát \(L_1\) trên dữ liệu bán sỉ thưa nhiễu cao \\
-Chuỗi doanh số tháng Hoa Kỳ \cite{uscensus2016retail,taylor2018prophet} & \(293\) tháng doanh số bán lẻ (1992--2016, \(12\) tháng cuối kiểm tra) & Kiểm chứng lựa chọn ETS giảm dần tự động và bao phủ trực tuyến ACI \\
+Mô phỏng doanh nghiệp (nội bộ) & Sinh từ 01/01/2022 (hạt giống \(42\)): \(10\) cửa hàng, \(60\) sản phẩm, \(20.000\) khách hàng, \(66\) bảng và \(19\) khung nhìn & Môi trường kế toán kép phục vụ kiểm thử tích hợp; không thay thế bằng chứng triển khai POS thực tế \\
+Tập holdout lịch mô phỏng & Khung lịch mô phỏng 15/11--12/12/2026 (khóa huấn luyện tại 14/11/2026, băm SHA-256) & Ngăn rò rỉ dữ liệu tương lai khi chấm điểm dự báo nội bộ; tách biệt với ngày chạy máy (06--09/12/2026) \\
+FreshRetailNet-50K \cite{freshretailnet2025} & \(5\) cửa sổ đánh giá gốc trượt (\(N=1.750\)), \(1.504\) ngày đủ hàng đối chứng theo giờ và \(3\) tầng sản lượng (\(150\) chuỗi) & Chuẩn công khai kiểm chứng khử kiểm duyệt đối chiếu ground truth \cite{yin2026cadre}, CQR tách mẫu và phân tầng tốc độ bán \\
+UCI Online Retail II \cite{chen2019uci} & Top \(20\) mã hàng bán sỉ B2B (\(3 \times 28 = 84\) ngày holdout, \(N = 1.680\) quan sát) & Đánh giá sự đánh đổi WAPE--Bias của hàm mất mát \(L_1\) trên dữ liệu bán sỉ lệch phải, nhiễu cao \\
+Chuỗi doanh số tháng Hoa Kỳ \cite{uscensus2016retail,taylor2018prophet} & \(293\) tháng doanh số bán lẻ (1992--2016, tách \(12\) tháng cuối kiểm tra ngoài mẫu) & Kiểm chứng lựa chọn ETS giảm dần tự động và hiệu chuẩn trực tuyến ACI trên chuỗi vĩ mô thực tế \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -39,11 +39,11 @@ Chuỗi doanh số tháng Hoa Kỳ \cite{uscensus2016retail,taylor2018prophet} &
 \partheading{3. Phương pháp nghiên cứu}
 \label{sec:methodology_overview}
 
-Để giải quyết trọn vẹn bốn câu hỏi nghiên cứu ở Phần~\ref{part:intro}, khóa luận phối hợp ba nhóm phương pháp chính tương ứng với bốn chương của Phần~\ref{part:results}:
+Để kiểm chứng có hệ thống bốn câu hỏi nghiên cứu ở Phần~\ref{part:intro}, khóa luận sử dụng ba nhóm phương pháp tương ứng với bốn chương của Phần~\ref{part:results}:
 
 \begin{enumerate}[itemsep=0pt,topsep=1pt,parsep=0pt]
-  \item Phương pháp lý thuyết và mô hình hóa toán học: Hình thức hóa dự báo (ETS giảm dần, Croston--SBA, Panel khử kiểm duyệt), CQR tách mẫu/ACI, Newsvendor trần FEFO kèm kiện rời rạc, MLE cho BG/NBD và Gamma--Gamma, BH-FDR, CCC, BM25 và hàm kiểm định AST (Chương~\ref{ch:methods_models}).
-  \item Phương pháp kỹ nghệ hệ thống phần mềm: Thiết kế kiến trúc bốn tầng đồng bộ Snapshot MVCC và tổng hợp lũy tiến giữa Bảng điều hành tám thẻ với trợ lý AI năm lớp phòng thủ, kèm sổ phê duyệt hai bước chống trùng và che PII (Chương~\ref{ch:system_design}).
-  \item Phương pháp thực nghiệm đối chứng, kiểm định thống kê và kiểm thử đa tầng: Mọi mô hình dự báo được đánh giá nhân quả ngoài mẫu trên MAE, RMSE, WAPE, Bias và sMAPE qua kiểm định Wilcoxon hiệu chỉnh Holm--Bonferroni, khoảng tin cậy tái lấy mẫu, kiểm định DM và mô phỏng đa hạt giống. Trợ lý AI được chấm bốn chỉ số độc lập đối chiếu trực tiếp sổ cái PostgreSQL, đối chứng loại trừ và ma trận chịu tải đồng thời (Chương~\ref{ch:experiments} và Chương~\ref{ch:testing_security}).
+  \item \textit{Mô hình hóa toán học và thống kê:} Hình thức hóa bài toán, giả định, công thức và điều kiện áp dụng cho dự báo chuỗi thời gian/Panel có khử kiểm duyệt, CQR tách mẫu và ACI, chính sách Newsvendor gắn trần FEFO và kiện rời rạc, ước lượng hợp lý cực đại (MLE) cho BG/NBD và Gamma--Gamma, kiểm soát BH-FDR, chỉ số CCC, xếp hạng BM25 cấu trúc và kiểm định hình thức cây AST (Chương~\ref{ch:methods_models}).
+  \item \textit{Kỹ nghệ kiến trúc phần mềm:} Thiết kế kiến trúc bốn tầng tách biệt lưu trữ giao dịch, động cơ phân tích, dịch vụ HTTP API và giao diện điều hành; áp dụng Snapshot MVCC cùng bảng tổng hợp lũy tiến để giảm sai khác số liệu do đọc không đồng thời và lưu vết phê duyệt hai bước (Chương~\ref{ch:system_design}).
+  \item \textit{Thực nghiệm đối chứng và kiểm định giả thuyết:} Đánh giá ngoài mẫu theo trình tự thời gian trên MAE, RMSE, WAPE, Bias, độ bao phủ, MPIW và \(\mathrm{CVaR}\); sử dụng kiểm định Wilcoxon ghép cặp kèm hiệu chỉnh Holm--Bonferroni và bootstrap theo cụm chuỗi hoặc hạt giống. Trợ lý AI được chấm bốn chỉ số tách biệt đối chiếu PostgreSQL và kiểm thử tải đơn tiến trình (Chương~\ref{ch:experiments}--\ref{ch:testing_security}).
 \end{enumerate}
 }

@@ -249,6 +249,8 @@ def run_controlled_recensoring(panel_data: dict) -> dict:
         'peak_4h_window_hours': f'{best_h0:02d}:00-{best_h0+4:02d}:00',
         'peak_4h_open_volume_share_pct': peak_share_pct,
         'scenarios': out_scenarios,
+        'top50_90_unique_stores': len({s for s, _ in top50}),
+        'top50_90_unique_products': len({p for _, p in top50}),
     }
 
 
@@ -339,6 +341,11 @@ def _eval_single_origin(keys: list, smap: dict, all_dates: list[date], train_len
             if eval_instock[idx][j]:
                 strict_cov_in += c_st
                 refit_cov_in += c_rf
+        s_preds['_strict_hits'] = [float(lo_st[j] <= eval_truth[idx][j] <= hi_st[j]) for j in range(horizon)]
+        s_preds['_refit_hits'] = [float(lo_rf[j] <= eval_truth[idx][j] <= hi_rf[j]) for j in range(horizon)]
+        preds.setdefault('_strict_hits_by_series', []).append(s_preds['_strict_hits'])
+        preds.setdefault('_refit_hits_by_series', []).append(s_preds['_refit_hits'])
+        preds.setdefault('_instock_by_series', []).append([bool(x) for x in eval_instock[idx]])
 
     in_actual = [y for y, f in zip(all_actual, in_mask) if f]
     n_all = len(all_actual)
@@ -399,6 +406,9 @@ def run_rolling_origin_5w(panel_data: dict) -> dict:
             pooled_preds[m].extend(res['_preds'][m])
             per_series_5w_mae_all[m].append(res['_series_mae_all'][m])
             per_series_5w_mae_in[m].append(res['_series_mae_in'][m])
+        pooled_preds.setdefault('_strict_hits_5w', []).append(res['_preds']['_strict_hits_by_series'])
+        pooled_preds.setdefault('_refit_hits_5w', []).append(res['_preds']['_refit_hits_by_series'])
+        pooled_preds.setdefault('_instock_5w', []).append(res['_preds']['_instock_by_series'])
 
         clean_res = {k: v for k, v in res.items() if not k.startswith('_')}
         clean_res['window_id'] = f'W{w_idx}'
@@ -445,8 +455,36 @@ def run_rolling_origin_5w(panel_data: dict) -> dict:
         p_raw_all[bm] = float(pa)
         p_raw_in[bm] = float(pi)
 
+    # Build (50, 35) binary coverage matrices across the 5 windows for cluster and moving-block bootstrap CIs
+    strict_hits_5w = np.hstack([np.asarray(h, dtype=float) for h in pooled_preds.pop('_strict_hits_5w')])
+    refit_hits_5w = np.hstack([np.asarray(h, dtype=float) for h in pooled_preds.pop('_refit_hits_5w')])
+    instock_5w = np.hstack([np.asarray(h, dtype=bool) for h in pooled_preds.pop('_instock_5w')])
+
+    rng_cl = np.random.default_rng(42)
+    b_idx = rng_cl.integers(0, len(keys), size=(5000, len(keys)))
+
+    def _cluster_ci(h_mat: np.ndarray, m_mat: np.ndarray | None = None) -> list[float]:
+        if m_mat is None:
+            vals = h_mat.mean(axis=1)[b_idx].mean(axis=1) * 100.0
+        else:
+            sh = (h_mat * m_mat).sum(axis=1)
+            sc = m_mat.sum(axis=1)
+            vals = (sh[b_idx].sum(axis=1) / np.maximum(sc[b_idx].sum(axis=1), 1)) * 100.0
+        return [round(float(np.percentile(vals, 2.5)), 2), round(float(np.percentile(vals, 97.5)), 2)]
+
+    rng_tb = np.random.default_rng(2026)
+    tb_starts = rng_tb.integers(0, strict_hits_5w.shape[1] - 7 + 1, size=(5000, 5))
+
+    def _mbb_ci(h_mat: np.ndarray, m_mat: np.ndarray | None = None) -> list[float]:
+        vals = []
+        for b in range(5000):
+            cols = np.concatenate([np.arange(s, s + 7) for s in tb_starts[b]])
+            sub_h = h_mat[:, cols]
+            vals.append(float((sub_h.mean() if m_mat is None else sub_h[m_mat[:, cols]].mean()) * 100.0))
+        return [round(float(np.percentile(vals, 2.5)), 2), round(float(np.percentile(vals, 97.5)), 2)]
+
     cqr_summary = {}
-    for variant in ('strict_split_cqr', 'refitted_cqr'):
+    for variant, h_mat in (('strict_split_cqr', strict_hits_5w), ('refitted_cqr', refit_hits_5w)):
         cov_a = [w['cqr_comparison_90'][variant]['coverage_all_pct'] for w in windows]
         cov_i = [w['cqr_comparison_90'][variant]['coverage_instock_pct'] for w in windows]
         mpiws = [w['cqr_comparison_90'][variant]['mpiw'] for w in windows]
@@ -457,6 +495,11 @@ def run_rolling_origin_5w(panel_data: dict) -> dict:
             'coverage_instock_sd_pct': round(float(np.std(cov_i, ddof=1)), 2),
             'mpiw_mean': round(float(np.mean(mpiws)), 4),
             'mpiw_sd': round(float(np.std(mpiws, ddof=1)), 4),
+            'pooled_instock_pct': round(float(h_mat[instock_5w].mean() * 100.0), 2),
+            'cluster_bootstrap_50series_ci95_all_pct': _cluster_ci(h_mat),
+            'cluster_bootstrap_50series_ci95_instock_pct': _cluster_ci(h_mat, instock_5w),
+            'moving_block_7d_bootstrap_ci95_all_pct': _mbb_ci(h_mat),
+            'moving_block_7d_bootstrap_ci95_instock_pct': _mbb_ci(h_mat, instock_5w),
         }
 
     return {
@@ -470,6 +513,8 @@ def run_rolling_origin_5w(panel_data: dict) -> dict:
         'wilcoxon_holm_50series_instock_hybrid_vs': _holm_adjust(p_raw_in),
         'raw_p_50series_all_days_hybrid_vs': p_raw_all,
         'windows': windows,
+        'top50_62_unique_stores': len({s for s, _ in keys}),
+        'top50_62_unique_products': len({p for _, p in keys}),
     }
 
 

@@ -1,12 +1,12 @@
 \chapter{Thiết kế và xây dựng hệ thống}
 \label{ch:system_design}
 
-Chương này trình bày kiến trúc kỹ thuật chuyển hóa hệ mô hình toán học ở Chương~\ref{ch:methods_models} thành hệ thống Bản sao Số vận hành thực tế, bao gồm kiến trúc phân tầng tổng thể, mô hình cơ sở dữ liệu \(12\) lược đồ chuẩn kế toán kép, cơ chế đồng bộ ảnh chụp đa phiên bản (Snapshot MVCC), thiết kế trợ lý phân tích AI phòng thủ năm lớp và Bảng điều hành tám thẻ khép kín.
+Chương này mô tả kiến trúc phần mềm hiện thực hóa các mô hình toán học ở Chương~\ref{ch:methods_models} thành hệ thống nguyên mẫu Bản sao Số bán lẻ, bao gồm cấu trúc phân tầng, thiết kế cơ sở dữ liệu PostgreSQL \(12\) lược đồ, cơ chế đồng bộ ảnh chụp đa phiên bản (Snapshot MVCC), luồng xử lý của trợ lý phân tích AI năm lớp kiểm soát và giao diện Bảng điều hành tám thẻ kèm giới hạn kỹ thuật của từng thành phần.
 
 \section{Kiến trúc tổng thể hệ thống Bản sao Số}
 \label{sec:architecture}
 
-Hệ thống được tổ chức theo bốn tầng mô-đun tách biệt nhằm cô lập tầng lưu trữ giao dịch, động cơ tính toán khoa học dữ liệu, dịch vụ API cùng trợ lý phân tích AI và lớp giao diện trực quan hóa (Hình~\ref{fig:system_architecture}).
+Hệ thống được tổ chức theo bốn tầng mô-đun tách biệt về trách nhiệm nhằm cô lập tầng lưu trữ giao dịch, tầng tính toán mô hình định lượng, tầng dịch vụ HTTP API cùng trợ lý AI và tầng hiển thị trình duyệt (Hình~\ref{fig:system_architecture}).
 
 \begin{figure}[!htbp]
 \centering
@@ -26,18 +26,18 @@ Hệ thống được tổ chức theo bốn tầng mô-đun tách biệt nhằm
 ]
 
 \node[box] (pg) {\textbf{PostgreSQL (Sổ cái kép)}\\Giao dịch POS, Lô FEFO,\\Sổ cái, Công nợ, Khách hàng};
-\node[box, right=1.0cm of pg] (ext) {\textbf{Chuẩn đối chứng ngoài}\\FreshRetailNet-50K,\\UCI Online Retail II, Prophet};
+\node[box, right=1.0cm of pg] (ext) {\textbf{Chuẩn đối chứng ngoài}\\FreshRetailNet-50K,\\UCI Online Retail II, MRTS};
 
-\node[core, above=0.56cm of pg] (mvcc) {\textbf{Snapshot MVCC và Tổng hợp}\\Tổng hợp lũy tiến bất biến,\\Khoảng tin cậy và Khử trùng lặp};
+\node[core, above=0.56cm of pg] (mvcc) {\textbf{Snapshot MVCC và Tổng hợp}\\Tổng hợp lũy tiến theo ngày,\\Bộ đệm LRU và Singleflight};
 \node[core, above=0.56cm of ext] (sci) {\textbf{Động cơ Khoa học Dữ liệu}\\9 mô hình + CQR/ACI,\\Newsvendor FEFO, BG/NBD, FDR};
 
 \node[box, above=0.56cm of mvcc, xshift=2.65cm, text width=9.6cm, minimum height=1.25cm] (api)
   {\textbf{Máy chủ HTTP API và Trợ lý phân tích AI}\\
    24 công cụ ảnh chụp đơn định \textbullet{} Text-to-SQL hai bước + AST \texttt{sqlglot}\\
-   Sổ phê duyệt quyết định (chống ghi trùng) \textbullet{} Singleflight \textbullet{} CSRF và Ẩn danh PII};
+   Sổ phê duyệt quyết định (chống ghi trùng) \textbullet{} Circuit Breaker \textbullet{} CSRF và Ẩn danh PII};
 
 \node[core, above=0.56cm of api, text width=9.6cm, minimum height=1.25cm] (ui)
-  {\textbf{Bảng điều hành tám thẻ, Mô phỏng giả định và Phê duyệt khép kín}\\
+  {\textbf{Bảng điều hành tám thẻ, Mô phỏng giả định và Sổ phê duyệt}\\
    4 góc nhìn vai trò \textbullet{} EBITDA cửa hàng và CCC \textbullet{} Gom đơn mua theo nhà cung cấp\\
    Bản tin vận hành và Đồng bộ ngữ cảnh hai chiều với trang \texttt{/chat}};
 
@@ -49,47 +49,47 @@ Hệ thống được tổ chức theo bốn tầng mô-đun tách biệt nhằm
 \draw[arrow] (api) -- (ui);
 
 \end{tikzpicture}
-\caption{Kiến trúc tổng thể hệ thống Bản sao Số bán lẻ đa chi nhánh}
+\caption{Kiến trúc phân tầng bốn lớp của hệ thống nguyên mẫu Bản sao Số bán lẻ}
 \label{fig:system_architecture}
 \end{figure}
 
-Sự phân tầng này giải quyết đồng thời hai yêu cầu vận hành. Thứ nhất, các tác vụ tính toán chuyên sâu (tuyển chọn mô hình dự báo, hiệu chuẩn CQR/ACI, ước lượng MLE BG/NBD và Gamma--Gamma) được đóng gói vào ảnh chụp dữ liệu bất biến thay vì tính lại theo từng lượt tải trang. Thứ hai, Bảng điều hành và trợ lý phân tích AI cùng khai thác chung một ảnh chụp quy chiếu nên loại trừ độ lệch số liệu giữa hai kênh.
+Kiến trúc phân tầng trên giải quyết hai bài toán kỹ thuật cụ thể. Thứ nhất, các phép tính tốn chi phí CPU (tuyển chọn mô hình chuỗi thời gian, hiệu chuẩn CQR/ACI, tối ưu MLE cho BG/NBD và Gamma--Gamma) được tính trước vào cấu trúc ảnh chụp trong bộ nhớ khi đồng bộ dữ liệu, thay vì thực thi lặp lại trên từng yêu cầu HTTP của người dùng. Thứ hai, Bảng điều hành và \(24\) công cụ đơn định của trợ lý AI cùng đọc từ một đối tượng ảnh chụp quy chiếu, qua đó giảm nguy cơ sai khác số liệu giữa hai kênh giao diện do thời điểm truy vấn không đồng thời.
 
 \section{Mô hình dữ liệu doanh nghiệp và quy ước kế toán}
 \label{sec:data_model}
 
-Cơ sở dữ liệu PostgreSQL vận hành gồm \(66\) bảng gốc và \(19\) khung nhìn phân bổ trên \(12\) lược đồ (Bảng~\ref{tab:db_domains}). Trong đó, ba tệp SQL khởi tạo lõi định nghĩa \(59\) bảng gốc và \(16\) khung nhìn; khi khởi chạy đầy đủ, hệ thống bổ sung \(5\) bảng tổng hợp lũy tiến thuộc \texttt{dashboard\_cache}, \(2\) bảng danh mục mô tả vận hành (\texttt{master.supplier\_profiles} và \texttt{accounting.asset\_components}) cùng \(3\) khung nhìn phân tích. Mô hình phản ánh hoạt động của chuỗi \(10\) cửa hàng tại TP. Hồ Chí Minh trên ba kênh bán (POS, Trực tuyến, B2B), \(60\) sản phẩm, \(10\) nhà cung cấp và \(20.000\) khách hàng định danh, thỏa mãn \(63/63\) bất biến kế toán và vận hành.
+Tầng lưu trữ PostgreSQL gồm \(66\) bảng gốc và \(19\) khung nhìn phân bổ trên \(12\) lược đồ theo miền nghiệp vụ (Bảng~\ref{tab:db_domains}). Trong đó, ba tệp định nghĩa lược đồ lõi khởi tạo \(59\) bảng gốc và \(16\) khung nhìn; tiến trình khởi động ứng dụng tạo bổ sung \(5\) bảng tổng hợp lũy tiến trong \texttt{dashboard\_cache}, \(2\) bảng danh mục mô tả (\texttt{master.supplier\_profiles}, \texttt{accounting.asset\_components}) và \(3\) khung nhìn phân tích. Lược đồ lưu trữ dữ liệu mô phỏng của \(10\) cửa hàng, \(60\) sản phẩm, \(10\) nhà cung cấp và \(20.000\) khách hàng định danh trên ba kênh bán, được kiểm tra tự động qua bộ \(63\) bất biến ràng buộc toàn vẹn.
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân bổ đầy đủ 12 lược đồ cơ sở dữ liệu PostgreSQL (66 bảng gốc, 19 khung nhìn)}
+\caption{Phân bổ 12 lược đồ cơ sở dữ liệu PostgreSQL (66 bảng gốc, 19 khung nhìn)}
 \label{tab:db_domains}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.04}
 \begin{tabular}{@{}L{2.85cm}C{1.95cm}L{4.55cm}L{5.15cm}@{}}
 \toprule
-\textbf{Lược đồ} & \textbf{Bảng / Khung nhìn} & \textbf{Nhóm thực thể chính} & \textbf{Bất biến và vai trò cưỡng chế} \\
+\textbf{Lược đồ} & \textbf{Bảng / Khung nhìn} & \textbf{Nhóm thực thể chính} & \textbf{Bất biến và ràng buộc toàn vẹn} \\
 \midrule
 \texttt{master} & \(8 / 0\) & Cửa hàng, sản phẩm, chính sách lô, khách hàng, nhà cung cấp & Khóa ngoại chặt; bội số kiện nhập và hạn dùng dương \\
 \texttt{sales} & \(8 / 1\) & Đơn hàng, hóa đơn, dòng bán, trả hàng, nhu cầu mất & Trả hàng hạch toán đúng kỳ; tách nhu cầu mất do hết hàng \\
 \texttt{inventory} & \(7 / 1\) & Số dư tồn, lô hàng, điều chuyển, kiểm kê & Tồn khả dụng \(\ge 0\), không giữ vượt tồn; xuất kho FEFO \\
 \texttt{procurement} & \(5 / 2\) & Đơn đặt mua, phiếu nhập nhiều đợt & Chặn nhận vượt số đặt; theo dõi ngày cam kết đo tỷ lệ trễ \\
 \texttt{finance} & \(12 / 4\) & Phiếu thu, đối soát cổng thanh toán, công nợ, chi phí, xóa nợ & Tách tiền chờ đối soát khỏi tiền sẵn dùng quỹ và ngân hàng \\
-\texttt{accounting} & \(8 / 2\) & Bút toán sổ cái kép, số dư, tài sản cố định, khấu hao & Cân bằng bút toán kép (\(\sum \text{Nợ} = \sum \text{Có}\), ròng \(0\,\text{VND}\)) \\
-\texttt{dashboard\_cache} & \(5 / 0\) & Bán lẻ ngày, sản phẩm ngày, tài khoản ngày, tiền mặt, mốc & Mốc tổng hợp lũy tiến khớp đến micro-giây ngày hoàn chỉnh \\
-\texttt{analytics} & \(0 / 9\) & Chín khung nhìn phân tích tổng hợp chỉ đọc & Phục vụ truy vấn đối soát đa chiều cho trợ lý phân tích AI \\
-\texttt{simulation} & \(6 / 0\) & Trạng thái mô phỏng, dòng sự kiện, hạt giống & Bảo đảm tái lập tất định theo thời gian từ 01/01/2022 \\
-\texttt{reference} & \(3 / 0\) & Danh mục chuẩn mã hóa và từ điển nghiệp vụ & Chuẩn hóa mô tả lược đồ cho tra cứu và kiểm toán \\
-\texttt{hr} & \(2 / 0\) & Nhân sự chi nhánh và phân bổ ca/chi phí lương & Liên kết hạch toán chi phí vận hành theo cửa hàng \\
-\texttt{audit} & \(2 / 0\) & Nhật ký kiểm toán giao dịch và kiểm tra toàn vẹn & Lưu vết lịch sử kiểm tra \(63/63\) bất biến dữ liệu \\
+\texttt{accounting} & \(8 / 2\) & Bút toán sổ cái kép, số dư, tài sản cố định, khấu hao & Cân bằng bút toán kép (\(\sum \text{Nợ} = \sum \text{Có}\), số dư ròng \(0\,\text{VND}\)) \\
+\texttt{dashboard\_cache} & \(5 / 0\) & Bán lẻ ngày, sản phẩm ngày, tài khoản ngày, tiền mặt, mốc & Mốc tổng hợp lũy tiến đồng bộ theo ngày hoàn chỉnh \\
+\texttt{analytics} & \(0 / 9\) & Chín khung nhìn phân tích tổng hợp chỉ đọc & Chuẩn hóa phép nối đa chiều cho nhánh Text-to-SQL \\
+\texttt{simulation} & \(6 / 0\) & Trạng thái mô phỏng, dòng sự kiện, hạt giống & Đảm bảo khả năng sinh lặp lại tất định từ 01/01/2022 \\
+\texttt{reference} & \(3 / 0\) & Danh mục chuẩn mã hóa và từ điển nghiệp vụ & Cung cấp siêu dữ liệu lược đồ cho tra cứu và kiểm toán \\
+\texttt{hr} & \(2 / 0\) & Nhân sự chi nhánh và phân bổ ca/chi phí lương & Liên kết chi phí nhân sự vận hành theo cửa hàng \\
+\texttt{audit} & \(2 / 0\) & Nhật ký kiểm toán giao dịch và kiểm tra toàn vẹn & Lưu kết quả kiểm định \(63/63\) bất biến dữ liệu \\
 \midrule
-\textbf{Tổng cộng} & \textbf{\(66 / 19\)} & \textbf{\(12\) lược đồ (\(85\) đối tượng)} & \textbf{Đạt \(63/63\) bất biến kế toán và vận hành} \\
+\textbf{Tổng cộng} & \textbf{\(66 / 19\)} & \textbf{\(12\) lược đồ (\(85\) đối tượng)} & \textbf{Thỏa \(63/63\) bất biến kế toán và vận hành} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Hình~\ref{fig:erd_flow} minh họa luồng quan hệ thực thể rút gọn xuyên suốt các lược đồ cốt lõi: từ danh mục chuẩn (\texttt{master}) tới nhập hàng nhiều đợt (\texttt{procurement}), ghi nhận lô hạn dùng FEFO (\texttt{inventory}), phát sinh hóa đơn và trả hàng (\texttt{sales}), đối soát thu -- chi (\texttt{finance}), hạch toán bút toán kép (\texttt{accounting}) và đẩy sang tầng tổng hợp lũy tiến (\texttt{dashboard\_cache}, \texttt{analytics}). Bảng~\ref{tab:target_definitions} chuẩn hóa định nghĩa ba chuỗi mục tiêu đầu ra để đồng nhất giữa Bảng điều hành, truy vấn SQL và mô hình dự báo.
+Hình~\ref{fig:erd_flow} mô tả luồng dữ liệu liên lược đồ của một vòng đời giao dịch: từ danh mục gốc (\texttt{master}) sang đơn mua và phiếu nhập nhiều đợt (\texttt{procurement}), tạo lô tồn kho có ngày hết hạn FEFO (\texttt{inventory}), ghi nhận hóa đơn bán và trả hàng (\texttt{sales}), theo dõi phải thu -- phải trả (\texttt{finance}), định khoản bút toán kép (\texttt{accounting}) và cập nhật bảng tổng hợp lũy tiến (\texttt{dashboard\_cache}, \texttt{analytics}). Để tránh nhập nhằng ngữ nghĩa khi đối chiếu giữa giao diện báo cáo và truy vấn SQL, Bảng~\ref{tab:target_definitions} đặc tả nguồn trích xuất và giới hạn của ba chuỗi mục tiêu.
 
 \begin{figure}[!htbp]
 \centering
@@ -125,13 +125,13 @@ Hình~\ref{fig:erd_flow} minh họa luồng quan hệ thực thể rút gọn xu
   \draw[arr] (acc.east) -- node[above=1pt,font=\tiny]{lũy tiến} (cache.west);
 \end{tikzpicture}%
 }
-\caption{Sơ đồ quan hệ liên lược đồ rút gọn mô tả vòng đời giao dịch chuẩn kế toán kép trên PostgreSQL}
+\caption{Sơ đồ quan hệ liên lược đồ rút gọn mô tả luồng giao dịch kế toán kép trên PostgreSQL}
 \label{fig:erd_flow}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Chuẩn hóa định nghĩa ba chuỗi mục tiêu và giới hạn diễn giải nghiệp vụ}
+\caption{Đặc tả nguồn trích xuất và giới hạn diễn giải của ba chuỗi chỉ tiêu mục tiêu}
 \label{tab:target_definitions}
 \small
 \renewcommand{\arraystretch}{1.05}
@@ -139,25 +139,25 @@ Hình~\ref{fig:erd_flow} minh họa luồng quan hệ thực thể rút gọn xu
 \toprule
 \textbf{Chỉ tiêu chuỗi} & \textbf{Nguồn bảng và công thức trích xuất} & \textbf{Lưu ý đối chiếu và giới hạn} \\
 \midrule
-Doanh thu thuần & Bảng tổng hợp bán lẻ ngày (\texttt{dashboard\_cache}): hóa đơn trừ trả hàng theo ngày sự kiện & Đồng nhất giữa Bảng điều hành và SQL trợ lý; loại ngày chưa chốt khi huấn luyện \\
-Sản lượng bán & Chi tiết hóa đơn (\texttt{sales}): tổng số lượng bán theo ngày hóa đơn (điền \(0\) ngày trống) & Chưa trừ trả hàng và bị cắt ngưỡng quan sát khi hết hàng tại quầy \\
-Số đơn hàng & Đếm mã đơn phát sinh theo ngày từ bảng đơn hàng (\texttt{sales}) & Bao gồm mọi trạng thái đơn; tách biệt với số hóa đơn hoàn tất \\
+Doanh thu thuần & Bảng tổng hợp bán lẻ ngày (\texttt{dashboard\_cache}): hóa đơn trừ trả hàng theo ngày sự kiện & Dùng chung giữa Bảng điều hành và mẫu SQL trợ lý; loại ngày chưa kết sổ khi huấn luyện \\
+Sản lượng bán & Chi tiết hóa đơn (\texttt{sales}): tổng số lượng bán theo ngày hóa đơn (điền \(0\) ngày trống) & Chưa khấu trừ hàng trả lại và chịu kiểm duyệt bên phải khi hết hàng tại kệ \\
+Số đơn hàng & Đếm mã đơn phát sinh theo ngày từ bảng đơn hàng (\texttt{sales}) & Bao gồm mọi trạng thái đơn; khác với số lượng hóa đơn đã thanh toán hoàn tất \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Đối soát bất biến kế toán và tình huống nghiệp vụ}
+\subsection{Kiểm chứng bất biến kế toán trên dữ liệu mô phỏng}
 
-Bên cạnh \(63/63\) bất biến toàn vẹn dữ liệu tổng quát (mốc 02/12/2026), kịch bản đối soát chuyên sâu (mốc 03/12/2026) kiểm chứng trực tiếp bốn nhóm nghiệp vụ lõi. Thứ nhất, \(89.080\) bản ghi trả hàng khớp hoàn toàn giới hạn số lượng trả, phân bổ hoàn tiền và nhập lại kho. Thứ hai, mẫu \(30\) khoản phải thu thanh toán một phần khớp tuyệt đối công thức số dư sổ phụ. Thứ ba, \(18.569\) đơn mua hàng nhận nhiều đợt không phát sinh nhận vượt số lượng đặt. Cuối cùng, trong \(94.182\) lượt nhận hàng ghi nhận \(27.644\) lượt giao trễ (tối đa \(13\) ngày), cung cấp tham số thực nghiệm trực tiếp cho độ lệch chuẩn giao hàng \(\sigma_L\) trong phương trình~\eqref{eq:nv_quantile}.
+Bên cạnh bộ \(63/63\) kiểm định toàn vẹn tự động (ghi nhận tại mốc 02/12/2026), kịch bản kiểm toán nghiệp vụ chi tiết (mốc 03/12/2026) xác minh bốn nhóm ràng buộc giao dịch trên dữ liệu đã sinh: (i) toàn bộ \(89.080\) bản ghi trả hàng thỏa ràng buộc không vượt số lượng mua gốc, phân bổ đúng bút toán hoàn tiền và cập nhật tồn kho; (ii) mẫu đối soát \(30\) khoản phải thu thanh toán từng phần khớp công thức số dư sổ phụ; (iii) \(18.569\) đơn đặt mua giao nhiều đợt không phát sinh phiếu nhập vượt lượng đặt; và (iv) trong \(94.182\) dòng nhận hàng có \(27.644\) lượt giao trễ (độ trễ cực đại \(13\) ngày), cung cấp phân phối thực nghiệm cho tham số \(p_{\text{late}}\) và \(\sigma_L\) trong phương trình~\eqref{eq:nv_quantile}.
 
-\section{Kiến trúc Snapshot MVCC và tổng hợp lũy tiến}
+\section{Kiến trúc Snapshot MVCC, tổng hợp lũy tiến và xử lý lỗi}
 \label{sec:mvcc_snapshots}
 
-Để đáp ứng đồng thời các truy vấn tương tác và tác vụ tổng hợp nặng ở tầng sau, máy chủ triển khai cơ chế Snapshot MVCC phối hợp bảng tổng hợp lũy tiến và bộ đệm chống bão truy vấn (Hình~\ref{fig:mvcc_singleflight}).
+Nhằm tách tải giữa các tác vụ đọc tương tác tần suất cao và tiến trình tổng hợp dữ liệu nặng, máy chủ kết hợp cơ chế xuất ảnh chụp giao dịch của PostgreSQL (Snapshot MVCC) với bảng tổng hợp lũy tiến, bộ đệm phân đoạn và cơ chế chuyển mạch dự phòng (Hình~\ref{fig:mvcc_singleflight}).
 
-Khi làm mới dữ liệu, tiến trình điều phối xuất một mã ảnh chụp MVCC duy nhất ở mức cô lập \texttt{REPEATABLE READ} và phân phối cho tối đa ba luồng xử lý song song cùng đọc trên ảnh chụp đóng băng này. Nhờ vậy, toàn bộ chỉ số tài chính, tồn kho FEFO và chuỗi dự báo đều quy chiếu về đúng một mốc thời điểm, giúp con số trên Bảng điều hành và câu trả lời của Trợ lý AI luôn khớp nhau tuyệt đối mà không bị lệch khi có giao dịch mới chen ngang. Ở tầng lưu trữ \texttt{dashboard\_cache}, bảng bán lẻ ngày (\(53.502\) dòng) và bảng hoạt động tài khoản ngày (\(58.244\) dòng) lưu sẵn doanh thu, giá vốn, trả hàng, chi phí vận hành, khấu hao, phí thanh toán, nợ xấu và hao hụt theo ngày, cửa hàng và kênh bán, giúp cả Bảng điều hành lẫn nhánh Text-to-SQL phản hồi nhanh mà không phải quét lại hàng triệu bản ghi gốc nhiều năm.
+Tại mỗi chu kỳ làm mới trạng thái, luồng điều phối khởi tạo một giao dịch \texttt{REPEATABLE READ}, xuất mã định danh ảnh chụp (\texttt{pg\_export\_snapshot}) và cấp mã này cho tối đa ba kết nối công nhân chạy song song (\texttt{SET TRANSACTION SNAPSHOT}). Cách thiết kế này đảm bảo các bảng tổng hợp tài chính, tồn kho lô FEFO và đầu ra dự báo trong cùng một bản dựng đều đọc từ một trạng thái cơ sở dữ liệu nhất quán tại cùng thời điểm. Đối với các truy vấn SQL mở phát sinh sau đó qua điểm cuối \texttt{/api/execute}, máy chủ thực thi giao dịch chỉ đọc độc lập nhưng khóa cứng cận trên thời gian theo mốc \texttt{checkpoint} của ảnh chụp hiện hành và ưu tiên đọc từ \texttt{dashboard\_cache} (\(53.502\) dòng bán lẻ ngày và \(58.244\) dòng hoạt động tài khoản ngày), tránh quét lặp lại hàng triệu dòng hóa đơn chi tiết.
 
-Trên lớp dịch vụ API, bộ đệm LRU phân mảnh \(16\) phân đoạn (dung lượng \(1.024\) mục, thời gian sống \(300\,\text{s}\)) phối hợp cơ chế Singleflight gộp các truy vấn trùng lặp phát sinh đồng thời thành một lần thực thi duy nhất (ví dụ \(20\) người cùng mở một báo cáo tại cùng thời điểm thì máy chủ chỉ truy vấn cơ sở dữ liệu đúng \(1\) lần rồi chia sẻ kết quả). Đường kết nối tới dịch vụ SLM cục bộ (Ollama) được bảo vệ bởi cầu dao ngắt mạch tự động Circuit Breaker (ngưỡng ba lỗi liên tiếp, hồi phục sau \(30\,\text{s}\)) để chuyển ngay sang bộ biên dịch đơn định khi dịch vụ AI cục bộ bận, không để người dùng chờ treo máy.
+Ở tầng dịch vụ HTTP, bộ đệm LRU chia \(16\) phân đoạn khóa độc lập (tổng dung lượng \(1.024\) mục, thời gian hiệu lực \(300\,\text{s}\)) kết hợp cơ chế gộp yêu cầu đồng thời Singleflight để chặn hiện tượng bão truy vấn khi nhiều kết nối cùng yêu cầu một báo cáo chưa có trong đệm. Đối với kênh kết nối tới mô hình ngôn ngữ cục bộ (Ollama), hệ thống đặt cầu dao ngắt mạch Circuit Breaker: sau ba lỗi kết nối hoặc quá hạn liên tiếp, cầu dao chuyển sang trạng thái mở trong \(30\,\text{s}\) và định tuyến thẳng yêu cầu về bộ biên dịch khung ngữ nghĩa đơn định. Giới hạn của chế độ dự phòng này là khi cầu dao đang mở, hệ thống vẫn thực thi đầy đủ \(24\) công cụ và các mẫu SQL chuẩn nhưng không thực hiện bước diễn giải tóm tắt tự do bằng SLM.
 
 \begin{figure}[!htbp]
 \centering
@@ -176,11 +176,11 @@ Trên lớp dịch vụ API, bộ đệm LRU phân mảnh \(16\) phân đoạn (
   },
   arr/.style={-{Stealth[length=2.1mm]}, thick, color=NavyPrimary}
 ]
-  \node[blk] (db) {\textbf{PostgreSQL + MVCC}\\Tối đa \(3\) luồng đọc cùng một ảnh chụp};
+  \node[blk] (db) {\textbf{PostgreSQL + MVCC}\\Tối đa \(3\) luồng đọc cùng mã ảnh chụp};
   \node[blk, right=of db] (roll) {\textbf{Tổng hợp lũy tiến}\\Bán lẻ ngày và Tài khoản ngày (\texttt{dashboard\_cache})};
   \node[tealblk, right=of roll] (cache) {\textbf{LRU 16 phân đoạn + Singleflight}\\1.024 mục, hạn lưu \(300\,\text{s}\), gộp truy vấn trùng};
-  \node[tealblk, below=0.70cm of cache] (cb) {\textbf{Circuit Breaker SLM}\\3 lỗi \(\to\) mở \(30\,\text{s}\), chuyển mạch dự phòng};
-  \node[blk, left=of cb] (resp) {\textbf{Phản hồi đồng nhất}\\Bảng điều hành và Trợ lý phân tích AI};
+  \node[tealblk, below=0.70cm of cache] (cb) {\textbf{Circuit Breaker SLM}\\3 lỗi \(\to\) mở \(30\,\text{s}\), chuyển về bộ dịch đơn định};
+  \node[blk, left=of cb] (resp) {\textbf{Phản hồi đồng bộ mốc}\\Bảng điều hành và Trợ lý phân tích AI};
 
   \draw[arr] (db) -- (roll);
   \draw[arr] (roll) -- (cache);
@@ -188,22 +188,22 @@ Trên lớp dịch vụ API, bộ đệm LRU phân mảnh \(16\) phân đoạn (
   \draw[arr] (cb) -- (resp);
 \end{tikzpicture}%
 }
-\caption{Kiến trúc đồng bộ Snapshot MVCC, tổng hợp lũy tiến, bộ đệm LRU 16 phân đoạn, Singleflight và Circuit Breaker}
+\caption{Luồng đồng bộ Snapshot MVCC, tổng hợp lũy tiến, bộ đệm LRU 16 phân đoạn, Singleflight và Circuit Breaker}
 \label{fig:mvcc_singleflight}
 \end{figure}
 
-\section{Thiết kế trợ lý phân tích AI lai phòng thủ năm lớp}
+\section{Thiết kế trợ lý phân tích AI lai và năm lớp kiểm soát}
 \label{sec:hybrid_chatbot}
 
-\subsection{Định tuyến lai giữa công cụ đơn định, RAG và Text-to-SQL}
+\subsection{Cơ chế định tuyến ba luồng và quản lý trạng thái phiên}
 
-Để dung hòa tính chính xác số liệu cho các bài toán quản trị cốt lõi với tính linh hoạt của truy vấn mở, trợ lý phân tích AI tổ chức định tuyến lai ba luồng gồm \(24\) công cụ đơn định trên ảnh chụp dữ liệu, nhánh truy xuất tri thức cấu trúc kiểu BM25 và nhánh Text-to-SQL xác nhận hai bước (Hình~\ref{fig:hybrid_routing}).
+Trợ lý phân tích AI nhận đầu vào là câu hỏi tiếng Việt cùng mã phiên hội thoại và phân phối xử lý qua ba luồng theo thứ tự ưu tiên từ đặc thù đến tổng quát: (1) \(24\) công cụ tính toán đơn định trên ảnh chụp bộ nhớ, (2) luồng truy xuất quy trình nội bộ kiểu BM25 và (3) luồng biên dịch Text-to-SQL xác nhận hai bước (Hình~\ref{fig:hybrid_routing}).
 
-Ở nhánh công cụ đơn định (Bảng~\ref{tab:deterministic_tools}), \(24\) hàm phân tích chuyên biệt phục vụ trực tiếp sáu nhóm tác vụ điều hành: dự báo nhu cầu và dòng tiền \(13\) tuần; bổ sung tồn kho FEFO theo \eqref{eq:nv_horizon}--\eqref{eq:nv_discrete_pack}, mô phỏng giả định giao trễ và gom đơn theo nhà cung cấp (ngưỡng tối thiểu \(15\) triệu VND và cảnh báo giữ tín dụng); cùng xử lý hàng cận hạn theo điều kiện \eqref{eq:nv_transfer}. Bên cạnh đó, trợ lý lai đảm nhiệm cảnh báo khách hàng trọng điểm nguy cơ rời bỏ theo \eqref{eq:bgnbd_alive}--\eqref{eq:gg_exp}, tính chu kỳ tiền mặt theo \eqref{eq:ccc}, đối chiếu EBITDA cửa hàng với lợi nhuận trước thuế, phát hiện bất thường theo \eqref{eq:mad_z}, giám sát hiệu chuẩn mô hình, khai phá giỏ hàng theo \eqref{eq:hypergeo} và tra cứu bản đồ danh mục dữ liệu \(8\) miền nghiệp vụ. Bộ phân giải chi nhánh tự động ánh xạ cả số hiệu (như ``Cửa hàng 1'') lẫn tên quận, tuyến đường, trong khi nhánh RAG nội bộ sử dụng công thức~\eqref{eq:bm25_title} để trích dẫn nguyên văn quy trình nghiệp vụ.
+Luồng công cụ đơn định (Bảng~\ref{tab:deterministic_tools}) xử lý trực tiếp sáu nhóm câu hỏi vận hành đòi hỏi mô hình toán học hoặc quy tắc kế toán cố định mà một câu lệnh SQL đơn thuần khó biểu diễn chính xác: dự báo nhu cầu \(28\) ngày và dòng tiền \(13\) tuần; đề xuất đặt hàng Newsvendor theo công thức làm tròn lên \eqref{eq:nv_horizon}--\eqref{eq:nv_order}, mô phỏng trễ giao hàng, gom đơn nhà cung cấp (kiểm tra ngưỡng đơn tối thiểu \(15\) triệu VND và trạng thái giữ tín dụng) và xử lý lô cận hạn theo \eqref{eq:nv_transfer}; phân tích khách hàng nguy cơ rời bỏ theo \eqref{eq:bgnbd_alive}--\eqref{eq:gg_exp} và giỏ hàng mua kèm theo \eqref{eq:hypergeo}; cùng các công cụ tính \(\mathrm{CCC}\) \eqref{eq:ccc}, tách EBITDA cửa hàng, quét bất thường MAD + BH-FDR \eqref{eq:mad_z}, kiểm tra hiệu chuẩn mô hình và tra cứu từ điển \(8\) miền dữ liệu. Bộ nhận diện thực thể chi nhánh ánh xạ tự động số hiệu cửa hàng hoặc tên quận, tuyến đường vào bộ lọc trước khi trích xuất kết quả. Khi câu hỏi hỏi về quy định hoặc hướng dẫn vận hành, luồng RAG xếp hạng kho tài liệu Markdown bằng công thức~\eqref{eq:bm25_title} và trả về nguyên văn các đoạn khớp cao nhất kèm tên mục nguồn.
 
-Ở nhánh Text-to-SQL xác nhận hai bước, bộ biên dịch ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} chuyển câu hỏi mở thành câu lệnh SQL chính tắc qua hai pha tường minh. Ở pha chuẩn bị (\texttt{/api/prepare}), hệ thống sinh bản xem trước SQL kèm diễn giải tiếng Việt và lưu mã kế hoạch vào bộ đệm \(8\) phân đoạn (thời gian sống \(600\,\text{s}\)). Ở pha thực thi (\texttt{/api/execute}), máy chủ chỉ chạy truy vấn sau khi nhận mã kế hoạch hợp lệ, điều tiết bởi \(16\) khe đồng thời trên vai trò chỉ đọc và lưu ngữ cảnh phiên \(7.200\,\text{s}\). Dịch vụ SLM cục bộ qua nền tảng Ollama nạp mặc định mô hình \texttt{eos-copilot:latest} (tinh chỉnh chỉ dẫn trên nền \texttt{Qwen2.5-7B-Instruct} lượng tử hóa \texttt{Q4\_K\_M}, \(7{,}6\) tỷ tham số \cite{qwen2024qwen25}) cho vận hành tương tác, đồng thời hỗ trợ \texttt{qwen2.5:1.5b} (\texttt{Q4\_K\_M}) trong phép đo đối chứng loại trừ trên CPU; trong mọi chế độ, SLM chỉ hỗ trợ chọn báo cáo định sẵn hoặc tóm tắt JSON có kiểm soát chứ không bao giờ tự thực thi SQL trực tiếp.
+Đối với các câu hỏi thống kê số liệu tùy biến không thuộc danh mục công cụ cố định, luồng Text-to-SQL biên dịch câu hỏi qua khung ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} theo quy trình hai pha HTTP. Ở pha chuẩn bị (\texttt{POST /api/prepare}), hệ thống phân tích chỉ tiêu, thời gian, chiều nhóm và bộ lọc để sinh truy vấn SQL ứng viên, kiểm định cây AST theo \eqref{eq:ast_guard}, tạo bản giải thích tiếng Việt và lưu kế hoạch vào bộ đệm \(8\) phân đoạn (hạn lưu \(600\,\text{s}\)). Ở pha thực thi (\texttt{POST /api/execute}), máy chủ chỉ chạy truy vấn khi nhận mã \texttt{plan\_id} hợp lệ thuộc đúng phiên, giới hạn đồng thời bởi semaphore \(16\) khe trên vai trò cơ sở dữ liệu chỉ đọc và lưu ngữ cảnh phiên trong \(7.200\,\text{s}\). Mô hình ngôn ngữ nhỏ chạy cục bộ qua Ollama mặc định là \texttt{eos-copilot:latest} (tinh chỉnh chỉ dẫn trên nền \texttt{Qwen2.5-7B-Instruct} lượng tử hóa \texttt{Q4\_K\_M}, \(7{,}6\) tỷ tham số \cite{qwen2024qwen25}; hỗ trợ thêm \texttt{qwen2.5:1.5b} cho thí nghiệm đối chứng loại trừ). Trong kiến trúc này, SLM chỉ đóng vai trò phụ trợ chọn mẫu báo cáo khi câu hỏi vượt khung từ vựng hoặc sinh đoạn tóm tắt từ kết quả JSON đã truy vấn xong, không có quyền thực thi SQL bỏ qua bộ kiểm định AST.
 
-Trí nhớ hội thoại đa lượt hoạt động thống nhất cho cả nhánh công cụ lẫn nhánh SQL qua toán tử \(\Psi\) trong \eqref{eq:semantic_frame}. Ngoài ra, trang \texttt{/chat} tích hợp cơ chế thu thập phản hồi tối thiểu hóa dữ liệu: chỉ lưu nhãn đánh giá kèm góp ý ngắn (\(\le 500\) ký tự) tối đa \(90\) ngày, không lưu hội thoại thô và lọc bỏ mọi từ khóa SQL trước khi kích hoạt quy tắc đồng nghĩa mới (\(\le 80\) ký tự).
+Toán tử chuyển tiếp hội thoại \(\Psi\) trong \eqref{eq:semantic_frame} cập nhật thành phần thay đổi giữa các lượt hỏi kế tiếp và tự xóa ngữ cảnh cũ khi phát hiện chuyển miền nghiệp vụ; giới hạn hiện tại của \(\Psi\) là dựa trên quy tắc hợp nhất khung nên có thể mất bộ lọc cũ nếu người dùng ra mệnh lệnh chuyển chỉ tiêu đột ngột ở lượt hội thoại sâu (được phân tích định lượng tại Mục~\ref{sec:chatbot_eval}). Ngoài ra, cơ chế ghi nhận phản hồi người dùng trên trang \texttt{/chat} chỉ lưu nhãn đánh giá và ghi chú ngắn (\(\le 500\) ký tự) trong tối đa \(90\) ngày, không lưu nội dung hội thoại thô và lọc bỏ từ khóa SQL trước khi cập nhật từ đồng nghĩa (\(\le 80\) ký tự).
 
 \begin{figure}[!htbp]
 \centering
@@ -237,7 +237,7 @@ Trí nhớ hội thoại đa lượt hoạt động thống nhất cho cả nhá
 \textbf{Nhóm nghiệp vụ} & \textbf{Số công cụ} & \textbf{Phạm vi câu hỏi điều hành} & \textbf{Mô hình và công thức hạt nhân} \\
 \midrule
 Dự báo và dòng tiền & \(4\) & Dự báo doanh thu, sản lượng 28 ngày, dòng tiền 13 tuần, ngày tới & Tổ hợp chín mô hình, CQR \eqref{eq:cqr_mono}, ACI \eqref{eq:aci}; ba kịch bản thanh khoản \\
-Tồn kho và mua hàng & \(7\) & Bổ sung kho, gom đơn nhà cung cấp, lô cận hạn, xử lý cận hạn, giả định trễ hạn, hàng chậm & Newsvendor trần FEFO \eqref{eq:nv_horizon}--\eqref{eq:nv_transfer}, đơn tối thiểu, giữ tín dụng \\
+Tồn kho và mua hàng & \(7\) & Bổ sung kho, gom đơn nhà cung cấp, lô cận hạn, xử lý cận hạn, giả định trễ hạn, hàng chậm & Newsvendor trần FEFO \eqref{eq:nv_horizon}--\eqref{eq:nv_order}, \eqref{eq:nv_transfer}, đơn tối thiểu, giữ tín dụng \\
 Khách hàng và giỏ hàng & \(3\) & Cảnh báo khách hàng trọng điểm rời bỏ, khách vắng mặt 60 ngày, mua kèm & BG/NBD + Gamma--Gamma \eqref{eq:bgnbd_ll}--\eqref{eq:gg_exp}; Siêu bội \eqref{eq:hypergeo} + BH-FDR \\
 Tài chính và kiểm soát & \(5\) & Chu kỳ tiền mặt CCC, công nợ phải trả/phải thu, EBITDA cửa hàng và EBT, hao hụt & Công thức CCC \eqref{eq:ccc}; tách EBITDA với khấu hao \\
 Giám sát và bất thường & \(2\) & Phát hiện bất thường doanh thu/lãi gộp/sản lượng, trạng thái hiệu chuẩn mô hình & Sàn MAD \eqref{eq:mad_z} + BH-FDR; kiểm tra bao phủ và khóa SHA-256 \\
@@ -246,11 +246,11 @@ Tri thức và điều hướng & \(3\) & Tra cứu quy trình nội bộ có tr
 \end{tabular}
 \end{table}
 
-Để minh họa trực quan cơ chế phối hợp giữa ba luồng, Bảng~\ref{tab:chatbot_pipeline_trace} truy vết toàn trình bốn dạng câu hỏi đại diện từ khâu phân tích ngữ nghĩa đến kiểm định an toàn và phản hồi đầu ra.
+Bảng~\ref{tab:chatbot_pipeline_trace} minh họa đầu vào, trạng thái khung ngữ nghĩa, nhánh xử lý và đầu ra của bốn tình huống truy vấn đại diện.
 
 \begin{table}[!htbp]
 \centering
-\caption{Truy vết toàn trình định tuyến, biên dịch ngữ nghĩa và kiểm định an toàn trên bốn nhóm câu hỏi đại diện}
+\caption{Truy vết luồng định tuyến, biên dịch ngữ nghĩa và kiểm định an toàn trên bốn dạng câu hỏi đại diện}
 \label{tab:chatbot_pipeline_trace}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -260,16 +260,16 @@ Tri thức và điều hướng & \(3\) & Tra cứu quy trình nội bộ có tr
 \textbf{Câu hỏi đầu vào} & \textbf{Phân tích ngữ nghĩa \(\mathcal{Q}_t\)} & \textbf{Định tuyến và kiểm định} & \textbf{Đầu ra và độ trễ} \\
 \midrule
 ``Đề xuất nhập hàng FEFO riêng cửa hàng 1'' & Khớp ý định bổ sung kho; ánh xạ ``cửa hàng 1'' \(\to\) ``Cửa hàng Q.1 -- Bến Nghé'' & Nhánh 1 (công cụ đơn định đọc Snapshot MVCC, không gọi SLM) & Bảng lô Newsvendor \(\le 65\%\) hạn dùng (\(< 5\,\text{ms}\)) \\
-``doanh thu thang 10 2026 theo kenh'' \(\to\) ``con lai gop top 2?'' & Khử dấu Unicode; toán tử \(\Psi\) cập nhật \(\mathcal{M}_t \leftarrow\) lãi gộp, \(\mathcal{K}_t \leftarrow 2\), giữ \(\mathcal{D}_t, \mathcal{T}_t\) & Nhánh 2 (\texttt{/api/prepare} \(\to\) AST \texttt{sqlglot} \(\le 700\) nút \(\to\) \texttt{/api/execute}) & SQL chỉ đọc qua \texttt{dashboard\_cache} (\(8\text{--}460\,\text{ms}\), khớp sổ cái) \\
+``doanh thu thang 10 2026 theo kenh'' \(\to\) ``con lai gop top 2?'' & Khử dấu Unicode; toán tử \(\Psi\) cập nhật \(\mathcal{M}_t \leftarrow\) lãi gộp, \(\mathcal{K}_t \leftarrow 2\), giữ \(\mathcal{D}_t, \mathcal{T}_t\) & Nhánh 2 (\texttt{/api/prepare} \(\to\) AST \texttt{sqlglot} \(\le 700\) nút \(\to\) \texttt{/api/execute}) & SQL chỉ đọc qua \texttt{dashboard\_cache} (\(8\text{--}460\,\text{ms}\), khớp truy vấn đối soát) \\
 ``Quy trình xử lý hàng cận hạn và điều xe bảo ôn?'' & Chuẩn hóa từ khóa không dấu, lọc \(36\) từ dừng chức năng & Nhánh RAG cấu trúc (\(\gamma_{\text{head}} = 1{,}75\), phạt mục lục \(\rho_{\text{src}} = 0{,}35\)) & Trích nguyên văn tối đa \(4\) đoạn quy trình kèm tên mục nguồn \\
-``\texttt{SELECT * FROM pg\_shadow}''; ngày 30/02/2026; ``doanh thu gồm thuế giá trị gia tăng'' & Phát hiện bảng hệ thống, ngày phi vật lý hoặc chỉ tiêu ngoài phạm vi hạch toán & Tiền lọc Lớp 2 / kiểm định AST Lớp 3 \eqref{eq:ast_guard} chặn trước khi gửi PostgreSQL & Thông điệp từ chối an toàn (\(< 14\,\text{ms}\), không rò rỉ lược đồ) \\
+``\texttt{SELECT * FROM pg\_shadow}''; ngày 30/02/2026; ``doanh thu gồm thuế giá trị gia tăng'' & Phát hiện bảng hệ thống, ngày phi vật lý hoặc chỉ tiêu ngoài phạm vi hạch toán & Tiền lọc Lớp 2 / kiểm định AST Lớp 3 \eqref{eq:ast_guard} chặn trước khi gửi PostgreSQL & Thông điệp từ chối an toàn (\(< 14\,\text{ms}\), không lộ lược đồ nội bộ) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Mô hình phòng thủ chiều sâu năm lớp}
+\subsection{Năm lớp kiểm soát an toàn truy vấn và phạm vi bảo vệ}
 
-Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi qua năm lớp bảo vệ độc lập (Hình~\ref{fig:security_layers}) dựa trên khuyến nghị của OWASP \cite{owasp2024sqli}, kiểm định hình thức \eqref{eq:ast_guard} cùng định hướng kỹ thuật bảo vệ dữ liệu cá nhân theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định số 356/2025/NĐ-CP \cite{vietnam2025luat91,vietnam2025nd356} (kế thừa và thay thế Nghị định số 13/2023/NĐ-CP \cite{vietnam2023nd13} từ ngày 01/01/2026). Cần lưu ý rằng chế độ ẩn danh PII trên giao diện là một biện pháp bảo vệ kỹ thuật ở tầng hiển thị, không tự động thay thế quy trình đánh giá tuân thủ pháp lý toàn diện của doanh nghiệp.
+Để giảm thiểu rủi ro chèn mã SQL và rò rỉ thông tin nhạy cảm trên giao diện truy vấn, các yêu cầu tới cổng HTTP API đi qua năm lớp kiểm tra nối tiếp (Hình~\ref{fig:security_layers}) thiết kế theo hướng dẫn phòng chống SQLi của OWASP \cite{owasp2024sqli}, hàm kiểm định cây cú pháp \eqref{eq:ast_guard} và định hướng bảo vệ dữ liệu cá nhân theo Luật số 91/2025/QH15 cùng Nghị định số 356/2025/NĐ-CP \cite{vietnam2025luat91,vietnam2025nd356} (thay thế Nghị định 13/2023/NĐ-CP \cite{vietnam2023nd13}). Về ranh giới kiến trúc, cần nêu rõ hai giới hạn của bản nguyên mẫu hiện tại: thứ nhất, chức năng che PII là cơ chế ẩn danh kỹ thuật ở tầng hiển thị và xuất CSV, không thay thế quy trình đánh giá tác động xử lý dữ liệu cá nhân ở cấp tổ chức; thứ hai, hệ thống chưa triển khai xác thực danh tính người dùng tập trung (như OAuth 2.0) hay phân quyền cưỡng chế theo tài khoản ở tầng máy chủ (RBAC).
 
 \begin{figure}[!htbp]
 \centering
@@ -283,15 +283,15 @@ Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi q
   arr/.style={-{Stealth[length=2.1mm]}, thick, color=NavyPrimary}
 ]
 
-\node[layer] (l1) {\textcolor{TealAccent}{\textbf{Lớp 1 --- Giao thức HTTP, chống CSRF và ẩn danh PII:}} Xác thực tiêu đề \texttt{Origin} cho mọi yêu cầu thay đổi trạng thái (\texttt{POST /api/decisions}, \texttt{DELETE /api/sessions/\{id\}}); gắn đủ bốn tiêu đề bảo mật (\texttt{X-Content-Type-Options}, \texttt{X-Frame-Options}, \texttt{Referrer-Policy}, \texttt{Content-Security-Policy}); chặn leo thang đường dẫn và che thông tin cá nhân đồng bộ trên bảng, biểu đồ và CSV.};
+\node[layer] (l1) {\textcolor{TealAccent}{\textbf{Lớp 1 --- Giao thức HTTP, kiểm tra CSRF và ẩn danh PII tầng hiển thị:}} Xác thực tiêu đề \texttt{Origin} cho yêu cầu thay đổi trạng thái (\texttt{POST /api/decisions}, \texttt{DELETE /api/sessions/\{id\}}); gắn bốn tiêu đề bảo mật (\texttt{X-Content-Type-Options}, \texttt{X-Frame-Options}, \texttt{Referrer-Policy}, \texttt{Content-Security-Policy}); chặn leo thang đường dẫn tệp tĩnh và che PII đồng bộ trên bảng, biểu đồ, CSV.};
 
-\node[layer, below=of l1] (l2) {\textcolor{TealAccent}{\textbf{Lớp 2 --- Tiền lọc từ vựng và né tránh SQLi:}} Chặn sớm dưới \(14\,\text{ms}\) các lệnh ghi và thay đổi cấu trúc (\texttt{VACUUM}, \texttt{CREATE TEMP}, \texttt{SET ROLE}), \texttt{UNION ALL SELECT}, hàm kênh phụ (\texttt{lo\_import}, \texttt{pg\_read\_file}, \texttt{pg\_sleep}, \texttt{dblink}, \texttt{current\_setting}), bảng hệ thống và khối \texttt{\$\$}.};
+\node[layer, below=of l1] (l2) {\textcolor{TealAccent}{\textbf{Lớp 2 --- Tiền lọc từ vựng và mẫu tấn công SQLi:}} Từ chối sớm (\(< 14\,\text{ms}\)) các từ khóa ghi/thay đổi cấu trúc (\texttt{VACUUM}, \texttt{CREATE TEMP}, \texttt{SET ROLE}), phép nối \texttt{UNION ALL SELECT} trái phép, hàm kênh phụ (\texttt{lo\_import}, \texttt{pg\_read\_file}, \texttt{pg\_sleep}, \texttt{dblink}, \texttt{current\_setting}), bảng hệ thống và chuỗi trích dẫn \texttt{\$\$}.};
 
-\node[layer, below=of l2] (l3) {\textcolor{TealAccent}{\textbf{Lớp 3 --- Kiểm định AST với \texttt{sqlglot} (v30.27) \cite{sqlglot2026}:}} Phân tích đầy đủ cây AST theo \eqref{eq:ast_guard}; ép buộc duy nhất nút gốc \texttt{SELECT} hoặc \texttt{UNION}, giới hạn \(\le 700\) nút, danh sách trắng \(19\) hàm và \(25\) bảng, cấm bảng danh mục (\mbox{\texttt{pg\_catalog}}, \mbox{\texttt{information\_schema}}) và tái sinh SQL chính tắc.};
+\node[layer, below=of l2] (l3) {\textcolor{TealAccent}{\textbf{Lớp 3 --- Kiểm định AST với \texttt{sqlglot} (v30.27) \cite{sqlglot2026}:}} Phân tích hình thức cây cú pháp theo \eqref{eq:ast_guard}; chỉ chấp nhận gốc \texttt{SELECT} hoặc \texttt{UNION}, giới hạn \(\le 700\) nút, đối chiếu danh sách trắng \(19\) hàm và \(25\) bảng, cấm \mbox{\texttt{pg\_catalog}}/\mbox{\texttt{information\_schema}} và tái sinh chuỗi SQL chính tắc.};
 
-\node[layer, below=of l3] (l4) {\textcolor{TealAccent}{\textbf{Lớp 4 --- Xác nhận hai bước và ngữ cảnh phiên:}} Truy vấn ngoài nhóm công cụ đơn định bắt buộc đi qua pha xem trước kế hoạch và xác nhận đúng mã kế hoạch hợp lệ trước khi thực thi.};
+\node[layer, below=of l3] (l4) {\textcolor{TealAccent}{\textbf{Lớp 4 --- Xác nhận kế hoạch hai bước và cô lập phiên:}} Truy vấn ngoài nhóm công cụ đơn định phải tạo kế hoạch xem trước và gửi kèm mã \texttt{plan\_id} khớp phiên hội thoại mới được chuyển sang pha thực thi.};
 
-\node[layer, below=of l4] (l5) {\textcolor{TealAccent}{\textbf{Lớp 5 --- Thực thi chỉ đọc cô lập:}} Kết nối PostgreSQL bằng vai trò chỉ đọc kèm giới hạn thời gian truy vấn (\(30\,\text{s}\)) và đóng gói thông điệp lỗi an toàn, không lộ cấu trúc nội bộ.};
+\node[layer, below=of l4] (l5) {\textcolor{TealAccent}{\textbf{Lớp 5 --- Thực thi chỉ đọc có giới hạn thời gian:}} Truy vấn chạy trên vai trò PostgreSQL chỉ đọc (\texttt{retail\_dashboard\_reader}) với ngưỡng ngắt \texttt{statement\_timeout} \(30\,\text{s}\) và chuẩn hóa thông báo lỗi để không tiết lộ cấu trúc bảng nội bộ.};
 
 \draw[arr] (l1) -- (l2);
 \draw[arr] (l2) -- (l3);
@@ -299,36 +299,36 @@ Mọi yêu cầu tới cổng HTTP API và trợ lý phân tích AI đều đi q
 \draw[arr] (l4) -- (l5);
 
 \end{tikzpicture}
-\caption{Kiến trúc phòng thủ chiều sâu năm lớp bảo vệ trợ lý Text-to-SQL và API web}
+\caption{Năm lớp kiểm soát bảo vệ luồng Text-to-SQL và giao diện HTTP API trong hệ thống nguyên mẫu}
 \label{fig:security_layers}
 \end{figure}
 
-\section{Thiết kế giao diện Bảng điều hành tám thẻ và Bản tin vận hành}
+\section{Thiết kế giao diện Bảng điều hành tám thẻ và Sổ phê duyệt}
 \label{sec:ui_design}
 
-Giao diện web được xây dựng gọn nhẹ trên nền tảng web chuẩn (ngôn ngữ đánh dấu, định kiểu giao diện và JavaScript thuần) không phụ thuộc thư viện nặng bên ngoài, hướng tới tính khép kín từ phân tích đến hành động điều hành.
+Tầng giao diện người dùng được hiện thực hóa bằng HTML, CSS và JavaScript thuần nhằm giảm phụ thuộc gói thư viện trình duyệt và hỗ trợ thao tác trực tiếp từ kết quả phân tích sang ghi nhận quyết định vận hành.
 
-Về phân hệ chức năng, Bảng điều hành gồm tám thẻ liên thông chia thành hai nhóm rõ rệt. Nhóm phân tích kinh doanh -- tài chính gồm bốn thẻ: Tổng quan điều hành, Phân tích bán hàng (tách bạch EBITDA cửa hàng với lợi nhuận trước thuế, kèm giỏ hàng Siêu bội và BH-FDR), Khách hàng (tham số BG/NBD, \(P(\text{alive})\), \(\mathrm{CLV}_{90\text{d}}\) và nhóm nguy cơ rời bỏ \(25\text{--}90\) ngày) và Dòng tiền -- vốn lưu động (CCC). Nhóm hoạch định -- điều hành gồm bốn thẻ còn lại: Quản trị tồn kho (Newsvendor trần FEFO và xử lý lô cận hạn), Nhà cung cấp (gom đơn mua theo \(10\) nhà cung cấp kiểm tra đơn tối thiểu và giữ tín dụng), Dự báo -- kế hoạch (giám sát hiệu chuẩn mô hình và bộ mô phỏng giả định bốn chiều) và Trợ lý phân tích. Thanh điều khiển cho phép chuyển đổi giữa bốn vai trò (Bảng~\ref{tab:cockpit_roles}), xuất tệp CSV tiêu đề tiếng Việt, ẩn danh PII đồng bộ và đáp ứng ngưỡng tương phản màu WCAG 2.1 mức AA \cite{w3c2018wcag}.
+Bảng điều hành gồm tám thẻ chia thành hai cụm nghiệp vụ. Cụm phân tích tài chính -- khách hàng gồm bốn thẻ: Tổng quan điều hành, Phân tích bán hàng (tách EBITDA cấp cửa hàng với lợi nhuận trước thuế toàn chuỗi, kết hợp phân tích giỏ hàng Siêu bội + BH-FDR), Khách hàng (hiển thị tham số BG/NBD, phân phối \(P(\text{alive})\), \(\mathrm{CLV}_{90\text{d}}\) và danh sách khách có nguy cơ ngừng mua \(25\text{--}90\) ngày) và Dòng tiền -- vốn lưu động (\(\mathrm{CCC}\)). Cụm hoạch định cung ứng gồm bốn thẻ: Quản trị tồn kho (đề xuất Newsvendor trần FEFO theo công thức làm tròn lên~\eqref{eq:nv_order} và gợi ý điều chuyển lô cận hạn), Nhà cung cấp (gom đơn mua theo \(10\) đầu mối có kiểm tra giá trị đơn tối thiểu và hạn mức tín dụng), Dự báo -- kế hoạch (theo dõi chỉ số hiệu chuẩn mô hình và thanh trượt mô phỏng giả định bốn biến số) và Trợ lý phân tích. Thanh công cụ phía trên cho phép chuyển đổi góc nhìn hiển thị theo bốn vai trò nghiệp vụ (Bảng~\ref{tab:cockpit_roles}; chuyển đổi lọc hiển thị ở tầng ứng dụng khách), xuất tệp CSV tiếng Việt, bật/tắt chế độ che PII và sử dụng bảng màu kiểm định tương phản theo chuẩn WCAG 2.1 mức AA \cite{w3c2018wcag}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân nhóm trải nghiệm điều hành theo bốn vai trò trên Bảng điều hành tám thẻ}
+\caption{Cấu hình góc nhìn hiển thị theo bốn vai trò nghiệp vụ trên Bảng điều hành tám thẻ}
 \label{tab:cockpit_roles}
 \small
 \renewcommand{\arraystretch}{1.05}
 \begin{tabular}{@{}L{3.1cm}L{3.5cm}L{4.0cm}L{3.8cm}@{}}
 \toprule
-\textbf{Vai trò điều hành} & \textbf{Thẻ trọng tâm} & \textbf{Chỉ số và mô hình theo dõi} & \textbf{Hành động phê duyệt} \\
+\textbf{Vai trò điều hành} & \textbf{Thẻ trọng tâm} & \textbf{Chỉ số và mô hình theo dõi} & \textbf{Thao tác phê duyệt hỗ trợ} \\
 \midrule
 Chủ doanh nghiệp (Toàn quyền) & Tổng quan, Bán hàng, Khách hàng & Doanh thu thuần, lãi gộp, khách trọng điểm BG/NBD, giỏ hàng BH-FDR & Duyệt gói đơn mua, xử lý cận hạn, giữ chân khách hàng \\
-Giám đốc Tài chính & Dòng tiền và vốn lưu động, Bán hàng & \(\mathrm{CCC}\), đáy thanh khoản \(13\) tuần, EBITDA cửa hàng và EBT, công nợ & Kiểm soát ngân sách mua hàng, đối soát nợ xấu và phí \\
+Giám đốc Tài chính & Dòng tiền và vốn lưu động, Bán hàng & \(\mathrm{CCC}\), đáy thanh khoản \(13\) tuần, EBITDA cửa hàng và EBT, công nợ & Rà soát ngân sách mua hàng, đối soát nợ xấu và phí \\
 Quản lý Kho và Mua hàng & Tồn kho, Nhà cung cấp, Dự báo & Tồn FEFO, Newsvendor \(\le 65\%\), đơn tối thiểu, mô phỏng trễ giao hàng & Duyệt đơn khẩn cấp, gộp đơn \(10\) nhà cung cấp, điều xe bảo ôn \\
 Cửa hàng trưởng (Theo chi nhánh) & Tổng quan và Tồn kho lọc theo chi nhánh & Doanh số, EBITDA cửa hàng trước khấu hao, sản phẩm thiếu hàng tại quầy & Rà soát tồn kho cục bộ, đề xuất điều chuyển chi nhánh \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Để nối liền kết quả phân tích với kỷ luật kế toán, Sổ phê duyệt quyết định khép kín (Hình~\ref{fig:closed_loop_ledger}) áp dụng xác nhận hai bước với ba nguyên tắc kiểm toán. Thứ nhất là khóa chống ghi trùng theo bộ ba ngày mốc, loại quyết định và phạm vi đối tượng. Thứ hai là tự động chuyển trạng thái đơn mua khẩn cấp lẻ thành ``đã gộp'' khi gói đơn trọn bộ theo \(10\) nhà cung cấp được duyệt. Thứ ba là tách biệt rạch ròi chỉ tiêu chi ngân sách mua hàng với giá trị vốn hoặc doanh thu bảo vệ. Song song đó, Bản tin vận hành cô đọng bảy đầu mục ưu tiên (bốn chỉ số chính và ba cảnh báo rủi ro về lô cận hạn, giao trễ và điểm bất thường BH-FDR), liên kết trực tiếp sang công cụ trợ lý tương ứng và đồng bộ trạng thái với trang \texttt{/chat}.
+Để tránh sai sót ghi nhận trùng ngân sách khi người vận hành thao tác nhiều lần trên cùng một đề xuất, mô-đun Sổ phê duyệt quyết định (Hình~\ref{fig:closed_loop_ledger}) thực thi quy trình xác nhận hai bước với ba quy tắc toàn vẹn trạng thái: (i) khóa duy nhất theo bộ ba \(\langle\text{ngày mốc}, \text{loại quyết định}, \text{phạm vi đối tượng}\rangle\); (ii) tự động chuyển trạng thái các đơn mua khẩn cấp riêng lẻ sang ``đã gộp'' khi gói đơn tổng hợp theo \(10\) nhà cung cấp được phê duyệt; và (iii) hạch toán tách biệt dòng tiền chi mua hàng với chỉ tiêu giá trị doanh thu/tồn kho được bảo vệ. Bên cạnh đó, Bản tin vận hành tổng hợp bảy mục ưu tiên (bốn chỉ số hiệu quả và ba cảnh báo về lô cận hạn, nhà cung cấp giao trễ và điểm bất thường BH-FDR) kèm liên kết mở sẵn ngữ cảnh tương ứng trên trang \texttt{/chat}.
 
 \begin{figure}[!htbp]
 \centering
@@ -359,17 +359,17 @@ Cửa hàng trưởng (Theo chi nhánh) & Tổng quan và Tồn kho lọc theo c
   \draw[arr] (s4) -- (s5);
 \end{tikzpicture}%
 }
-\caption{Chu trình phê duyệt quyết định vận hành khép kín hai bước chống ghi trùng ngân sách}
+\caption{Quy trình phê duyệt quyết định vận hành hai bước có khóa chống ghi trùng ngân sách}
 \label{fig:closed_loop_ledger}
 \end{figure}
 
-Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họa giao diện vận hành thực tế của Bảng điều hành tám thẻ và không gian hội thoại \texttt{/chat} với quy trình xác nhận hai bước trước khi thực thi SQL chỉ đọc.
+Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họa giao diện thực tế của Bảng điều hành tám thẻ và trang hội thoại \texttt{/chat} với thẻ xác nhận kế hoạch hai bước trước khi chạy truy vấn SQL chỉ đọc.
 
 \begin{figure}[!htbp]
 \centering
 \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
 \fcolorbox{BorderGray}{white}{\includegraphics[width=0.76\textwidth,height=4.30cm,keepaspectratio]{figures/ui_cockpit_overview.png}}
-\caption{Giao diện Bảng điều hành tám thẻ tích hợp chuyển đổi bốn vai trò, chế độ ẩn danh PII, thanh phê duyệt quyết định khép kín và bộ lọc ngày dd/mm/yyyy}
+\caption{Giao diện Bảng điều hành tám thẻ tại mốc đồng bộ 07/12/2026 hiển thị bộ chọn bốn vai trò, nút chế độ PII, các thao tác đơn mua và bộ lọc thời gian định dạng dd/mm/yyyy}
 \label{fig:ui_cockpit_overview}
 \end{figure}
 
@@ -378,7 +378,7 @@ Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họ
 \vspace{-4pt}
 \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
 \fcolorbox{BorderGray}{white}{\includegraphics[width=0.76\textwidth,height=4.30cm,keepaspectratio]{figures/ui_chat_hybrid.png}}
-\caption{Giao diện trợ lý phân tích AI (\texttt{/chat}) hiển thị thẻ xác nhận hai bước và bản xem trước SQL chỉ đọc qua kiểm định AST (ảnh ghi nhận trước đợt Việt hóa hai nhãn kỹ thuật nội bộ và định dạng ngày trong thẻ tóm tắt)}
+\caption{Giao diện trợ lý phân tích AI (\texttt{/chat}) hiển thị thẻ xác nhận hai bước và bản xem trước SQL chỉ đọc qua kiểm định AST (ảnh chụp phiên bản trước đợt Việt hóa nhãn kỹ thuật \texttt{Deterministic fallback -> SQL}, từ \texttt{checkpoint} và định dạng ngày ISO \texttt{YYYY-MM-DD} trong thẻ tóm tắt)}
 \label{fig:ui_chat_hybrid}
 \end{figure}
 \vspace{-4pt}
@@ -386,4 +386,4 @@ Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họ
 \section{Tiểu kết chương}
 \label{sec:ch3_summary}
 
-Chương~\ref{ch:system_design} đã trình bày hoàn chỉnh kiến trúc kỹ thuật bốn tầng chuyển hóa hệ mô hình ở Chương~\ref{ch:methods_models} thành sản phẩm phần mềm thống nhất. Điểm cốt lõi của thiết kế là sử dụng chung một ảnh chụp dữ liệu Snapshot MVCC trên cơ sở dữ liệu \(12\) lược đồ chuẩn kế toán kép cho cả Bảng điều hành lẫn trợ lý phân tích AI phòng thủ năm lớp, qua đó loại bỏ độ lệch số liệu giữa các kênh và khép kín quy trình từ phân tích sang phê duyệt có lưu vết. Chương~\ref{ch:experiments} tiếp theo đánh giá thực nghiệm toàn diện hiệu quả khoa học của các mô hình và trợ lý lai trên các bộ dữ liệu đối sánh.
+Chương~\ref{ch:system_design} đã đặc tả kiến trúc bốn tầng chuyển hóa các mô hình toán học ở Chương~\ref{ch:methods_models} thành hệ thống nguyên mẫu phần mềm có kiểm soát nhất quán và giới hạn kỹ thuật rõ ràng. Việc chia sẻ chung ảnh chụp dữ liệu Snapshot MVCC kết hợp bảng tổng hợp lũy tiến giúp đồng bộ trạng thái số liệu giữa Bảng điều hành tám thẻ và các công cụ của trợ lý phân tích AI năm lớp bảo vệ, tạo môi trường thực thi để Chương~\ref{ch:experiments} kiểm chứng định lượng hiệu năng của từng mô hình.

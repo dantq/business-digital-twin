@@ -1,12 +1,12 @@
 \chapter[Kiểm thử hệ thống, hiệu năng và an toàn thông tin]{Kiểm thử hệ thống, hiệu năng và~an~toàn~thông~tin}
 \label{ch:testing_security}
 
-Chương này đánh giá độ tin cậy kỹ thuật, khả năng chịu tải đồng thời, mức độ an toàn trước tấn công chèn mã SQL và chất lượng giao diện của hệ thống nguyên mẫu Bản sao Số bán lẻ thông qua sáu tầng kiểm thử độc lập, từ kiểm thử đơn vị đến kiểm thử áp lực, ma trận bảo mật và kiểm toán tương phản màu theo ngưỡng WCAG 2.1 mức AA.
+Chương này trình bày quy trình kiểm thử phần mềm đối với hệ thống nguyên mẫu Bản sao Số bán lẻ, được phân tách rạch ròi thành ba nhóm đánh giá khác nhau về mục tiêu kỹ thuật: (1) kiểm thử tính đúng đắn chức năng và toàn vẹn dữ liệu; (2) kiểm thử hiệu năng phản hồi và giới hạn chịu tải trên môi trường máy chủ đơn tiến trình; và (3) kiểm thử an toàn thông tin trong phạm vi mô hình đe dọa đã định nghĩa, kèm kiểm toán tương phản màu giao diện theo chuẩn WCAG 2.1 mức AA.
 
-\section{Tổng quan chiến lược kiểm thử đa tầng}
+\section{Kiểm thử tính đúng đắn chức năng và chiến lược kiểm thử đa tầng}
 \label{sec:test_strategy}
 
-Để kiểm chứng toàn trình một hệ thống kết hợp mô hình thống kê, cơ sở dữ liệu PostgreSQL, trợ lý phân tích AI tích hợp SLM và giao diện web tương tác, quy trình nghiệm thu được tổ chức qua sáu tầng độc lập (Bảng~\ref{tab:test_overview}). Trong các bảng đo tốc độ phản hồi của chương này (\(1.000\,\text{ms} = 1\) giây), \(p_{50}\) (trung vị) là thời gian mà \(50\%\) số lượt truy cập hoàn tất nhanh hơn mức đó, còn \(p_{95}\) là ngưỡng thời gian bao phủ \(95\%\) số lượt truy cập (phản ánh độ mượt ngay cả với nhóm truy vấn nặng; cả hai chỉ số càng thấp hệ thống càng nhanh).
+Quy trình xác minh phần mềm được tổ chức qua bảy bộ kiểm thử tự động bao phủ từ hàm toán học đơn lẻ đến luồng HTTP tích hợp PostgreSQL và Ollama (Bảng~\ref{tab:test_overview}). Trong các phép đo thời gian phản hồi (\(1.000\,\text{ms} = 1\,\text{s}\)), phân vị \(p_{50}\) phản ánh độ trễ trung vị của yêu cầu điển hình, còn \(p_{95}\) phản ánh biên độ trễ của \(5\%\) yêu cầu nặng nhất trong tập thử nghiệm.
 
 \begin{table}[!htbp]
 \centering
@@ -56,10 +56,10 @@ Tồn kho, khách hàng, vận hành & Tối ưu kho, kiện rời rạc, bản 
 \end{tabular}
 \end{table}
 
-\section{Phân tích kiểm thử áp lực 1.500 kịch bản}
+\section{Kiểm thử hiệu năng và giới hạn chịu tải đơn tiến trình}
 \label{sec:stress_1500}
 
-Chiến dịch kiểm thử áp lực \(1.500\) kịch bản được thực thi trên máy trạm CPU Intel Core i5-12400F, bộ nhớ \(16\,\text{GB}\), PostgreSQL cục bộ và dịch vụ Ollama nạp SLM \texttt{qwen2.5:1.5b} trong tổng thời gian \(508{,}74\,\text{s}\). Toàn bộ \(1.500/1.500\) kịch bản đạt chuẩn với độ trễ \(p_{50} = 113{,}4\,\text{ms}\), \(p_{95} = 1.244{,}3\,\text{ms}\) và \(p_{99} = 2.016{,}2\,\text{ms}\) (Bảng~\ref{tab:stress_1500} và Hình~\ref{fig:stress_latency}).
+Các phép thử hiệu năng dưới đây được thực hiện trên một máy trạm cục bộ duy nhất (CPU Intel Core i5-12400F, RAM \(16\,\text{GB}\), ổ cứng NVMe, PostgreSQL \(18\) cục bộ và máy chủ ứng dụng chạy trên một tiến trình Python đơn). Việc nêu rõ cấu hình này nhằm đặt đúng phạm vi diễn giải cho ba kịch bản tải có tính chất khác nhau. Trước hết, chiến dịch kiểm thử áp lực hỗn hợp \(1.500\) kịch bản (chạy cùng dịch vụ Ollama nạp \texttt{qwen2.5:1.5b} trong \(508{,}74\,\text{s}\)) hoàn thành \(1.500/1.500\) ca với độ trễ tổng hợp \(p_{50} = 113{,}4\,\text{ms}\), \(p_{95} = 1.244{,}3\,\text{ms}\) và \(p_{99} = 2.016{,}2\,\text{ms}\) (Bảng~\ref{tab:stress_1500} và Hình~\ref{fig:stress_latency}).
 
 \begin{table}[!htbp]
 \centering
@@ -150,7 +150,7 @@ Trong suốt chiến dịch áp lực, Singleflight hợp nhất \(34\) truy v�
 \label{fig:stress_latency}
 \end{figure}
 
-Để lượng hóa quy luật co giãn hiệu năng theo mức đồng thời (tách với phép thử ngắn \(160\) yêu cầu), Bảng~\ref{tab:concurrency_matrix} đo ma trận chịu tải \textbf{\(5.000\) yêu cầu HTTP} qua năm mức (\(1, 8, 16, 32, 64\) luồng \(\times\ 1.000\) yêu cầu; nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}) với tải hỗn hợp \(10\) tác vụ (\(30\%\) trạng thái/bản tin/sổ quyết định, \(20\%\) phân rã doanh số, \(20\%\) công cụ đơn định, \(20\%\) SQL hai bước và \(10\%\) ảnh chụp nén \texttt{gzip}). Hệ thống đạt \textbf{\(0{,}0\%\) lỗi trên \(5.000\) yêu cầu}, thông lượng tăng từ \(17{,}0\)/s lên \(51{,}1\text{--}59{,}6\)/s; nhờ bộ đệm LRU (\(\approx 200\) lượt trúng đệm/mức) và Singleflight, giao dịch chạm PostgreSQL ổn định ở \(402\text{--}494\) lượt, CPU chiếm \(12{,}5\%\text{--}13{,}9\%\) (\(\approx 1{,}6\) nhân trên tiến trình Python đơn) và RAM RSS giữ phẳng \(192\text{--}194\,\text{MB}\).
+Để đánh giá đặc tính co giãn theo số luồng đồng thời một cách có hệ thống (tách biệt với phép thử ngắn \(160\) yêu cầu có tỷ lệ trúng bộ đệm cao ở trên), Bảng~\ref{tab:concurrency_matrix} báo cáo ma trận tải \textbf{\(5.000\) yêu cầu HTTP} qua năm mức đồng thời (\(1, 8, 16, 32, 64\) luồng \(\times\ 1.000\) yêu cầu; nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}) với cơ cấu \(10\) loại yêu cầu (\(30\%\) trạng thái/bản tin/sổ quyết định, \(20\%\) phân rã doanh số, \(20\%\) công cụ đơn định, \(20\%\) SQL hai bước và \(10\%\) ảnh chụp nén \texttt{gzip}). Kết quả ghi nhận \(0{,}0\%\) lỗi HTTP trên toàn bộ \(5.000\) yêu cầu và bộ nhớ RAM RSS giữ ổn định quanh \(192\text{--}194\,\text{MB}\). Đồng thời, số liệu bộc lộ rõ giới hạn vật lý của kiến trúc máy chủ đơn tiến trình: thông lượng tăng nhanh từ \(17{,}0\)/s (\(1\) luồng) lên \(57{,}3\)/s (\(16\) luồng) nhưng bão hòa quanh ngưỡng \(52{,}9\text{--}59{,}6\) yêu cầu/giây ở \(32\text{--}64\) luồng khi mức sử dụng CPU tiến trình Python chạm trần khóa thông dịch toàn cục (GIL, \(\approx 13{,}7\%\text{--}13{,}9\%\) tổng công suất hệ thống đa luồng, tương đương \(\approx 1{,}6\) nhân lô-gic), kéo \(p_{95}\) tăng tuyến tính lên \(2.009{,}4\,\text{ms}\) ở \(64\) luồng. Do đó, kết quả này chứng nhận độ ổn định cho quy mô nhóm điều hành nội bộ, chưa phải bằng chứng cho khả năng mở rộng trực tiếp lên hàng trăm chi nhánh truy cập đồng thời nếu chưa triển khai đa tiến trình công nhân.
 
 \begin{table}[!htbp]
 \centering
@@ -230,4 +230,4 @@ Giao diện \texttt{/chat} và PII & Hỗ trợ gợi ý nhanh khi câu hỏi m�
 \section{Tiểu kết chương}
 \label{sec:ch5_summary}
 
-Chương~\ref{ch:testing_security} đã khẳng định độ ổn định vận hành và tính an toàn thực tế của hệ thống qua sáu tầng kiểm định bổ trợ nhau, bảo đảm không đánh đổi giữa tốc độ tương tác, độ chính xác kế toán và phòng thủ tấn công. Kết hợp với các bằng chứng thực nghiệm ở Chương~\ref{ch:experiments}, toàn bộ hệ thống sẵn sàng để tổng kết mức độ đáp ứng câu hỏi nghiên cứu, nhận diện thẳng thắn giới hạn và đề xuất lộ trình chuyển giao tại Phần~\ref{part:conclusion}.
+Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(215/215\) kiểm thử đơn vị và tích hợp, \(122/122\) ca kiểm thử web), đặc tính hiệu năng đơn tiến trình (\(0{,}0\%\) lỗi trên \(5.000\) yêu cầu đồng thời với ngưỡng bão hòa thông lượng \(\approx 60\) yêu cầu/giây do giới hạn GIL) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công cú pháp/giao thức, trong khi ghi nhận rõ việc chưa có xác thực OAuth 2.0/RBAC phía máy chủ). Các kết quả và giới hạn kỹ thuật này cùng với bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.

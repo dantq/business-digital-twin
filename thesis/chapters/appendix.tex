@@ -23,7 +23,7 @@ TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -
 python scripts/verify_thesis_reproducibility.py
 \end{lstlisting}
 
-Thẻ \texttt{thesis-final-2026-12-09} chốt đồng bộ tuyệt đối giữa mã nguồn, README và PDF (\(24\) công cụ đơn định, \(215\) kiểm thử và \(15\) tệp JSON kèm băm SHA-256 ở Phụ lục~\ref{app:artifact_list}).
+Thẻ \texttt{thesis-final-2026-12-09} đồng bộ mã nguồn, tài liệu hướng dẫn và bản khóa luận (\(24\) công cụ đơn định, \(215\) kiểm thử và \(15\) tệp JSON kèm băm SHA-256 ở Phụ lục~\ref{app:artifact_list}).
 
 \vspace{-12pt}
 \section{Lệnh kiểm thử web, bộ chuẩn 250 câu AI và ma trận tải 5.000 yêu cầu}
@@ -159,7 +159,7 @@ business-digital-twin/
 |     |-- customer_clv.py           # (*@MLE chính xác BG/NBD và Gamma--Gamma@*)
 |     |-- business_ops.py           # (*@CCC, EBITDA cửa hàng, gom đơn mua, cận hạn, giỏ hàng@*)
 |     |-- decision_briefing.py      # (*@Bản tin vận hành 7 đầu mục ưu tiên@*)
-|     |-- decisions.py              # (*@Sổ phê duyệt quyết định khép kín 2 bước@*)
+|     |-- decisions.py              # (*@Sổ phê duyệt quyết định hai bước chống ghi trùng@*)
 |     |-- inventory_rl.py           # (*@Môi trường FEFO và đối chứng Offline DQN@*)
 |     |-- ml_models.py / ml_report.py # (*@Học máy đối chứng và giám sát hiệu chuẩn mô hình@*)
 |     |-- sql_chat.py               # (*@Text-to-SQL 2 bước, tiền lọc và AST sqlglot@*)

@@ -1,6 +1,6 @@
 {
   "release_tag": "thesis-final-2026-12-09",
-  "generated_at": "2026-12-09T07:57:40.343815+00:00",
+  "generated_at": "2026-12-09T09:22:03.038799+00:00",
   "environment": {
     "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.14.7",
@@ -158,8 +158,8 @@
       },
       {
         "path": "docs/EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json",
-        "bytes": 40247,
-        "sha256": "43db5dd5397d3b0685f8fbaa073f86be76fb78924446ca9c94f7adbbce9fc939"
+        "bytes": 41285,
+        "sha256": "4473c7515da8ad46e8da050a9abe55c1f11ab5c4d62293eec84072b85cf63568"
       },
       {
         "path": "docs/EXPERIMENT-INVENTORY-RIGOR-V6.json",
@@ -206,23 +206,23 @@
   "deliverable_hashes": [
     {
       "path": "Khoa-Luan-Tot-Nghiep.pdf",
-      "bytes": 2386412,
-      "sha256": "432b612dd889fdfc9663cf1883a6eaf2d2497a93674ae96eb9c44cb5ce640539"
+      "bytes": 2427075,
+      "sha256": "86567014eae0e84846b06373fdde14f04b415475559dca88a270a164d584d6b7"
     },
     {
       "path": "thesis-overleaf.zip",
-      "bytes": 1454939,
-      "sha256": "9711b8bc861ff7fd8016fb20e342b5ba019d75d95628221c768b18a8a5bb94fe"
+      "bytes": 1460730,
+      "sha256": "543f54f9122932598976d972f8541867cf465abae6e18f58300ff0c4e093853d"
     },
     {
       "path": "Slide-Bao-Ve-Khoa-Luan-HUET.pptx",
-      "bytes": 5388805,
-      "sha256": "84873ed3be522ca1238f8813a43eaa9f0c56d7b219abf0d221a16051c6ddf0bf"
+      "bytes": 5388795,
+      "sha256": "98a6d66f431c6fb971cf478b696d65630739b5aa5f86e052359b5a18fa22b3b5"
     },
     {
       "path": "README.md",
-      "bytes": 13630,
-      "sha256": "22be59b5c4a8b6f6b3b1f14ac91d9351f716447574a6abb9fe18d6e111434cdf"
+      "bytes": 13727,
+      "sha256": "f0df7b63d8d0cf665aa66b789dd703b692cb1f3e06e136f7749ec1eaa2a7bbb7"
     }
   ],
   "core_module_hashes": [

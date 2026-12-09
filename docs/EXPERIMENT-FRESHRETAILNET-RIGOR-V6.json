@@ -364,7 +364,9 @@
           "linear_hour_scaling": 0.002614123910062105
         }
       }
-    }
+    },
+    "top50_90_unique_stores": 50,
+    "top50_90_unique_products": 2
   },
   "rolling_origin_5_windows": {
     "protocol": "5 expanding rolling-origin 7-day windows (days 63..97, N = 1,750 total obs); Top 50 series selected strictly on days 1..62",
@@ -534,7 +536,24 @@
         "coverage_instock_mean_pct": 91.03,
         "coverage_instock_sd_pct": 5.48,
         "mpiw_mean": 13.6892,
-        "mpiw_sd": 3.3253
+        "mpiw_sd": 3.3253,
+        "pooled_instock_pct": 90.85,
+        "cluster_bootstrap_50series_ci95_all_pct": [
+          86.69,
+          90.69
+        ],
+        "cluster_bootstrap_50series_ci95_instock_pct": [
+          88.35,
+          93.01
+        ],
+        "moving_block_7d_bootstrap_ci95_all_pct": [
+          84.86,
+          91.54
+        ],
+        "moving_block_7d_bootstrap_ci95_instock_pct": [
+          86.34,
+          94.42
+        ]
       },
       "refitted_cqr": {
         "coverage_all_mean_pct": 83.14,
@@ -542,7 +561,24 @@
         "coverage_instock_mean_pct": 85.58,
         "coverage_instock_sd_pct": 20.48,
         "mpiw_mean": 13.2738,
-        "mpiw_sd": 5.6676
+        "mpiw_sd": 5.6676,
+        "pooled_instock_pct": 85.43,
+        "cluster_bootstrap_50series_ci95_all_pct": [
+          81.37,
+          84.74
+        ],
+        "cluster_bootstrap_50series_ci95_instock_pct": [
+          83.07,
+          87.56
+        ],
+        "moving_block_7d_bootstrap_ci95_all_pct": [
+          68.97,
+          90.29
+        ],
+        "moving_block_7d_bootstrap_ci95_instock_pct": [
+          69.54,
+          94.74
+        ]
       }
     },
     "wilcoxon_holm_50series_all_days_hybrid_vs": {
@@ -1110,7 +1146,9 @@
         },
         "window_id": "W5"
       }
-    ]
+    ],
+    "top50_62_unique_stores": 50,
+    "top50_62_unique_products": 2
   },
   "demand_tier_generalization": {
     "high_volume_top50": {
