@@ -6,7 +6,7 @@ Chương này cụ thể hóa nền tảng lý thuyết và hệ phương trình
 \section{Tổng quan luồng mô hình toán học khép kín}
 \label{sec:solution_positioning}
 
-Thay vì rời rạc hóa từng bài toán phân tích, hệ thống tổ chức sáu khối toán học liên thông theo dòng chảy từ dữ liệu sổ cái đến hành động điều hành (Hình~\ref{fig:math_pipeline}). Ở đầu vào, chuỗi giao dịch được chuẩn hóa theo thang đo trượt nhân quả \(L_{i,t}\) và khử kiểm duyệt khi xảy ra hết hàng tại quầy (Mục~\ref{sec:forecast_metrics}). Đầu ra dự báo điểm được bổ sung khoảng bất định không tham số qua suy diễn bảo giác (Mục~\ref{sec:conformal}), sau đó cấp trực tiếp vào bài toán bổ sung tồn kho khả hoại Newsvendor có trần hạn dùng FEFO (Mục~\ref{sec:newsvendor}). Song song đó, nhánh kinh tế lượng khách hàng (Mục~\ref{sec:bgnbd}) và nhánh kiểm soát tài chính -- bất thường (Mục~\ref{sec:bhfdr}) kết hợp cùng lớp truy xuất tri thức và kiểm định cú pháp SQL (Mục~\ref{sec:ast_sql}) để phục vụ ra quyết định khép kín.
+Thay vì rời rạc hóa từng bài toán phân tích, hệ thống tổ chức sáu khối toán học liên thông theo dòng chảy từ dữ liệu sổ cái đến hành động điều hành (Hình~\ref{fig:math_pipeline}). Ở đầu vào, chuỗi giao dịch được chuẩn hóa theo thang đo trượt nhân quả \(L_{i,t}\) và khử kiểm duyệt khi xảy ra hết hàng tại quầy (Mục~\ref{sec:forecast_metrics}). Đầu ra dự báo điểm được bổ sung khoảng bất định không tham số qua hiệu chuẩn Conformal (Mục~\ref{sec:conformal}), sau đó cấp trực tiếp vào bài toán bổ sung tồn kho khả hoại Newsvendor có trần hạn dùng FEFO (Mục~\ref{sec:newsvendor}). Song song đó, nhánh kinh tế lượng khách hàng (Mục~\ref{sec:bgnbd}) và nhánh kiểm soát tài chính -- bất thường (Mục~\ref{sec:bhfdr}) kết hợp cùng lớp truy xuất tri thức và kiểm định cú pháp SQL (Mục~\ref{sec:ast_sql}) để phục vụ ra quyết định khép kín.
 
 \begin{figure}[!htbp]
 \centering
@@ -20,7 +20,7 @@ Thay vì rời rạc hóa từng bài toán phân tích, hệ thống tổ chứ
 ]
   \node[inp] (raw) {\textbf{Dữ liệu đầu vào}\\Sổ cái PostgreSQL \&\\3 bộ chuẩn công khai};
   \node[mdl, right=of raw] (fc) {\textbf{1. Dự báo đa chuỗi}\\(Mục 1.2) Chuẩn hóa \(L_{i,t}\),\\khử kiểm duyệt, Panel--ETS};
-  \node[mdl, right=of fc] (uq) {\textbf{2. Bất định bảo giác}\\(Mục 1.3) CQR đơn điệu\\(\(90\%\)) \& cập nhật ACI};
+  \node[mdl, right=of fc] (uq) {\textbf{2. Hiệu chuẩn Conformal}\\(Mục 1.3) CQR đơn điệu\\(\(90\%\)) \& cập nhật ACI};
   \node[mdl, right=of uq] (inv) {\textbf{3. Tồn kho FEFO}\\(Mục 1.4) Newsvendor\\trần \(\le 65\%\) hạn \& \(\sigma_L\)};
 
   \node[mdl, below=0.72cm of fc] (clv) {\textbf{4. Vòng đời khách}\\(Mục 1.5) BG/NBD \&\\Gamma--Gamma (MLE)};
@@ -117,7 +117,7 @@ Về hàm mất mát, hàm \(L_1\) tối ưu trung vị có điều kiện giúp
 \section{Định lượng bất định không tham số: CQR và ACI}
 \label{sec:conformal}
 
-Thay vì giả định phần dư chuẩn đối xứng, hệ thống áp dụng suy diễn hiệu chuẩn Conformal (thường dịch là \textit{bảo giác} theo nghĩa toán học bảo toàn phân vị, tách biệt hoàn toàn với hiện tượng ảo giác của AI) để xây dựng khoảng dự báo \([L_t, U_t]\) với mức rủi ro mục tiêu \(\alpha_{\text{cov}} = 0{,}10\) (độ tin cậy \(90\%\)). Với lớp Panel toàn cục, hai mô hình cây phân vị \(\hat{q}_{\alpha_{\text{cov}}/2}(\cdot)\) và \(\hat{q}_{1-\alpha_{\text{cov}}/2}(\cdot)\) được huấn luyện trong không gian chuẩn hóa \(L_{i,t}\). Trên tập hiệu chuẩn \(\mathcal{D}_{\text{cal},w}\) của tuần tầm xa \(w\), điểm không phù hợp chuẩn hóa \cite{romano2019cqr} và khoảng CQR quy đổi về đơn vị gốc là:
+Thay vì giả định phần dư chuẩn đối xứng, hệ thống áp dụng hiệu chuẩn Conformal (thống nhất dùng thuật ngữ \textit{Conformal} thay cho từ dịch \textit{bảo giác} để tránh nhầm lẫn với ảo giác AI) để xây dựng khoảng dự báo \([L_t, U_t]\) với mức rủi ro mục tiêu \(\alpha_{\text{cov}} = 0{,}10\) (độ tin cậy \(90\%\)). Với lớp Panel toàn cục, hai mô hình cây phân vị \(\hat{q}_{\alpha_{\text{cov}}/2}(\cdot)\) và \(\hat{q}_{1-\alpha_{\text{cov}}/2}(\cdot)\) được huấn luyện trong không gian chuẩn hóa \(L_{i,t}\). Trên tập hiệu chuẩn \(\mathcal{D}_{\text{cal},w}\) của tuần tầm xa \(w\), điểm không phù hợp chuẩn hóa \cite{romano2019cqr} và khoảng CQR quy đổi về đơn vị gốc là:
 \begin{align}
   E_{i,t} &= \max\left\{ \hat{q}_{\alpha_{\text{cov}}/2}(\mathbf{x}_{i,t}) - \frac{y_{i,t}}{L_{i,t}},\; \frac{y_{i,t}}{L_{i,t}} - \hat{q}_{1-\alpha_{\text{cov}}/2}(\mathbf{x}_{i,t}) \right\}, \label{eq:cqr_score} \\
   \hat{C}_{\text{CQR}}(\mathbf{x}_{i,n+1}) &= \Bigl[ \max\!\bigl(0,\; L_{i,n+1}(\hat{q}_{\alpha_{\text{cov}}/2}(\mathbf{x}_{i,n+1}) - Q_{1-\alpha_{\text{cov}},w})\bigr), \nonumber \\

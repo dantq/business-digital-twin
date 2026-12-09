@@ -1,0 +1,305 @@
+{
+  "generated_at": "2026-12-09T09:27:57",
+  "bgnbd_183d_calibration_audit": {
+    "calibration_end": "2026-05-31",
+    "holdout_end": "2026-11-30",
+    "holdout_days": 183,
+    "customers_evaluated": 19999,
+    "params": {
+      "r": 3.2864,
+      "alpha": 29.4919,
+      "a": 0.3818,
+      "b": 43.5732,
+      "converged": 1.0,
+      "nll": 301.4832
+    },
+    "models": {
+      "bgnbd": {
+        "mae": 2.8325,
+        "rmse": 4.7775,
+        "bias_pct": -9.29,
+        "pearson_r": 0.9035,
+        "mean_actual": 10.2915,
+        "mean_pred": 11.2478,
+        "sum_actual": 205820.0,
+        "sum_pred": 224945.6
+      },
+      "baseline_historical_rate": {
+        "mae": 7.0789,
+        "rmse": 9.6142,
+        "bias_pct": -54.49,
+        "pearson_r": 0.6948,
+        "mean_actual": 10.2915,
+        "mean_pred": 15.8994,
+        "sum_actual": 205820.0,
+        "sum_pred": 317972.83
+      },
+      "baseline_prior_183d_lag": {
+        "mae": 3.3767,
+        "rmse": 5.5565,
+        "bias_pct": -8.88,
+        "pearson_r": 0.868,
+        "mean_actual": 10.2915,
+        "mean_pred": 11.2051,
+        "sum_actual": 205820.0,
+        "sum_pred": 224091.0
+      },
+      "baseline_global_mean": {
+        "mae": 9.3692,
+        "rmse": 10.7106,
+        "bias_pct": -8.88,
+        "pearson_r": 0.0,
+        "mean_actual": 10.2915,
+        "mean_pred": 11.2051,
+        "sum_actual": 205820.0,
+        "sum_pred": 224091.0
+      }
+    },
+    "wilcoxon_bgnbd_vs_historical_rate": {
+      "statistic": 32189011.5,
+      "p_value": 0.0,
+      "median_ae_reduction": 0.8315,
+      "mean_ae_reduction": 4.2463,
+      "win_rate_pct": 74.58
+    },
+    "wilcoxon_bgnbd_vs_prior_183d_lag": {
+      "statistic": 50645800.0,
+      "p_value": 1.5221726153113802e-86,
+      "median_ae_reduction": -0.0,
+      "mean_ae_reduction": 0.5442,
+      "win_rate_pct": 38.71
+    },
+    "cohorts_by_p_alive_quartile": [
+      {
+        "quartile": "Q1",
+        "n_customers": 5000,
+        "p_alive_mean": 0.0,
+        "bgnbd": {
+          "mae": 0.0,
+          "rmse": 0.0,
+          "bias_pct": 0.0,
+          "pearson_r": 0.0,
+          "mean_actual": 0.0,
+          "mean_pred": 0.0,
+          "sum_actual": 0.0,
+          "sum_pred": 0.0
+        },
+        "naive_hist_rate_mae": 11.8866,
+        "naive_lag183_mae": 0.0096
+      },
+      {
+        "quartile": "Q2",
+        "n_customers": 5000,
+        "p_alive_mean": 0.5088,
+        "bgnbd": {
+          "mae": 2.7574,
+          "rmse": 4.9319,
+          "bias_pct": -7.73,
+          "pearson_r": 0.8435,
+          "mean_actual": 6.8384,
+          "mean_pred": 7.367,
+          "sum_actual": 34192.0,
+          "sum_pred": 36835.05
+        },
+        "naive_hist_rate_mae": 7.4994,
+        "naive_lag183_mae": 3.8538
+      },
+      {
+        "quartile": "Q3",
+        "n_customers": 5000,
+        "p_alive_mean": 0.9895,
+        "bgnbd": {
+          "mae": 4.0222,
+          "rmse": 5.4183,
+          "bias_pct": -5.85,
+          "pearson_r": 0.7977,
+          "mean_actual": 15.1252,
+          "mean_pred": 16.0096,
+          "sum_actual": 75626.0,
+          "sum_pred": 80048.01
+        },
+        "naive_hist_rate_mae": 4.1164,
+        "naive_lag183_mae": 4.4886
+      },
+      {
+        "quartile": "Q4",
+        "n_customers": 4999,
+        "p_alive_mean": 0.9964,
+        "bgnbd": {
+          "mae": 4.5509,
+          "rmse": 6.1335,
+          "bias_pct": -12.56,
+          "pearson_r": 0.7661,
+          "mean_actual": 19.2042,
+          "mean_pred": 21.6168,
+          "sum_actual": 96002.0,
+          "sum_pred": 108062.53
+        },
+        "naive_hist_rate_mae": 4.8127,
+        "naive_lag183_mae": 5.1552
+      }
+    ]
+  },
+  "gamma_gamma_183d_calibration_audit": {
+    "calibration_end": "2026-06-07",
+    "holdout_end": "2026-12-07",
+    "holdout_days": 183,
+    "customers_fitted": 19999,
+    "customers_evaluated": 12316,
+    "calibration_orders_quantiles": {
+      "min": 1,
+      "p10": 21.0,
+      "median": 84.5,
+      "p90": 248.0,
+      "max": 577
+    },
+    "params": {
+      "p": 2786.0564,
+      "q": 15.3045,
+      "gamma": 2782.53,
+      "converged": true
+    },
+    "models": {
+      "gamma_gamma": {
+        "mae": 94020.7667,
+        "rmse": 131364.5413,
+        "bias_pct": 3.47,
+        "pearson_r": 0.6828,
+        "mean_actual": 559218.4067,
+        "mean_pred": 539821.5146,
+        "sum_actual": 6887333897.15,
+        "sum_pred": 6648441774.08
+      },
+      "baseline_personal_mean": {
+        "mae": 94025.2157,
+        "rmse": 131372.9017,
+        "bias_pct": 3.47,
+        "pearson_r": 0.6828,
+        "mean_actual": 559218.4067,
+        "mean_pred": 539820.8132,
+        "sum_actual": 6887333897.15,
+        "sum_pred": 6648433135.26
+      },
+      "baseline_global_mean": {
+        "mae": 111866.888,
+        "rmse": 177431.7042,
+        "bias_pct": 4.43,
+        "pearson_r": -0.0,
+        "mean_actual": 559218.4067,
+        "mean_pred": 534448.9681,
+        "sum_actual": 6887333897.15,
+        "sum_pred": 6582273490.79
+      }
+    },
+    "wilcoxon_gg_vs_personal_mean": {
+      "statistic": 27934699.0,
+      "p_value": 2.1244516316481209e-141,
+      "median_ae_reduction": 0.8933,
+      "mean_ae_reduction": 4.449,
+      "win_rate_pct": 60.2
+    },
+    "wilcoxon_gg_vs_global_mean": {
+      "statistic": 35171175.0,
+      "p_value": 3.023669345837012e-12,
+      "median_ae_reduction": 2895.4787,
+      "mean_ae_reduction": 17846.1213,
+      "win_rate_pct": 51.99
+    },
+    "cohorts_by_aov_quartile": [
+      {
+        "quartile": "Q1",
+        "n_customers": 3079,
+        "cal_mean_aov_vnd": 435743.56,
+        "gamma_gamma": {
+          "mae": 93979.9312,
+          "rmse": 129540.0492,
+          "bias_pct": 11.62,
+          "pearson_r": 0.0616,
+          "mean_actual": 493071.6454,
+          "mean_pred": 435760.2563,
+          "sum_actual": 1518167596.16,
+          "sum_pred": 1341705829.02
+        },
+        "personal_mean_mae_vnd": 93988.84,
+        "global_mean_mae_vnd": 94635.63
+      },
+      {
+        "quartile": "Q2",
+        "n_customers": 3079,
+        "cal_mean_aov_vnd": 493082.94,
+        "gamma_gamma": {
+          "mae": 81059.4522,
+          "rmse": 110329.8547,
+          "bias_pct": 5.52,
+          "pearson_r": 0.0776,
+          "mean_actual": 521918.2193,
+          "mean_pred": 493087.1228,
+          "sum_actual": 1606986197.34,
+          "sum_pred": 1518215251.01
+        },
+        "personal_mean_mae_vnd": 81060.14,
+        "global_mean_mae_vnd": 79611.16
+      },
+      {
+        "quartile": "Q3",
+        "n_customers": 3079,
+        "cal_mean_aov_vnd": 535735.16,
+        "gamma_gamma": {
+          "mae": 85529.4174,
+          "rmse": 117131.6948,
+          "bias_pct": 2.86,
+          "pearson_r": 0.0763,
+          "mean_actual": 551521.3368,
+          "mean_pred": 535735.7447,
+          "sum_actual": 1698134195.98,
+          "sum_pred": 1649530357.92
+        },
+        "personal_mean_mae_vnd": 85529.5,
+        "global_mean_mae_vnd": 86055.49
+      },
+      {
+        "quartile": "Q4",
+        "n_customers": 3079,
+        "cal_mean_aov_vnd": 694721.6,
+        "gamma_gamma": {
+          "mae": 115514.266,
+          "rmse": 162337.4132,
+          "bias_pct": -3.63,
+          "pearson_r": 0.7867,
+          "mean_actual": 670362.4254,
+          "mean_pred": 694702.9348,
+          "sum_actual": 2064045907.68,
+          "sum_pred": 2138990336.13
+        },
+        "personal_mean_mae_vnd": 115522.38,
+        "global_mean_mae_vnd": 187165.27
+      }
+    ],
+    "cohorts_by_frequency_tier": [
+      {
+        "tier": "low_freq_le_20",
+        "n_customers": 1170,
+        "median_cal_orders": 14.0,
+        "gg_mae_vnd": 144732.97,
+        "personal_mean_mae_vnd": 144764.13,
+        "mae_diff_vnd": 31.16
+      },
+      {
+        "tier": "mid_freq_21_60",
+        "n_customers": 3457,
+        "median_cal_orders": 39.0,
+        "gg_mae_vnd": 103971.13,
+        "personal_mean_mae_vnd": 103975.22,
+        "mae_diff_vnd": 4.1
+      },
+      {
+        "tier": "high_freq_gt_60",
+        "n_customers": 7689,
+        "median_cal_orders": 137.0,
+        "gg_mae_vnd": 81830.41,
+        "personal_mean_mae_vnd": 81830.95,
+        "mae_diff_vnd": 0.54
+      }
+    ]
+  }
+}
