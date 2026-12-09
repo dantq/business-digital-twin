@@ -211,45 +211,45 @@ Chuyên ngành: \makebox[8.2cm]{\fdots}
 % ==================== MẪU 5: TÓM TẮT (KHÔNG QUÁ 01 TRANG) ====================
 \phantomsection
 \addcontentsline{toc}{chapter}{TÓM TẮT}
-{\setlength{\parskip}{4pt}
-\vspace*{-1.0cm}
+{\setlength{\parskip}{1.5pt}
+\vspace*{-1.15cm}
 \begin{center}
-{\fontsize{13pt}{17pt}\selectfont\bfseries XÂY DỰNG BẢN SAO SỐ BÁN LẺ:\\DỰ BÁO NHU CẦU, TỐI ƯU TỒN KHO VÀ TRỢ LÝ AI}\\[0.25cm]
-{\fontsize{14pt}{19pt}\selectfont\bfseries TÓM TẮT}
+{\fontsize{13pt}{16.5pt}\selectfont\bfseries XÂY DỰNG BẢN SAO SỐ BÁN LẺ:\\DỰ BÁO NHU CẦU, TỐI ƯU TỒN KHO VÀ TRỢ LÝ AI}\\[0.16cm]
+{\fontsize{14pt}{18pt}\selectfont\bfseries TÓM TẮT}
 \end{center}
-\vspace{0.05cm}
+\vspace{0.01cm}
 
-Các hệ thống báo cáo bán lẻ đa chi nhánh truyền thống thường dừng ở thống kê hồi cố, thiếu định lượng bất định nhu cầu, bỏ qua kiểm duyệt hết hàng và chưa tích hợp trợ lý truy vấn dữ liệu an toàn. Khóa luận thiết kế, hiện thực hóa và kiểm chứng một hệ thống nguyên mẫu Bản sao Số bán lẻ trên nền cơ sở dữ liệu doanh nghiệp mô phỏng chuẩn kế toán kép (66 bảng, 19 khung nhìn, 63/63 bất biến), liên kết khép kín từ dự báo nhu cầu, tối ưu tồn kho khả hoại đến trợ lý AI và bảng điều hành phê duyệt hai bước.
+Các hệ thống thông tin bán lẻ đa chi nhánh thường tách rời báo cáo tài chính hồi cố khỏi dự báo bất định, tối ưu tồn kho khả hoại và truy vấn ngôn ngữ tự nhiên có kiểm chứng. Khóa luận thiết kế, hiện thực hóa và đánh giá hệ thống nguyên mẫu Bản sao Số bán lẻ trên cơ sở dữ liệu mô phỏng chuẩn kế toán kép (\(10\) cửa hàng, \(60\) sản phẩm tiêu dùng nhanh và tươi sống, \(20.000\) khách hàng, ba kênh bán; \(66\) bảng, \(19\) khung nhìn, \(63/63\) bất biến), kiểm chứng nhân quả trên ba bộ chuẩn công khai (FreshRetailNet-50K, UCI Online Retail II, doanh số tháng Hoa Kỳ MRTS) cùng tập mô phỏng nội bộ.
 
-Đóng góp cốt lõi thứ nhất là khối dự báo nhu cầu và định lượng bất định kết hợp chín mô hình thống kê, hồi quy bảng toàn cục chuẩn hóa nhân quả có khử kiểm duyệt hết hàng cùng hiệu chuẩn Conformal (CQR đơn điệu và ACI). Trên tập con công khai FreshRetailNet-50K (50 chuỗi, 7 ngày kiểm tra), mô hình lai Panel--ETS đạt hiệu năng cạnh tranh (WAPE \(10{,}51\%\) toàn kỳ; \(7{,}60\%\) ngày còn hàng), tương đương thống kê với đối chứng Panel \(L_2\) (\(10{,}44\%\)) và vượt có ý nghĩa mốc lặp tuần trước (\(12{,}06\%\), \(p_{\text{Holm}} = 0{,}00033\)), trong khi CQR \(90\%\) đạt bao phủ \(91{,}71\%\).
+Khối dự báo phối hợp chín mô hình thống kê, hồi quy bảng (Panel) toàn cục chuẩn hóa nhân quả có khử kiểm duyệt hết hàng và hiệu chuẩn Conformal (CQR đơn điệu, ACI trực tuyến) cho nhu cầu ngày và dòng tiền \(13\) tuần. Trên tập con \(50\) chuỗi FreshRetailNet-50K (\(7\) ngày ngoài mẫu), mô hình lai Panel--ETS đạt hiệu năng cạnh tranh (WAPE \(10{,}51\%\) toàn kỳ; \(7{,}60\%\) ngày còn hàng), tương đương thống kê với Panel \(L_2\) (\(10{,}44\%\)) và vượt mốc lặp tuần trước (\(12{,}06\%\), \(p_{\text{Holm}} = 0{,}00033\)), với bao phủ CQR \(90\%\) đạt \(91{,}71\%\) (\(4{,}72\%\) WAPE trên chuỗi tháng Hoa Kỳ).
 
-Đóng góp thứ hai là khối tối ưu tồn kho khả hoại và vòng đời khách hàng. Chính sách Newsvendor có trần hạn dùng FEFO (\(\le 65\%\) vòng đời) giảm \(88{,}6\%\text{--}99{,}3\%\) hàng hủy và thắng quy tắc tĩnh \(21\) ngày trên \(10/10\) hạt giống kiểm chứng (\(p = 0{,}00195\)); trên \(100\) kịch bản ghép cặp, chính sách Conformal nâng \(\mathrm{CVaR}_{10\%}\) lên \(+19{,}87\) triệu VND. Ngoài mẫu \(183\) ngày, BG/NBD (\(r = 0{,}9035\), giảm \(60\%\) MAE so với ngoại suy tốc độ lịch sử) và Gamma--Gamma (\(r = 0{,}6822\)) phân tầng hiệu quả nhóm khách rời bỏ và chi tiêu.
+Chính sách Newsvendor tích hợp phương sai trễ cung ứng và trần hạn dùng FEFO (\(\le 65\%\) vòng đời) giảm \(88{,}6\%\text{--}99{,}3\%\) hàng hủy và thắng quy tắc tĩnh \(21\) ngày trên \(10/10\) hạt giống (\(p = 0{,}00195\)); trên \(100\) kịch bản ghép cặp, tồn kho an toàn Conformal nâng \(\mathrm{CVaR}_{10\%}\) lên \(+19{,}87\) triệu VND. Ngoài mẫu \(183\) ngày, BG/NBD (\(r = 0{,}9035\), giảm \(60{,}0\%\) MAE so với ngoại suy tốc độ lịch sử) và Gamma--Gamma (\(r = 0{,}6828\), giảm \(16{,}0\%\) MAE so với trung bình toàn cục) phân tầng rõ khách hàng, liên thông với chu kỳ tiền mặt CCC, EBITDA chi nhánh, giỏ hàng Siêu bội và bất thường kiểm soát FDR.
 
-Đóng góp thứ ba là kiến trúc trợ lý phân tích AI lai phòng thủ năm lớp (23 công cụ đơn định trên Snapshot MVCC, truy xuất kiểu BM25 và Text-to-SQL kiểm định AST \texttt{sqlglot} xác nhận hai bước). Hệ thống đạt \(50/50\) câu trên bộ kiểm chứng nội bộ khớp sổ cái PostgreSQL, \(1.500/1.500\) ca áp lực (\(p_{50} = 113{,}4\,\text{ms}\)), \(204/204\) bài kiểm thử, chặn \(24/24\) mẫu SQLi dưới \(14\,\text{ms}\), đạt \(16/16\) cặp tương phản màu WCAG 2.1 mức AA và triển khai kỹ thuật ẩn danh PII định hướng theo Luật số 91/2025/QH15 cùng Nghị định 356/2025/NĐ-CP.
+Trợ lý AI tiếng Việt năm lớp phòng thủ kết hợp \(23\) công cụ đơn định trên Snapshot MVCC, truy xuất kiểu BM25 và biên dịch ngữ nghĩa tái sinh SQL chỉ đọc qua AST \texttt{sqlglot} xác nhận hai bước, đạt \(50/50\) câu kiểm chứng nội bộ khớp PostgreSQL và chặn \(24/24\) mẫu SQLi dưới \(14\,\text{ms}\). Bảng điều hành tám thẻ bốn vai trò tích hợp mô phỏng ``Nếu--Thì'' và phê duyệt hai bước chịu tải \(32\) luồng (\(p_{95} = 179{,}4\,\text{ms}\)), đạt \(1.500/1.500\) ca áp lực, \(204/204\) kiểm thử, \(16/16\) cặp tương phản WCAG 2.1 mức AA và ẩn danh PII theo Luật số 91/2025/QH15 cùng Nghị định 356/2025/NĐ-CP, tạo kiến trúc tham chiếu sẵn sàng tích hợp POS thực tế.
 
-\noindent\textbf{Từ khóa:} Bản sao Số bán lẻ; dự báo nhu cầu; hiệu chuẩn Conformal; tối ưu tồn kho FEFO; BG/NBD; Gamma--Gamma; Text-to-SQL; cây cú pháp trừu tượng.}
+\noindent\textbf{Từ khóa:} Bản sao Số bán lẻ; dự báo nhu cầu; hiệu chuẩn Conformal; tồn kho khả hoại FEFO; giá trị vòng đời khách hàng; Text-to-SQL an toàn; cây cú pháp trừu tượng.}
 \clearpage
 
 % ==================== MẪU 5E: ABSTRACT (KHÔNG QUÁ 01 TRANG) ====================
 \begin{otherlanguage}{english}
 \phantomsection
 \addcontentsline{toc}{chapter}{ABSTRACT}
-{\setlength{\parskip}{2pt}
+{\setlength{\parskip}{1.5pt}
 \vspace*{-1.15cm}
 \begin{center}
-{\fontsize{13pt}{16.5pt}\selectfont\bfseries BUILDING A RETAIL BUSINESS DIGITAL TWIN:\\DEMAND FORECASTING, INVENTORY OPTIMIZATION,\\AND AN AI ASSISTANT}\\[0.2cm]
-{\fontsize{14pt}{18pt}\selectfont\bfseries ABSTRACT}
+{\fontsize{13pt}{16.2pt}\selectfont\bfseries BUILDING A RETAIL BUSINESS DIGITAL TWIN:\\DEMAND FORECASTING, INVENTORY OPTIMIZATION,\\AND AN AI ASSISTANT}\\[0.14cm]
+{\fontsize{14pt}{17.5pt}\selectfont\bfseries ABSTRACT}
 \end{center}
-\vspace{0.02cm}
+\vspace{0.01cm}
 
-Conventional multi-branch retail analytics systems generally stop at retrospective reporting, lacking demand uncertainty quantification, stockout-censoring awareness, perishable shelf-life constraints, and verifiable natural-language querying. This thesis designs, implements, and evaluates a prototype Retail Business Digital Twin on a double-entry simulated enterprise database (66 tables, 19 views, 63/63 invariants), linking forecasting, perishable replenishment, customer analytics, and a two-step executive cockpit.
+Conventional multi-branch retail systems decouple retrospective financial reporting from uncertainty-aware forecasting, perishable replenishment, and verifiable natural-language querying. This thesis designs and evaluates a prototype Retail Business Digital Twin on a double-entry simulated database (10 stores, 60 fast-moving and perishable products, 20,000 customers, three channels; 66 tables, 19 views, 63/63 invariants), causally tested across three public benchmarks (FreshRetailNet-50K, UCI Online Retail II, U.S.\ Census MRTS monthly sales) and the simulated ledger.
 
-First, the forecasting engine combines nine statistical baselines, causally scaled global panel regression with stockout uncensoring, and monotonic Conformalized Quantile Regression (CQR) with Adaptive Conformal Inference (ACI). On the 50-series FreshRetailNet-50K subset (7-day holdout), hybrid Panel--ETS attains competitive WAPE (\(10.51\%\) overall, \(7.60\%\) in-stock), statistically comparable to Global Panel \(L_2\) (\(10.44\%\)) and outperforming Seasonal Naive (\(12.06\%\), \(p_{\text{Holm}} = 0.00033\)), with \(91.71\%\) empirical coverage at the \(90\%\) CQR level.
+First, the forecasting engine combines nine statistical baselines, causally scaled global panel regression with stockout uncensoring, and monotonic Conformalized Quantile Regression (CQR) with online Adaptive Conformal Inference (ACI) for daily demand and 13-week cash flows. On the 50-series FreshRetailNet-50K subset (7-day holdout), hybrid Panel--ETS attains competitive WAPE (\(10.51\%\) overall, \(7.60\%\) in-stock), comparable to Panel \(L_2\) (\(10.44\%\)) and beating Seasonal Naive (\(12.06\%\), \(p_{\text{Holm}} = 0.00033\)), with \(91.71\%\) CQR coverage (\(4.72\%\) WAPE on U.S.\ monthly sales).
 
-Second, for perishable inventory and customer lifetime value, FEFO-capped Newsvendor (\(\le 65\%\) shelf life) cuts expired units by \(88.6\%\text{--}99.3\%\) and outperforms the static 21-day rule across \(10/10\) test seeds (\(p = 0.00195\)); conformal safety stock raises tail \(\mathrm{CVaR}_{10\%}\) to \(+19.87\,\text{M VND}\) across 100 paired scenarios. On 183-day holdouts, BG/NBD (\(r = 0.9035\), cutting MAE by \(60\%\) over historical-rate extrapolation) and Gamma--Gamma (\(r = 0.6828\)) effectively stratify active and churning cohorts.
+Second, a FEFO-capped Newsvendor policy (\(\le 65\%\) shelf life with lead-time variance) cuts expired units by \(88.6\%\text{--}99.3\%\) and beats the static 21-day rule across \(10/10\) seeds (\(p = 0.00195\)); over 100 paired scenarios, conformal safety stock lifts \(\mathrm{CVaR}_{10\%}\) to \(+19.87\,\text{M VND}\). On 183-day holdouts, BG/NBD (\(r = 0.9035\), \(-60.0\%\) MAE vs.\ historical-rate extrapolation) and Gamma--Gamma (\(r = 0.6828\), \(-16.0\%\) MAE vs.\ global mean) stratify cohorts, coupled with CCC, store EBITDA, Hypergeometric basket mining, and FDR anomaly control.
 
-Third, the five-layer defended hybrid assistant pairs 23 deterministic MVCC snapshot tools, structured BM25 retrieval, and two-step \texttt{sqlglot} AST SQL regeneration. Evaluation achieves \(50/50\) on the internal PostgreSQL-verified holdout benchmark, \(1{,}500/1{,}500\) stress tests (\(p_{50} = 113.4\,\text{ms}\)), \(204/204\) automated tests, \(24/24\) SQLi evasions blocked within \(14\,\text{ms}\), and \(16/16\) WCAG 2.1 AA color-contrast checks with technical PII masking aligned with Vietnam's Law 91/2025/QH15 and Decree 356/2025/ND-CP.
+Third, the five-layer defended Vietnamese AI assistant pairs 23 deterministic MVCC snapshot tools, structured BM25 retrieval, and two-step \texttt{sqlglot} AST read-only SQL regeneration, achieving \(50/50\) on the internal PostgreSQL-verified benchmark and blocking \(24/24\) SQLi evasions under \(14\,\text{ms}\). An eight-tab, four-role cockpit with What-If simulation and two-step approvals sustains 32-thread load (\(p_{95} = 179.4\,\text{ms}\)), passes \(1{,}500/1{,}500\) stress and \(204/204\) unit tests, and meets \(16/16\) WCAG 2.1 AA contrast checks with PII masking aligned with Law 91/2025/QH15 and Decree 356/2025/ND-CP.
 
-\noindent\textbf{Keywords:} retail digital twin; demand forecasting; conformal prediction; perishable inventory; BG/NBD; Gamma--Gamma; safe Text-to-SQL; abstract syntax tree.}
+\noindent\textbf{Keywords:} retail digital twin; demand forecasting; conformal prediction; FEFO perishable inventory; customer lifetime value; safe Text-to-SQL; abstract syntax tree.}
 \end{otherlanguage}
 \clearpage
