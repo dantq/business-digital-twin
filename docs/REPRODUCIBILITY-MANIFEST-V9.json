@@ -6,7 +6,7 @@
     "thesis-v8-final-2026-12-10",
     "thesis-v8.1-final-2026-12-10"
   ],
-  "generated_at": "2026-12-10T10:31:13.892623+00:00",
+  "generated_at": "2026-12-10T11:06:41.549971+00:00",
   "environment": {
     "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.14.7",
@@ -20,7 +20,21 @@
     "schema_base_tables": 66,
     "schema_views": 19,
     "ollama": {
-      "error": "timed out"
+      "ollama_version": "0.40.19",
+      "installed_models": [
+        {
+          "name": "qwen2.5:1.5b",
+          "parameter_size": "1.5B",
+          "quantization_level": "Q4_K_M",
+          "family": "qwen2"
+        },
+        {
+          "name": "eos-copilot:latest",
+          "parameter_size": "7.6B",
+          "quantization_level": "Q4_K_M",
+          "family": "qwen2"
+        }
+      ]
     }
   },
   "codebase_invariants": {
@@ -259,13 +273,13 @@
   "deliverable_hashes": [
     {
       "path": "Khoa-Luan-Tot-Nghiep.pdf",
-      "bytes": 2589919,
-      "sha256": "1e834f8b330ec38a546a733d0e6837753d723b14a9b47afc32c00c4e74285033"
+      "bytes": 2583485,
+      "sha256": "be0c0837e9c42beffa83203b42ab90e35b1dd6e6800e7a698e56d8d1f8eb7f8b"
     },
     {
       "path": "thesis-overleaf.zip",
-      "bytes": 1570009,
-      "sha256": "ef4f89a37b2b09febaa59a006181a716c649a038e8b2fd433f17ebe357537c57"
+      "bytes": 1568485,
+      "sha256": "ac4299b0a3b4883b74669b7e46f769ca38a0705a4940aa6d62fcef0f934d2a3e"
     },
     {
       "path": "Slide-Bao-Ve-Khoa-Luan-HUET.pptx",
