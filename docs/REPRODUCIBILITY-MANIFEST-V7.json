@@ -1,0 +1,334 @@
+{
+  "release_tag": "thesis-v7-multiturn-2026-12-09",
+  "baseline_tag_preserved": "thesis-final-2026-12-09",
+  "generated_at": "2026-12-10T05:21:10.754521+00:00",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python_version": "3.14.7",
+    "numpy_version": "2.5.4",
+    "scipy_version": "1.18.1",
+    "scikit_learn_version": "1.9.1",
+    "pyarrow_version": "26.0.1",
+    "sqlglot_version": "30.27.0",
+    "psycopg_version": "3.3.8",
+    "error": "connection failed: connection to server at \"localhost\" (::1), port 5432 failed: fe_sendauth: no password supplied",
+    "ollama": {
+      "error": "timed out"
+    }
+  },
+  "codebase_invariants": {
+    "deterministic_tools": {
+      "top_level_handler_functions": 21,
+      "distinct_operational_tools": 24,
+      "handlers": [
+        "_answer_anomaly",
+        "_answer_capabilities_guide",
+        "_answer_customer_recency",
+        "_answer_data_catalog_overview",
+        "_answer_document",
+        "_answer_expiry_lots",
+        "_answer_expiry_rescue",
+        "_answer_forecast",
+        "_answer_lost_demand",
+        "_answer_market_basket",
+        "_answer_model_health",
+        "_answer_near_future_dates",
+        "_answer_receivables",
+        "_answer_shrinkage_radar",
+        "_answer_slow_movers",
+        "_answer_store_ebitda",
+        "_answer_supplier_performance",
+        "_answer_supplier_po",
+        "_answer_vip_clv",
+        "_answer_whatif_leadtime",
+        "_answer_working_capital"
+      ]
+    },
+    "unit_tests": {
+      "total_test_files": 25,
+      "total_test_methods": 220,
+      "by_file": {
+        "test_analytics.py": 4,
+        "test_assistant.py": 18,
+        "test_business_ops_executive.py": 10,
+        "test_cache_and_ha.py": 9,
+        "test_conversation_state_v7.py": 5,
+        "test_dashboard_cache.py": 2,
+        "test_decision_briefing.py": 5,
+        "test_feedback.py": 7,
+        "test_forecast_models.py": 12,
+        "test_freshretailnet_50k.py": 4,
+        "test_frozen_forecast_replay.py": 4,
+        "test_inventory_policy_report.py": 2,
+        "test_inventory_rl.py": 6,
+        "test_inventory_scenario_experiment.py": 2,
+        "test_m5_store_sku_experiment.py": 3,
+        "test_ml.py": 8,
+        "test_ml_model_candidates.py": 2,
+        "test_ml_report.py": 2,
+        "test_research.py": 3,
+        "test_scientific_upgrades.py": 9,
+        "test_server_api.py": 15,
+        "test_sql_chat.py": 58,
+        "test_uci_online_retail_ii.py": 5,
+        "test_ux_experiential_upgrades.py": 14,
+        "test_v4.py": 11
+      }
+    }
+  },
+  "cross_verification_assertions": {
+    "freshretailnet_5window_hybrid_beats_l2": {
+      "hybrid_mean_wape_pct": 11.85,
+      "panel_l2_mean_wape_pct": 12.88,
+      "holm_p": 4.936575937364296e-06,
+      "strict_split_cqr_coverage_all_mean_pct": 88.74,
+      "verified": true
+    },
+    "inventory_1000_scenarios_and_30_seeds": {
+      "win_counts_30_seeds": {
+        "baseline": 30,
+        "demand_surge": 30,
+        "supply_shock": 30
+      },
+      "verified": true
+    },
+    "v6_baseline_preserved": {
+      "s4_turn_accuracy_v6_pct": 70.0,
+      "v6_manifest_exists": true
+    },
+    "v7_multiturn_upgrade_verified": {
+      "locked_benchmark_sha256_match": true,
+      "s4_turn_accuracy_v7": "40/40 (100.0%)",
+      "s4_exact_chain_success_v7": "8/8",
+      "locked_v7_turn_accuracy": "39/40 (97.5%)",
+      "locked_v7_risk_concurrency": "12/12",
+      "full_250q_in_scope_v7": "180/180",
+      "full_250q_clean_abstention_v7": "35/35",
+      "verified": true
+    }
+  },
+  "experiment_json_artifacts": {
+    "count": 17,
+    "files": [
+      {
+        "path": "docs/BENCHMARK-MULTITURN-V7-LOCKED.json",
+        "bytes": 40328,
+        "sha256": "b9e471ac9ec05284445978ea78e603f7530e55c6ce598b88238aedf66f3fdd92"
+      },
+      {
+        "path": "docs/EXPERIMENT-AI-SYSTEM-RIGOR-V6.json",
+        "bytes": 26816,
+        "sha256": "c90c8cc1b78062f53c276a03e69f75b0660e79bf31133c0273a28ccfecf21fa8"
+      },
+      {
+        "path": "docs/EXPERIMENT-CHATBOT-50-HOLDOUT.json",
+        "bytes": 781,
+        "sha256": "53c4b94fb107124f276d5d0ca9e88211d11d3f7278de2b1dd9b7e1decc75608f"
+      },
+      {
+        "path": "docs/EXPERIMENT-CLV-CALIBRATION-AUDIT.json",
+        "bytes": 8502,
+        "sha256": "d270be1679afa2702bba6e43f68c92c692ebff248055019bfc112cac396792e8"
+      },
+      {
+        "path": "docs/EXPERIMENT-FORECAST-INVENTORY-100SCENARIOS.json",
+        "bytes": 107093,
+        "sha256": "7f1041bd23a53d11a3d2f32b38e5e61a4c15b5f38067225aecc4ac987ddac41e"
+      },
+      {
+        "path": "docs/EXPERIMENT-FRESHRETAILNET-50K.json",
+        "bytes": 131088,
+        "sha256": "7f549064366785a0f4aa7e3d748adbdd1ff947b79af5cda681e1948e9c907f32"
+      },
+      {
+        "path": "docs/EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json",
+        "bytes": 41285,
+        "sha256": "4473c7515da8ad46e8da050a9abe55c1f11ab5c4d62293eec84072b85cf63568"
+      },
+      {
+        "path": "docs/EXPERIMENT-INVENTORY-RIGOR-V6.json",
+        "bytes": 12502,
+        "sha256": "55dcd249edb53f237c498aa7de7a3b040eb83438956ce2f65b517276a51c96fd"
+      },
+      {
+        "path": "docs/EXPERIMENT-MULTITURN-RIGOR-V7.json",
+        "bytes": 47645,
+        "sha256": "5c284f2bbee1acdb2e58f0c8dd812211201bff427229934e476a60bd1092eaa7"
+      },
+      {
+        "path": "docs/EXPERIMENT-PHD-ABLATIONS.json",
+        "bytes": 11197,
+        "sha256": "12e1927f982b631a14155d98e52b10b04d4939cce0f1303d9144460f4d3ba004"
+      },
+      {
+        "path": "docs/EXPERIMENT-SCIENTIFIC-UPGRADES-V5.json",
+        "bytes": 13445,
+        "sha256": "49ec1145369824b7dc845d483d958c3dc37b968f56ca5796dc6e14a811cc1c57"
+      },
+      {
+        "path": "docs/EXPERIMENT-SUPPLEMENTAL-VERIFICATION.json",
+        "bytes": 5974,
+        "sha256": "06bdc6021c69268540d5d0e216d8561a7474d42cc99c02a844a7f26d88bb0a8c"
+      },
+      {
+        "path": "docs/EXPERIMENT-UCI-ONLINE-RETAIL-II.json",
+        "bytes": 49649,
+        "sha256": "aca153a69c8d8b203931a2fc941fa6e9a3a55cf3a298378c00db475eea596085"
+      },
+      {
+        "path": "docs/EXPERIMENT-WEB-CHATBOT-1500-STRESS.json",
+        "bytes": 2318,
+        "sha256": "462a16bf04057a150a088832ca1ad95c58cd04df493119b4c7f45519c3ffacc4"
+      },
+      {
+        "path": "docs/ml-evaluation.json",
+        "bytes": 871680,
+        "sha256": "8d8e8ca6a3d0144981a18c8150d8ee706654d7d91bf4e3108785410268e62fd8"
+      },
+      {
+        "path": "docs/REPRODUCIBILITY-MANIFEST-V6.json",
+        "bytes": 11441,
+        "sha256": "5a36284c39c29b654fe2cc087b9819a659ae209031471dc77dadf30f28d18b48"
+      },
+      {
+        "path": "docs/web-qa-comprehensive-report.json",
+        "bytes": 737,
+        "sha256": "39255cff0b8718ba4af39093b2cddccb89964d4f5930b0cb013d6ae5f0c218ac"
+      }
+    ]
+  },
+  "deliverable_hashes": [
+    {
+      "path": "Khoa-Luan-Tot-Nghiep.pdf",
+      "bytes": 2436281,
+      "sha256": "12ff65821d80ee65297b7cf624d44cba9edb582a4a6147f3ebd99609b5343cb4"
+    },
+    {
+      "path": "thesis-overleaf.zip",
+      "bytes": 1465487,
+      "sha256": "2ecd906b08cfdfcea2b92fee361b10294ffdcb3151b5a11dab3efc7401b94c07"
+    },
+    {
+      "path": "Slide-Bao-Ve-Khoa-Luan-HUET.pptx",
+      "bytes": 5388844,
+      "sha256": "04360dfd35ecf712efd7e670a35759768793618a504da6365f51a8138551ed4d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 14508,
+      "sha256": "89a43e4fe16c8d13631005f7fccdfb3bcc0805d910ba78d60c8937ca0a308acf"
+    }
+  ],
+  "core_module_hashes": [
+    {
+      "path": "src/retail_app/__init__.py",
+      "bytes": 81,
+      "sha256": "21fed8b0a022c6f65342b3a0c438c92d2fc56e6cb9309b9dc08ab4a38e6dd9ff"
+    },
+    {
+      "path": "src/retail_app/advanced_analytics.py",
+      "bytes": 87563,
+      "sha256": "a53e670967de84ecab025dc8076c6f10ba03b1392b0c2e0e878a4d4d98ade84e"
+    },
+    {
+      "path": "src/retail_app/assistant.py",
+      "bytes": 104772,
+      "sha256": "47b01c66b1978e0159f8cc6da7e41a709fdd7541d9db0e371b29f6066b0c26ab"
+    },
+    {
+      "path": "src/retail_app/business_ops.py",
+      "bytes": 34795,
+      "sha256": "296d3367f7caf96e371400e38f04a48f19e9c8eb9af52a9af9efd3e0420e6ae9"
+    },
+    {
+      "path": "src/retail_app/cache.py",
+      "bytes": 7785,
+      "sha256": "b79c1c84effd9a945ed24aab6cc8b58b73759234b29d5f946d95c147b22eb570"
+    },
+    {
+      "path": "src/retail_app/calendar_signals.py",
+      "bytes": 3446,
+      "sha256": "cfccd9af04d5747d802ceca08cd677d4769e5a2f9611c92f1eb3cc4254fb420a"
+    },
+    {
+      "path": "src/retail_app/conversation_state.py",
+      "bytes": 80435,
+      "sha256": "d6b9c63b8c7775848bde9a3aad1743267a150d488e87ac666ce77b4771a8d06f"
+    },
+    {
+      "path": "src/retail_app/customer_clv.py",
+      "bytes": 9485,
+      "sha256": "39ed1bc19b365d050fc44ff8d3ad66602dd125611314fa127d1f96f721293214"
+    },
+    {
+      "path": "src/retail_app/decision_briefing.py",
+      "bytes": 34256,
+      "sha256": "cf240c1d2fa30e978003ebdb6a7d52232e041d7f49c77245b5a10649104820cb"
+    },
+    {
+      "path": "src/retail_app/decisions.py",
+      "bytes": 14500,
+      "sha256": "e5618f52f46430bcf20570b185e7eb53f9e2ae10ec30cb45d5586d03d28001a2"
+    },
+    {
+      "path": "src/retail_app/feedback.py",
+      "bytes": 15143,
+      "sha256": "54bf8df308f9b1adfdc18193da356496eac2e4bda08a43c8683a715630aa74d2"
+    },
+    {
+      "path": "src/retail_app/forecast.py",
+      "bytes": 15666,
+      "sha256": "7af2a54bf31c834e844dd621dc909c7676591eaf32086a3a71960e48336914f2"
+    },
+    {
+      "path": "src/retail_app/forecast_models.py",
+      "bytes": 24355,
+      "sha256": "540f751dc07b6bab842f5acc43126462d68d66bea089988605ef8291c7bc2ad1"
+    },
+    {
+      "path": "src/retail_app/inventory_rl.py",
+      "bytes": 10903,
+      "sha256": "66ce15220a9fa91186cac32efa7cb4ee3664c1e7181901dcf9fcdea1c72a003e"
+    },
+    {
+      "path": "src/retail_app/local_ai.py",
+      "bytes": 2750,
+      "sha256": "d985c13438316cb9f69948a32f9981b45156a1e999e76378a733807fefb20988"
+    },
+    {
+      "path": "src/retail_app/ml_models.py",
+      "bytes": 12398,
+      "sha256": "f2454f1e29459b887d505f940a8008c68512da7ab579728e79d9261dec8df7cc"
+    },
+    {
+      "path": "src/retail_app/ml_report.py",
+      "bytes": 2651,
+      "sha256": "eebeffa395e7d0b8621f8d5b16449f55d8b0d1285051e9b315568575d917dbf9"
+    },
+    {
+      "path": "src/retail_app/panel_forecast.py",
+      "bytes": 17544,
+      "sha256": "295a84d3dfd07b30aa71e65d0b25b6c3958e302c60533c4bd71f068a7effedc7"
+    },
+    {
+      "path": "src/retail_app/queries.py",
+      "bytes": 25183,
+      "sha256": "cc79e9ef18e88f09b0a61e3f4eaed0688935569b027f6a9f11a8bbe9e5812359"
+    },
+    {
+      "path": "src/retail_app/semantic_planner.py",
+      "bytes": 110344,
+      "sha256": "2c71a84624a7ce45a52e4d4fb45e0d3086f44ea760088eeb40c74a939aa2b74a"
+    },
+    {
+      "path": "src/retail_app/server.py",
+      "bytes": 63738,
+      "sha256": "f2921fea9c78875cea0407f75fbceb64b9829325e4a55796c7527d5134812ab7"
+    },
+    {
+      "path": "src/retail_app/sql_chat.py",
+      "bytes": 291836,
+      "sha256": "0cefda3b613e787d6beec5bb0f5960b963bae76efca0b18f9a592f51640481eb"
+    }
+  ]
+}

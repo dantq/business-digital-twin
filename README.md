@@ -1,6 +1,6 @@
-# Retail Business Digital Twin & Executive Decision Cockpit (V6 — Thesis Freeze `thesis-final-2026-12-09`)
+# Retail Business Digital Twin & Executive Decision Cockpit (V7 — `thesis-v7-multiturn-2026-12-09`)
 
-Hệ thống nguyên mẫu **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; đóng băng tái lập tại thẻ Git `thesis-final-2026-12-09`).
+Hệ thống nguyên mẫu **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; đóng băng nâng cấp động cơ hội thoại đa lượt tại thẻ Git `thesis-v7-multiturn-2026-12-09`, giữ nguyên thẻ cơ sở V6 `thesis-final-2026-12-09` tại `f6044c6`).
 
 > **Lưu ý dữ liệu mô phỏng:** Toàn bộ giao dịch kinh doanh nội bộ trên `twin` là **100% MÔ PHỎNG** chuẩn kế toán kép phục vụ nghiên cứu đồ án; không đại diện cho doanh nghiệp thực. Các đánh giá khoa học bổ sung được kiểm chứng độc lập trên ba bộ dữ liệu công khai ngoài (`FreshRetailNet-50K`, `UCI Online Retail II`, chuỗi tháng `us_retail_sales`).
 
@@ -25,7 +25,7 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 | **Đạt lợi nhuận cao hơn trên `30/30` hạt giống, giảm `99,1%` hàng hủy** | Newsvendor gắn trần FEFO (mặc định `65%`, độ nhạy cho thấy `60%` tối ưu ở chu kỳ rà soát tuần) vượt quy tắc tĩnh 21 ngày trên cả `30/30` hạt giống ở 3 chế độ (`2.160` tập, `p = 1,86×10⁻⁹`). | Giảm càng nhiều càng tiết kiệm |
 | **`CVaR 10% = +19,19..+21,16` triệu (`1.000` kịch bản)** | Mức lãi trung bình giữ được trong **100 kịch bản xấu nhất** (và `+14,96..+17,79` triệu ở `CVaR 3%`, trong khi quy tắc cũ lỗ `-9,16` triệu VND). | Càng dương càng chống rủi ro tốt |
 | **`BG/NBD AUC = 0,9896`, `-31,0%` MAE nhóm `Q2–Q4`** | Giảm `60,0%` MAE lượt mua lại toàn tập và vẫn giảm `31,0%` khi bỏ hẳn nhóm đã rời bỏ `Q1`; `Gamma–Gamma` giảm `16,0%` MAE so với trung bình toàn cục (`r = 0,6828`). | `AUC` và `r` gần `1` là rất chuẩn |
-| **Bộ chuẩn `250` câu AI (4 chỉ số độc lập)** | Đạt `93,33%` chính xác thực thi (`140/140 = 100%` ở câu đơn lượt & `24` công cụ; `28/40` ở hội thoại 5 lượt sâu), `94,29%` (`33/35`) từ chối sạch ngoài miền và chặn `35/35` tấn công (`AST 0,52 ms`). | Tách bạch 4 chiều đánh giá |
+| **Bộ chuẩn `250` câu AI & Hội thoại V7 (`4`/`8` chỉ số)** | Sau nâng cấp động cơ trạng thái `ConversationState` (`V7`): bộ `250` câu tăng `S4` từ `28/40 (70,0%) → 40/40 (100,0%)`, tổng trong miền `180/180 (100,0%)`, từ chối sạch `S5` đạt `35/35 (100,0%)` và chặn `35/35` đối kháng (`AST 0,42 ms`). Bộ chuẩn khóa độc lập `BENCHMARK-MULTITURN-V7-LOCKED.json` (`52` ca) đạt `39/40 (97,5%)` cấp lượt, `7/8` chuỗi trọn vẹn và `12/12` rủi ro/đồng thời (ca lỗi `V7_MT_05` gom sai cấp sản phẩm khi đối sánh kỳ). | Tách bạch V6–V7 và 4 phép đo |
 | **Ma trận tải `5.000` yêu cầu (`1–64` luồng, `0%` lỗi)** | Mở rộng thông lượng lên `59,6 req/s` với RAM phẳng `192–194 MB` (tải đệm `32` luồng `p95 = 179,4 ms`; bộ áp lực `1.500/1.500` ca đạt `p95 = 1.244,3 ms`). | Càng nhỏ và 0% lỗi càng mượt |
 
 ---
@@ -54,12 +54,12 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 | Thành phần | Vị trí | Vai trò |
 |---|---|---|
-| Ứng dụng phân tích & Trợ lý AI V5 | `src/retail_app/` | Động cơ dự báo V5, Newsvendor FEFO, BG/NBD, Text-to-SQL AST, HTTP API & Cockpit |
+| Trợ lý AI lai, Text-to-SQL & Trạng thái V7 | `src/retail_app/` (`conversation_state.py`, `sql_chat.py`, `assistant.py`) | Bộ nhớ phiên có cấu trúc định phiên bản (`RLock`, cam kết hai pha `candidate_state`), 24 công cụ đơn định, BM25 & AST `sqlglot` |
 | Mô hình dữ liệu doanh nghiệp V4 | `src/twin/` | Động cơ mô phỏng kế toán kép, lô FEFO, công nợ nhiều đợt & rollup lũy tiến |
 | Kho tri thức nội bộ RAG | [knowledge_base/](knowledge_base/README.md) | Tài liệu nghiệp vụ & từ điển chỉ tiêu phục vụ truy xuất BM25 |
-| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `84` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
+| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `94` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
 | Bản Live Demo GitHub Pages | `site/` · [build_github_pages.py](scripts/build_github_pages.py) · [pages.yml](.github/workflows/pages.yml) | Bản web tĩnh tương tác đủ 8 tab + What-If + Trợ lý Snapshot/RAG tự động deploy lên GitHub Pages |
-| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V6.json](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `24` bộ kiểm thử tự động (`215` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `15` tệp JSON thực nghiệm kèm băm SHA-256 |
+| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V7.json](docs/REPRODUCIBILITY-MANIFEST-V7.json) · [REPRODUCIBILITY-MANIFEST-V6.json](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `25` bộ kiểm thử tự động (`220` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `18` tệp JSON thực nghiệm/bản kê kèm băm SHA-256 |
 
 ### Tài liệu tham khảo & Bảo vệ Đồ án
 - [Dữ liệu hiện hành (`DATA-CARD-CURRENT.md`)](docs/DATA-CARD-CURRENT.md) · [Nghiệp vụ V4 (`V4.md`)](docs/V4.md) · [Lược đồ quan hệ (`ERD-v4.md`)](docs/ERD-v4.md) · [SQL mẫu (`queries-v4.sql`)](docs/queries-v4.sql)
@@ -68,18 +68,20 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 ---
 
-## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ đóng băng `thesis-final-2026-12-09`)
+## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v7-multiturn-2026-12-09` & mốc V6 `thesis-final-2026-12-09`)
 
 ```powershell
-# 0. Chuyển về đúng thẻ phát hành đóng băng của khóa luận
-git checkout thesis-final-2026-12-09
+# 0. Chọn thẻ phát hành V7 mới nhất (hoặc thesis-final-2026-12-09 cho mốc V6 cơ sở)
+git checkout thesis-v7-multiturn-2026-12-09
 
-# 1. Bộ kiểm thử đơn vị & tích hợp (215 test cases trên 24 bộ) và kiểm chứng băm SHA-256
+# 1. Bộ kiểm thử đơn vị & tích hợp (220 test cases trên 25 bộ) và kiểm chứng băm SHA-256
 $env:PYTHONPATH = "$PWD\src"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility.py
+.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility_v7.py
 
-# 2. Bộ thực nghiệm nâng cấp V6 (re-censoring giờ thực, 5 cửa sổ gốc trượt, 1.000 kịch bản FEFO, 30 hạt giống, 250 câu AI, tải 5.000 req)
+# 2. Thực nghiệm hội thoại đa lượt V7 (S4 40/40 + Bộ chuẩn khóa V7 39/40 + Tái chạy 250 câu) & bộ V6
+.\.venv\Scripts\python.exe scripts/build_v7_locked_benchmark.py
+.\.venv\Scripts\python.exe scripts/experiment_multiturn_rigor_v7.py
 .\.venv\Scripts\python.exe scripts/experiment_freshretailnet_rigor_v6.py
 .\.venv\Scripts\python.exe scripts/experiment_inventory_rigor_v6.py
 .\.venv\Scripts\python.exe scripts/experiment_ai_system_rigor_v6.py

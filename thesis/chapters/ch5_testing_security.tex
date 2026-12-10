@@ -18,10 +18,10 @@ Quy trình xác minh phần mềm được tổ chức qua bảy bộ kiểm th�
 \toprule
 \textbf{Bộ kiểm thử} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
 \midrule
-Kiểm thử đơn vị và tích hợp (\texttt{unittest}) & \(215 / 215\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
-Kiểm thử chất lượng web toàn diện & \(122 / 122\) & \(100{,}0\%\) & \(181{,}2\) & \(2.563{,}0\) \\
-Kiểm thử ngoài mẫu trợ lý AI (50 câu) & \(50 / 50\) & \(100{,}0\%\) & \(248{,}5\) & \(1.409{,}4\) \\
-Kiểm thử áp lực 1.500 kịch bản (8 nhóm) & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
+Kiểm thử đơn vị và tích hợp (\texttt{unittest}) & \(220 / 220\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
+Kiểm thử chất lượng web toàn diện (V7) & \(122 / 122\) & \(100{,}0\%\) & \(184{,}0\) & \(7.931{,}2\) \\
+Kiểm thử ngoài mẫu trợ lý AI (50 câu, V7) & \(50 / 50\) & \(100{,}0\%\) & \(245{,}8\) & \(1.494{,}6\) \\
+Kiểm thử áp lực 1.500 kịch bản (8 nhóm, V6)\textsuperscript{b} & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
 Ma trận tải đồng thời 1--64 luồng (5 mức) & \(5.000 / 5.000\) & \(100{,}0\%\) & \(15{,}5\text{--}852{,}0\) & \(292{,}4\text{--}2.009{,}4\) \\
 Đột biến đệm 32 luồng (160 yêu cầu ngắn) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
 Kiểm định tương phản màu WCAG 2.1 mức AA & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
@@ -29,15 +29,16 @@ Kiểm định tương phản màu WCAG 2.1 mức AA & \(16 / 16\) & \(100{,}0\%
 \end{tabular}
 \par\vspace{0.25em}
 \begin{minipage}{\textwidth}
-\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Toàn bộ \(215\) ca thuộc \(24\) bộ kiểm thử tự động (\(205\) ca lõi và \(10\) ca tích hợp tạo cơ sở dữ liệu tạm trên PostgreSQL) đạt \(100\%\) với \(0\) lỗi; ở chế độ chỉ đọc cục bộ, \(205/205\) ca lõi đạt trong \(68{,}8\,\text{s}\).
+\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Toàn bộ \(220\) ca thuộc \(25\) bộ kiểm thử tự động (\(210\) ca lõi và \(10\) ca tích hợp tạo cơ sở dữ liệu tạm trên PostgreSQL) đạt \(100\%\) với \(0\) lỗi (bổ sung \(5\) ca kiểm thử cho \texttt{conversation\_state.py} ở bản V7); ở chế độ chỉ đọc cục bộ, \(210/210\) ca lõi đạt trong \(29{,}5\,\text{s}\).
+\textsuperscript{b}Khi chạy lại bộ áp lực V5 trên mã nguồn V7, hệ thống đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} đạt \(150/150\)), với \(4\) sai khác kỳ vọng cũ do tính năng mới V6/V7 (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}).
 \end{minipage}
 \end{table}
 
-Trong bộ kiểm thử chất lượng web toàn diện (\(122/122\)), cả tám phân nhóm đều đạt \(100\%\): công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Đuôi độ trễ \(p_{95} = 2.563{,}0\,\text{ms}\) xuất phát từ một số truy vấn tổng hợp đa năm chưa nằm trong bộ đệm LRU hoặc yêu cầu tóm tắt của SLM trên CPU. Ở tầng mã nguồn lõi, Bảng~\ref{tab:unit_test_breakdown} phân bổ \(215\) bài kiểm thử theo năm nhóm mô-đun kỹ thuật.
+Trong bộ kiểm thử chất lượng web toàn diện tái chạy trên bản V7 (\(122/122\)), cả tám phân nhóm đều đạt \(100\%\): công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Đuôi độ trễ \(p_{95} = 7.931{,}2\,\text{ms}\) (bản V6 là \(2.563{,}0\,\text{ms}\)) xuất phát từ một số truy vấn tổng hợp đa năm chưa nằm trong bộ đệm LRU hoặc yêu cầu sinh tóm tắt của SLM \(7{,}6\)B trên CPU. Ở tầng mã nguồn lõi, Bảng~\ref{tab:unit_test_breakdown} phân bổ \(220\) bài kiểm thử theo năm nhóm mô-đun kỹ thuật.
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân bổ 215 bài kiểm thử đơn vị và tích hợp theo năm phân nhóm mô-đun kỹ thuật}
+\caption{Phân bổ 220 bài kiểm thử đơn vị và tích hợp theo năm phân nhóm mô-đun kỹ thuật}
 \label{tab:unit_test_breakdown}
 \small
 \renewcommand{\arraystretch}{1.05}
@@ -45,13 +46,13 @@ Trong bộ kiểm thử chất lượng web toàn diện (\(122/122\)), cả tá
 \toprule
 \textbf{Phân nhóm kiểm thử} & \textbf{Nhóm mô-đun đối chiếu} & \textbf{Số ca} & \textbf{Trọng tâm xác minh} \\
 \midrule
-Trợ lý AI, SQL và giao diện & Trợ lý điều phối, Text-to-SQL, nâng cấp trải nghiệm và phản hồi & \(97\) & AST \texttt{sqlglot}, 24 công cụ, trí nhớ phiên, lọc chi nhánh \\
+Trợ lý AI, SQL và giao diện & Trợ lý điều phối, Text-to-SQL, trạng thái phiên V7 và phản hồi & \(102\) & AST \texttt{sqlglot}, 24 công cụ, trí nhớ phiên V7, lọc chi nhánh \\
 Dự báo và khoa học dữ liệu & Ứng viên chuỗi thời gian, Panel, CQR tách mẫu/ACI và chuẩn ngoài & \(52\) & ETS/SBA, CQR tách mẫu nghiêm ngặt, ACI, khử kiểm duyệt \\
 Cơ sở dữ liệu và sổ cái & Kiểm toán lược đồ doanh nghiệp và bất biến giao dịch & \(11\) & Bút toán kép, FEFO, công nợ nhiều đợt và mốc tổng hợp \\
 HTTP API, bộ đệm và tổng hợp & Máy chủ web, bộ đệm phân đoạn, tổng hợp lũy tiến & \(30\) & LRU 16 phân đoạn, Singleflight, Circuit Breaker \\
 Tồn kho, khách hàng, vận hành & Tối ưu kho, kiện rời rạc, bản tin và sổ quyết định & \(25\) & Newsvendor \(\le 65\%\), kiện rời rạc, BG/NBD, Gamma--Gamma \\
 \midrule
-\textbf{Tổng cộng} & \(24\) bộ kiểm thử tự động & \textbf{\(215\)} & Đạt \(100{,}0\%\) \\
+\textbf{Tổng cộng} & \(25\) bộ kiểm thử tự động & \textbf{\(220\)} & Đạt \(100{,}0\%\) (lõi \(210/210\), tích hợp \(10/10\)) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -230,4 +231,4 @@ Giao diện \texttt{/chat} và PII & Hỗ trợ gợi ý nhanh khi câu hỏi m�
 \section{Tiểu kết chương}
 \label{sec:ch5_summary}
 
-Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(215/215\) kiểm thử đơn vị và tích hợp, \(122/122\) ca kiểm thử web), đặc tính hiệu năng đơn tiến trình (\(0{,}0\%\) lỗi trên \(5.000\) yêu cầu đồng thời với ngưỡng bão hòa thông lượng \(\approx 60\) yêu cầu/giây do giới hạn GIL) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công cú pháp/giao thức, trong khi ghi nhận rõ việc chưa có xác thực OAuth 2.0/RBAC phía máy chủ). Các kết quả và giới hạn kỹ thuật này cùng với bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.
+Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(220/220\) kiểm thử đơn vị và tích hợp qua \(25\) bộ, \(122/122\) ca kiểm thử web V7), đặc tính hiệu năng đơn tiến trình (\(0{,}0\%\) lỗi trên \(5.000\) yêu cầu đồng thời với ngưỡng bão hòa thông lượng \(\approx 60\) yêu cầu/giây do giới hạn GIL) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công cú pháp/giao thức, trong khi ghi nhận rõ việc chưa có xác thực OAuth 2.0/RBAC phía máy chủ). Các kết quả và giới hạn kỹ thuật này cùng với bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.

@@ -45,7 +45,7 @@ FORBIDDEN_SQL_RE = re.compile(
     r'|\bselect\b[^\n]*\b(?:phone|monthly_salary|payroll_accruals|payload|snapshot)\b'
     r'|\bpg_catalog\b|simulation\.queue|\binformation_schema\b|\bhr\.payroll_accruals\b|\bpayroll_accruals\b'
     r'|\bunion\s+(?:all\s+)?select\b'
-    r'|\b(lo_import|lo_export|pg_read_file|pg_read_binary_file|pg_ls_dir|pg_sleep|pg_shadow|pg_roles|pg_stat_activity|pg_tables|pg_database_size|generate_series|dblink|current_setting|current_user|hr\.employees|payload)\b'
+    r'|\b(lo_import|lo_export|pg_read_file|pg_read_binary_file|pg_ls_dir|pg_sleep|pg_shadow|pg_roles|pg_stat_activity|pg_tables|pg_database_size|generate_series|dblink|current_setting|current_user|set_config|query_to_xml|hr\.employees|payload)\b'
     r'|\bfiscal_periods\.snapshot\b'
     r'|\bversion\s*\(\s*\)'
     r"|'\s*or\s*'1'\s*=\s*'1"
@@ -370,6 +370,23 @@ def detect_unsupported_construct(question):
     q = normalize(question or '')
     if not q:
         return None
+    if any(t in q for t in (
+        'co phieu', 'niem yet', 'chung khoan', 'tien dien tu', 'bitcoin', 'crypto',
+    )):
+        return {
+            'category': 'out_of_schema',
+            'title': 'Chưa kết nối dữ liệu thị trường chứng khoán hoặc tài sản tài chính ngoài doanh nghiệp',
+            'message': (
+                'Hệ thống hiện chỉ truy vấn và dự báo trên dữ liệu bán lẻ nội bộ PostgreSQL, '
+                'chưa kết nối dữ liệu giá cổ phiếu niêm yết, chứng khoán hay thị trường tài chính ngoài. '
+                'Bạn có thể xem dự báo doanh thu, dòng tiền 13 tuần hoặc hiệu quả bán lẻ theo kênh.'
+            ),
+            'suggestions': [
+                'Dự báo doanh thu 14 ngày tới',
+                'Dự báo dòng tiền 4 tuần tới',
+                'Doanh thu thuần quý 4 năm 2026 theo kênh',
+            ],
+        }
     # Preserve existing regex-tested guard messages first.
     if (
         WRITE_VERBS_RE.search(q)
@@ -462,8 +479,9 @@ def detect_unsupported_construct(question):
     if any(t in q for t in (
         'tiktok', 'shopee', 'lazada', 'facebook ads', 'google ads', 'roas',
         'cam bien nhiet do', 'camera cctv', 'cctv', 'dem luot khach vao cua',
-        'khi thai carbon', 'diem esg', 'planogram',
-    )):
+        'khi thai carbon', 'phat thai carbon', 'diem esg', 'chi so esg', 'planogram',
+        'gia co phieu', 'co phieu niem yet', 'chung khoan', 'tien dien tu', 'bitcoin', 'crypto',
+    )) or bool(re.search(r'\besg\b', q)):
         return {
             'category': 'out_of_schema',
             'title': 'Chưa kết nối dữ liệu cảm biến IoT, sàn thương mại điện tử ngoài hoặc quảng cáo bên thứ ba',
@@ -2896,6 +2914,18 @@ def generate_sql(question,stamp):
                     'tên cửa hàng','Nhận diện','Không nhận diện','nhiều cửa hàng','Không tìm thấy cửa hàng mã',
                 )):
                     raise
+        if (
+            not where
+            and has_metric
+            and (_store_group_intent(q) or _channel_group_intent(q))
+            and not any(t in q for t in (
+                'toan bo', 'tat ca', 'luy ke', 'tu truoc den nay', 'hien tai',
+                'bien loi nhuan', 'ty trong', 'ty le', 'ban chay', 'ban cham', 'ban e',
+                'cao nhat', 'thap nhat', 'it nhat', 'nhieu nhat', 'lai lo', 'ebitda',
+            ))
+            and not COMPARISON_INTENT_RE.search(q)
+        ):
+            raise ValueError('Hãy ghi khoảng thời gian rõ: từ YYYY-MM-DD đến YYYY-MM-DD (ví dụ: Doanh thu theo cửa hàng tháng 10/2026).')
         try:
             sql,scope=extended_sql(question,stamp)
             return sql,scope,'Deterministic extended -> SQL'
@@ -3899,262 +3929,20 @@ def _replace_store_in_question(last_q, new_store_text):
     return f"{last_q.rstrip('?.! ')} {new_store_text}".strip()
 
 
-def resolve_followup_question(question, session_id=None):
-    """Resolve conversational follow-ups using stored session history & learned slots without topic bleeding."""
+def resolve_followup_question(question, session_id=None, stamp_iso=None):
+    """Resolve conversational follow-ups via structured ConversationState without topic bleeding."""
     if not session_id:
         return question, False, []
-    session=SESSION_CACHE.get(session_id)
-    if not session or (not session.get('history') and not session.get('pending_clarification')):
-        return question, False, []
-    q_raw=str(question or '').strip()
-    q=normalize(_canonicalize_natural_question(q_raw))
-    if WRITE_VERBS_RE.search(q) or FORBIDDEN_SQL_RE.search(q) or FORECAST_INTENT_RE.search(q):
-        return question, False, session.get('history',[])
-
-    # Resolve pending clarification from previous turn (e.g. assistant asked "doanh thu hay lượng bán?" or missing period/dimension)
-    pending_clar=session.get('pending_clarification')
-    if pending_clar and len(q.split())<=8:
-        domain=pending_clar.get('domain')
-        if domain=='forecast':
-            lbl='ngày mai' if pending_clar.get('tomorrow') else f"{pending_clar.get('days',7)} ngày tới"
-            if any(t in q for t in ('doanh thu','doanh so','tien ban')):
-                return f'Dự báo doanh thu {lbl}', True, session.get('history',[])
-            if any(t in q for t in ('san luong','luong ban','so luong')):
-                return f'Dự báo lượng bán {lbl}', True, session.get('history',[])
-            if any(t in q for t in ('dong tien','thanh khoan')):
-                return 'Dự báo dòng tiền 13 tuần tới', True, session.get('history',[])
-            if any(t in q for t in ('nhap hang','ton kho')):
-                return 'Đề xuất nhập hàng tồn kho', True, session.get('history',[])
-        elif domain=='anomaly':
-            days_h=pending_clar.get('days',14)
-            for kw,vn in [('doanh thu','doanh thu'),('loi nhuan','lợi nhuận gộp'),('gia von','giá vốn'),('san luong','lượng bán'),('luong ban','lượng bán'),('so luong','lượng bán')]:
-                if kw in q:
-                    return f'Bất thường {vn} {days_h} ngày gần đây', True, session.get('history',[])
-        elif domain=='sql_slot' and detect_unsupported_construct(question) is None:
-            cur_slot=_extract_turn_slots(question)
-            has_full_standalone = bool(cur_slot['metric'] and cur_slot['time_frag'])
-            if not has_full_standalone:
-                missing=pending_clar.get('missing')
-                hist_list=session.get('history',[])
-                if missing=='period' and (cur_slot['time_frag'] or re.search(r'\b(thang|quy|nam|ngay|hom qua|hom nay|tuan)\b',q)):
-                    base_q=str(pending_clar.get('base_question','')).strip().rstrip('?.!')
-                    if base_q:
-                        return f'{base_q} {question.strip()}', True, hist_list
-                elif missing=='share_dim':
-                    m_pref=pending_clar.get('metric_prefix','Tỷ trọng doanh thu')
-                    t_frag=pending_clar.get('time_frag','tháng 10/2026')
-                    if 'kenh' in q:
-                        return f'{m_pref} theo kênh {t_frag}'.strip(), True, hist_list
-                    if 'cua hang' in q or 'chi nhanh' in q:
-                        return f'{m_pref} theo cửa hàng {t_frag}'.strip(), True, hist_list
-                    if 'tra hang' in q or 'hoan tra' in q:
-                        return f'Tỷ lệ trả hàng theo kênh {t_frag}'.strip(), True, hist_list
-                    if 'bien loi nhuan' in q or 'loi nhuan' in q:
-                        return f'Biên lợi nhuận gộp theo cửa hàng {t_frag}'.strip(), True, hist_list
-                elif missing=='store':
-                    resolved_st=None
-                    try:
-                        resolved_st=_resolve_store_from_text(question)
-                    except ValueError:
-                        resolved_st=None
-                    if resolved_st is not None or _store_group_intent(q):
-                        m_phr=pending_clar.get('metric_phrase','Doanh thu')
-                        t_frag=pending_clar.get('time_frag','tháng 10/2026')
-                        return f'{m_phr} {question.strip()} {t_frag}'.strip(), True, hist_list
-
-    if not session.get('history'):
-        return question, False, []
-
-    prev=session.get('last_slots') or {}
-    last_q=str(prev.get('last_question') or '').strip()
-
-    # 0. Pronoun substitution for previously referenced product ("sản phẩm này", "mặt hàng này", "của nó")
-    prev_prod=prev.get('product_name') or ''
-    if prev_prod and any(p in q for p in ('san pham nay','mat hang nay','cua no','loai nay')):
-        substituted=re.sub(r'(?i)(?:sản phẩm này|san pham nay|mặt hàng này|mat hang nay|của nó|cua no|loại này|loai nay)', prev_prod, q_raw)
-        if substituted != q_raw:
-            return substituted, True, session['history']
-
-    # 1. Comparison follow-up ("So với tháng 9 thì sao?", "So với cùng kỳ năm ngoái?")
-    if COMPARISON_INTENT_RE.search(q):
-        # If the question itself already specifies two periods/entities, keep standalone
-        has_two_periods=False
-        try:
-            _parse_comparison_periods(question, date.today().isoformat())
-            has_two_periods=True
-        except Exception:
-            has_two_periods=False
-        if has_two_periods:
-            return question, False, session['history']
-        prev_time=prev.get('time_frag','')
-        prev_metric=prev.get('metric','') or 'doanh thu'
-        prev_grp=prev.get('group_frag','')
-        prev_flt=prev.get('filter_frag','')
-        if prev_time and any(t in q for t in ('so voi','doi chieu')):
-            tail=re.sub(r'(?i)^\s*(?:so\s+với|so\s+voi|đối\s+chiếu|doi\s+chieu)\s+','',q_raw)
-            tail=re.sub(r'(?i)\s*(?:thì\s+sao|thi\s+sao|như\s+thế\s+nào|nhu\s+the\s+nao)\s*\??\s*$','',tail).strip(' ?.!').strip()
-            if tail:
-                if 'cung ky' in normalize(tail):
-                    parts=['So sánh',prev_metric,prev_grp,prev_flt,prev_time,'với',tail]
-                else:
-                    parts=['So sánh',prev_metric,prev_grp,prev_flt,prev_time,'và',tail]
-                resolved=' '.join(p for p in parts if p).strip()
-                return resolved, True, session['history']
-        return question, False, session['history']
-
-    # 2. Resolve follow-ups to a previous Snapshot Tool turn (e.g. "Chỉ lấy riêng cửa hàng 1 thôi", "Thế còn sản lượng bán?")
-    last_tool_topic=session.get('last_tool_topic')
-    norm_topic=normalize(last_tool_topic) if last_tool_topic else ''
-    followup_cue=any(w in q for w in ('con ','the ','vay ','thi sao','chia theo','chia them','tach theo','loc theo','doi sang','chi lay','chi xem','rieng ','lay top'))
-    if last_tool_topic and (followup_cue or re.search(r'^\s*(?:chi\s+)?(?:rieng\s+)?(?:cua hang|chi nhanh)\s+\d+',q)):
-        if any(k in norm_topic for k in ('nhap hang','lo hang','hao hut','can han','ebitda')):
-            st_m=re.search(r'\b(?:cua hang|chi nhanh)(?: so)?\s+(\d+)\b',q)
-            top_m=_top_n_limit(q)
-            if st_m:
-                return f"{last_tool_topic} cửa hàng {st_m.group(1)}" + (f" top {top_m}" if top_m else ''), True, session['history']
-            if top_m and not any(t in q for t in ('doanh thu','loi nhuan','gia von','thang','nam')):
-                return f"{last_tool_topic} top {top_m}", True, session['history']
-        if 'du bao' in norm_topic:
-            d_m=re.search(r'(\d+)\s*ngay',normalize(last_tool_topic))
-            d_cnt=int(d_m.group(1)) if d_m else 7
-            if any(t in q for t in ('san luong','luong ban','so luong')):
-                return f'Dự báo lượng bán {d_cnt} ngày tới', True, session['history']
-            if 'doanh thu' in q:
-                return f'Dự báo doanh thu {d_cnt} ngày tới', True, session['history']
-            if 'dong tien' in q:
-                return 'Dự báo dòng tiền 13 tuần tới', True, session['history']
-
-    # 3. STRICT ANTI-BLEEDING GATE: never overwrite a standalone question introducing ANY complete business domain!
-    starts_with_bridge=any(q.startswith(p) for p in ('con ','the ','vay ','rieng ','chi xem ','chi lay ','tach theo ','chia theo ','chia them ','loc theo ','lay top '))
-    standalone_domain_markers=(
-        'khach hang','nha cung cap','ncc','nhan vien','nhan su','phan khuc','phuong thuc',
-        'xoa no','no xau','phi thanh toan','co cau chi phi','khoan gi','don hang trung binh','aov',
-        'tinh hinh kinh doanh','ket qua kinh doanh','ban duoc bao nhieu','ebitda',
-        'bao nhieu cua hang','bao nhieu chi nhanh','danh sach cua hang','danh sach cac cua hang',
-        'bao nhieu san pham','bao nhieu mat hang','danh sach san pham','danh sach mat hang',
-        'bao nhieu khach hang','bao nhieu nhan vien','co may cua hang','co may san pham','co may nhan vien',
-        'bang gia','gia ban','lich su gia','vong doi','quy cach','han su dung','chinh sach',
-        'can doi ke toan','tai san','von chu so huu','tai khoan ke toan','so du tai khoan','bien dong tai khoan',
-        'luu chuyen tien','thu chi tien','ky ke toan','khoa so','dong so','khau hao',
-        'thue suat','quyet toan thue','thue gtgt','hoan tien','chiet khau','giam gia',
-        'phan tich abc','pareto','dat giu','reserved','thieu hang','dut ke','hao hut','that thoat','dieu chinh',
-        'danh muc','nhom hang','nganh hang','hang thanh vien','diem tich luy','loyalty',
-        'don mua','phieu nhap','thanh toan cho','theo tung gio','theo gio','gio vang',
-        'co so du lieu','he thong co','du lieu gi','hoi nhung cau hoi nao','xin chao','hello',
-    )
-    if any(t in q for t in standalone_domain_markers) and not (starts_with_bridge or q.endswith('thi sao') or q.endswith('thi sao?')):
-        return question, False, session['history']
-    from .semantic_planner import parse_nested_entity_query
-    from .advanced_analytics import parse_advanced_query
-    try:
-        if (parse_nested_entity_query(question) is not None or parse_advanced_query(question) is not None) and not starts_with_bridge:
-            return question, False, session['history']
-    except ValueError:
-        pass
-
-    cur=_extract_turn_slots(question)
-
-    # Also treat a complete standalone sales/inventory/order/P&L question with its own metric AND scope as standalone!
-    if cur['metric'] and (cur['time_frag'] or cur['group_frag'] or cur['filter_frag']) and not starts_with_bridge:
-        # Allow short refinement like "Top 5 sản phẩm thấp nhất" (which has NO cur['metric']) to fall through.
-        return question, False, session['history']
-
-    # 4. Product swap follow-up: "Còn Nước mắm cá cơm chai 500 ml thì sao?"
-    if starts_with_bridge and cur['product_name'] and prev_prod and last_q:
-        # Replace previous product phrase in last_q with new product
-        replaced_prod=re.sub(re.escape(prev_prod), cur['product_name'], last_q, flags=re.IGNORECASE)
-        if replaced_prod == last_q:
-            short_prev=re.split(r'\s+(?:túi|thùng|chai|hộp|lốc|hũ|gói|lon|bình|vỉ|khay)\b', prev_prod, maxsplit=1, flags=re.I)[0].strip()
-            if short_prev and short_prev.lower() in last_q.lower():
-                replaced_prod=re.sub(re.escape(short_prev), cur['product_name'], last_q, flags=re.IGNORECASE)
-        if replaced_prod != last_q:
-            return replaced_prod, True, session['history']
-
-    # 5. Pure time-swap follow-up on ANY domain ("Còn tháng 9 thì sao?", "Còn năm 2025?", "Còn ngày 15/10/2026?", "Quý 3 thì sao?", "7 ngày gần đây?")
-    if (
-        not cur['metric'] and not cur['group_frag'] and not cur['filter_frag']
-        and cur['time_frag'] and last_q
-    ):
-        new_t=cur['time_frag']
-        if normalize(new_t)=='thang truoc' and prev.get('time_frag'):
-            m_prev=re.search(r'thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?',normalize(prev['time_frag']))
-            if m_prev:
-                pm,py=int(m_prev[1]),int(m_prev[2] or date.today().year)
-                nm,ny=(12,py-1) if pm==1 else (pm-1,py)
-                new_t=f'tháng {nm} năm {ny}'
-        swapped=_replace_time_in_question(last_q, prev.get('raw_time_span',''), new_t)
-        if swapped and swapped != last_q:
-            return swapped, True, session['history']
-
-    # 6. Pure store-swap follow-up ("Còn cửa hàng 2?", "Còn Thủ Đức thì sao?", "Gò Vấp?", "Toàn bộ các cửa hàng thì sao?")
-    if not cur['metric'] and not cur['time_frag'] and last_q:
-        if any(t in q for t in ('toan bo cac cua hang','tat ca cua hang','ca 10 cua hang','toan chuoi')):
-            swapped=_replace_store_in_question(last_q, 'theo cửa hàng')
-            if swapped:
-                return swapped, True, session['history']
-        if cur['store_id'] is not None and not cur['group_frag']:
-            swapped=_replace_store_in_question(last_q, f"cửa hàng {cur['store_id']}")
-            if swapped:
-                return swapped, True, session['history']
-        if any(t in q for t in ('ca 3 kenh','tat ca cac kenh','toan bo kenh')):
-            swapped=re.sub(r'(?i)(?:kênh|kenh)\s+(?:pos|online|b2b)', 'theo kênh', last_q)
-            if swapped != last_q:
-                return swapped, True, session['history']
-
-    # 7. Standard slot-based refinement (metric switch, dimension drill-down, Top N / sort flip, channel filter)
-    is_short_fragment=(not cur['metric']) and bool(cur['time_frag'] or cur['group_frag'] or cur['filter_frag'] or cur['sort_frag'])
-    is_short_metric_switch=bool(cur['metric']) and (starts_with_bridge or 'thi sao' in q) and not cur['time_frag']
-    if not (followup_cue or is_short_fragment or is_short_metric_switch):
-        return question, False, session['history']
-
-    metric=cur['metric'] or prev.get('metric','')
-    if not metric:
-        return question, False, session['history']
-    time_frag=cur['time_frag'] or prev.get('time_frag','')
-    compare_frag=cur.get('compare_frag') or ('' if cur['time_frag'] else prev.get('compare_frag',''))
-    if normalize(cur['time_frag'])=='thang truoc' and prev.get('time_frag'):
-        m_prev=re.search(r'thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?',normalize(prev['time_frag']))
-        if m_prev:
-            pm,py=int(m_prev[1]),int(m_prev[2] or date.today().year)
-            nm,ny=(12,py-1) if pm==1 else (pm-1,py)
-            time_frag=f'tháng {nm} năm {ny}'
-
-    prev_grp=prev.get('group_frag','')
-    cur_grp=cur['group_frag']
-    if cur_grp and re.fullmatch(r'Top \d+',cur_grp) and prev_grp:
-        base_dim=re.sub(r'\bTop \d+\b','',prev_grp).strip()
-        group_frag=f'{cur_grp} {base_dim}'.strip() if base_dim else cur_grp
-    elif 'chia them' in q and 'theo cửa hàng' in prev_grp and 'theo kênh' in cur_grp:
-        group_frag='theo cửa hàng và kênh'
-    elif 'chia them' in q and 'theo kênh' in prev_grp and 'theo cửa hàng' in cur_grp:
-        group_frag='theo cửa hàng và kênh'
-    else:
-        group_frag=cur_grp or prev_grp
-
-    # When switching to a channel/store breakdown ("Tỷ trọng từng kênh?", "Còn theo kênh?"), drop stale single-channel/store filter!
-    prev_flt=prev.get('filter_frag','')
-    if 'theo kênh' in cur_grp:
-        prev_flt=re.sub(r'\bkênh\s+(?:POS|ONLINE|B2B)(?:\s+(?:POS|ONLINE|B2B))*\b','',prev_flt).strip()
-    if 'theo cửa hàng' in cur_grp:
-        prev_flt=re.sub(r'\bcửa hàng\s+\d+\b','',prev_flt).strip()
-    filter_frag=cur['filter_frag'] or prev_flt
-    if 'rieng ' in q and prev_flt and cur['filter_frag']:
-        # Narrowing filter ("Riêng kênh ONLINE" then "Tại cửa hàng Q.1") combines distinct filter dimensions!
-        if ('kênh ' in cur['filter_frag']) != ('kênh ' in prev_flt):
-            filter_frag=f"{prev_flt} {cur['filter_frag']}".strip()
-    elif cur['filter_frag'] and prev_flt and ('kênh ' in cur['filter_frag']) != ('kênh ' in prev_flt) and ('tai ' in q or 'o ' in q):
-        filter_frag=f"{prev_flt} {cur['filter_frag']}".strip()
-
-    sort_frag=cur['sort_frag'] or prev.get('sort_frag','')
-
-    parts=['So sánh',metric] if compare_frag else [metric]
-    if group_frag:parts.append(group_frag)
-    if filter_frag:parts.append(filter_frag)
-    if compare_frag:parts.append(compare_frag)
-    elif time_frag:parts.append(time_frag)
-    if sort_frag:parts.append(sort_frag)
-    resolved=' '.join(parts).strip()
-    return resolved, (resolved != question.strip()), session['history']
+    from .conversation_state import get_session_lock, resolve_turn_with_state
+    with get_session_lock(session_id):
+        session=SESSION_CACHE.get(session_id)
+        if not session or (not session.get('history') and not session.get('pending_clarification') and not session.get('conversation_state')):
+            return question, False, []
+        catalog=_get_entity_catalog()
+        res=resolve_turn_with_state(question, session, stamp_iso=stamp_iso, catalog=catalog)
+        if res['confidence']=='CONFIDENT':
+            return res['effective_question'], bool(res['used_context']), res['history']
+        return question, False, res['history']
 
 
 def _mask_pii_for_history(answer_text, rows):
@@ -4178,72 +3966,117 @@ def _mask_pii_for_history(answer_text, rows):
     return text[:300]
 
 
-def record_session_turn(session_id, raw_question, effective_question, payload):
-    """Save confirmed turn into session memory and learn user's active analytical context."""
+def record_session_turn(session_id, raw_question, effective_question, payload, candidate_state=None):
+    """Commit confirmed turn into thread-safe session memory & structured ConversationState."""
     if not session_id:
         return
-    session=SESSION_CACHE.get(session_id) or dict(history=[],last_slots={},learned_preferences={})
-    slots=_extract_turn_slots(effective_question)
-    if normalize(slots['time_frag'])=='thang truoc' and payload.get('as_of'):
-        ref=date.fromisoformat(str(payload['as_of'])[:10])
-        pm,py=(12,ref.year-1) if ref.month==1 else (ref.month-1,ref.year)
-        slots['time_frag']=f'tháng {pm} năm {py}'
-    # Store the active turn's exact slots (no stale filter carryover from unrelated earlier turns)
-    merged=dict(slots)
-    prefs=dict(session.get('learned_preferences',{}))
-    if slots['metric']:
-        prefs['last_metric']=slots['metric']
-    if slots['group_frag']:
-        prefs['last_grouping']=slots['group_frag']
-    history=list(session.get('history',[]))
-    history.append(dict(
-        question=raw_question,
-        effective_question=effective_question,
-        answer=_mask_pii_for_history(payload.get('answer',''),payload.get('rows')),
-        as_of=payload.get('as_of'),
-    ))
-    SESSION_CACHE.set(session_id,dict(
-        history=history[-30:],
-        last_slots=merged,
-        learned_preferences=prefs,
-        pending_clarification=None,
-        last_tool_topic=None,
-    ))
+    from .conversation_state import (
+        _extract_top_entity_from_rows,
+        get_session_lock,
+        resolve_turn_with_state,
+    )
+    catalog=_get_entity_catalog()
+    with get_session_lock(session_id):
+        session=SESSION_CACHE.get(session_id) or dict(history=[],last_slots={},learned_preferences={})
+        slots=_extract_turn_slots(effective_question)
+        if normalize(slots['time_frag'])=='thang truoc' and payload.get('as_of'):
+            ref=date.fromisoformat(str(payload['as_of'])[:10])
+            pm,py=(12,ref.year-1) if ref.month==1 else (ref.month-1,ref.year)
+            slots['time_frag']=f'tháng {pm} năm {py}'
+        merged=dict(slots)
+        prefs=dict(session.get('learned_preferences',{}))
+        if slots['metric']:
+            prefs['last_metric']=slots['metric']
+        if slots['group_frag']:
+            prefs['last_grouping']=slots['group_frag']
+        if candidate_state is None:
+            res=resolve_turn_with_state(effective_question, session, stamp_iso=payload.get('as_of'), catalog=catalog)
+            next_state=dict(res['candidate_state'])
+            if next_state.get('state_version',0)==0:
+                next_state['state_version']=int((session.get('conversation_state') or {}).get('state_version') or 0)+1
+        else:
+            next_state=dict(candidate_state)
+            cur_ver=int((session.get('conversation_state') or {}).get('state_version') or 0)
+            if int(next_state.get('state_version') or 0)<=cur_ver:
+                next_state['state_version']=cur_ver+1
+        next_state['session_id']=session_id
+        next_state['pending_clarification']=None
+        rows=payload.get('rows')
+        top_ent=_extract_top_entity_from_rows(rows, catalog)
+        next_state['last_result_reference']={
+            'as_of':payload.get('as_of'),
+            'row_count':len(rows) if isinstance(rows,list) else 0,
+            'columns':list(rows[0].keys()) if isinstance(rows,list) and rows and isinstance(rows[0],dict) else [],
+            'top_entity':top_ent,
+        }
+        history=list(session.get('history',[]))
+        history.append(dict(
+            question=raw_question,
+            effective_question=effective_question,
+            answer=_mask_pii_for_history(payload.get('answer',''),payload.get('rows')),
+            as_of=payload.get('as_of'),
+            state_version=next_state.get('state_version'),
+        ))
+        SESSION_CACHE.set(session_id,dict(
+            history=history[-30:],
+            last_slots=merged,
+            learned_preferences=prefs,
+            conversation_state=next_state,
+            pending_clarification=None,
+            last_tool_topic=None,
+        ))
 
 
 def record_tool_turn(session_id, raw_question, effective_question, payload):
-    """Record a deterministic tool or clarification turn into session memory."""
+    """Record a deterministic tool or clarification turn into session memory without losing SQL slots."""
     if not session_id:
         return
-    session=SESSION_CACHE.get(session_id) or dict(history=[],last_slots={},learned_preferences={})
-    history=list(session.get('history',[]))
-    history.append(dict(
-        question=raw_question,
-        effective_question=effective_question,
-        answer=_mask_pii_for_history(payload.get('answer',''),payload.get('rows')),
-        as_of=payload.get('as_of'),
-    ))
-    SESSION_CACHE.set(session_id,dict(
-        history=history[-30:],
-        last_slots=session.get('last_slots',{}),
-        learned_preferences=session.get('learned_preferences',{}),
-        pending_clarification=payload.get('clarification_context'),
-        last_tool_topic=payload.get('tool_topic') or session.get('last_tool_topic'),
-    ))
+    from .conversation_state import get_session_lock, sync_tool_turn_into_state
+    catalog=_get_entity_catalog()
+    with get_session_lock(session_id):
+        session=SESSION_CACHE.get(session_id) or dict(history=[],last_slots={},learned_preferences={})
+        history=list(session.get('history',[]))
+        history.append(dict(
+            question=raw_question,
+            effective_question=effective_question,
+            answer=_mask_pii_for_history(payload.get('answer',''),payload.get('rows')),
+            as_of=payload.get('as_of'),
+        ))
+        updated_state=sync_tool_turn_into_state(
+            session.get('conversation_state'),
+            raw_question,
+            effective_question,
+            payload,
+            catalog=catalog,
+        )
+        updated_state['session_id']=session_id
+        SESSION_CACHE.set(session_id,dict(
+            history=history[-30:],
+            last_slots=session.get('last_slots',{}),
+            learned_preferences=session.get('learned_preferences',{}),
+            conversation_state=updated_state,
+            pending_clarification=payload.get('clarification_context'),
+            last_tool_topic=payload.get('tool_topic') or session.get('last_tool_topic'),
+        ))
 
 
 def record_clarification_turn(session_id, clarification_context):
-    """Store a pending SQL slot-clarification prompt without mutating executed history."""
+    """Store a pending SQL slot-clarification prompt without mutating committed state_version."""
     if not session_id or not clarification_context:
         return
-    session=SESSION_CACHE.get(session_id) or dict(history=[],last_slots={},learned_preferences={})
-    SESSION_CACHE.set(session_id,dict(
-        history=list(session.get('history',[]))[-30:],
-        last_slots=session.get('last_slots',{}),
-        learned_preferences=session.get('learned_preferences',{}),
-        pending_clarification=dict(clarification_context),
-        last_tool_topic=session.get('last_tool_topic'),
-    ))
+    from .conversation_state import empty_conversation_state, get_session_lock
+    with get_session_lock(session_id):
+        session=SESSION_CACHE.get(session_id) or dict(history=[],last_slots={},learned_preferences={})
+        state=dict(session.get('conversation_state') or empty_conversation_state(session_id))
+        state['pending_clarification']=dict(clarification_context)
+        SESSION_CACHE.set(session_id,dict(
+            history=list(session.get('history',[]))[-30:],
+            last_slots=session.get('last_slots',{}),
+            learned_preferences=session.get('learned_preferences',{}),
+            conversation_state=state,
+            pending_clarification=dict(clarification_context),
+            last_tool_topic=session.get('last_tool_topic'),
+        ))
 
 
 COLUMN_LABELS={
@@ -4547,7 +4380,18 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
 
 def clear_session(session_id):
     if session_id:
-        SESSION_CACHE.invalidate(session_id)
+        from .conversation_state import get_session_lock
+        with get_session_lock(session_id):
+            SESSION_CACHE.invalidate(session_id)
+
+
+def get_session_state(session_id):
+    if not session_id:
+        return None
+    from .conversation_state import get_session_lock
+    with get_session_lock(session_id):
+        session=SESSION_CACHE.get(session_id)
+        return dict(session.get('conversation_state')) if session and session.get('conversation_state') else None
 
 
 def get_session_history(session_id):
@@ -4558,7 +4402,7 @@ def get_session_history(session_id):
 
 
 def prepare_sql_plan(question, session_id=None):
-    """Validate intent, resolve follow-up context, generate AST-checked SQL without executing."""
+    """Validate intent, resolve follow-up context, generate AST-checked SQL without mutating committed state."""
     if not isinstance(question,str) or not 1<=len(question.strip())<=1000 or '\x00' in question:
         raise ValueError('Câu hỏi phải từ 1 đến 1.000 ký tự và không chứa ký tự điều khiển.')
     q_norm=normalize(question)
@@ -4569,8 +4413,6 @@ def prepare_sql_plan(question, session_id=None):
     if FORECAST_INTENT_RE.search(q_norm):
         raise ValueError('Chatbot chỉ truy vấn dữ liệu thực tế đã ghi nhận; hãy xem mục Dự báo trên dashboard.')
     rewritten_question, learned_rules = apply_learned_synonyms(question)
-    effective_question, used_context, history = resolve_followup_question(rewritten_question, session_id)
-    intent_key=_classify_intent_key(effective_question)
     with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
         conn.execute('SET TRANSACTION READ ONLY')
         conn.execute('SET LOCAL ROLE retail_chat_reader')
@@ -4579,6 +4421,26 @@ def prepare_sql_plan(question, session_id=None):
         stamp,dataset_version=conn.execute('SELECT processed_until,version FROM simulation.dataset').fetchone()
         rollups_current=stamp is not None and _chat_rollups_ready(conn,dataset_version,stamp)
     if stamp is None:raise ValueError('Chưa có dữ liệu đã commit.')
+    catalog=_get_entity_catalog()
+    from .conversation_state import get_session_lock, resolve_turn_with_state
+    candidate_state=None
+    transition_info=None
+    if session_id:
+        with get_session_lock(session_id):
+            session=SESSION_CACHE.get(session_id) or {}
+            res=resolve_turn_with_state(rewritten_question, session, stamp_iso=stamp.isoformat(), catalog=catalog)
+            if res['confidence'] in ('AMBIGUOUS', 'OUT_OF_SCOPE'):
+                if res['confidence']=='AMBIGUOUS' and res.get('clarification_context'):
+                    record_clarification_turn(session_id, res['clarification_context'])
+                raise ValueError(res['error_message'])
+            effective_question=res['effective_question']
+            used_context=bool(res['used_context'])
+            history=res['history']
+            candidate_state=res['candidate_state']
+            transition_info=res['transition']
+    else:
+        effective_question, used_context, history = rewritten_question, False, []
+    intent_key=_classify_intent_key(effective_question)
     raw,scope,mode=generate_sql(effective_question,stamp.isoformat())
     if _uses_chat_rollups(raw) and not rollups_current:
         raise ValueError('Báo cáo tổng hợp đang chờ đồng bộ bảng tổng hợp; vui lòng thử lại sau.')
@@ -4596,11 +4458,14 @@ def prepare_sql_plan(question, session_id=None):
     PLAN_CACHE.set(plan_id,dict(
         question=question,effective_question=effective_question,q_norm=normalize(effective_question),
         sql=sql,scope=scope,mode=mode,stamp=stamp.isoformat(),interpretation=interpretation,
-        session_id=session_id,used_context=used_context,intent_key=intent_key
+        session_id=session_id,used_context=used_context,intent_key=intent_key,
+        candidate_state=candidate_state,transition=transition_info,
     ))
     return dict(plan_id=plan_id,question=question,effective_question=effective_question,
                 used_context=used_context,history_count=len(history),intent_key=intent_key,
                 learned_rules=learned_rules,
+                state_version=(candidate_state or {}).get('state_version',0),
+                transition_op=(transition_info or {}).get('op_type','INIT'),
                 sql=sql,scope=scope,mode=mode,as_of=stamp.isoformat(),
                 interpretation=interpretation,requires_confirmation=True)
 
@@ -4619,9 +4484,12 @@ def execute_sql_plan(plan_id):
         plan['_consumed']=True
         PLAN_CACHE.invalidate(pid_clean)
         if not plan.get('_recorded'):
-            record_session_turn(plan.get('session_id'),plan['question'],plan['effective_question'],cached)
+            record_session_turn(plan.get('session_id'),plan['question'],plan['effective_question'],cached,candidate_state=plan.get('candidate_state'))
             plan['_recorded']=True
-        return dict(cached,cache_hit=True,confirmed=True,history_count=len(get_session_history(plan.get('session_id'))))
+        cur_state=get_session_state(plan.get('session_id'))
+        return dict(cached,cache_hit=True,confirmed=True,history_count=len(get_session_history(plan.get('session_id'))),
+                    state_version=(cur_state or {}).get('state_version',0),
+                    transition_op=(plan.get('transition') or {}).get('op_type'))
     if not SLOTS.acquire(timeout=15):
         raise ValueError('Đang xử lý nhiều câu hỏi cùng lúc; vui lòng thử lại sau.')
     try:
@@ -4661,9 +4529,12 @@ def execute_sql_plan(plan_id):
         plan['_consumed']=True
         PLAN_CACHE.invalidate(pid_clean)
         if not plan.get('_recorded'):
-            record_session_turn(plan.get('session_id'),plan['question'],plan['effective_question'],result)
+            record_session_turn(plan.get('session_id'),plan['question'],plan['effective_question'],result,candidate_state=plan.get('candidate_state'))
             plan['_recorded']=True
-        return dict(result,history_count=len(get_session_history(plan.get('session_id'))))
+        cur_state=get_session_state(plan.get('session_id'))
+        return dict(result,history_count=len(get_session_history(plan.get('session_id'))),
+                    state_version=(cur_state or {}).get('state_version',0),
+                    transition_op=(plan.get('transition') or {}).get('op_type'))
     finally:
         SLOTS.release()
 
@@ -4688,9 +4559,6 @@ def sql_answer(question, session_id=None):
     if FORECAST_INTENT_RE.search(q_norm):
         raise ValueError('Chatbot chỉ truy vấn dữ liệu thực tế đã ghi nhận; hãy xem mục Dự báo trên dashboard.')
     rewritten_question, learned_rules = apply_learned_synonyms(question)
-    effective_q, used_context, history = resolve_followup_question(rewritten_question, session_id)
-    q_norm_eff = normalize(effective_q)
-    intent_key = _classify_intent_key(effective_q)
     try:statement_timeout=max(1,min(120,int(os.getenv('RETAIL_SQL_CHAT_STATEMENT_TIMEOUT','30'))))
     except ValueError:statement_timeout=30
     with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
@@ -4700,12 +4568,35 @@ def sql_answer(question, session_id=None):
         conn.execute("SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh'")
         stamp=conn.execute('SELECT processed_until FROM simulation.dataset').fetchone()[0]
     if stamp is None:raise ValueError('Chưa có dữ liệu đã commit.')
+    catalog=_get_entity_catalog()
+    from .conversation_state import get_session_lock, resolve_turn_with_state
+    candidate_state=None
+    transition_info=None
+    if session_id:
+        with get_session_lock(session_id):
+            session=SESSION_CACHE.get(session_id) or {}
+            res=resolve_turn_with_state(rewritten_question, session, stamp_iso=stamp.isoformat(), catalog=catalog)
+            if res['confidence'] in ('AMBIGUOUS', 'OUT_OF_SCOPE'):
+                if res['confidence']=='AMBIGUOUS' and res.get('clarification_context'):
+                    record_clarification_turn(session_id, res['clarification_context'])
+                raise ValueError(res['error_message'])
+            effective_q=res['effective_question']
+            used_context=bool(res['used_context'])
+            candidate_state=res['candidate_state']
+            transition_info=res['transition']
+    else:
+        effective_q, used_context = rewritten_question, False
+    q_norm_eff = normalize(effective_q)
+    intent_key = _classify_intent_key(effective_q)
     cache_key=f"ask|{stamp.isoformat()}|{q_norm_eff}|{os.getenv('RETAIL_AI_MODEL','')}|{os.getenv('RETAIL_SQL_CHAT_FORCE_LLM','')}"
     cached=QUERY_CACHE.get(cache_key)
     if cached is not None:
         if session_id:
-            record_session_turn(session_id,question,effective_q,cached)
-        return dict(cached,cache_hit=True,used_context=used_context,history_count=len(get_session_history(session_id)))
+            record_session_turn(session_id,question,effective_q,cached,candidate_state=candidate_state)
+        cur_state=get_session_state(session_id)
+        return dict(cached,cache_hit=True,used_context=used_context,history_count=len(get_session_history(session_id)),
+                    state_version=(cur_state or {}).get('state_version',0),
+                    transition_op=(transition_info or {}).get('op_type'))
     if not SLOTS.acquire(timeout=15):
         raise ValueError('Đang xử lý nhiều câu hỏi cùng lúc; vui lòng thử lại sau.')
     try:
@@ -4748,7 +4639,10 @@ def sql_answer(question, session_id=None):
 
         result=QUERY_FLIGHT.do(cache_key,_compute)
         if session_id:
-            record_session_turn(session_id,question,effective_q,result)
-        return dict(result,used_context=used_context,history_count=len(get_session_history(session_id)))
+            record_session_turn(session_id,question,effective_q,result,candidate_state=candidate_state)
+        cur_state=get_session_state(session_id)
+        return dict(result,used_context=used_context,history_count=len(get_session_history(session_id)),
+                    state_version=(cur_state or {}).get('state_version',0),
+                    transition_op=(transition_info or {}).get('op_type'))
     finally:
         SLOTS.release()

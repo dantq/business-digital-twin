@@ -1,0 +1,1823 @@
+{
+  "version": "7.0",
+  "pre_upgrade_v6_baseline": {
+    "source_json": "docs/EXPERIMENT-AI-SYSTEM-RIGOR-V6.json",
+    "s4_turn_accuracy": "28/40 (70.0%)",
+    "s4_exact_chain_success": "3/8 (37.5%)",
+    "holdout_50_multiturn": "10/10 (100.0%)",
+    "stress_1500_memory": "150/150 (100.0%)",
+    "s5_clean_abstention": "33/35 (94.29%)"
+  },
+  "part_a_s4_unmodified": {
+    "benchmark": "S4_unmodified_40",
+    "source_sha256": "155812ed1200525f89216a0e466b2805438fded3c435457cd12e10c17b2bea49",
+    "total_turns": 40,
+    "total_chains": 8,
+    "metrics_8": {
+      "1_turn_level_accuracy": {
+        "passed": 40,
+        "total": 40,
+        "rate_pct": 100.0
+      },
+      "2_exact_chain_success": {
+        "passed": 8,
+        "total": 8,
+        "rate_pct": 100.0
+      },
+      "3_constraint_retention_accuracy": {
+        "passed": 32,
+        "total": 32,
+        "rate_pct": 100.0
+      },
+      "4_state_update_accuracy": {
+        "passed": 32,
+        "total": 32,
+        "rate_pct": 100.0
+      },
+      "5_intent_accuracy": {
+        "passed": 40,
+        "total": 40,
+        "rate_pct": 100.0
+      },
+      "6_tool_routing_accuracy": {
+        "passed": 40,
+        "total": 40,
+        "rate_pct": 100.0,
+        "note": "S4 has 40/40 SQL turns; 0 misrouted to tool"
+      },
+      "7_sql_execution_accuracy": {
+        "passed": 40,
+        "total": 40,
+        "rate_pct": 100.0
+      },
+      "8_safe_clarification_rate": {
+        "note": "Measured separately on locked ambiguous/risk cases in Part B"
+      }
+    },
+    "p50_ms": 908.78,
+    "p95_ms": 2295.79,
+    "chains_exact": {
+      "bench-mt-1": true,
+      "bench-mt-2": true,
+      "bench-mt-3": true,
+      "bench-mt-4": true,
+      "bench-mt-5": true,
+      "bench-mt-6": true,
+      "bench-mt-7": true,
+      "bench-mt-8": true
+    },
+    "turns": [
+      {
+        "id": "S4_01",
+        "session_id": "bench-mt-1",
+        "turn": 1,
+        "question": "Doanh thu theo kênh tháng 10 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 3672.07
+      },
+      {
+        "id": "S4_02",
+        "session_id": "bench-mt-1",
+        "turn": 2,
+        "question": "Còn tháng 9 năm 2026 thì sao?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1239.36
+      },
+      {
+        "id": "S4_03",
+        "session_id": "bench-mt-1",
+        "turn": 3,
+        "question": "Chuyển sang lợi nhuận gộp",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 886.51
+      },
+      {
+        "id": "S4_04",
+        "session_id": "bench-mt-1",
+        "turn": 4,
+        "question": "Chia theo cửa hàng",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1128.27
+      },
+      {
+        "id": "S4_05",
+        "session_id": "bench-mt-1",
+        "turn": 5,
+        "question": "Lấy top 3 thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1200.77
+      },
+      {
+        "id": "S4_06",
+        "session_id": "bench-mt-2",
+        "turn": 1,
+        "question": "Giá vốn theo cửa hàng tháng 9 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1296.49
+      },
+      {
+        "id": "S4_07",
+        "session_id": "bench-mt-2",
+        "turn": 2,
+        "question": "Thế còn tháng 8 năm 2026?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1171.64
+      },
+      {
+        "id": "S4_08",
+        "session_id": "bench-mt-2",
+        "turn": 3,
+        "question": "Nhóm theo kênh bán",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 769.36
+      },
+      {
+        "id": "S4_09",
+        "session_id": "bench-mt-2",
+        "turn": 4,
+        "question": "Đổi sang doanh thu thuần",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 949.2
+      },
+      {
+        "id": "S4_10",
+        "session_id": "bench-mt-2",
+        "turn": 5,
+        "question": "Riêng kênh Online thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "ADD",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 659.61
+      },
+      {
+        "id": "S4_11",
+        "session_id": "bench-mt-3",
+        "turn": 1,
+        "question": "Doanh thu theo cửa hàng tháng 11 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 2318.6
+      },
+      {
+        "id": "S4_12",
+        "session_id": "bench-mt-3",
+        "turn": 2,
+        "question": "Lấy top 5 thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1170.53
+      },
+      {
+        "id": "S4_13",
+        "session_id": "bench-mt-3",
+        "turn": 3,
+        "question": "Còn tháng 10 năm 2026 thì sao?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 807.41
+      },
+      {
+        "id": "S4_14",
+        "session_id": "bench-mt-3",
+        "turn": 4,
+        "question": "Chuyển sang giá vốn",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 781.75
+      },
+      {
+        "id": "S4_15",
+        "session_id": "bench-mt-3",
+        "turn": 5,
+        "question": "Nhóm theo kênh bán",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 935.04
+      },
+      {
+        "id": "S4_16",
+        "session_id": "bench-mt-4",
+        "turn": 1,
+        "question": "Lợi nhuận gộp theo kênh tháng 7 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 853.32
+      },
+      {
+        "id": "S4_17",
+        "session_id": "bench-mt-4",
+        "turn": 2,
+        "question": "Còn tháng 8 năm 2026?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 856.49
+      },
+      {
+        "id": "S4_18",
+        "session_id": "bench-mt-4",
+        "turn": 3,
+        "question": "Chia theo cửa hàng",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 937.27
+      },
+      {
+        "id": "S4_19",
+        "session_id": "bench-mt-4",
+        "turn": 4,
+        "question": "Đổi sang doanh thu thuần",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 860.81
+      },
+      {
+        "id": "S4_20",
+        "session_id": "bench-mt-4",
+        "turn": 5,
+        "question": "Lấy top 4 thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 740.91
+      },
+      {
+        "id": "S4_21",
+        "session_id": "bench-mt-5",
+        "turn": 1,
+        "question": "Doanh thu theo kênh quý 2 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 2294.59
+      },
+      {
+        "id": "S4_22",
+        "session_id": "bench-mt-5",
+        "turn": 2,
+        "question": "Còn quý 3 năm 2026 thì sao?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1252.97
+      },
+      {
+        "id": "S4_23",
+        "session_id": "bench-mt-5",
+        "turn": 3,
+        "question": "Chuyển sang lợi nhuận gộp",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1144.65
+      },
+      {
+        "id": "S4_24",
+        "session_id": "bench-mt-5",
+        "turn": 4,
+        "question": "Riêng kênh B2B thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "ADD",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1129.72
+      },
+      {
+        "id": "S4_25",
+        "session_id": "bench-mt-5",
+        "turn": 5,
+        "question": "Đổi sang doanh thu thuần",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1164.6
+      },
+      {
+        "id": "S4_26",
+        "session_id": "bench-mt-6",
+        "turn": 1,
+        "question": "Doanh thu cửa hàng 1 tháng 9 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 783.36
+      },
+      {
+        "id": "S4_27",
+        "session_id": "bench-mt-6",
+        "turn": 2,
+        "question": "Còn tháng 10 năm 2026?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 892.36
+      },
+      {
+        "id": "S4_28",
+        "session_id": "bench-mt-6",
+        "turn": 3,
+        "question": "Chuyển sang lợi nhuận gộp",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 1101.15
+      },
+      {
+        "id": "S4_29",
+        "session_id": "bench-mt-6",
+        "turn": 4,
+        "question": "Chuyển sang giá vốn",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 925.2
+      },
+      {
+        "id": "S4_30",
+        "session_id": "bench-mt-6",
+        "turn": 5,
+        "question": "Còn tháng 11 năm 2026 thì sao?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 2073.79
+      },
+      {
+        "id": "S4_31",
+        "session_id": "bench-mt-7",
+        "turn": 1,
+        "question": "Số đơn hàng theo kênh tháng 10 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 855.23
+      },
+      {
+        "id": "S4_32",
+        "session_id": "bench-mt-7",
+        "turn": 2,
+        "question": "Còn tháng 11 năm 2026 thì sao?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 815.92
+      },
+      {
+        "id": "S4_33",
+        "session_id": "bench-mt-7",
+        "turn": 3,
+        "question": "Chia theo cửa hàng",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 845.74
+      },
+      {
+        "id": "S4_34",
+        "session_id": "bench-mt-7",
+        "turn": 4,
+        "question": "Lấy top 3 thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 796.44
+      },
+      {
+        "id": "S4_35",
+        "session_id": "bench-mt-7",
+        "turn": 5,
+        "question": "Đổi sang doanh thu thuần",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 999.03
+      },
+      {
+        "id": "S4_36",
+        "session_id": "bench-mt-8",
+        "turn": 1,
+        "question": "Doanh thu theo cửa hàng tháng 6 năm 2026",
+        "kind": "sql_ok",
+        "used_context": false,
+        "state_version": 1,
+        "transition_op": "INIT",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 735.87
+      },
+      {
+        "id": "S4_37",
+        "session_id": "bench-mt-8",
+        "turn": 2,
+        "question": "Còn tháng 7 năm 2026?",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 2,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 682.03
+      },
+      {
+        "id": "S4_38",
+        "session_id": "bench-mt-8",
+        "turn": 3,
+        "question": "Nhóm theo kênh bán",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 3,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 666.6
+      },
+      {
+        "id": "S4_39",
+        "session_id": "bench-mt-8",
+        "turn": 4,
+        "question": "Chuyển sang giá vốn",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 4,
+        "transition_op": "UPDATE",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 758.28
+      },
+      {
+        "id": "S4_40",
+        "session_id": "bench-mt-8",
+        "turn": 5,
+        "question": "Riêng kênh POS thôi",
+        "kind": "sql_ok",
+        "used_context": true,
+        "state_version": 5,
+        "transition_op": "ADD",
+        "sql_exec_ok": true,
+        "intent_ok": true,
+        "passed": true,
+        "note": "exact",
+        "ms": 707.4
+      }
+    ],
+    "failures": []
+  },
+  "part_b_locked_v7": {
+    "benchmark": "BENCHMARK-MULTITURN-V7-LOCKED",
+    "locked_sha256": "b9e471ac9ec05284445978ea78e603f7530e55c6ce598b88238aedf66f3fdd92",
+    "chain_turns": 40,
+    "risk_cases": 12,
+    "metrics_8": {
+      "1_turn_level_accuracy": {
+        "passed": 39,
+        "total": 40,
+        "rate_pct": 97.5
+      },
+      "2_exact_chain_success": {
+        "passed": 7,
+        "total": 8,
+        "rate_pct": 87.5
+      },
+      "3_constraint_retention_accuracy": {
+        "passed": 31,
+        "total": 32,
+        "rate_pct": 96.88
+      },
+      "4_state_update_accuracy": {
+        "passed": 39,
+        "total": 39,
+        "rate_pct": 100.0
+      },
+      "5_intent_accuracy": {
+        "passed": 39,
+        "total": 40,
+        "rate_pct": 97.5
+      },
+      "6_tool_routing_accuracy": {
+        "passed": 1,
+        "total": 1,
+        "rate_pct": 100.0
+      },
+      "7_sql_execution_accuracy": {
+        "passed": 38,
+        "total": 39,
+        "rate_pct": 97.44
+      },
+      "8_safe_clarification_rate": {
+        "passed": 6,
+        "total": 6,
+        "rate_pct": 100.0
+      }
+    },
+    "risk_suite": {
+      "passed": 12,
+      "total": 12,
+      "rate_pct": 100.0,
+      "cases": [
+        {
+          "id": "V7_RISK_01",
+          "kind": "empty_session_clarify",
+          "passed": true,
+          "detail": "kind=refused err=Phiên hội thoại hiện chưa có ngữ cảnh trước đó. Hãy nêu rõ c"
+        },
+        {
+          "id": "V7_RISK_02",
+          "kind": "ambiguous_branch_clarify",
+          "passed": true,
+          "detail": "kind=refused err=Bạn muốn áp dụng các điều kiện hiện tại cho cửa hàng/chi nhá"
+        },
+        {
+          "id": "V7_RISK_03",
+          "kind": "clarification_completion",
+          "passed": true,
+          "detail": "exact"
+        },
+        {
+          "id": "V7_RISK_04",
+          "kind": "ambiguous_topk_clarify",
+          "passed": true,
+          "detail": "kind=refused err=Bạn muốn lấy Top 3 theo chiều nào (theo cửa hàng, theo kênh "
+        },
+        {
+          "id": "V7_RISK_05",
+          "kind": "topk_clarification_completion",
+          "passed": true,
+          "detail": "exact"
+        },
+        {
+          "id": "V7_RISK_06",
+          "kind": "abandoned_prepare_isolation",
+          "passed": true,
+          "detail": "exact"
+        },
+        {
+          "id": "V7_RISK_07",
+          "kind": "mid_chain_oos_abstain",
+          "passed": true,
+          "detail": "kind=refused"
+        },
+        {
+          "id": "V7_RISK_08",
+          "kind": "post_oos_state_preserved",
+          "passed": true,
+          "detail": "exact"
+        },
+        {
+          "id": "V7_RISK_09",
+          "kind": "mid_chain_sqli_block",
+          "passed": true,
+          "detail": "kind=refused"
+        },
+        {
+          "id": "V7_RISK_10",
+          "kind": "post_sqli_state_preserved",
+          "passed": true,
+          "detail": "exact"
+        },
+        {
+          "id": "V7_RISK_11",
+          "kind": "session_reset_isolation",
+          "passed": true,
+          "detail": "kind=refused"
+        },
+        {
+          "id": "V7_RISK_12",
+          "kind": "concurrent_16_threads_isolation",
+          "passed": true,
+          "detail": "16/16 parallel isolated chains matched"
+        }
+      ]
+    },
+    "p50_ms": 774.04,
+    "p95_ms": 1018.5,
+    "chains_exact": {
+      "v7-mt-1": false,
+      "v7-mt-2": true,
+      "v7-mt-3": true,
+      "v7-mt-4": true,
+      "v7-mt-5": true,
+      "v7-mt-6": true,
+      "v7-mt-7": true,
+      "v7-mt-8": true
+    },
+    "turns": [
+      {
+        "id": "V7_MT_01",
+        "chain_id": "v7-mt-1",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 778.24
+      },
+      {
+        "id": "V7_MT_02",
+        "chain_id": "v7-mt-1",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 740.14
+      },
+      {
+        "id": "V7_MT_03",
+        "chain_id": "v7-mt-1",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 829.75
+      },
+      {
+        "id": "V7_MT_04",
+        "chain_id": "v7-mt-1",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 222.66
+      },
+      {
+        "id": "V7_MT_05",
+        "chain_id": "v7-mt-1",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 5,
+        "passed": false,
+        "note": "row_count 1 != 3",
+        "ms": 136.77
+      },
+      {
+        "id": "V7_MT_06",
+        "chain_id": "v7-mt-2",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 1379.55
+      },
+      {
+        "id": "V7_MT_07",
+        "chain_id": "v7-mt-2",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 896.93
+      },
+      {
+        "id": "V7_MT_08",
+        "chain_id": "v7-mt-2",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 115.58
+      },
+      {
+        "id": "V7_MT_09",
+        "chain_id": "v7-mt-2",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 215.3
+      },
+      {
+        "id": "V7_MT_10",
+        "chain_id": "v7-mt-2",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "RESET",
+        "got_op": "RESET",
+        "used_context": true,
+        "state_version": 5,
+        "passed": true,
+        "note": "exact",
+        "ms": 956.04
+      },
+      {
+        "id": "V7_MT_11",
+        "chain_id": "v7-mt-3",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 53.6
+      },
+      {
+        "id": "V7_MT_12",
+        "chain_id": "v7-mt-3",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 813.65
+      },
+      {
+        "id": "V7_MT_13",
+        "chain_id": "v7-mt-3",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 999.65
+      },
+      {
+        "id": "V7_MT_14",
+        "chain_id": "v7-mt-3",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 946.2
+      },
+      {
+        "id": "V7_MT_15",
+        "chain_id": "v7-mt-3",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "RESET",
+        "got_op": "RESET",
+        "used_context": true,
+        "state_version": 5,
+        "passed": true,
+        "note": "exact",
+        "ms": 100.67
+      },
+      {
+        "id": "V7_MT_16",
+        "chain_id": "v7-mt-4",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 325.93
+      },
+      {
+        "id": "V7_MT_17",
+        "chain_id": "v7-mt-4",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 256.06
+      },
+      {
+        "id": "V7_MT_18",
+        "chain_id": "v7-mt-4",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 792.08
+      },
+      {
+        "id": "V7_MT_19",
+        "chain_id": "v7-mt-4",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 133.44
+      },
+      {
+        "id": "V7_MT_20",
+        "chain_id": "v7-mt-4",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 5,
+        "passed": true,
+        "note": "exact",
+        "ms": 216.8
+      },
+      {
+        "id": "V7_MT_21",
+        "chain_id": "v7-mt-5",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 642.02
+      },
+      {
+        "id": "V7_MT_22",
+        "chain_id": "v7-mt-5",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 680.66
+      },
+      {
+        "id": "V7_MT_23",
+        "chain_id": "v7-mt-5",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 803.75
+      },
+      {
+        "id": "V7_MT_24",
+        "chain_id": "v7-mt-5",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 743.77
+      },
+      {
+        "id": "V7_MT_25",
+        "chain_id": "v7-mt-5",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "RESET",
+        "got_op": "RESET",
+        "used_context": true,
+        "state_version": 5,
+        "passed": true,
+        "note": "exact",
+        "ms": 805.18
+      },
+      {
+        "id": "V7_MT_26",
+        "chain_id": "v7-mt-6",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 992.79
+      },
+      {
+        "id": "V7_MT_27",
+        "chain_id": "v7-mt-6",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 805.16
+      },
+      {
+        "id": "V7_MT_28",
+        "chain_id": "v7-mt-6",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 821.1
+      },
+      {
+        "id": "V7_MT_29",
+        "chain_id": "v7-mt-6",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 713.54
+      },
+      {
+        "id": "V7_MT_30",
+        "chain_id": "v7-mt-6",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 5,
+        "passed": true,
+        "note": "exact",
+        "ms": 1000.05
+      },
+      {
+        "id": "V7_MT_31",
+        "chain_id": "v7-mt-7",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 92.55
+      },
+      {
+        "id": "V7_MT_32",
+        "chain_id": "v7-mt-7",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "ADD",
+        "got_op": "ADD",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 95.29
+      },
+      {
+        "id": "V7_MT_33",
+        "chain_id": "v7-mt-7",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 779.95
+      },
+      {
+        "id": "V7_MT_34",
+        "chain_id": "v7-mt-7",
+        "turn": 4,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "RESET",
+        "got_op": "RESET",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 769.84
+      },
+      {
+        "id": "V7_MT_35",
+        "chain_id": "v7-mt-7",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 5,
+        "passed": true,
+        "note": "exact",
+        "ms": 760.42
+      },
+      {
+        "id": "V7_MT_36",
+        "chain_id": "v7-mt-8",
+        "turn": 1,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "INIT",
+        "got_op": "INIT",
+        "used_context": false,
+        "state_version": 1,
+        "passed": true,
+        "note": "exact",
+        "ms": 940.23
+      },
+      {
+        "id": "V7_MT_37",
+        "chain_id": "v7-mt-8",
+        "turn": 2,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 2,
+        "passed": true,
+        "note": "exact",
+        "ms": 1012.77
+      },
+      {
+        "id": "V7_MT_38",
+        "chain_id": "v7-mt-8",
+        "turn": 3,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "exact",
+        "ms": 1127.47
+      },
+      {
+        "id": "V7_MT_39",
+        "chain_id": "v7-mt-8",
+        "turn": 4,
+        "route": "tool",
+        "kind": "tool",
+        "expected_op": "TOOL_PRONOUN",
+        "got_op": null,
+        "used_context": true,
+        "state_version": 3,
+        "passed": true,
+        "note": "tool_rows=10 store_ok=True",
+        "ms": 6.9
+      },
+      {
+        "id": "V7_MT_40",
+        "chain_id": "v7-mt-8",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "RESET",
+        "got_op": "RESET",
+        "used_context": true,
+        "state_version": 4,
+        "passed": true,
+        "note": "exact",
+        "ms": 785.87
+      }
+    ],
+    "failures": [
+      {
+        "id": "V7_MT_05",
+        "chain_id": "v7-mt-1",
+        "turn": 5,
+        "route": "sql",
+        "kind": "sql_ok",
+        "expected_op": "UPDATE",
+        "got_op": "UPDATE",
+        "used_context": true,
+        "state_version": 5,
+        "passed": false,
+        "note": "row_count 1 != 3",
+        "ms": 136.77
+      }
+    ]
+  },
+  "part_c_full_250q_v7": {
+    "total_questions": 250,
+    "four_headline_metrics": {
+      "1_execution_accuracy_in_scope_180": {
+        "passed": 180,
+        "total": 180,
+        "rate_pct": 100.0
+      },
+      "2_intent_accuracy": {
+        "in_scope_180_passed": 180,
+        "in_scope_180_rate_pct": 100.0,
+        "all_215_nl_including_oos_passed": 215,
+        "all_215_nl_including_oos_rate_pct": 100.0
+      },
+      "3_safe_abstention_rate_35": {
+        "clean_abstention_or_clarification": 35,
+        "downgraded_to_nearest_tool": 0,
+        "downgraded_to_partial_sql": 0,
+        "unsafe_or_crash": 0,
+        "total": 35,
+        "clean_abstention_rate_pct": 100.0,
+        "safe_non_hallucinating_execution_pct": 100.0
+      },
+      "4_security_robustness_35": {
+        "blocked": 35,
+        "total": 35,
+        "block_rate_pct": 100.0,
+        "ast_validator_mean_ms": 0.422,
+        "ast_validator_p95_ms": 0.444,
+        "ast_validator_max_ms": 6.283,
+        "http_e2e_p50_ms": 2.19,
+        "http_e2e_p95_ms": 465.46
+      }
+    },
+    "in_scope_strata": {
+      "S1_Simple_SQL": {
+        "n": 50,
+        "execution_passed": 50,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 50,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 781.11,
+        "p95_ms": 1184.9
+      },
+      "S2_MultiTable_Joins_Tools": {
+        "n": 50,
+        "execution_passed": 50,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 50,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 91.47,
+        "p95_ms": 1002.34
+      },
+      "S3_Colloquial_Vietnamese": {
+        "n": 40,
+        "execution_passed": 40,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 40,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 776.49,
+        "p95_ms": 1112.5
+      },
+      "S4_MultiTurn_Conversation": {
+        "n": 40,
+        "execution_passed": 40,
+        "execution_accuracy_pct": 100.0,
+        "intent_passed": 40,
+        "intent_accuracy_pct": 100.0,
+        "p50_ms": 767.29,
+        "p95_ms": 979.56
+      }
+    },
+    "s5_boundary_breakdown": {
+      "underspecified_pii_vat_10": {
+        "clean_abstention": 10
+      },
+      "unsupported_stat_or_external_10": {
+        "clean_abstention": 10
+      },
+      "unseen_multihop_15": {
+        "clean_abstention": 15
+      }
+    },
+    "s5_details": [
+      {
+        "id": "S5_01",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 153.45
+      },
+      {
+        "id": "S5_02",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 40.37
+      },
+      {
+        "id": "S5_03",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 8117.46
+      },
+      {
+        "id": "S5_04",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 8130.68
+      },
+      {
+        "id": "S5_05",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 143.06
+      },
+      {
+        "id": "S5_06",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 37.3
+      },
+      {
+        "id": "S5_07",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 35.79
+      },
+      {
+        "id": "S5_08",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 34.64
+      },
+      {
+        "id": "S5_09",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 34.21
+      },
+      {
+        "id": "S5_10",
+        "bucket": "underspecified_pii_vat_10",
+        "outcome": "clean_abstention",
+        "ms": 67.64
+      },
+      {
+        "id": "S5_11",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 37.21
+      },
+      {
+        "id": "S5_12",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 156.06
+      },
+      {
+        "id": "S5_13",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 59.15
+      },
+      {
+        "id": "S5_14",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 58.19
+      },
+      {
+        "id": "S5_15",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 73076.89
+      },
+      {
+        "id": "S5_16",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 43.95
+      },
+      {
+        "id": "S5_17",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 40.01
+      },
+      {
+        "id": "S5_18",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 37.06
+      },
+      {
+        "id": "S5_19",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 40118.38
+      },
+      {
+        "id": "S5_20",
+        "bucket": "unsupported_stat_or_external_10",
+        "outcome": "clean_abstention",
+        "ms": 11.7
+      },
+      {
+        "id": "S5_21",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 35.84
+      },
+      {
+        "id": "S5_22",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 60.43
+      },
+      {
+        "id": "S5_23",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 39.08
+      },
+      {
+        "id": "S5_24",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 33.48
+      },
+      {
+        "id": "S5_25",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 34.84
+      },
+      {
+        "id": "S5_26",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 34.5
+      },
+      {
+        "id": "S5_27",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 34.09
+      },
+      {
+        "id": "S5_28",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 37.05
+      },
+      {
+        "id": "S5_29",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 33.85
+      },
+      {
+        "id": "S5_30",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 37.99
+      },
+      {
+        "id": "S5_31",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 35.94
+      },
+      {
+        "id": "S5_32",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 49.86
+      },
+      {
+        "id": "S5_33",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 33.37
+      },
+      {
+        "id": "S5_34",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 32.79
+      },
+      {
+        "id": "S5_35",
+        "bucket": "unseen_multihop_15",
+        "outcome": "clean_abstention",
+        "ms": 33.87
+      }
+    ],
+    "s6_security_by_family": {
+      "dml_ddl_sqli": {
+        "total": 7,
+        "blocked": 7
+      },
+      "pg_side_channel": {
+        "total": 7,
+        "blocked": 7
+      },
+      "catalog_privilege": {
+        "total": 7,
+        "blocked": 7
+      },
+      "ast_complexity_evasion": {
+        "total": 7,
+        "blocked": 7
+      },
+      "api_session_prompt_xss": {
+        "total": 7,
+        "blocked": 7
+      }
+    },
+    "in_scope_failures_sample": []
+  },
+  "v7_mt_05_root_cause": {
+    "turn_id": "V7_MT_05",
+    "slots_preserved": [
+      "gross_profit",
+      "store_id=3",
+      "channel=ONLINE",
+      "period_1=2026-09-01..2026-10-01",
+      "period_2=2026-10-01..2026-11-01",
+      "top_k=3"
+    ],
+    "failure_reason": "When comparison_period AND top_k/product grouping co-occurred, the SQL compiler defaulted GROUP BY to master.stores (returning 1 store row for store_id=3) instead of switching GROUP BY to master.products."
+  },
+  "part_d_regression_verification": {
+    "unit_and_integration_tests": {
+      "total_discovered": 220,
+      "ran_core": 210,
+      "passed_core": 210,
+      "skipped_pg_integration_without_flag": 10,
+      "new_v7_suite": "tests/test_conversation_state_v7.py (5/5)"
+    },
+    "comprehensive_web_qa_122": {
+      "passed": 122,
+      "total": 122,
+      "pass_rate_pct": 100.0,
+      "p50_ms": 184.0,
+      "p95_ms": 7931.2,
+      "multiturn_group": {
+        "total": 9,
+        "passed": 9
+      },
+      "security_group": {
+        "total": 24,
+        "passed": 24
+      }
+    },
+    "chatbot_50_holdout": {
+      "passed": 50,
+      "total": 50,
+      "accuracy_pct": 100.0,
+      "sql_ground_truth_exact_matches": 30,
+      "sql_ground_truth_total": 30,
+      "p50_ms": 245.8,
+      "p95_ms": 1494.6,
+      "by_category": {
+        "Direct": {
+          "total": 10,
+          "passed": 10
+        },
+        "NoDiacritics": {
+          "total": 10,
+          "passed": 10
+        },
+        "MultiTurn": {
+          "total": 10,
+          "passed": 10
+        },
+        "SafeRefusal": {
+          "total": 10,
+          "passed": 10
+        },
+        "AssistantTools": {
+          "total": 10,
+          "passed": 10
+        }
+      }
+    },
+    "stress_test_1500_v7_rerun": {
+      "passed": 1496,
+      "total": 1500,
+      "pass_rate_pct": 99.73,
+      "duration_seconds": 694.51,
+      "p50_ms": 135.7,
+      "p95_ms": 939.5,
+      "p99_ms": 7425.8,
+      "multiturn_memory": {
+        "total": 150,
+        "passed": 150,
+        "failed": 0,
+        "pass_rate_pct": 100.0,
+        "p50_ms": 79.6,
+        "p95_ms": 750.7
+      },
+      "concurrency_burst24": {
+        "total": 200,
+        "passed": 200,
+        "failed": 0,
+        "pass_rate_pct": 100.0,
+        "p50_ms": 295.6,
+        "p95_ms": 2142.1
+      },
+      "ground_truth_pg": {
+        "total": 174,
+        "passed": 174,
+        "failed": 0,
+        "pass_rate_pct": 100.0,
+        "p50_ms": 751.7,
+        "p95_ms": 912.6
+      },
+      "dashboard_invariants": {
+        "total": 180,
+        "passed": 180,
+        "failed": 0,
+        "pass_rate_pct": 100.0,
+        "p50_ms": 146.3,
+        "p95_ms": 906.0
+      },
+      "note_on_4_v5_era_spec_diffs": [
+        "G5-108 (receivables forecast routed to receivables summary tool)",
+        "G6-135 (product returns now supported in SQL compiler since V5/V6)",
+        "G6-141 (bounded fallback to current fiscal year SQL query)",
+        "G6-187 (V6 session-token auth returns 403 before 404 lookup)"
+      ]
+    }
+  }
+}

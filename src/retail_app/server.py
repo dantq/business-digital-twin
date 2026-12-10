@@ -537,18 +537,42 @@ def _route_tool_with_session(question, data=None, session_id=None):
     effective_q = question
     used_ctx = False
     if session_id:
+        from .conversation_state import (
+            get_session_lock,
+            is_sql_state_continuation,
+            resolve_pronouns_for_tool,
+        )
         from .feedback import apply_learned_synonyms
-        from .sql_chat import SESSION_CACHE, get_session_history, record_tool_turn, resolve_followup_question
+        from .sql_chat import (
+            SESSION_CACHE,
+            get_session_history,
+            get_session_state,
+            record_tool_turn,
+            resolve_followup_question,
+        )
         rewritten_q, _ = apply_learned_synonyms(question)
-        sess = SESSION_CACHE.get(session_id) or {}
-        if sess.get('pending_clarification') or sess.get('last_tool_topic'):
-            cand_q, cand_used, _ = resolve_followup_question(rewritten_q, session_id)
-            if cand_used:
-                effective_q, used_ctx = cand_q, True
+        with get_session_lock(session_id):
+            sess = SESSION_CACHE.get(session_id) or {}
+            # Never hijack an active SQL follow-up into an unrelated snapshot tool
+            if is_sql_state_continuation(rewritten_q, sess):
+                return None
+            # Substitute active branch/entity pronouns before tool execution
+            pron_q, pron_used = resolve_pronouns_for_tool(rewritten_q, sess)
+            if pron_used:
+                effective_q, used_ctx = pron_q, True
+            elif sess.get('pending_clarification') or sess.get('last_tool_topic'):
+                cand_q, cand_used, _ = resolve_followup_question(rewritten_q, session_id)
+                if cand_used:
+                    effective_q, used_ctx = cand_q, True
         tool_ans = answer_special_question(effective_q, data)
         if tool_ans is not None:
             record_tool_turn(session_id, question, effective_q, tool_ans)
-            out = dict(tool_ans, history_count=len(get_session_history(session_id)))
+            cur_state = get_session_state(session_id)
+            out = dict(
+                tool_ans,
+                history_count=len(get_session_history(session_id)),
+                state_version=(cur_state or {}).get('state_version', 0),
+            )
             if used_ctx:
                 out['used_context'] = True
                 out['effective_question'] = effective_q
