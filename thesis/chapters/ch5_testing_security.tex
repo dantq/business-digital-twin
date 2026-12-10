@@ -14,23 +14,23 @@ Quy trình xác minh phần mềm được tổ chức qua bảy bộ kiểm th�
 \label{tab:test_overview}
 \small
 \renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}L{5.4cm}R{2.3cm}R{1.8cm}R{2.0cm}R{2.1cm}@{}}
+\begin{tabular}{@{}L{5.2cm}R{2.3cm}R{1.8cm}R{2.0cm}R{2.3cm}@{}}
 \toprule
-\textbf{Bộ kiểm thử} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
+\textbf{Bộ kiểm thử (Phiên bản)} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
 \midrule
-Kiểm thử đơn vị và tích hợp (\texttt{unittest}) & \(220 / 220\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
+Kiểm thử đơn vị và tích hợp (\texttt{unittest}, V7) & \(220 / 220\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
 Kiểm thử chất lượng web toàn diện (V7) & \(122 / 122\) & \(100{,}0\%\) & \(184{,}0\) & \(7.931{,}2\) \\
 Kiểm thử ngoài mẫu trợ lý AI (50 câu, V7) & \(50 / 50\) & \(100{,}0\%\) & \(245{,}8\) & \(1.494{,}6\) \\
 Kiểm thử áp lực 1.500 kịch bản (8 nhóm, V6)\textsuperscript{b} & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
-Ma trận tải đồng thời 1--64 luồng (5 mức) & \(5.000 / 5.000\) & \(100{,}0\%\) & \(15{,}5\text{--}852{,}0\) & \(292{,}4\text{--}2.009{,}4\) \\
-Đột biến đệm 32 luồng (160 yêu cầu ngắn) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
-Kiểm định tương phản màu WCAG 2.1 mức AA & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
+Ma trận tải 5 mức đồng thời (1--64 luồng, V6) & \(5.000 / 5.000\) & \(100{,}0\%\) & \(15{,}5\text{--}852{,}0\) & \(292{,}4\text{--}2.009{,}4\) \\
+Đột biến đệm 32 luồng (160 yêu cầu ngắn, V6) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
+Cặp màu kiểm tra ngưỡng WCAG 2.1 AA (V6--V8) & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
 \bottomrule
 \end{tabular}
 \par\vspace{0.25em}
 \begin{minipage}{\textwidth}
-\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Toàn bộ \(220\) ca thuộc \(25\) bộ kiểm thử tự động (\(210\) ca lõi và \(10\) ca tích hợp tạo cơ sở dữ liệu tạm trên PostgreSQL) đạt \(100\%\) với \(0\) lỗi (bổ sung \(5\) ca kiểm thử cho \texttt{conversation\_state.py} ở bản V7); ở chế độ chỉ đọc cục bộ, \(210/210\) ca lõi đạt trong \(29{,}5\,\text{s}\).
-\textsuperscript{b}Khi chạy lại bộ áp lực V5 trên mã nguồn V7, hệ thống đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} đạt \(150/150\)), với \(4\) sai khác kỳ vọng cũ do tính năng mới V6/V7 (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}).
+\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Toàn bộ \(220\) ca thuộc \(25\) bộ kiểm thử tự động (\(210\) ca lõi đạt trong \(29{,}5\,\text{s}\text{--}37{,}0\,\text{s}\) khi không bật cờ tích hợp và \(10\) ca tích hợp tạo cơ sở dữ liệu tạm trên PostgreSQL) bổ sung \(5\) ca kiểm thử cho \texttt{conversation\_state.py} ở bản V7.
+\textsuperscript{b}Khi chạy lại bộ áp lực thiết kế từ V5 trên mã nguồn V7, hệ thống đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} giữ mức \(150/150\)), với \(4\) sai khác thuộc các kỳ vọng cũ trước tính năng trả hàng/công nợ và xác thực phiên ở V5/V6 (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}).
 \end{minipage}
 \end{table}
 
@@ -151,11 +151,11 @@ Trong suốt chiến dịch áp lực, Singleflight hợp nhất \(34\) truy v�
 \label{fig:stress_latency}
 \end{figure}
 
-Để đánh giá đặc tính co giãn theo số luồng đồng thời một cách có hệ thống (tách biệt với phép thử ngắn \(160\) yêu cầu có tỷ lệ trúng bộ đệm cao ở trên), Bảng~\ref{tab:concurrency_matrix} báo cáo ma trận tải \textbf{\(5.000\) yêu cầu HTTP} qua năm mức đồng thời (\(1, 8, 16, 32, 64\) luồng \(\times\ 1.000\) yêu cầu; nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}) với cơ cấu \(10\) loại yêu cầu (\(30\%\) trạng thái/bản tin/sổ quyết định, \(20\%\) phân rã doanh số, \(20\%\) công cụ đơn định, \(20\%\) SQL hai bước và \(10\%\) ảnh chụp nén \texttt{gzip}). Kết quả ghi nhận \(0{,}0\%\) lỗi HTTP trên toàn bộ \(5.000\) yêu cầu và bộ nhớ RAM RSS giữ ổn định quanh \(192\text{--}194\,\text{MB}\). Đồng thời, số liệu bộc lộ rõ giới hạn vật lý của kiến trúc máy chủ đơn tiến trình: thông lượng tăng nhanh từ \(17{,}0\)/s (\(1\) luồng) lên \(57{,}3\)/s (\(16\) luồng) nhưng bão hòa quanh ngưỡng \(52{,}9\text{--}59{,}6\) yêu cầu/giây ở \(32\text{--}64\) luồng khi mức sử dụng CPU tiến trình Python chạm trần khóa thông dịch toàn cục (GIL, \(\approx 13{,}7\%\text{--}13{,}9\%\) tổng công suất hệ thống đa luồng, tương đương \(\approx 1{,}6\) nhân lô-gic), kéo \(p_{95}\) tăng tuyến tính lên \(2.009{,}4\,\text{ms}\) ở \(64\) luồng. Do đó, kết quả này chứng nhận độ ổn định cho quy mô nhóm điều hành nội bộ, chưa phải bằng chứng cho khả năng mở rộng trực tiếp lên hàng trăm chi nhánh truy cập đồng thời nếu chưa triển khai đa tiến trình công nhân.
+Để đánh giá đặc tính co giãn theo số luồng đồng thời một cách có hệ thống (tách biệt với phép thử ngắn \(160\) yêu cầu có tỷ lệ trúng bộ đệm cao ở trên), Bảng~\ref{tab:concurrency_matrix} báo cáo ma trận tải \textbf{\(5.000\) yêu cầu HTTP chia qua năm mức đồng thời} (\(1, 8, 16, 32, 64\) luồng \(\times\ 1.000\) yêu cầu, không phải \(5.000\) kết nối đồng thời cùng lúc; nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}) với cơ cấu \(10\) loại yêu cầu (\(30\%\) trạng thái/bản tin/sổ quyết định, \(20\%\) phân rã doanh số, \(20\%\) công cụ đơn định, \(20\%\) SQL hai bước và \(10\%\) ảnh chụp nén \texttt{gzip}). Kết quả ghi nhận \(0{,}0\%\) lỗi HTTP trên toàn bộ \(5.000\) yêu cầu và bộ nhớ RAM RSS giữ ổn định quanh \(192\text{--}194\,\text{MB}\). Cần tách bạch rằng \(0{,}0\%\) lỗi ở mức giao vận HTTP chứng nhận độ ổn định phản hồi kỹ thuật của máy chủ chứ không thay thế cho việc kiểm định tính đúng ngữ nghĩa hay đối soát số liệu nghiệp vụ (vốn được chấm riêng ở Chương~\ref{ch:experiments}). Đồng thời, số liệu bộc lộ rõ giới hạn vật lý của kiến trúc máy chủ đơn tiến trình: thông lượng tăng nhanh từ \(17{,}0\)/s (\(1\) luồng) lên \(57{,}3\)/s (\(16\) luồng) nhưng bão hòa quanh ngưỡng \(52{,}9\text{--}59{,}6\) yêu cầu/giây ở \(32\text{--}64\) luồng khi mức sử dụng CPU tiến trình Python chạm trần khóa thông dịch toàn cục (GIL, \(\approx 13{,}7\%\text{--}13{,}9\%\) tổng công suất hệ thống đa luồng, tương đương \(\approx 1{,}6\) nhân lô-gic), kéo \(p_{95}\) tăng tuyến tính lên \(2.009{,}4\,\text{ms}\) ở \(64\) luồng. Do đó, kết quả này chứng nhận độ ổn định cho quy mô nhóm điều hành nội bộ, chưa phải bằng chứng cho khả năng mở rộng trực tiếp lên hàng trăm chi nhánh truy cập đồng thời nếu chưa triển khai đa tiến trình công nhân.
 
 \begin{table}[!htbp]
 \centering
-\caption{Ma trận đo kiểm khả năng chịu tải đồng thời từ 1 đến 64 luồng (1.000 yêu cầu hỗn hợp mỗi mức, tổng 5.000 yêu cầu)}
+\caption{Ma trận đo kiểm khả năng chịu tải qua 5 mức đồng thời (1--64 luồng; 1.000 yêu cầu/mức, tổng 5.000 yêu cầu HTTP)}
 \label{tab:concurrency_matrix}
 \small
 \setlength{\tabcolsep}{3.3pt}
@@ -173,14 +173,14 @@ Trong suốt chiến dịch áp lực, Singleflight hợp nhất \(34\) truy v�
 \end{tabular}
 \end{table}
 
-\section{Kiểm thử bảo mật chiều sâu}
+\section{Kiểm thử an toàn thông tin và khả năng chống chịu trước tấn công}
 \label{sec:security_audit}
 
 Quy trình kiểm thử đối kháng xác minh năm lớp bảo vệ của máy chủ HTTP API và luồng xử lý Text-to-SQL trên cả bộ \(24\) mẫu né tránh SQLi cơ sở lẫn bộ mở rộng \textbf{\(35\) kịch bản tấn công phân nhóm theo \(5\) họ đe dọa} (Bảng~\ref{tab:security_matrix}, nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}). Bộ kiểm định AST trực tiếp bằng \texttt{sqlglot} chặn \(100\%\) các truy vấn độc hại và bom độ phức tạp AST (\(> 700\) nút) ở độ trễ trung bình \(0{,}65\text{--}0{,}74\,\text{ms}\) (\(p_{95} = 2{,}10\,\text{ms}\)), trong khi các tầng HTTP API chặn đứng giả mạo nguồn chéo CSRF (\texttt{403}), liệt kê chéo danh sách phiên \texttt{GET /api/sessions} (\texttt{403}), chiếm quyền đọc phiên hội thoại khác với sai tiêu đề \texttt{X-Session-Id} (\texttt{403}), giả mạo mã \texttt{plan\_id} thực thi SQL và leo thang đường dẫn tệp tĩnh (\texttt{../.env}). Cần khẳng định thận trọng rằng kết quả chặn \(35/35\) mũi tấn công trong mô hình đe dọa đã định nghĩa chứng minh hiệu lực phòng thủ chiều sâu cho nguyên mẫu nội bộ, \textbf{không đồng nghĩa với tuyên bố an toàn tuyệt đối} trên môi trường mạng công cộng khi chưa tích hợp xác thực định danh máy chủ (OAuth 2.0 / RBAC) và kiểm thử xâm nhập độc lập.
 
 \begin{table}[!htbp]
 \centering
-\caption{Ma trận kiểm thử bảo mật chiều sâu theo 5 họ tấn công đối kháng (35 kịch bản V6) và các bộ kiểm định API}
+\caption{Ma trận kiểm thử chống chịu tấn công theo 5 họ đối kháng (35 kịch bản V6) và các bộ kiểm định API}
 \label{tab:security_matrix}
 \small
 \renewcommand{\arraystretch}{1.04}
@@ -203,7 +203,7 @@ Bộ chuẩn AST SQLi (24 mẫu) & Đối chiếu độc lập tốc độ phân
 \section{Kiểm thử giao diện người dùng và trải nghiệm đa vai trò}
 \label{sec:ui_audit}
 
-Chất lượng giao diện được xác minh kết hợp giữa kiểm toán logic tự động (thực thi mã giao diện và biểu đồ trên môi trường cô lập \texttt{node:vm} kết nối trực tiếp tới các điểm cuối API đang vận hành) với rà soát trực quan qua tám thẻ Bảng điều hành, bốn vai trò, \(41\) bảng dữ liệu (\(22\) bảng phân trang), năm họ biểu đồ SVG và trang \texttt{/chat}. Kết quả ghi nhận \(0\) lỗi rò rỉ giá trị rỗng \texttt{NaN}/\texttt{undefined}, \(0\) tiêu đề bảng tiếng Anh thô trong bộ kiểm toán bảng biểu và \(16/16\) cặp màu nền--chữ đáp ứng ngưỡng tương phản màu WCAG 2.1 mức AA (\(\ge 4{,}5:1\)) \cite{w3c2018wcag}. Cần lưu ý kiểm định này chỉ xác nhận tiêu chí tương phản màu sắc đã chọn; mức độ tuân thủ toàn diện WCAG 2.1 AA (bao gồm điều hướng bàn phím, trạng thái focus, nhãn biểu mẫu, cấu trúc tiêu đề, trình đọc màn hình và khả năng co giãn reflow) cần được kiểm chứng bổ sung khi triển khai thực tế. Trong mã nguồn phiên bản hoàn thiện, các bộ lọc và bảng chính đã được chuẩn hóa định dạng \texttt{dd/mm/yyyy}, Việt hóa nhãn động cơ và thu gọn khoảng đệm bảng \(9\) cột (các ảnh minh họa Hình~\ref{fig:ui_chat_hybrid} và Hình~\ref{fig:ui_forecast_whatif} được chụp trước lượt tinh chỉnh nhãn cuối nên còn lưu hai nhãn kỹ thuật nội bộ và thanh cuộn ngang ở cột cuối bảng giám sát).
+Chất lượng giao diện được xác minh kết hợp giữa kiểm toán logic tự động (thực thi mã giao diện và biểu đồ trên môi trường cô lập \texttt{node:vm} kết nối trực tiếp tới các điểm cuối API đang vận hành) với rà soát trực quan qua tám thẻ Bảng điều hành, bốn vai trò, \(41\) bảng dữ liệu (\(22\) bảng phân trang), năm họ biểu đồ SVG và trang \texttt{/chat}. Kết quả ghi nhận \(0\) lỗi rò rỉ giá trị rỗng \texttt{NaN}/\texttt{undefined}, \(0\) tiêu đề bảng tiếng Anh thô trong bộ kiểm toán bảng biểu và \(16/16\) cặp màu nền--chữ đáp ứng ngưỡng tương phản màu WCAG 2.1 mức AA (\(\ge 4{,}5:1\)) \cite{w3c2018wcag}. Cần lưu ý kiểm định này chỉ xác nhận tiêu chí tương phản màu sắc đã chọn; mức độ tuân thủ toàn diện WCAG 2.1 AA (bao gồm điều hướng bàn phím, trạng thái focus, nhãn biểu mẫu, cấu trúc tiêu đề, trình đọc màn hình và khả năng co giãn reflow) cần được kiểm chứng bổ sung khi triển khai thực tế. Trong phiên bản hoàn thiện đồng bộ cùng bộ ảnh chụp Hình~\ref{fig:ui_cockpit_overview}, \ref{fig:ui_chat_hybrid}, \ref{fig:ui_forecast_whatif} và \ref{fig:ui_inventory_fefo} (mốc 10/12/2026), toàn bộ nút thao tác đơn mua, bộ lọc \texttt{dd/mm/yyyy}, nhãn động cơ tiếng Việt trên \texttt{/chat} và khoảng đệm bảng \(9\) cột đã được chuẩn hóa đồng nhất để hiển thị đầy đủ trên màn hình máy tính để bàn không cần thanh cuộn ngang.
 
 Song song đó, quá trình thử nghiệm đóng vai hơn \(60\) tình huống trên sáu nhóm người dùng (Chủ doanh nghiệp, Giám đốc Tài chính, Quản lý Kho, Cửa hàng trưởng, Quản trị Khách hàng và Hội đồng phản biện) đã hoàn thiện sáu nhóm năng lực vận hành (Bảng~\ref{tab:ux_audit_fixes}).
 
@@ -231,4 +231,4 @@ Giao diện \texttt{/chat} và PII & Hỗ trợ gợi ý nhanh khi câu hỏi m�
 \section{Tiểu kết chương}
 \label{sec:ch5_summary}
 
-Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(220/220\) kiểm thử đơn vị và tích hợp qua \(25\) bộ, \(122/122\) ca kiểm thử web V7), đặc tính hiệu năng đơn tiến trình (\(0{,}0\%\) lỗi trên \(5.000\) yêu cầu đồng thời với ngưỡng bão hòa thông lượng \(\approx 60\) yêu cầu/giây do giới hạn GIL) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công cú pháp/giao thức, trong khi ghi nhận rõ việc chưa có xác thực OAuth 2.0/RBAC phía máy chủ). Các kết quả và giới hạn kỹ thuật này cùng với bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.
+Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(220/220\) kiểm thử đơn vị và tích hợp qua \(25\) bộ, \(122/122\) ca kiểm thử web V7), đặc tính hiệu năng đơn tiến trình (\(0{,}0\%\) lỗi HTTP qua năm mức tải đồng thời \(1\text{--}64\) luồng, tổng \(5.000\) yêu cầu với ngưỡng bão hòa thông lượng \(\approx 60\) yêu cầu/giây do giới hạn GIL) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công cú pháp/giao thức, trong khi ghi nhận rõ việc chưa có xác thực OAuth 2.0/RBAC phía máy chủ). Các kết quả và giới hạn kỹ thuật này cùng với bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.

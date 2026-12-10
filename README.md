@@ -1,6 +1,6 @@
-# Retail Business Digital Twin & Executive Decision Cockpit (V7 — `thesis-v7-multiturn-2026-12-09`)
+# Retail Business Digital Twin & Executive Decision Cockpit (V8 — `thesis-v8-final-2026-12-10`)
 
-Hệ thống nguyên mẫu **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; đóng băng nâng cấp động cơ hội thoại đa lượt tại thẻ Git `thesis-v7-multiturn-2026-12-09`, giữ nguyên thẻ cơ sở V6 `thesis-final-2026-12-09` tại `f6044c6`).
+Hệ thống nguyên mẫu **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; đóng băng hoàn thiện khóa luận và bộ kiểm chứng tại thẻ Git `thesis-v8-final-2026-12-10`, bảo toàn nguyên trạng thẻ nâng cấp hội thoại V7 `thesis-v7-multiturn-2026-12-09` tại `f8cc51b` và thẻ cơ sở V6 `thesis-final-2026-12-09` tại `f6044c6`).
 
 > **Lưu ý dữ liệu mô phỏng:** Toàn bộ giao dịch kinh doanh nội bộ trên `twin` là **100% MÔ PHỎNG** chuẩn kế toán kép phục vụ nghiên cứu đồ án; không đại diện cho doanh nghiệp thực. Các đánh giá khoa học bổ sung được kiểm chứng độc lập trên ba bộ dữ liệu công khai ngoài (`FreshRetailNet-50K`, `UCI Online Retail II`, chuỗi tháng `us_retail_sales`).
 
@@ -13,7 +13,7 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 1. **Sổ sách sống chuẩn kế toán (`Bản sao Số dữ liệu`):** Mọi hóa đơn bán lẻ, lô sữa/thực phẩm có hạn sử dụng, đơn nhập hàng, công nợ và bút toán Nợ–Có đều liên kết chặt trên PostgreSQL (`66` bảng, kiểm tra tự động `63/63` quy tắc không lệch một đồng).
 2. **Dự báo kèm khoảng an toàn (`9 mô hình + Conformal`):** Không chỉ đoán một con số dễ sai, hệ thống bù lại lượng cầu bị hụt những lúc kệ cháy hàng và đưa ra **khoảng dự báo trên–dưới bao phủ ~90% thực tế** cho cả lượng hàng bán 28 ngày lẫn dòng tiền 13 tuần.
 3. **Đặt hàng không để thối hỏng & Giữ chân khách VIP (`Newsvendor FEFO + CLV`):** Hàng tươi sống bán theo quy tắc *lô sắp hết hạn xuất trước (`FEFO`)* và **khóa trần lượng đặt dưới 65% hạn sử dụng**, nhờ đó giảm **88,6%–99,3%** lượng hàng phải vứt bỏ vì hết hạn. Song song đó, mô hình xác suất `BG/NBD` phát hiện sớm khách quen có nguy cơ bỏ đi để chăm sóc đúng người.
-4. **Hỏi đáp tiếng Việt không bịa số & Duyệt quyết định 2 bước (`Chatbot 5 lớp + Cockpit 8 thẻ`):** Dashboard và Chatbot đọc chung một ảnh chụp dữ liệu đóng băng (`Snapshot MVCC`) nên số liệu luôn khớp nhau 100%; câu hỏi mở được dịch sang SQL chỉ đọc và kiểm duyệt cây ngữ pháp (`AST sqlglot`) trước khi chạy.
+4. **Hỏi đáp tiếng Việt không bịa số & Duyệt quyết định 2 bước (`Chatbot 5 lớp + Cockpit 8 thẻ`):** Dashboard và Chatbot đọc chung một ảnh chụp dữ liệu đóng băng (`Snapshot MVCC`) giúp đồng nhất số liệu quy chiếu giữa hai kênh theo mốc dữ liệu chốt; câu hỏi mở được dịch sang SQL chỉ đọc và kiểm duyệt cây ngữ pháp (`AST sqlglot`) trước khi chạy.
 
 ### Bảng giải nghĩa nhanh các con số kết quả chính trong khóa luận
 
@@ -26,7 +26,7 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 | **`CVaR 10% = +19,19..+21,16` triệu (`1.000` kịch bản)** | Mức lãi trung bình giữ được trong **100 kịch bản xấu nhất** (và `+14,96..+17,79` triệu ở `CVaR 3%`, trong khi quy tắc cũ lỗ `-9,16` triệu VND). | Càng dương càng chống rủi ro tốt |
 | **`BG/NBD AUC = 0,9896`, `-31,0%` MAE nhóm `Q2–Q4`** | Giảm `60,0%` MAE lượt mua lại toàn tập và vẫn giảm `31,0%` khi bỏ hẳn nhóm đã rời bỏ `Q1`; `Gamma–Gamma` giảm `16,0%` MAE so với trung bình toàn cục (`r = 0,6828`). | `AUC` và `r` gần `1` là rất chuẩn |
 | **Bộ chuẩn `250` câu AI & Hội thoại V7 (`4`/`8` chỉ số)** | Sau nâng cấp động cơ trạng thái `ConversationState` (`V7`): bộ `250` câu tăng `S4` từ `28/40 (70,0%) → 40/40 (100,0%)`, tổng trong miền `180/180 (100,0%)`, từ chối sạch `S5` đạt `35/35 (100,0%)` và chặn `35/35` đối kháng (`AST 0,42 ms`). Bộ chuẩn khóa độc lập `BENCHMARK-MULTITURN-V7-LOCKED.json` (`52` ca) đạt `39/40 (97,5%)` cấp lượt, `7/8` chuỗi trọn vẹn và `12/12` rủi ro/đồng thời (ca lỗi `V7_MT_05` gom sai cấp sản phẩm khi đối sánh kỳ). | Tách bạch V6–V7 và 4 phép đo |
-| **Ma trận tải `5.000` yêu cầu (`1–64` luồng, `0%` lỗi)** | Mở rộng thông lượng lên `59,6 req/s` với RAM phẳng `192–194 MB` (tải đệm `32` luồng `p95 = 179,4 ms`; bộ áp lực `1.500/1.500` ca đạt `p95 = 1.244,3 ms`). | Càng nhỏ và 0% lỗi càng mượt |
+| **Ma trận tải `5.000` yêu cầu HTTP (`1–64` luồng, `0%` lỗi HTTP)** | Mở rộng thông lượng lên `59,6 req/s` qua 5 mức đồng thời với RAM phẳng `192–194 MB` (tải đệm `32` luồng `p95 = 179,4 ms`; bộ áp lực `1.500/1.500` ca đạt `p95 = 1.244,3 ms`). | Càng nhỏ và 0% lỗi càng mượt |
 
 ---
 
@@ -46,7 +46,7 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 - **Cockpit Điều hành 8 Tab & Phân quyền 4 Vai trò:** Tổng quan, Phân tích bán hàng (tách bạch `Store EBITDA` trước khấu hao với `EBT` khớp sổ cái; giỏ hàng Market Basket kiểm định Siêu bội 2×2 + BH-FDR), Khách hàng (`P(alive)`, `CLV 90 ngày` và radar giữ chân `VIP Nóng` 25–90 ngày theo BG/NBD + Gamma–Gamma), Quản trị tồn kho (tối ưu Newsvendor hàng khả hoại có trần hạn dùng FEFO ≤ 65% + phương sai giao trễ NCC, luân chuyển xe bảo ôn liên chi nhánh & xả cận hạn), Nhà cung cấp (gom PO theo 10 NCC, kiểm tra MOV 15 triệu VND & cảnh báo giữ đơn Credit Hold), Dòng tiền (`CCC = DIO + DSO − DPO` & vốn lưu động tự tài trợ), Dự báo & Kế hoạch (9 mô hình thống kê/panel, dải Conformal đơn điệu + Gibbs–Candès ACI, giám sát SLA MLOps, mô phỏng độ nhạy 4 chiều *What-If Simulator*) và Trợ lý dữ liệu.
 - **Chốt Quyết định Vận hành Khép kín (`Closed-Loop Decision Audit Ledger`):** hộp thoại xác nhận 2 bước kèm chứng từ đại diện và ghi chú chỉ đạo, khóa chống ghi trùng (Idempotent), tự động gộp PO khẩn cấp (`superseded`) khi duyệt PO trọn gói theo NCC, tách bạch *Chi ngân sách mua PO* với *Giá trị vốn & doanh thu bảo vệ*, và hỗ trợ thu hồi phê duyệt có lưu vết kiểm toán.
-- **Trợ lý AI Lai Phòng thủ 5 Lớp & Bảo mật PII:** kết hợp `24` công cụ snapshot tất định (0 ảo giác số liệu, lọc chi nhánh thông minh, What-If trễ hạn NCC, Store EBITDA & EBT, tuổi nợ AR, hàng chậm/đứt kệ) với luồng Text-to-SQL xác nhận 2 bước (hỗ trợ YoY, so sánh 2 chi nhánh/kênh, AOV, biên lãi ròng, trí nhớ hội thoại nhiều lượt SQL+Tool), tiền lọc chống SQLi, phân tích AST chỉ đọc bằng `sqlglot`, kiểm soát CSRF Origin, 4 HTTP Security Headers và chế độ ẩn danh thông tin cá nhân toàn diện (PII Masking định hướng theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 & Nghị định 356/2025/NĐ-CP trên văn bản, KPI, bảng, SVG và CSV).
+- **Trợ lý AI Lai Phòng thủ 5 Lớp & Bảo mật PII:** kết hợp `24` công cụ snapshot tất định (0 ảo giác số liệu, lọc chi nhánh thông minh, What-If trễ hạn NCC, Store EBITDA & EBT, tuổi nợ AR, hàng chậm/đứt kệ) với luồng Text-to-SQL xác nhận 2 bước (hỗ trợ YoY, so sánh 2 chi nhánh/kênh, AOV, biên lãi ròng, trí nhớ hội thoại nhiều lượt SQL+Tool), tiền lọc chống SQLi, phân tích AST chỉ đọc bằng `sqlglot`, kiểm soát CSRF Origin, 4 HTTP Security Headers và chế độ ẩn danh thông tin cá nhân ở tầng hiển thị (PII Masking định hướng theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 & Nghị định 356/2025/NĐ-CP trên văn bản, KPI, bảng, SVG và CSV).
 
 ---
 
@@ -57,27 +57,27 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 | Trợ lý AI lai, Text-to-SQL & Trạng thái V7 | `src/retail_app/` (`conversation_state.py`, `sql_chat.py`, `assistant.py`) | Bộ nhớ phiên có cấu trúc định phiên bản (`RLock`, cam kết hai pha `candidate_state`), 24 công cụ đơn định, BM25 & AST `sqlglot` |
 | Mô hình dữ liệu doanh nghiệp V4 | `src/twin/` | Động cơ mô phỏng kế toán kép, lô FEFO, công nợ nhiều đợt & rollup lũy tiến |
 | Kho tri thức nội bộ RAG | [knowledge_base/](knowledge_base/README.md) | Tài liệu nghiệp vụ & từ điển chỉ tiêu phục vụ truy xuất BM25 |
-| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `94` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
+| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `98` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
 | Bản Live Demo GitHub Pages | `site/` · [build_github_pages.py](scripts/build_github_pages.py) · [pages.yml](.github/workflows/pages.yml) | Bản web tĩnh tương tác đủ 8 tab + What-If + Trợ lý Snapshot/RAG tự động deploy lên GitHub Pages |
-| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V7.json](docs/REPRODUCIBILITY-MANIFEST-V7.json) · [REPRODUCIBILITY-MANIFEST-V6.json](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `25` bộ kiểm thử tự động (`220` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `18` tệp JSON thực nghiệm/bản kê kèm băm SHA-256 |
+| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V8.json](docs/REPRODUCIBILITY-MANIFEST-V8.json) · [REPRODUCIBILITY-MANIFEST-V7.json](docs/REPRODUCIBILITY-MANIFEST-V7.json) · [REPRODUCIBILITY-MANIFEST-V6.json](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `25` bộ kiểm thử tự động (`220` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `19` tệp JSON thực nghiệm/bản kê kèm băm SHA-256 |
 
 ### Tài liệu tham khảo & Bảo vệ Đồ án
 - [Dữ liệu hiện hành (`DATA-CARD-CURRENT.md`)](docs/DATA-CARD-CURRENT.md) · [Nghiệp vụ V4 (`V4.md`)](docs/V4.md) · [Lược đồ quan hệ (`ERD-v4.md`)](docs/ERD-v4.md) · [SQL mẫu (`queries-v4.sql`)](docs/queries-v4.sql)
 - [Hướng dẫn phân tích (`ANALYTICS.md`)](docs/ANALYTICS.md) · [Tình huống quyết định (`DECISION-USE-CASES.md`)](docs/DECISION-USE-CASES.md) · [Giao thức khóa Holdout tương lai (`FUTURE-TEST-PROTOCOL.md`)](docs/FUTURE-TEST-PROTOCOL.md)
-- [Kịch bản demo (`DEMO-RUNBOOK.md`)](docs/DEMO-RUNBOOK.md) · [Tài liệu thuyết trình (`DEFENSE-PACK.md`)](docs/DEFENSE-PACK.md) · [Câu hỏi phản biện (`DEFENSE-QA.md`)](docs/DEFENSE-QA.md)
+- [Ngân hàng 45 câu phản biện V8 (`DEFENSE-COMMITTEE-45QA-V8.md`)](docs/DEFENSE-COMMITTEE-45QA-V8.md) · [Kịch bản demo (`DEMO-RUNBOOK.md`)](docs/DEMO-RUNBOOK.md) · [Tài liệu thuyết trình (`DEFENSE-PACK.md`)](docs/DEFENSE-PACK.md) · [Câu hỏi phản biện (`DEFENSE-QA.md`)](docs/DEFENSE-QA.md)
 
 ---
 
-## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v7-multiturn-2026-12-09` & mốc V6 `thesis-final-2026-12-09`)
+## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v8-final-2026-12-10`, V7 `thesis-v7-multiturn-2026-12-09` & mốc V6 `thesis-final-2026-12-09`)
 
 ```powershell
-# 0. Chọn thẻ phát hành V7 mới nhất (hoặc thesis-final-2026-12-09 cho mốc V6 cơ sở)
-git checkout thesis-v7-multiturn-2026-12-09
+# 0. Chọn thẻ phát hành V8 mới nhất (hoặc V7 / V6 baseline tags)
+git checkout thesis-v8-final-2026-12-10
 
 # 1. Bộ kiểm thử đơn vị & tích hợp (220 test cases trên 25 bộ) và kiểm chứng băm SHA-256
 $env:PYTHONPATH = "$PWD\src"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility_v7.py
+.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility_v8.py
 
 # 2. Thực nghiệm hội thoại đa lượt V7 (S4 40/40 + Bộ chuẩn khóa V7 39/40 + Tái chạy 250 câu) & bộ V6
 .\.venv\Scripts\python.exe scripts/build_v7_locked_benchmark.py

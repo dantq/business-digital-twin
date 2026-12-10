@@ -3,16 +3,16 @@
 \vspace{-12pt}
 
 {\setlength{\parskip}{1.2pt}
-Phụ lục này cung cấp lệnh tái lập thí nghiệm cho thẻ phát hành cơ sở \texttt{thesis-final-2026-12-09} (V6) và thẻ nâng cấp hội thoại đa lượt \texttt{thesis-v7-multiturn-2026-12-09} (V7) trên kho \url{https://github.com/dantq/business-digital-twin} (trình diễn trực tuyến: \url{https://dantq.github.io/business-digital-twin/}). Môi trường gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama nạp \texttt{eos-copilot:latest} (\texttt{Qwen2.5-7B-Instruct Q4\_K\_M} \cite{qwen2024qwen25}) cùng \texttt{qwen2.5:1.5b} (đối chứng loại trừ).
+Phụ lục này cung cấp lệnh tái lập thí nghiệm cho thẻ phát hành cơ sở \texttt{thesis-final-2026-12-09} (V6), thẻ nâng cấp hội thoại \texttt{thesis-v7-multiturn-2026-12-09} (V7) và bản hiệu đính hoàn thiện \texttt{thesis-v8-final-2026-12-10} (V8) trên kho \url{https://github.com/dantq/business-digital-twin} (trình diễn trực tuyến: \url{https://dantq.github.io/business-digital-twin/}). Môi trường gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama nạp \texttt{eos-copilot:latest} (\texttt{Qwen2.5-7B-Instruct Q4\_K\_M} \cite{qwen2024qwen25}) cùng \texttt{qwen2.5:1.5b} (đối chứng loại trừ).
 
 \vspace{-12pt}
 \section{Lệnh tái lập các bộ thí nghiệm khoa học}
 \label{app:exp_commands}
 \vspace{-5pt}
-Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(220\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}.
+Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(220\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}; Bảng~\ref{tab:cmd_to_json} đối chiếu nhanh từng kịch bản thực nghiệm với tệp JSON đầu ra tương ứng.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.3pt}{7.3pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học V5/V6/V7, kiểm chứng băm SHA-256 và 220 bài kiểm thử tự động}]
-git checkout thesis-v7-multiturn-2026-12-09   # or thesis-final-2026-12-09 for V6 baseline
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.3pt}{7.3pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học V5/V6/V7/V8, kiểm chứng băm SHA-256 và 220 bài kiểm thử tự động}]
+git checkout thesis-v8-final-2026-12-10   # or V7 / V6 baseline tags
 python scripts/experiment_freshretailnet_rigor_v6.py
 python scripts/experiment_inventory_rigor_v6.py
 python scripts/benchmark_scientific_upgrades.py
@@ -20,10 +20,29 @@ python scripts/experiment_forecast_inventory_scenarios.py
 python scripts/experiment_supplemental_verification.py
 python scripts/experiment_clv_calibration_audit.py
 TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
-python scripts/verify_thesis_reproducibility_v7.py
+python scripts/verify_thesis_reproducibility_v8.py
 \end{lstlisting}
 
-Thẻ \texttt{thesis-v7-multiturn-2026-12-09} đồng bộ mã nguồn nâng cấp V7, tài liệu hướng dẫn và bản khóa luận (\(24\) công cụ đơn định, \(220\) kiểm thử và \(18\) tệp JSON kèm băm SHA-256 ở Phụ lục~\ref{app:artifact_list}), trong khi vẫn giữ nguyên thẻ \texttt{thesis-final-2026-12-09} ở lịch sử Git.
+\begin{table}[H]
+\centering
+\vspace{-4pt}
+\caption{Ánh xạ các kịch bản thực nghiệm chính tới tệp JSON kết quả trong thư mục \texttt{docs/}}
+\label{tab:cmd_to_json}
+\fontsize{6.9pt}{8.0pt}\selectfont
+\renewcommand{\arraystretch}{0.94}
+\begin{tabular}{@{}L{6.5cm}L{7.9cm}@{}}
+\toprule
+\textbf{Kịch bản chạy (\texttt{scripts/})} & \textbf{Tệp kết quả sinh ra (\texttt{docs/})} \\
+\midrule
+\texttt{experiment\_freshretailnet\_rigor\_v6.py} & \texttt{EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json} \\
+\texttt{experiment\_inventory\_rigor\_v6.py} & \texttt{EXPERIMENT-INVENTORY-RIGOR-V6.json} \\
+\texttt{experiment\_ai\_system\_rigor\_v6.py} & \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json} \\
+\texttt{build\_v7\_locked\_benchmark.py} & \texttt{BENCHMARK-MULTITURN-V7-LOCKED.json} (SHA-256) \\
+\texttt{experiment\_multiturn\_rigor\_v7.py} & \texttt{EXPERIMENT-MULTITURN-RIGOR-V7.json} \\
+\texttt{verify\_thesis\_reproducibility\_v8.py} & \texttt{REPRODUCIBILITY-MANIFEST-V8.json} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \vspace{-12pt}
 \section{Lệnh kiểm thử web, bộ chuẩn 250 câu AI, hội thoại V7 và ma trận tải}
@@ -48,15 +67,15 @@ node scripts/audit_full_ui_clickthrough.mjs
 \label{app:artifacts}
 \vspace{-10pt}
 
-\section{Danh mục 18 tệp JSON thực nghiệm và bản kê tái lập SHA-256}
+\section{Danh mục 19 tệp JSON thực nghiệm và bản kê tái lập SHA-256}
 \label{app:artifact_list}
 \vspace{-4pt}
-Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(16\) tệp JSON kết quả thực nghiệm cùng \(2\) bản kê mã băm SHA-256 (V6 và V7) lưu trong thư mục \texttt{docs/} (Bảng~\ref{tab:artifact_index}).
+Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(16\) tệp JSON kết quả thực nghiệm cùng \(3\) bản kê mã băm SHA-256 (V6, V7 và V8) lưu trong thư mục \texttt{docs/} (Bảng~\ref{tab:artifact_index}).
 
 \begin{table}[H]
 \centering
 \vspace{-6pt}
-\caption{Danh mục 18 tệp kết quả thực nghiệm và bản kê đối chiếu SHA-256 của khóa luận}
+\caption{Danh mục 19 tệp kết quả thực nghiệm và bản kê đối chiếu SHA-256 của khóa luận}
 \label{tab:artifact_index}
 \fontsize{6.8pt}{8.0pt}\selectfont
 \renewcommand{\arraystretch}{0.92}
@@ -70,7 +89,8 @@ Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận �
 \texttt{docs/REPRODUCIBILITY-MANIFEST-V6.json} & Bản kê đóng băng mốc V6 (\texttt{thesis-final-2026-12-09}): \(24\) công cụ, \(215\) kiểm thử và mã băm SHA-256 mốc V6. \\
 \texttt{docs/BENCHMARK-MULTITURN-V7-LOCKED.json} & Bộ chuẩn hội thoại độc lập V7 đóng băng SHA-256 trước khi chấm (\(40\) lượt đa chiều + \(12\) ca rủi ro/đồng thời \(16\) luồng). \\
 \texttt{docs/EXPERIMENT-MULTITURN-RIGOR-V7.json} & Kết quả nâng cấp V7: \texttt{S4} (\(40/40\)), bộ khóa V7 (\(39/40\), \(12/12\) rủi ro), tái chạy \(250\) câu (\(180/180\); \texttt{S5} \(35/35\)) và hồi quy toàn hệ thống. \\
-\texttt{docs/REPRODUCIBILITY-MANIFEST-V7.json} & Bản kê tái lập V7 (\texttt{thesis-v7-multiturn-2026-12-09}): \(24\) công cụ, \(220\) kiểm thử trên \(25\) bộ và mã băm SHA-256 mới nhất. \\
+\texttt{docs/REPRODUCIBILITY-MANIFEST-V7.json} & Bản kê tái lập V7 (\texttt{thesis-v7-multiturn-2026-12-09}): \(24\) công cụ, \(220\) kiểm thử và mã băm SHA-256 mốc V7. \\
+\texttt{docs/REPRODUCIBILITY-MANIFEST-V8.json} & Bản kê hoàn thiện V8 (\texttt{thesis-v8-final-2026-12-10}): \(19\) tệp JSON, \(4\) ảnh UI đồng bộ, ngân hàng \(45\) câu phản biện và mã băm SHA-256 mới nhất. \\
 \texttt{docs/EXPERIMENT-SCIENTIFIC-UPGRADES-V5.json} & Lát cắt 7 ngày FreshRetailNet-50K, UCI Online Retail II, chuỗi tháng MRTS, trượt \(3\times 28\) ngày, dòng tiền \(91\) ngày, BG/NBD và Newsvendor \(3\) chế độ. \\
 \texttt{docs/EXPERIMENT-FORECAST-INVENTORY-100SCENARIOS.json} & Phép thử sơ bộ \(100\) hạt giống tồn kho FEFO, khoảng tin cậy \(95\%\), \(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\) và kiểm định Wilcoxon--Holm. \\
 \texttt{docs/EXPERIMENT-SUPPLEMENTAL-VERIFICATION.json} & Kiểm đếm \(66\) bảng và \(19\) khung nhìn PostgreSQL, độ trễ \(24/24\) SQLi, holdout \(183\) ngày Gamma--Gamma, độ sắc nét MPIW CQR/ACI và \(10\) hạt giống sốc tồn kho. \\
@@ -136,47 +156,67 @@ Thực phẩm khô đóng gói (120 ngày) & \texttt{Dry-Snack-120d} & Dòng s�
 \chapter{Cấu trúc tổ chức mã nguồn dự án}
 \label{app:source_tree}
 
-Kho mã nguồn được tổ chức phân tầng rõ ràng giữa mô-đun mô phỏng giao dịch chuẩn kế toán (\texttt{src/twin/}), ứng dụng phân tích, dự báo và trợ lý AI (\texttt{src/retail\_app/}), kịch bản thực nghiệm tái lập và mã nguồn khóa luận (Đoạn mã~\ref{lst:source_tree}).
+Kho mã nguồn được tổ chức phân tầng rõ ràng giữa mô-đun mô phỏng giao dịch chuẩn kế toán (\texttt{src/twin/}), ứng dụng phân tích, dự báo và trợ lý AI (\texttt{src/retail\_app/}), kịch bản thực nghiệm tái lập và mã nguồn khóa luận (tóm tắt tại Bảng~\ref{tab:source_modules} và chi tiết tại Đoạn mã~\ref{lst:source_tree}).
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt vai trò sáu nhóm thư mục và mô-đun chính trong kho mã nguồn}
+\label{tab:source_modules}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\begin{tabular}{@{}L{3.8cm}L{3.5cm}L{7.1cm}@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Thư mục / Tệp} & \textbf{Vai trò chính trong hệ thống} \\
+\midrule
+Mô phỏng doanh nghiệp & \texttt{src/twin/} & Sinh dữ liệu kế toán kép, lô FEFO, công nợ nhiều đợt và bất biến CSDL \\
+Phân tích định lượng & \texttt{src/retail\_app/} & Dự báo chuỗi/Panel, CQR/ACI, Newsvendor FEFO, BG/NBD -- Gamma--Gamma \\
+Trợ lý AI đa lượt & \texttt{assistant.py}, \texttt{sql\_chat.py}, \texttt{conversation\_state.py} & \(24\) công cụ đơn định, BM25, Text-to-SQL AST, bộ nhớ phiên có khóa \\
+Kịch bản thực nghiệm & \texttt{scripts/} & Tái lập thí nghiệm V5/V6/V7/V8 và xuất bản kê SHA-256 \\
+Kiểm thử tự động & \texttt{tests/} & \(220\) kiểm thử đơn vị và tích hợp trên \(25\) tệp kiểm định \\
+Báo cáo và kiểm chứng & \texttt{docs/} & \(19\) tệp JSON kết quả, SHA-256 manifest và bộ \(45\) câu phản biện \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,label={lst:source_tree},caption={Sơ đồ tổ chức mã nguồn dự án Bản sao Số bán lẻ đa chi nhánh}]
 business-digital-twin/
 |-- src/
-|  |-- twin/                        # (*@Mô phỏng giao dịch, kế toán kép và tổng hợp@*)
-|  |  |-- behavior.py               # (*@Hành vi khách hàng và chi nhánh@*)
-|  |  |-- calendar.py               # (*@Lịch mùa vụ, ngày lễ và kỳ hạch toán@*)
-|  |  |-- catalog.py                # (*@Danh mục 10 cửa hàng, 60 sản phẩm, 10 nhà cung cấp@*)
-|  |  |-- checks.py                 # (*@Bất biến tổng quát (gộp cùng retail/enterprise: 63/63)@*)
-|  |  |-- dashboard_rollups.py      # (*@5 bảng tổng hợp lũy tiến (dashboard\_cache)@*)
-|  |  |-- descriptive_catalog.py    # (*@Bảng danh mục mô tả lược đồ (reference)@*)
-|  |  |-- engine.py                 # (*@Động cơ sinh giao dịch và cập nhật trạng thái@*)
-|  |  |-- enterprise.py / .sql      # (*@Lược đồ và nghiệp vụ doanh nghiệp chuẩn kế toán@*)
-|  |  |-- enterprise_checks.py      # (*@Bất biến sổ cái kép và tồn kho FEFO@*)
-|  |  |-- model.py                  # (*@Cấu trúc thực thể và tham số mô phỏng@*)
-|  |  |-- performance.sql           # (*@Chỉ mục tối ưu hiệu năng PostgreSQL@*)
-|  |  |-- retail.py / .sql          # (*@Lược đồ nghiệp vụ bán lẻ và truy vấn đối chiếu@*)
-|  |  |-- retail_checks.py          # (*@Bất biến luồng bán hàng và trả hàng@*)
-|  |  `-- schema.sql                # (*@Khởi tạo lõi (cùng retail/enterprise: 59 bảng, 16 khung nhìn)@*)
-|  `-- retail_app/                  # (*@Ứng dụng phân tích, dự báo và trợ lý AI@*)
-|     |-- forecast_models.py        # (*@9 mô hình cơ sở, CQR đơn điệu và ACI@*)
-|     |-- panel_forecast.py         # (*@Panel toàn cục L1, L2, Tweedie và khử kiểm duyệt@*)
-|     |-- forecast.py               # (*@Dự báo 28N/13T và Newsvendor trần FEFO@*)
-|     |-- calendar_signals.py       # (*@Tín hiệu lịch và mùa vụ ngày trong tháng@*)
-|     |-- customer_clv.py           # (*@MLE chính xác BG/NBD và Gamma--Gamma@*)
-|     |-- business_ops.py           # (*@CCC, EBITDA cửa hàng, gom đơn mua, cận hạn, giỏ hàng@*)
-|     |-- decision_briefing.py      # (*@Bản tin vận hành 7 đầu mục ưu tiên@*)
-|     |-- decisions.py              # (*@Sổ phê duyệt quyết định hai bước chống ghi trùng@*)
-|     |-- inventory_rl.py           # (*@Môi trường FEFO và đối chứng Offline DQN@*)
-|     |-- ml_models.py / ml_report.py # (*@Học máy đối chứng và giám sát hiệu chuẩn mô hình@*)
-|     |-- sql_chat.py               # (*@Text-to-SQL 2 bước, tiền lọc và AST sqlglot@*)
-|     |-- conversation_state.py     # (*@Bộ nhớ phiên V7 có cấu trúc, RLock và phân giải 10 mẫu@*)
-|     |-- assistant.py              # (*@Định tuyến 24 công cụ đơn định và RAG cấu trúc@*)
-|     |-- feedback.py / local_ai.py # (*@Học phản hồi và Circuit Breaker Ollama@*)
-|     |-- cache.py / queries.py     # (*@LRU 16 phân đoạn, Singleflight và truy vấn@*)
-|     |-- server.py                 # (*@HTTP API, Snapshot MVCC, CSRF và tiêu đề bảo mật@*)
-|     `-- static/                   # (*@Bảng điều hành 8 thẻ, biểu đồ SVG và trang /chat@*)
+|   |-- twin/                       # (*@Mô phỏng giao dịch, kế toán kép và tổng hợp@*)
+|   |   |-- behavior.py             # (*@Hành vi khách hàng và chi nhánh@*)
+|   |   |-- calendar.py             # (*@Lịch mùa vụ, ngày lễ và kỳ hạch toán@*)
+|   |   |-- catalog.py              # (*@Danh mục 10 cửa hàng, 60 sản phẩm, 10 nhà cung cấp@*)
+|   |   |-- checks.py               # (*@Bất biến tổng quát (gộp cùng retail/enterprise: 63/63)@*)
+|   |   |-- dashboard_rollups.py    # (*@5 bảng tổng hợp lũy tiến (dashboard\_cache)@*)
+|   |   |-- descriptive_catalog.py  # (*@Bảng danh mục mô tả lược đồ (reference)@*)
+|   |   |-- engine.py               # (*@Động cơ sinh giao dịch và cập nhật trạng thái@*)
+|   |   |-- enterprise.py / .sql    # (*@Lược đồ và nghiệp vụ doanh nghiệp chuẩn kế toán@*)
+|   |   |-- enterprise_checks.py    # (*@Bất biến sổ cái kép và tồn kho FEFO@*)
+|   |   |-- model.py                # (*@Cấu trúc thực thể và tham số mô phỏng@*)
+|   |   |-- performance.sql         # (*@Chỉ mục tối ưu hiệu năng PostgreSQL@*)
+|   |   |-- retail.py / .sql        # (*@Lược đồ nghiệp vụ bán lẻ và truy vấn đối chiếu@*)
+|   |   |-- retail_checks.py        # (*@Bất biến luồng bán hàng và trả hàng@*)
+|   |   \-- schema.sql              # (*@Khởi tạo lõi (cùng retail/enterprise: 59 bảng, 16 khung nhìn)@*)
+|   \-- retail_app/                 # (*@Ứng dụng phân tích, dự báo và trợ lý AI@*)
+|       |-- forecast_models.py      # (*@9 mô hình cơ sở, CQR đơn điệu và ACI@*)
+|       |-- panel_forecast.py       # (*@Panel toàn cục L1, L2, Tweedie và khử kiểm duyệt@*)
+|       |-- forecast.py             # (*@Dự báo 28N/13T và Newsvendor trần FEFO@*)
+|       |-- calendar_signals.py     # (*@Tín hiệu lịch và mùa vụ ngày trong tháng@*)
+|       |-- customer_clv.py         # (*@MLE chính xác BG/NBD và Gamma--Gamma@*)
+|       |-- business_ops.py         # (*@CCC, EBITDA cửa hàng, gom đơn mua, cận hạn, giỏ hàng@*)
+|       |-- decision_briefing.py    # (*@Bản tin vận hành 7 đầu mục ưu tiên@*)
+|       |-- decisions.py            # (*@Sổ phê duyệt quyết định hai bước chống ghi trùng@*)
+|       |-- inventory_rl.py         # (*@Môi trường FEFO và đối chứng Offline DQN@*)
+|       |-- ml_models.py / ml_report.py # (*@Học máy đối chứng và giám sát hiệu chuẩn mô hình@*)
+|       |-- sql_chat.py             # (*@Text-to-SQL 2 bước, tiền lọc và AST sqlglot@*)
+|       |-- conversation_state.py   # (*@Bộ nhớ phiên V7 có cấu trúc, RLock và phân giải 10 mẫu@*)
+|       |-- assistant.py            # (*@Định tuyến 24 công cụ đơn định và RAG cấu trúc@*)
+|       |-- feedback.py / local_ai.py # (*@Học phản hồi và Circuit Breaker Ollama@*)
+|       |-- cache.py / queries.py   # (*@LRU 16 phân đoạn, Singleflight và truy vấn@*)
+|       |-- server.py               # (*@HTTP API, Snapshot MVCC, CSRF và tiêu đề bảo mật@*)
+|       \-- static/                 # (*@Bảng điều hành 8 thẻ, biểu đồ SVG và trang /chat@*)
 |-- knowledge_base/                 # (*@Kho tri thức Markdown phục vụ truy xuất RAG@*)
-|-- scripts/                        # (*@Kịch bản thực nghiệm V5/V6/V7, kiểm thử và đối chiếu SHA-256@*)
+|-- scripts/                        # (*@Kịch bản thực nghiệm V5/V6/V7/V8 và đối chiếu SHA-256@*)
 |-- tests/                          # (*@220 bài kiểm thử (25 bộ tự động)@*)
-|-- docs/                           # (*@18 tệp JSON báo cáo thực nghiệm và bản kê tái lập V6/V7@*)
-`-- thesis/                         # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
+|-- docs/                           # (*@19 tệp JSON báo cáo, manifest SHA-256 và 45 Q\&A@*)
+\-- thesis/                         # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
 \end{lstlisting}

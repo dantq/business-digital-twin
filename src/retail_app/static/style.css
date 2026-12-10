@@ -92,8 +92,8 @@ button:hover{border-color:var(--teal)}
 .tabletools button{font-size:11px;padding:8px 12px}
 .tabletools small{margin-left:auto;color:var(--muted);font-size:11px}
 .tablewrap{overflow:auto;max-height:510px;border:1px solid #edf0e9;border-radius:7px}
-table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:11.5px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #edf0e9}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:11.2px}
+th,td{text-align:left;padding:8px 7px;border-bottom:1px solid #edf0e9}
 th{background:#f3f6ef;position:sticky;top:0;font-weight:650;color:#3f5747;font-size:10.5px}
 td.num{text-align:right;font-variant-numeric:tabular-nums}
 td.num.negative{color:#b54537;font-weight:600}
