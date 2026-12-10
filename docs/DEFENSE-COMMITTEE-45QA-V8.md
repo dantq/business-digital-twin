@@ -1,7 +1,7 @@
 # NGÂN HÀNG 45 CÂU HỎI PHẢN BIỆN HỘI ĐỒNG & ĐÁP ÁN CHUẨN HÓA (PHIÊN BẢN V8)
 
-> **Tài liệu phục vụ bảo vệ khóa luận tốt nghiệp**: *Xây dựng Bản sao Số bán lẻ: Dự báo nhu cầu, tối ưu tồn kho và trợ lý AI* (Trường Kỹ thuật và Công nghệ – Đại học Huế).  
-> **Phạm vi đối chiếu**: Bản khóa luận hoàn chỉnh **V8** (`thesis/main.pdf`, **98 trang**, thẻ phát hành `thesis-v8-final-2026-12-10`), kế thừa và đóng băng nguyên trạng bằng chứng từ `thesis-final-2026-12-09` (V6, commit `f6044c6`) và `thesis-v7-multiturn-2026-12-09` (V7, commit `f8cc51b`).  
+> **Tài liệu phục vụ bảo vệ khóa luận tốt nghiệp**: *Xây dựng nguyên mẫu Bản sao Số trong bán lẻ: Dự báo nhu cầu, quản lý tồn kho và trợ lý AI* (Trường Kỹ thuật và Công nghệ – Đại học Huế).  
+> **Phạm vi đối chiếu**: Bản khóa luận hoàn chỉnh **V8.1** (`thesis/main.pdf`, **95 trang**, thẻ phát hành `thesis-v8.1-final-2026-12-10`), kế thừa và đóng băng nguyên trạng bằng chứng từ `thesis-final-2026-12-09` (V6, commit `f6044c6`), `thesis-v7-multiturn-2026-12-09` (V7, commit `f8cc51b`) và `thesis-v8-final-2026-12-10` (V8, commit `29bcefa`).  
 > **Nguyên tắc trả lời trước hội đồng**: Mọi câu trả lời đều bám đúng số liệu thực nghiệm đã khóa mã băm SHA-256 trong `docs/` và nêu thẳng **điều kiện biên + hạn chế**, tuyệt đối không thổi phồng mô phỏng thành triển khai doanh nghiệp thực.
 
 ---
@@ -22,7 +22,7 @@
 
 ### Câu 3. Làm sao chứng minh thuật toán khử kiểm duyệt hết hàng phục hồi đúng nhu cầu bị ẩn thay vì đoán bừa?
 1. **Vì sao hội đồng hỏi:** Khi cửa hàng hết hàng giữa ngày, nhu cầu thực bị mất không bao giờ được ghi nhận trong sổ bán hàng thực.
-2. **Câu trả lời gợi ý:** Thay vì chỉ so khớp gián tiếp qua WAPE của mô hình sau đó, đồ án thực hiện thí nghiệm **che khuất giờ thực có kiểm chứng (Controlled Stockout Censoring)** trên **1.504 ngày còn hàng hoàn toàn** của FreshRetailNet-50K. Doanh số đầy đủ trong các ngày này được giữ làm giá trị chuẩn đối chứng (ground truth), sau đó chủ động cắt bỏ dữ liệu 1–6 giờ cuối hoặc giờ cao điểm (`S1–S5`) rồi đo sai số phục hồi trực tiếp. Kết quả cho thấy bộ ước lượng co rút nhân quả đạt WAPE phục hồi `3,04%–8,25%` ở kịch bản `S2–S5`, vượt có ý nghĩa thống kê các mốc cơ sở thô (`p_Holm <= 0,0026`).
+2. **Câu trả lời gợi ý:** Thay vì chỉ so khớp gián tiếp qua WAPE của mô hình sau đó, đồ án thực hiện thí nghiệm **che khuất giờ thực có kiểm chứng (Controlled Stockout Censoring)** trên **1.504 ngày còn hàng hoàn toàn** của FreshRetailNet-50K. Doanh số đầy đủ trong các ngày này được giữ làm giá trị chuẩn đối chứng (ground truth), sau đó chủ động cắt bỏ dữ liệu 1–6 giờ cuối hoặc giờ cao điểm (`S1–S5`) rồi đo sai số phục hồi trực tiếp. Kết quả cho thấy bộ ước lượng co rút dùng thông tin quá khứ đạt WAPE phục hồi `3,04%–8,25%` ở kịch bản `S2–S5`, vượt có ý nghĩa thống kê các mốc cơ sở thô (`p_Holm <= 0,0026`); kết quả này thuộc giao thức che khuất có kiểm soát, không phải nhận diện tác động nhân quả trong vận hành thực.
 3. **Bằng chứng trong khóa luận:** Chương 1 (`Mục 1.2.2`, Phương trình `(1.4)–(1.6)`), Chương 3 (`Mục 3.1.2`, `Bảng 3.3`), `docs/EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json`.
 4. **Cách trả lời sai cần tránh:** Không trả lời chung chung "vì WAPE dự báo ngày mai thấp hơn" và không tự nhận kết quả áp dụng không điều kiện cho mọi mặt hàng bán chậm.
 
@@ -40,7 +40,7 @@
 
 ### Câu 6. Trong Bảng 3.13, trần FEFO 60% tốt hơn 65% trên cả lợi nhuận và CVaR, tại sao hệ thống mặc định vẫn cấu hình 65%?
 1. **Vì sao hội đồng hỏi:** Đây là điểm mâu thuẫn kinh điển giữa tham số thiết kế ban đầu và kết quả phân tích độ nhạy mới bổ sung.
-2. **Câu trả lời gợi ý:** Phiên bản nguyên mẫu ban đầu thiết lập ngưỡng bảo thủ vận hành mặc định `tau = 65%` vòng đời (`H_max = max(5, floor(0,65 * L_shelf))`) để tránh cắt trần quá gắt đối với hàng hạn ngắn dưới 8 ngày. Thí nghiệm độ nhạy bổ sung ở `50%–100%` trên chu kỳ rà soát tuần cho thấy ở dải thử nghiệm đó, `tau = 60%` **chi phối nhẹ** `65%` trên lợi nhuận trung bình và `CVaR` (không tạo biên đánh đổi Pareto giữa 60% và 65%). Khóa luận đã sửa thẳng kết luận Pareto sai ở bản cũ, thừa nhận `tau = 60%` là lựa chọn tối ưu theo độ nhạy tuần, đồng thời giải trình giữ ngưỡng cấu hình tham chiếu `65%` gắn với bảo toàn biến kiểm soát ở bản V6/chụp giao diện hiện tại và khuyến nghị hiệu chỉnh mặc định về `60%` ở vòng phát hành kế tiếp.
+2. **Câu trả lời gợi ý:** Mã vận hành hiện đặt tham số mặc định `tau = 65%` vòng đời (`H_max = max(5, floor(0,65 * L_shelf))`) trong khi tài liệu ban đầu chưa ghi nhận căn cứ định lượng cho mức mặc định này. Thí nghiệm độ nhạy bổ sung ở `50%–100%` trên hai mặt hàng theo chu kỳ rà soát tuần cho thấy `tau = 60%` **đứng đầu 5/6 tiêu chí và chi phối `65%`** trên toàn bộ chỉ tiêu lợi nhuận và `CVaR` được báo cáo (không tạo biên đánh đổi Pareto giữa 60% và 65%). Khóa luận không quy kết mặc định `65%` cho một lợi thế chưa kiểm chứng, ghi nhận kết quả ủng hộ `60%` trong cấu hình hai mặt hàng theo tuần nhưng chưa xác lập ngưỡng phổ quát cho mọi chu kỳ và danh mục hàng khác.
 3. **Bằng chứng trong khóa luận:** Chương 1 (`Mục 1.3`, Phương trình `(1.13)–(1.16)`), Chương 3 (`Bảng 3.12–3.13`), Phần V (Câu hỏi 2, tr. 69).
 4. **Cách trả lời sai cần tránh:** Tuyệt đối không nói lại câu sai cũ rằng "60%–65% là đường biên tối ưu Pareto".
 
@@ -132,9 +132,9 @@
 
 ## PHẦN II — 10 CÂU HỎI CHUYÊN SÂU PHƯƠNG PHÁP & ĐỊNH LƯỢNG (CÂU 21–30)
 
-### Câu 21. Cơ sở toán học của bộ ước lượng co rút nhân quả trong khử kiểm duyệt hết hàng là gì? Co rút về đâu?
-1. **Vì sao hội đồng hỏi:** Kiểm tra hiểu sâu phương trình `(1.4)–(1.6)` thay vì gọi tên "co rút nhân quả" cho kêu.
-2. **Câu trả lời gợi ý:** Gọi doanh số quan sát trong $h_{\text{avail}}$ giờ còn hàng là $y_{\text{obs}}$, hệ số suy rộng thô theo giờ bán kỳ vọng là $\hat{y}_{\text{naive}} = y_{\text{obs}} / p_{\text{avail}}$. Với ngày thiếu hàng kéo dài (giờ còn hàng rất ít), $\hat{y}_{\text{naive}}$ khuếch đại nhiễu rất mạnh. Bộ ước lượng **Empirical Bayes shrinkage** co rút $\hat{y}_{\text{naive}}$ về giá trị tiền nghiệm $\mu_{\text{dow}}$ (mức bán bình quân cùng thứ trong tuần ở các ngày đủ hàng) theo trọng số độ tin cậy $w = \frac{h_{\text{avail}}}{h_{\text{avail}} + \lambda}$, rồi kẹp biên chặn đỉnh phi lý. Cụm từ *"co rút nhân quả"* nhấn mạnh việc tách biệt nhiễu quan sát khỏi biến nhiễu thời điểm đóng cửa hết hàng, không phải mô hình đồ thị nhân quả Pearl phức tạp.
+### Câu 21. Cơ sở toán học của bộ ước lượng co rút dùng thông tin quá khứ trong khử kiểm duyệt hết hàng là gì? Co rút về đâu?
+1. **Vì sao hội đồng hỏi:** Kiểm tra hiểu sâu công thức co rút ở Chương 1 (`Mục 1.2.2`) và tránh nhầm lẫn với suy diễn nhân quả thống kê.
+2. **Câu trả lời gợi ý:** Khi số giờ hết hàng $h_{i,t}^{\text{oos}} > 0$ trong khung $16$ giờ mở cửa, phép ngoại suy tuyến tính thuần túy theo tỷ lệ giờ $\tilde{D}_{i,t} = y_{i,t}/\max(0{,}25;\; 1 - h_{i,t}^{\text{oos}}/16)$ khuếch đại nhiễu rất mạnh nếu kệ đứt nhiều giờ. Bộ ước lượng co rút kết hợp lồi giữa $\tilde{D}_{i,t}$ và trung vị quá khứ $M_{i,t}^{\text{wd}}$ của tối đa $8$ ngày đủ hàng cùng thứ liền trước theo trọng số $\lambda = \min(0{,}85;\; h_{i,t}^{\text{oos}}/16)$: $\hat{D}_{i,t} = \max\bigl(y_{i,t},\; (1-\lambda)\tilde{D}_{i,t} + \lambda M_{i,t}^{\text{wd}}\bigr)$. Đây là phép co rút thuần túy **không nhìn trước tương lai (past-only)**, không phải mô hình đồ thị nhân quả Pearl xử lý thiên lệch chọn mẫu nội sinh.
 3. **Bằng chứng trong khóa luận:** Chương 1 (`Mục 1.2.2`, Phương trình `(1.4)–(1.6)`), Chương 3 (`Bảng 3.3`).
 4. **Cách trả lời sai cần tránh:** Không chém gió rằng đây là `Do-calculus` hay `Double Machine Learning` khi công thức là shrinkage theo trọng số thời lượng khả dụng.
 

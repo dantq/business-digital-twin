@@ -1,3 +1,4 @@
+{\setlength{\parskip}{1.8pt}
 \thesispart{I}{MỞ ĐẦU}
 \label{part:intro}
 
@@ -6,16 +7,16 @@
 
 Trong ngành bán lẻ hiện đại, đặc biệt ở các chuỗi cửa hàng đa chi nhánh kinh doanh hỗn hợp hàng tiêu dùng nhanh và thực phẩm tươi sống có hạn sử dụng ngắn, việc điều hành dựa trên báo cáo tổng hợp cuối ngày thường tạo ra độ trễ quyết định đáng kể. Khi nhu cầu tại một chi nhánh tăng đột biến hoặc nhà cung cấp đầu mối giao hàng chậm, rủi ro tài chính nhanh chóng phân hóa thành hai thái cực. Thiếu hàng tại quầy gây mất doanh thu trực tiếp và làm sai lệch dữ liệu cầu quan sát được; ngược lại, tích trữ quá mức dẫn đến hủy hàng quá hạn theo nguyên tắc xuất trước hàng có hạn dùng gần nhất (First-Expired, First-Out --- FEFO).
 
-Khái niệm Bản sao Số (Digital Twin) được Grieves và Vickers \cite{grieves2017dt} đề xuất và Tao cùng cộng sự \cite{tao2019dt} hệ thống hóa như một mô hình số phản chiếu trạng thái của hệ thống thực để hỗ trợ mô phỏng kịch bản và ra quyết định. Trong bối cảnh bán lẻ, thay vì chỉ cung cấp báo cáo tĩnh của kỳ trước, một Bản sao Số duy trì ``bản sao sổ sách sống'' liên kết thống nhất doanh thu thuần, lãi gộp, tồn kho theo từng lô hạn dùng, công nợ và lịch sử giao dịch của khách hàng. Trên nền dữ liệu đồng nhất đó, người quản lý có thể theo dõi dự báo kèm biên độ bất định, thử nghiệm kịch bản giả định (chẳng hạn nhà cung cấp giao trễ \(4\) ngày ảnh hưởng thế nào tới nguy cơ đứt kệ và thanh khoản), nhận đề xuất đặt hàng và truy vấn dữ liệu bằng tiếng Việt tự nhiên trên cùng một nguồn hạch toán nhất quán.
+Khái niệm Bản sao Số (Digital Twin) được Grieves và Vickers \cite{grieves2017dt} đề xuất và Tao cùng cộng sự \cite{tao2019dt} hệ thống hóa như một mô hình số phản chiếu trạng thái của hệ thống thực để hỗ trợ mô phỏng kịch bản và ra quyết định. Trong bối cảnh bán lẻ, thay vì chỉ cung cấp báo cáo tĩnh của kỳ trước, một Bản sao Số duy trì ``bản sao sổ sách sống'' liên kết thống nhất doanh thu thuần, lãi gộp, tồn kho theo từng lô hạn dùng, công nợ và lịch sử giao dịch của khách hàng. Trên nền dữ liệu đồng nhất đó, người quản lý có thể theo dõi dự báo kèm biên độ bất định, thử nghiệm kịch bản giả định (như nhà cung cấp giao trễ \(4\) ngày tác động tới đứt kệ và thanh khoản), nhận đề xuất đặt hàng và truy vấn tiếng Việt tự nhiên trên cùng một nguồn hạch toán.
 
 Tuy nhiên, các hệ thống phân tích bán lẻ hiện hành thường tách rời mô hình dự báo nhu cầu, bài toán tối ưu tồn kho khả hoại và công cụ hỏi đáp dữ liệu bằng mô hình ngôn ngữ lớn (Large Language Model --- LLM). Sự phân mảnh này làm phát sinh đồng thời ba hạn chế: dự báo điểm chưa phản ánh lượng cầu bị che khuất khi hết hàng và thiếu khoảng bất định đáng tin cậy cho quyết định nhập kho; công cụ Text-to-SQL thuần LLM tiềm ẩn nguy cơ lệch công thức kế toán hoặc chèn mã SQL trái phép; và báo cáo giao diện dễ bất đồng bộ số liệu với trợ lý AI khi dữ liệu cập nhật liên tục. Xuất phát từ khoảng trống đó, khóa luận tập trung nghiên cứu, thiết kế và kiểm chứng thực nghiệm một hệ thống nguyên mẫu (prototype) Bản sao Số bán lẻ dựa trên dữ liệu doanh nghiệp mô phỏng kế toán kép và các bộ dữ liệu đối sánh công khai.
 
 \partheading{2. Mục tiêu và câu hỏi nghiên cứu}
 \label{sec:research_questions}
 
-Mục tiêu tổng quát của khóa luận là thiết kế, hiện thực hóa và kiểm chứng định lượng một hệ thống nguyên mẫu Bản sao Số bán lẻ đa chi nhánh trên nền dữ liệu doanh nghiệp mô phỏng kế toán kép (chưa kết nối trực tiếp máy tính tiền POS thực tế), liên kết từ cơ sở dữ liệu giao dịch đến dự báo nhu cầu có định lượng bất định, tối ưu bổ sung tồn kho khả hoại và trợ lý phân tích dữ liệu tiếng Việt có kiểm soát an toàn. Để cụ thể hóa mục tiêu trên, khóa luận tập trung giải đáp bốn câu hỏi nghiên cứu:
+Mục tiêu tổng quát của khóa luận là thiết kế, hiện thực hóa và kiểm chứng định lượng nguyên mẫu Bản sao Số bán lẻ đa chi nhánh trên dữ liệu mô phỏng kế toán kép (chưa kết nối POS thực tế), liên kết từ giao dịch đến dự báo bất định, quản lý tồn kho khả hoại và trợ lý AI tiếng Việt an toàn. Bốn câu hỏi nghiên cứu trọng tâm gồm:
 
-\begin{itemize}
+\begin{itemize}[itemsep=0pt,topsep=1pt,parsep=0pt]
   \item \textbf{Câu hỏi 1 (Dự báo nhu cầu bị kiểm duyệt và định lượng bất định):} Việc kết hợp hồi quy bảng đa chuỗi (Panel) có khử kiểm duyệt nhu cầu hết hàng với làm trơn hàm mũ giảm dần và dự báo Conformal (Conformal Prediction) cải thiện sai số dự báo điểm và duy trì độ bao phủ khoảng dự báo mục tiêu \(90\%\) ở mức nào trên dữ liệu bán lẻ công khai và dữ liệu mô phỏng?
   \item \textbf{Câu hỏi 2 (Tối ưu tồn kho khả hoại và hành vi khách hàng):} Chính sách người bán báo (Newsvendor) gắn ngưỡng giới hạn hạn dùng FEFO và quy cách kiện rời rạc cải thiện lợi nhuận ròng, lượng hàng hủy quá hạn và rủi ro đuôi (\(\mathrm{CVaR}\)) ra sao so với quy tắc bổ sung kho cố định; đồng thời cặp mô hình xác suất BG/NBD và Gamma--Gamma đạt độ chính xác và mức hiệu chuẩn nào khi dự báo lượt mua lại cùng chi tiêu ngoài mẫu?
   \item \textbf{Câu hỏi 3 (Độ chính xác và an toàn của trợ lý phân tích dữ liệu tiếng Việt):} Kiến trúc trợ lý AI định tuyến lai giữa công cụ phân tích đơn định, truy xuất tri thức và chuyển đổi ngôn ngữ tự nhiên sang SQL (Text-to-SQL) có kiểm định cây cú pháp trừu tượng (Abstract Syntax Tree --- AST) đạt độ chính xác thực thi, độ chính xác ý định, khả năng giữ ngữ cảnh đa lượt, tỷ lệ từ chối an toàn (safe abstention) và phòng vệ đối kháng ở mức nào?
@@ -35,9 +36,10 @@ Về mặt thực tiễn, đề tài cung cấp một kiến trúc tham chiếu 
 \label{sec:contributions}
 
 Tuân thủ Hướng dẫn số 1967/HD-ĐHH, nội dung sau Phần I gồm bốn phần và ba phụ lục:
-\begin{itemize}[itemsep=1pt,topsep=2pt,parsep=0pt]
-  \item Phần~\ref{part:overview} (Tổng quan nghiên cứu): phân tích đối chiếu bốn hướng nghiên cứu liên quan, xác định khoảng trống và định vị đóng góp.
-  \item Phần~\ref{part:methods} (Đối tượng, phạm vi và phương pháp): xác lập ranh giới giữa dữ liệu mô phỏng với ba bộ dữ liệu công khai và phương pháp kiểm chứng.
-  \item Phần~\ref{part:results} (Nội dung và kết quả): gồm cơ sở lý thuyết và mô hình toán học (Chương~\ref{ch:methods_models}), thiết kế hệ thống (Chương~\ref{ch:system_design}), thực nghiệm khoa học (Chương~\ref{ch:experiments}) và kiểm thử hệ thống, hiệu năng, an toàn thông tin (Chương~\ref{ch:testing_security}).
-  \item Phần~\ref{part:conclusion} (Kết luận và kiến nghị): tổng kết theo bốn câu hỏi nghiên cứu, phân tích hạn chế và đề xuất hướng phát triển; kèm Phụ lục~\ref{app:reproducibility}--\ref{app:source_tree} về tái lập mã băm SHA-256, danh mục JSON và cấu trúc mã nguồn.
+\begin{itemize}[itemsep=0pt,topsep=1pt,parsep=0pt]
+  \item Phần~\ref{part:overview} (Tổng quan): đối chiếu bốn hướng nghiên cứu liên quan, xác định khoảng trống và đóng góp.
+  \item Phần~\ref{part:methods} (Đối tượng, phạm vi và phương pháp): xác lập ranh giới dữ liệu mô phỏng với ba bộ công khai.
+  \item Phần~\ref{part:results} (Nội dung và kết quả): cơ sở toán học (Chương~\ref{ch:methods_models}), thiết kế hệ thống (Chương~\ref{ch:system_design}), thực nghiệm (Chương~\ref{ch:experiments}) và kiểm thử, hiệu năng, an toàn (Chương~\ref{ch:testing_security}).
+  \item Phần~\ref{part:conclusion} (Kết luận và kiến nghị): tổng kết bốn câu hỏi nghiên cứu, hạn chế và hướng phát triển; kèm Phụ lục~\ref{app:reproducibility}--\ref{app:source_tree} về tái lập SHA-256, JSON và mã nguồn.
 \end{itemize}
+}

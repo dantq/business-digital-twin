@@ -178,45 +178,20 @@ Báo cáo và kiểm chứng & \texttt{docs/} & \(19\) tệp JSON kết quả, S
 \end{tabular}
 \end{table}
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,label={lst:source_tree},caption={Sơ đồ tổ chức mã nguồn dự án Bản sao Số bán lẻ đa chi nhánh}]
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\scriptsize,label={lst:source_tree},caption={Cấu trúc khái quát của kho mã nguồn dự án nguyên mẫu Bản sao Số trong bán lẻ}]
 business-digital-twin/
 |-- src/
-|   |-- twin/                       # (*@Mô phỏng giao dịch, kế toán kép và tổng hợp@*)
-|   |   |-- behavior.py             # (*@Hành vi khách hàng và chi nhánh@*)
-|   |   |-- calendar.py             # (*@Lịch mùa vụ, ngày lễ và kỳ hạch toán@*)
-|   |   |-- catalog.py              # (*@Danh mục 10 cửa hàng, 60 sản phẩm, 10 nhà cung cấp@*)
-|   |   |-- checks.py               # (*@Bất biến tổng quát (gộp cùng retail/enterprise: 63/63)@*)
-|   |   |-- dashboard_rollups.py    # (*@5 bảng tổng hợp lũy tiến (dashboard\_cache)@*)
-|   |   |-- descriptive_catalog.py  # (*@Bảng danh mục mô tả lược đồ (reference)@*)
-|   |   |-- engine.py               # (*@Động cơ sinh giao dịch và cập nhật trạng thái@*)
-|   |   |-- enterprise.py / .sql    # (*@Lược đồ và nghiệp vụ doanh nghiệp chuẩn kế toán@*)
-|   |   |-- enterprise_checks.py    # (*@Bất biến sổ cái kép và tồn kho FEFO@*)
-|   |   |-- model.py                # (*@Cấu trúc thực thể và tham số mô phỏng@*)
-|   |   |-- performance.sql         # (*@Chỉ mục tối ưu hiệu năng PostgreSQL@*)
-|   |   |-- retail.py / .sql        # (*@Lược đồ nghiệp vụ bán lẻ và truy vấn đối chiếu@*)
-|   |   |-- retail_checks.py        # (*@Bất biến luồng bán hàng và trả hàng@*)
-|   |   \-- schema.sql              # (*@Khởi tạo lõi (cùng retail/enterprise: 59 bảng, 16 khung nhìn)@*)
-|   \-- retail_app/                 # (*@Ứng dụng phân tích, dự báo và trợ lý AI@*)
-|       |-- forecast_models.py      # (*@9 mô hình cơ sở, CQR đơn điệu và ACI@*)
-|       |-- panel_forecast.py       # (*@Panel toàn cục L1, L2, Tweedie và khử kiểm duyệt@*)
-|       |-- forecast.py             # (*@Dự báo 28N/13T và Newsvendor trần FEFO@*)
-|       |-- calendar_signals.py     # (*@Tín hiệu lịch và mùa vụ ngày trong tháng@*)
-|       |-- customer_clv.py         # (*@MLE chính xác BG/NBD và Gamma--Gamma@*)
-|       |-- business_ops.py         # (*@CCC, EBITDA cửa hàng, gom đơn mua, cận hạn, giỏ hàng@*)
-|       |-- decision_briefing.py    # (*@Bản tin vận hành 7 đầu mục ưu tiên@*)
-|       |-- decisions.py            # (*@Sổ phê duyệt quyết định hai bước chống ghi trùng@*)
-|       |-- inventory_rl.py         # (*@Môi trường FEFO và đối chứng Offline DQN@*)
-|       |-- ml_models.py / ml_report.py # (*@Học máy đối chứng và giám sát hiệu chuẩn mô hình@*)
-|       |-- sql_chat.py             # (*@Text-to-SQL 2 bước, tiền lọc và AST sqlglot@*)
-|       |-- conversation_state.py   # (*@Bộ nhớ phiên V7 có cấu trúc, RLock và phân giải 10 mẫu@*)
-|       |-- assistant.py            # (*@Định tuyến 24 công cụ đơn định và RAG cấu trúc@*)
-|       |-- feedback.py / local_ai.py # (*@Học phản hồi và Circuit Breaker Ollama@*)
-|       |-- cache.py / queries.py   # (*@LRU 16 phân đoạn, Singleflight và truy vấn@*)
-|       |-- server.py               # (*@HTTP API, Snapshot MVCC, CSRF và tiêu đề bảo mật@*)
-|       \-- static/                 # (*@Bảng điều hành 8 thẻ, biểu đồ SVG và trang /chat@*)
-|-- knowledge_base/                 # (*@Kho tri thức Markdown phục vụ truy xuất RAG@*)
-|-- scripts/                        # (*@Kịch bản thực nghiệm V5/V6/V7/V8 và đối chiếu SHA-256@*)
-|-- tests/                          # (*@220 bài kiểm thử (25 bộ tự động)@*)
-|-- docs/                           # (*@19 tệp JSON báo cáo, manifest SHA-256 và 45 Q\&A@*)
-\-- thesis/                         # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
+|   |-- twin/               # (*@Mô phỏng giao dịch, kế toán kép và lô FEFO@*)
+|   |   |-- engine.py, model.py, enterprise.py, retail.py
+|   |   \-- checks.py, *_checks.py, dashboard_rollups.py, schema.sql
+|   \-- retail_app/         # (*@Phân tích định lượng, dự báo và trợ lý AI@*)
+|       |-- forecast_models.py, panel_forecast.py, forecast.py
+|       |-- customer_clv.py, inventory_rl.py, business_ops.py
+|       |-- assistant.py, sql_chat.py, conversation_state.py
+|       \-- server.py, cache.py, decisions.py, static/
+|-- scripts/                # (*@Kịch bản thực nghiệm V5--V8 và kiểm chứng SHA-256@*)
+|-- tests/                  # (*@220 bài kiểm thử đơn vị và tích hợp trên 25 tệp@*)
+|-- docs/                   # (*@19 tệp JSON kết quả, manifest SHA-256 và bộ 45 Q\&A@*)
+|-- knowledge_base/         # (*@Kho tài liệu Markdown phục vụ truy xuất BM25@*)
+\-- thesis/                 # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
 \end{lstlisting}

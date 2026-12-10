@@ -4,7 +4,7 @@
     "thesis-final-2026-12-09",
     "thesis-v7-multiturn-2026-12-09"
   ],
-  "generated_at": "2026-12-10T06:22:36.593802+00:00",
+  "generated_at": "2026-12-10T09:36:02.157359+00:00",
   "environment": {
     "os": "Windows-11-10.0.26300-SP0",
     "python_version": "3.14.7",
@@ -245,28 +245,28 @@
   "deliverable_hashes": [
     {
       "path": "Khoa-Luan-Tot-Nghiep.pdf",
-      "bytes": 2572511,
-      "sha256": "ade477b0647e26e603a0f1daaa574096079d2b8a382e1739eb2699f4c2f30b7d"
+      "bytes": 2565511,
+      "sha256": "f763211969990bdc4dbba53dcc829f4e2e82708a16734d277db25b5316412969"
     },
     {
       "path": "thesis-overleaf.zip",
-      "bytes": 1578284,
-      "sha256": "3fe26dc20ef1d85835877572f192a98dca4e62f1fd3b41b5fe382710caeabb00"
+      "bytes": 1577818,
+      "sha256": "f93d3a5c8db234a7ea3309392204a23aa914f22a72da5ff394d4af154f7afb92"
     },
     {
       "path": "Slide-Bao-Ve-Khoa-Luan-HUET.pptx",
-      "bytes": 5388912,
-      "sha256": "3a396fe57c24a921f03d7095ed7c91da5101b715e3687a76279e5bc7978a2a2b"
+      "bytes": 5388898,
+      "sha256": "ef64a154083a9c690f0aeafceeffefcbbb08411a565711dbddefc83652b36032"
     },
     {
       "path": "README.md",
-      "bytes": 14895,
-      "sha256": "23a9389abffa826c8e4eb5d3534bed0f49369203a5de871a1a73ed7137a1cc23"
+      "bytes": 14959,
+      "sha256": "7a7c2c9f2b6f1eec5be241a8367ae9b7a6b4be94afba5416d9d15a9e6a1e4675"
     },
     {
       "path": "docs/DEFENSE-COMMITTEE-45QA-V8.md",
-      "bytes": 63672,
-      "sha256": "f2e70f124acabce25f9eec01a151ff969ff68ccd5f1be3c45593ffde75ba2107"
+      "bytes": 63790,
+      "sha256": "4fcf188fa2fcd712c8b5b5694dfc120850de0b3821de3783ef11b8234182a04c"
     }
   ],
   "core_module_hashes": [

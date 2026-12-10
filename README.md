@@ -1,6 +1,6 @@
-# Retail Business Digital Twin & Executive Decision Cockpit (V8 — `thesis-v8-final-2026-12-10`)
+# Xây dựng Nguyên mẫu Bản sao Số trong Bán lẻ: Dự báo Nhu cầu, Quản lý Tồn kho và Trợ lý AI (`thesis-v8.1-final-2026-12-10`)
 
-Hệ thống nguyên mẫu **Bản sao Số Doanh nghiệp Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; đóng băng hoàn thiện khóa luận và bộ kiểm chứng tại thẻ Git `thesis-v8-final-2026-12-10`, bảo toàn nguyên trạng thẻ nâng cấp hội thoại V7 `thesis-v7-multiturn-2026-12-09` tại `f8cc51b` và thẻ cơ sở V6 `thesis-final-2026-12-09` tại `f6044c6`).
+Hệ thống nguyên mẫu **Bản sao Số trong Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; bản hoàn thiện in ấn & đồng bộ tên đề tài chính thức đóng băng tại thẻ Git `thesis-v8.1-final-2026-12-10`, bảo toàn nguyên trạng các mốc `thesis-v8-final-2026-12-10` tại `29bcefa`, V7 `thesis-v7-multiturn-2026-12-09` tại `f8cc51b` và V6 `thesis-final-2026-12-09` tại `f6044c6`).
 
 > **Lưu ý dữ liệu mô phỏng:** Toàn bộ giao dịch kinh doanh nội bộ trên `twin` là **100% MÔ PHỎNG** chuẩn kế toán kép phục vụ nghiên cứu đồ án; không đại diện cho doanh nghiệp thực. Các đánh giá khoa học bổ sung được kiểm chứng độc lập trên ba bộ dữ liệu công khai ngoài (`FreshRetailNet-50K`, `UCI Online Retail II`, chuỗi tháng `us_retail_sales`).
 
@@ -57,7 +57,7 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 | Trợ lý AI lai, Text-to-SQL & Trạng thái V7 | `src/retail_app/` (`conversation_state.py`, `sql_chat.py`, `assistant.py`) | Bộ nhớ phiên có cấu trúc định phiên bản (`RLock`, cam kết hai pha `candidate_state`), 24 công cụ đơn định, BM25 & AST `sqlglot` |
 | Mô hình dữ liệu doanh nghiệp V4 | `src/twin/` | Động cơ mô phỏng kế toán kép, lô FEFO, công nợ nhiều đợt & rollup lũy tiến |
 | Kho tri thức nội bộ RAG | [knowledge_base/](knowledge_base/README.md) | Tài liệu nghiệp vụ & từ điển chỉ tiêu phục vụ truy xuất BM25 |
-| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `98` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
+| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `95` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
 | Bản Live Demo GitHub Pages | `site/` · [build_github_pages.py](scripts/build_github_pages.py) · [pages.yml](.github/workflows/pages.yml) | Bản web tĩnh tương tác đủ 8 tab + What-If + Trợ lý Snapshot/RAG tự động deploy lên GitHub Pages |
 | Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V8.json](docs/REPRODUCIBILITY-MANIFEST-V8.json) · [REPRODUCIBILITY-MANIFEST-V7.json](docs/REPRODUCIBILITY-MANIFEST-V7.json) · [REPRODUCIBILITY-MANIFEST-V6.json](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `25` bộ kiểm thử tự động (`220` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `19` tệp JSON thực nghiệm/bản kê kèm băm SHA-256 |
 
@@ -68,11 +68,11 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 ---
 
-## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v8-final-2026-12-10`, V7 `thesis-v7-multiturn-2026-12-09` & mốc V6 `thesis-final-2026-12-09`)
+## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v8.1-final-2026-12-10`, V8 `thesis-v8-final-2026-12-10`, V7 & mốc V6)
 
 ```powershell
-# 0. Chọn thẻ phát hành V8 mới nhất (hoặc V7 / V6 baseline tags)
-git checkout thesis-v8-final-2026-12-10
+# 0. Chọn thẻ phát hành V8.1 mới nhất (hoặc V8 / V7 / V6 baseline tags)
+git checkout thesis-v8.1-final-2026-12-10
 
 # 1. Bộ kiểm thử đơn vị & tích hợp (220 test cases trên 25 bộ) và kiểm chứng băm SHA-256
 $env:PYTHONPATH = "$PWD\src"

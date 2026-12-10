@@ -220,9 +220,9 @@ Giới hạn hiện hữu của mô-đun này là bộ biên dịch SQL vẫn ư
   arr/.style={-{Stealth[length=2.1mm]}, thick, color=NavyPrimary}
 ]
   \node[inb] (q) {\textbf{Câu hỏi tiếng Việt}\\Phiên và ngữ cảnh lượt trước};
-  \node[br, right=0.9cm of q] (rag) {\textbf{Nhánh RAG cấu trúc kiểu BM25}\\Trọng số tiêu đề \(1{,}75\times\) trên kho tri thức nội bộ, trích nguyên văn};
+  \node[br, right=0.9cm of q] (rag) {\textbf{Nhánh 2: RAG cấu trúc kiểu BM25}\\Trọng số tiêu đề \(1{,}75\times\) trên kho tri thức nội bộ, trích nguyên văn};
   \node[br, above=0.38cm of rag] (t1) {\textbf{Nhánh 1: 24 công cụ đơn định trên Snapshot MVCC}\\Lọc chi nhánh tự động (\(< 5\,\text{ms}\)), trả bảng và gợi ý hỏi tiếp};
-  \node[br, below=0.38cm of rag] (sql) {\textbf{Nhánh 2: Text-to-SQL xác nhận hai bước}\\Tiền lọc \(\to\) AST \texttt{sqlglot} \(\to\) Xác nhận \(\to\) Thực thi chỉ đọc};
+  \node[br, below=0.38cm of rag] (sql) {\textbf{Nhánh 3: Text-to-SQL xác nhận hai bước}\\Tiền lọc \(\to\) AST \texttt{sqlglot} \(\to\) Xác nhận \(\to\) Thực thi chỉ đọc};
 
   \draw[arr] (q.east) -- ++(0.35,0) |- (t1.west);
   \draw[arr] (q.east) -- (rag.west);
