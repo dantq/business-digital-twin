@@ -1,6 +1,6 @@
-# Xây dựng Nguyên mẫu Bản sao Số trong Bán lẻ: Dự báo Nhu cầu, Quản lý Tồn kho và Trợ lý AI (`thesis-v10-final-2026-12-10`)
+# Xây dựng Nguyên mẫu Bản sao Số trong Bán lẻ: Dự báo Nhu cầu, Quản lý Tồn kho và Trợ lý AI (`thesis-v11-final-2026-12-10`)
 
-Hệ thống nguyên mẫu **Bản sao Số trong Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; bản nâng cấp khoa học & hệ thống hoàn chỉnh V10 đóng băng tại thẻ Git `thesis-v10-final-2026-12-10`, bảo toàn nguyên trạng các mốc `thesis-v9-final-2026-12-10`, `thesis-v8.1-final-2026-12-10`, `thesis-v8-final-2026-12-10`, `thesis-v7-multiturn-2026-12-09` và `thesis-final-2026-12-09`).
+Hệ thống nguyên mẫu **Bản sao Số trong Bán lẻ đa chi nhánh & Trợ lý Phân tích AI** vận hành trên cơ sở dữ liệu PostgreSQL `twin` (`10` cửa hàng tại TP. HCM, `60` SKU, `3` kênh bán POS/Online/B2B, `10` nhà cung cấp, `20.000` khách hàng định danh; bản nâng cấp khoa học & hệ thống hoàn chỉnh V11 đóng băng tại thẻ Git `thesis-v11-final-2026-12-10`, bảo toàn nguyên trạng các mốc `thesis-v10-final-2026-12-10`, `thesis-v9-final-2026-12-10`, `thesis-v8.1-final-2026-12-10`, `thesis-v8-final-2026-12-10`, `thesis-v7-multiturn-2026-12-09` và `thesis-final-2026-12-09`).
 
 > **Lưu ý dữ liệu mô phỏng:** Toàn bộ giao dịch kinh doanh nội bộ trên `twin` là **100% MÔ PHỎNG** chuẩn kế toán kép phục vụ nghiên cứu đồ án; không đại diện cho doanh nghiệp thực. Các đánh giá khoa học bổ sung được kiểm chứng độc lập trên ba bộ dữ liệu công khai ngoài (`FreshRetailNet-50K`, `UCI Online Retail II`, chuỗi tháng `us_retail_sales`).
 
@@ -21,8 +21,8 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 | :--- | :--- | :--- |
 | **`Panel–ETS 11,85%` (`5` cửa sổ, `N=1.750`)** | Qua 5 tuần gốc trượt trên `FreshRetailNet-50K`, mô hình lai dẫn đầu toàn diện (thắng `Panel L2` `12,88%`, `p_Holm = 4,94×10⁻⁶`; tuần cuối `10,51%` / còn hàng `7,60%`). | Càng thấp càng chính xác |
 | **Khôi phục cầu ẩn `3,04%–8,25%` (`1.504` ngày)** | Thí nghiệm che khuất giờ thực trên 1.504 ngày đủ hàng chứng minh thuật toán khử kiểm duyệt khôi phục sát nhu cầu thực khi kệ đứt hàng 2–6 giờ (`p_Holm ≤ 0,0026`). | Càng thấp càng sát cầu thực |
-| **Bao phủ `Split-CQR 88,74%` & `NexCP 89,89%` (`W1–W5`)** | CQR tách mẫu (`88,74% ± 4,29%`) và Conformal có trọng số suy giảm `NexCP` ($\rho=0,95$: `89,89% ± 7,12%`, còn hàng `91,93%`, `W2–W5: 90,79%`) giữ sát mục tiêu 90% và tránh sụp đổ cửa sổ `W3` của bản huấn luyện lại (`52,86%`, `MPIW 4,46`). | Càng sát 90% càng chuẩn |
-| **Tồn kho khép kín cầu thật `FreshRetailNet-50K` & Phân tầng FEFO V10** | Trên 50 chuỗi cầu thật (`35` ngày): vượt Base-Stock phân vị thực nghiệm **`+39,1%`** (thang gốc `1×`: **`+39,2%`**, thuần kế toán `g=0`: **`+14,5%`**, biến thiên `±20%` đều `d_z=1,58–1,87`). Cơ chế phân tầng FEFO tự động (`resolve_fefo_cycle_policy`) giải quyết đứt hàng cấu trúc trên hàng lạnh 14 ngày (`R=16 -> R_auto=3`: lãi **`-10,96 -> +47,29`** triệu, phục vụ **`50,1% -> 93,2%`**, `0,0` hủy). | Vượt chuẩn mạnh, bền trước giả định |
+| **Bao phủ `Split-CQR 88,74%` & `NexCP 89,89%` (`W1–W5`, chọn $\rho$ không rò rỉ)** | CQR tách mẫu (`88,74% ± 4,29%`) giữ ổn định tuần tốt nhất; `NexCP` chọn siêu tham số $\rho^*_{\text{pre}}=0,95$ thuần trên ngày `42–62` đạt `89,89% ± 7,12%` (còn hàng `91,93%`, chọn trực tuyến `89,15%`), tránh sụp đổ cửa sổ `W3` của bản huấn luyện lại (`52,86%`). | Càng sát 90% càng chuẩn |
+| **Tồn kho FEFO trên cầu thật `FreshRetailNet-50K`, biên ngày nguyên & kiện `auto`** | Lợi nhuận mô phỏng trên 50 chuỗi cầu thật vượt Base-Stock qua cả 8 kịch bản (`1×`: `+1,44` tr / `+39,2%`; `g=0`: `+7,11` tr / `+14,5%`; giá vốn `+20%`: `+13,35` tr trên mẫu số `6,50` tr; `d_z=1,58–1,87`). Phân tầng FEFO (`H_max − L_eff ≥ 1`, chặn biên `(0; 1)` ngày) sửa hàng lạnh 14N (`50,1% -> 93,2%`); làm tròn kiện `auto` loại bỏ vượt trần ở `m_pack=24, 48` (`0,0%` vượt). | Bền trước giả định & chặt biên toán |
 | **Đa chế độ `30` hạt giống & `1.000` kịch bản `CVaR`** | Newsvendor vượt cả Base-Stock phân vị thực nghiệm qua 3 chế độ (`d_z = 0,68–0,97`; `NV-R7` giảm `88,2%` hủy, `NV-R14` giảm `61,6%` hủy và đạt lãi cao nhất `438,06` triệu); trên `1.000` kịch bản giữ `CVaR 10% = +19,19..+21,16` triệu VND. | Cỡ hiệu ứng lớn, đuôi dương |
 | **CLV khách thật `UCI Online Retail II` (`4.966` KH) kèm KTC 95%** | Trên `4.966` khách thật UCI (`183` ngày): `E[Y(183)]` đạt `ROC-AUC = 0,8073` (vượt Recency & Logistic); CLV giảm có ý nghĩa trên **khách mua lặp `x ≥ 1`** (`−39,64 GBP`, KTC `[-83,76; -0,97]`) và nhóm **chi tiêu cao `Spend_Q4`** (`−119,82 GBP`, KTC `[-244,78; -16,74]`, GG vượt BG×CN `−39,37 GBP`), trong khi nhóm `x=0` chưa cải thiện (`+44,85 GBP`). | Phân rã rõ vùng hiệu lực |
 | **Trợ lý AI `250` câu & Bộ khóa SHA-256 V10 (sau sửa `MT_05`)** | Sau sửa lỗi rò rỉ mã cửa hàng vào `LIMIT` và bổ sung kiểm định ngữ nghĩa sau AST (`validate_sql_semantics`): bộ khóa SHA-256 tăng **`39/40 -> 40/40`** (`8/8` chuỗi, `12/12` rủi ro, `6/6` hỏi lại an toàn), không hồi quy trên toàn bộ `250` câu (`180/180`, `35/35`, `35/35`, `AST 0,45 ms`). | Trung thực trước/sau sửa lỗi |
@@ -54,32 +54,34 @@ Nếu bạn là người lần đầu mở dự án, có thể hình dung toàn 
 
 | Thành phần | Vị trí | Vai trò |
 |---|---|---|
-| Trợ lý AI lai, Text-to-SQL & Bể kết nối V10 | `src/retail_app/` (`db_pool.py`, `forecast.py`, `conversation_state.py`, `sql_chat.py`, `assistant.py`, `server.py`) | Bể kết nối `PgConnectionPool` + đệm nén `/api/data`, phân tầng FEFO tự động (`resolve_fefo_cycle_policy`), kiểm định ngữ nghĩa sau AST (`validate_sql_semantics`), bộ nhớ phiên có cấu trúc (`RLock`) & 24 công cụ đơn định |
+| Trợ lý AI lai, Text-to-SQL & Bể kết nối V11 | `src/retail_app/` (`db_pool.py`, `forecast.py`, `conversation_state.py`, `sql_chat.py`, `assistant.py`, `server.py`) | Bể kết nối `PgConnectionPool` + đệm nén `/api/data`, phân tầng FEFO biên ngày nguyên (`resolve_fefo_cycle_policy`) + làm tròn kiện `auto` (`select_pack_rounded_order`), kiểm định ngữ nghĩa sau AST (`validate_sql_semantics`) & 24 công cụ đơn định |
 | Mô hình dữ liệu doanh nghiệp V4 | `src/twin/` | Động cơ mô phỏng kế toán kép, lô FEFO, công nợ nhiều đợt & rollup lũy tiến |
 | Kho tri thức nội bộ RAG | [knowledge_base/](knowledge_base/README.md) | Tài liệu nghiệp vụ & từ điển chỉ tiêu phục vụ truy xuất BM25 |
-| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `108` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
+| Khóa luận Tốt nghiệp & Slide | [thesis/main.tex](thesis/main.tex) · [Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf) · [Slide-Bao-Ve-Khoa-Luan-HUET.pptx](Slide-Bao-Ve-Khoa-Luan-HUET.pptx) | Bản PDF hoàn chỉnh `111` trang ([Khoa-Luan-Tot-Nghiep.pdf](Khoa-Luan-Tot-Nghiep.pdf)), gói Overleaf [thesis-overleaf.zip](thesis-overleaf.zip) và bộ `22` slide bảo vệ chuẩn HUET |
 | Bản Live Demo GitHub Pages | `site/` · [build_github_pages.py](scripts/build_github_pages.py) · [pages.yml](.github/workflows/pages.yml) | Bản web tĩnh tương tác đủ 8 tab + What-If + Trợ lý Snapshot/RAG tự động deploy lên GitHub Pages |
-| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V10.json](docs/REPRODUCIBILITY-MANIFEST-V10.json) · [V9](docs/REPRODUCIBILITY-MANIFEST-V9.json) · [V8](docs/REPRODUCIBILITY-MANIFEST-V8.json) · [V7](docs/REPRODUCIBILITY-MANIFEST-V7.json) · [V6](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `28` bộ kiểm thử tự động (`232` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `28` tệp JSON (`23` kết quả thực nghiệm + `5` bản kê SHA-256) |
+| Kiểm thử & Tái lập SHA-256 | `tests/` · [REPRODUCIBILITY-MANIFEST-V11.json](docs/REPRODUCIBILITY-MANIFEST-V11.json) · [V10](docs/REPRODUCIBILITY-MANIFEST-V10.json) · [V9](docs/REPRODUCIBILITY-MANIFEST-V9.json) · [V8](docs/REPRODUCIBILITY-MANIFEST-V8.json) · [V7](docs/REPRODUCIBILITY-MANIFEST-V7.json) · [V6](docs/REPRODUCIBILITY-MANIFEST-V6.json) | `29` bộ kiểm thử tự động (`236` bài kiểm thử; `10` ca tạo CSDL tạm opt-in) và `30` tệp báo cáo (`24` tệp JSON thực nghiệm + `6` bản kê SHA-256) |
 
-### Hồ sơ Kiểm toán Khoa học & Bảo vệ Đồ án (V10)
-- [Báo cáo Kiểm toán (`AUDIT_REPORT.md`)](docs/AUDIT_REPORT.md) · [Nhật ký Chỉnh sửa (`REVISION_LOG.md`)](docs/REVISION_LOG.md) · [Thẩm định Phương pháp (`METHOD_VALIDATION.md`)](docs/METHOD_VALIDATION.md) · [Thẩm định Thực nghiệm (`EXPERIMENT_VALIDATION.md`)](docs/EXPERIMENT_VALIDATION.md) · [Bảng Chấm điểm Độc lập (`FINAL_SCORECARD.md`)](docs/FINAL_SCORECARD.md)
-- [Ngân hàng 85 câu phản biện Hội đồng V10 (`DEFENSE_QA_V10.md`)](docs/DEFENSE_QA_V10.md) · [Kịch bản demo (`DEMO-RUNBOOK.md`)](docs/DEMO-RUNBOOK.md) · [Tài liệu thuyết trình (`DEFENSE-PACK.md`)](docs/DEFENSE-PACK.md)
+### Hồ sơ Kiểm toán Khoa học & Bảo vệ Đồ án (V10–V11)
+- [Báo cáo Kiểm toán & Bảng điểm V11 (`AUDIT_REPORT_V11.md`)](docs/AUDIT_REPORT_V11.md) · [Biểu mẫu đánh giá mù AI ngoài (`EXTERNAL-BLIND-AI-EVAL-TEMPLATE.csv`)](docs/EXTERNAL-BLIND-AI-EVAL-TEMPLATE.csv)
+- [Báo cáo Kiểm toán V10 (`AUDIT_REPORT.md`)](docs/AUDIT_REPORT.md) · [Nhật ký Chỉnh sửa (`REVISION_LOG.md`)](docs/REVISION_LOG.md) · [Thẩm định Phương pháp (`METHOD_VALIDATION.md`)](docs/METHOD_VALIDATION.md) · [Thẩm định Thực nghiệm (`EXPERIMENT_VALIDATION.md`)](docs/EXPERIMENT_VALIDATION.md) · [Bảng Chấm điểm V10 (`FINAL_SCORECARD.md`)](docs/FINAL_SCORECARD.md)
+- [Ngân hàng 85 câu phản biện Hội đồng (`DEFENSE_QA_V10.md`)](docs/DEFENSE_QA_V10.md) · [Kịch bản demo (`DEMO-RUNBOOK.md`)](docs/DEMO-RUNBOOK.md) · [Tài liệu thuyết trình (`DEFENSE-PACK.md`)](docs/DEFENSE-PACK.md)
 - [Dữ liệu hiện hành (`DATA-CARD-CURRENT.md`)](docs/DATA-CARD-CURRENT.md) · [Nghiệp vụ V4 (`V4.md`)](docs/V4.md) · [Lược đồ quan hệ (`ERD-v4.md`)](docs/ERD-v4.md) · [SQL mẫu (`queries-v4.sql`)](docs/queries-v4.sql) · [Giao thức khóa Holdout (`FUTURE-TEST-PROTOCOL.md`)](docs/FUTURE-TEST-PROTOCOL.md)
 
 ---
 
-## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v10-final-2026-12-10` & các mốc bảo toàn V9/V8.1/V8/V7/V6)
+## 4. Tái lập Thí nghiệm & Kiểm thử (Thẻ `thesis-v11-final-2026-12-10` & các mốc bảo toàn V10/V9/V8.1/V8/V7/V6)
 
 ```powershell
-# 0. Chọn thẻ phát hành V10 mới nhất (hoặc các mốc lịch sử bảo toàn V9 / V8.1 / V8 / V7 / V6)
-git checkout thesis-v10-final-2026-12-10
+# 0. Chọn thẻ phát hành V11 mới nhất (hoặc các mốc lịch sử bảo toàn V10 / V9 / V8.1 / V8 / V7 / V6)
+git checkout thesis-v11-final-2026-12-10
 
-# 1. Bộ kiểm thử đơn vị & tích hợp (232 test cases trên 28 bộ) và kiểm chứng băm SHA-256 V10
+# 1. Bộ kiểm thử đơn vị & tích hợp (236 test cases trên 29 bộ) và kiểm chứng băm SHA-256 V11
 $env:PYTHONPATH = "$PWD\src"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
-.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility_v10.py
+.\.venv\Scripts\python.exe scripts/verify_thesis_reproducibility_v11.py
 
-# 2. Bộ 4 thực nghiệm khoa học & hệ thống mới V10 (Độ nhạy kinh tế & FEFO phân tầng, KTC CLV & NexCP, Sửa MT_05, Ma trận tải 5.000 req có pool)
+# 2. Thực nghiệm kiểm định không rò rỉ V11 & bộ 4 thực nghiệm khoa học V10
+.\.venv\Scripts\python.exe scripts/experiment_v11_rigor_validation.py
 .\.venv\Scripts\python.exe scripts/experiment_inventory_sensitivity_v10.py
 .\.venv\Scripts\python.exe scripts/experiment_clv_conformal_deep_v10.py
 .\.venv\Scripts\python.exe scripts/experiment_multiturn_v10.py

@@ -18,27 +18,27 @@ Việc xác minh phần mềm được chia qua bảy bộ kiểm thử tự đ�
 \toprule
 \textbf{Bộ kiểm thử} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
 \midrule
-Kiểm thử đơn vị và tích hợp (\texttt{unittest}) & \(232 / 232\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
-Kiểm thử chất lượng web toàn diện & \(122 / 122\) & \(100{,}0\%\) & \(184{,}0\) & \(7.931{,}2\) \\
-Kiểm thử ngoài mẫu trợ lý AI (50 câu) & \(50 / 50\) & \(100{,}0\%\) & \(245{,}8\) & \(1.494{,}6\) \\
-Kiểm thử áp lực 1.500 kịch bản (8 nhóm)\textsuperscript{b} & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
+Kiểm thử đơn vị và tích hợp (\texttt{unittest}, V11) & \(236 / 236\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
+Kiểm thử chất lượng web toàn diện (V6) & \(122 / 122\) & \(100{,}0\%\) & \(184{,}0\) & \(7.931{,}2\) \\
+Kiểm thử ngoài mẫu trợ lý AI (50 câu, V6) & \(50 / 50\) & \(100{,}0\%\) & \(245{,}8\) & \(1.494{,}6\) \\
+Áp lực 1.500 ca (V6 gốc; tái chạy: \(1.496/1.500\))\textsuperscript{b} & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
 Ma trận tải 5 mức đồng thời (1--64T, V10 pool) & \(5.000 / 5.000\) & \(100{,}0\%\) & \(13{,}9\text{--}575{,}8\) & \(126{,}3\text{--}1.248{,}6\) \\
-Đột biến đệm 32 luồng (160 yêu cầu ngắn) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
-Cặp màu kiểm tra ngưỡng WCAG 2.1 AA & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
+Đột biến đệm 32 luồng (160 yêu cầu ngắn, V6) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
+Cặp màu kiểm tra ngưỡng WCAG 2.1 AA (V6) & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
 \bottomrule
 \end{tabular}
 \par\vspace{0.25em}
 \begin{minipage}{\textwidth}
-\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Gồm \(28\) bộ kiểm thử tự động (\(222\) ca lõi chạy không cần CSDL tạm, gồm \(12\) ca mới kiểm tra phân tầng FEFO, kiểm định ngữ nghĩa SQL và bể kết nối \texttt{PgConnectionPool}, cùng \(10\) ca tích hợp tạo CSDL tạm PostgreSQL; chi tiết tại Phụ lục~\ref{app:artifacts}).
-\textsuperscript{b}Ghi nhận \(1.500/1.500\) trên cấu hình cơ sở ban đầu; khi chạy lại đúng kịch bản cũ trên bản đã nâng cấp động cơ hội thoại và ràng buộc kiểm tra phiên, kết quả đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} giữ mức \(150/150\)), với \(4\) ca lệch kỳ vọng cũ (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}) do thay đổi quy tắc báo cáo trả hàng/công nợ và xác thực phiên chặt hơn.
+\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Gồm \(29\) bộ kiểm thử tự động (\(226\) ca lõi chạy không cần CSDL tạm, gồm \(16\) ca mới ở V10--V11 kiểm tra biên ngày nguyên FEFO kể cả miền \((0; 1)\) ngày, làm tròn kiện thích ứng \(m_{\text{pack}}\), hậu kiểm ngữ nghĩa SQL và bể kết nối \texttt{PgConnectionPool}, cùng \(10\) ca tích hợp tạo CSDL tạm PostgreSQL; chi tiết tại Phụ lục~\ref{app:artifacts}).
+\textsuperscript{b}Ghi nhận \(1.500/1.500\) trên cấu hình cơ sở V6; khi chạy lại đúng kịch bản cũ trên bản đã nâng cấp động cơ hội thoại và ràng buộc kiểm tra phiên, kết quả đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} giữ mức \(150/150\)), với \(4\) ca lệch kỳ vọng cũ (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}) do thay đổi quy tắc báo cáo trả hàng/công nợ và xác thực phiên chặt hơn.
 \end{minipage}
 \end{table}
 
-Trong bộ kiểm thử web toàn diện (\(122/122\)), cả tám nhóm đều qua hết: công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Lưu ý rằng đuôi độ trễ \(p_{95}\) tăng từ \(2.563{,}0\,\text{ms}\) ở bản đầu lên \(7.931{,}2\,\text{ms}\) ở bản cuối do hai nguyên nhân rõ rệt. Một là bộ kiểm thử bổ sung thêm các lượt hội thoại tổng hợp nhiều năm chưa nằm sẵn trong bộ đệm LRU. Hai là các câu vượt ngoài công cụ đơn định có gọi mô hình \(7{,}6\)B chạy trên CPU thuần để sinh đoạn tóm tắt tiếng Việt. Ở tầng mã lõi, Bảng~\ref{tab:unit_test_breakdown} liệt kê \(232\) bài kiểm thử theo năm nhóm mô-đun; đây là chỉ số chất lượng kỹ thuật phần mềm, không thay thế phần kiểm chứng khoa học các mô hình tại Chương~\ref{ch:experiments}.
+Trong bộ kiểm thử web toàn diện (\(122/122\)), cả tám nhóm đều qua hết: công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Lưu ý rằng đuôi độ trễ \(p_{95}\) tăng từ \(2.563{,}0\,\text{ms}\) ở bản đầu lên \(7.931{,}2\,\text{ms}\) ở bản cuối do hai nguyên nhân rõ rệt. Một là bộ kiểm thử bổ sung thêm các lượt hội thoại tổng hợp nhiều năm chưa nằm sẵn trong bộ đệm LRU. Hai là các câu vượt ngoài công cụ đơn định có gọi mô hình \(7{,}6\)B chạy trên CPU thuần để sinh đoạn tóm tắt tiếng Việt. Ở tầng mã lõi, Bảng~\ref{tab:unit_test_breakdown} liệt kê \(236\) bài kiểm thử theo năm nhóm mô-đun; đây là chỉ số chất lượng kỹ thuật phần mềm, không thay thế phần kiểm chứng khoa học các mô hình tại Chương~\ref{ch:experiments}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân bổ 232 bài kiểm thử đơn vị và tích hợp theo năm phân nhóm mô-đun kỹ thuật}
+\caption{Phân bổ 236 bài kiểm thử đơn vị và tích hợp theo năm phân nhóm mô-đun kỹ thuật}
 \label{tab:unit_test_breakdown}
 \small
 \renewcommand{\arraystretch}{1.05}
@@ -50,9 +50,9 @@ Trợ lý AI, SQL và giao diện & Trợ lý điều phối, Text-to-SQL, trạ
 Dự báo và khoa học dữ liệu & Ứng viên chuỗi thời gian, Panel, CQR tách mẫu/ACI và chuẩn ngoài & \(52\) & ETS/SBA, CQR tách mẫu nghiêm ngặt, ACI, khử kiểm duyệt \\
 Cơ sở dữ liệu và sổ cái & Kiểm toán lược đồ doanh nghiệp và bất biến giao dịch & \(11\) & Bút toán kép, FEFO, công nợ nhiều đợt và mốc tổng hợp \\
 HTTP API, bể kết nối và bộ đệm & Máy chủ web, \texttt{PgConnectionPool}, bộ đệm phân đoạn, tổng hợp & \(34\) & Tái dùng kết nối, cô lập rollback, LRU 16 phân đoạn, Circuit Breaker \\
-Tồn kho, khách hàng, vận hành & Tối ưu kho phân tầng FEFO, kiện rời rạc, bản tin và sổ quyết định & \(29\) & Phân tầng chu kỳ FEFO, bất khả thi, kiện rời rạc, BG/NBD -- GG \\
+Tồn kho, khách hàng, vận hành & Tối ưu kho phân tầng FEFO, kiện rời rạc thích ứng, bản tin và sổ quyết định & \(33\) & Biên FEFO \((0;1)\) ngày, kiện thích ứng \texttt{auto}, BG/NBD -- GG \\
 \midrule
-\textbf{Tổng cộng} & \(28\) bộ kiểm thử tự động & \textbf{\(232\)} & Đạt \(100{,}0\%\) (lõi \(222/222\), tích hợp \(10/10\)) \\
+\textbf{Tổng cộng} & \(29\) bộ kiểm thử tự động & \textbf{\(236\)} & Đạt \(100{,}0\%\) (lõi \(226/226\), tích hợp \(10/10\)) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -239,4 +239,4 @@ Giao diện \texttt{/chat} và PII & Hỗ trợ gợi ý nhanh khi câu hỏi m�
 \section{Tiểu kết chương}
 \label{sec:ch5_summary}
 
-Chương~\ref{ch:testing_security} đã kiểm tra bản nguyên mẫu trên ba nhóm tiêu chí. Về chức năng, hệ thống đạt \(232/232\) bài kiểm thử đơn vị và tích hợp qua \(28\) bộ cùng \(122/122\) ca kiểm thử web. Về chịu tải, phép đo đối chứng A/B trên \(5.000\) yêu cầu hỗn hợp (\(1\text{--}64\) luồng) với \(0{,}0\%\) lỗi cho thấy tích hợp bể kết nối \texttt{PgConnectionPool} (tái dùng \(98{,}5\%\text{--}100\%\)) kết hợp bộ đệm nén sẵn \texttt{/api/data} nâng thông lượng từ \(50{,}5\text{--}59{,}2\) lên \(90{,}1\text{--}95{,}3\) yêu cầu/giây ở \(32\text{--}64\) luồng và hạ \(p_{95}\) từ \(39{,}9\%\) đến \(59{,}0\%\), tách bạch rõ với microbenchmark DB đơn lẻ (\(269{,}4\) yêu cầu/giây). Về bảo mật trong phạm vi mô hình đe dọa đã kiểm tra, hệ thống từ chối toàn bộ \(35/35\) mẫu thuộc \(5\) họ tấn công, đồng thời nêu rõ giới hạn chưa gắn OAuth 2.0/RBAC. Toàn bộ kết quả này và thực nghiệm Chương~\ref{ch:experiments} được đúc kết ở Phần~\ref{part:conclusion}.
+Chương~\ref{ch:testing_security} đã kiểm tra bản nguyên mẫu trên ba nhóm tiêu chí. Về chức năng, hệ thống đạt \(236/236\) bài kiểm thử đơn vị và tích hợp qua \(29\) bộ cùng \(122/122\) ca kiểm thử web. Về chịu tải, phép đo đối chứng A/B trên \(5.000\) yêu cầu hỗn hợp (\(1\text{--}64\) luồng) với \(0{,}0\%\) lỗi cho thấy tích hợp bể kết nối \texttt{PgConnectionPool} (tái dùng \(98{,}5\%\text{--}100\%\)) kết hợp bộ đệm nén sẵn \texttt{/api/data} nâng thông lượng ở \(32\text{--}64\) luồng từ \(50{,}5\text{--}58{,}2\) lên \(90{,}1\text{--}95{,}3\) yêu cầu/giây và giảm \(p_{95}\) từ \(39{,}9\%\) đến \(48{,}3\%\) (mức \(1\) luồng giảm \(59{,}0\%\)), tách bạch rõ với microbenchmark DB đơn lẻ (\(269{,}4\) yêu cầu/giây). Về bảo mật trong phạm vi mô hình đe dọa đã kiểm tra, hệ thống từ chối toàn bộ \(35/35\) mẫu thuộc \(5\) họ tấn công, đồng thời nêu rõ giới hạn chưa gắn OAuth 2.0/RBAC. Toàn bộ kết quả này và thực nghiệm Chương~\ref{ch:experiments} được đúc kết ở Phần~\ref{part:conclusion}.

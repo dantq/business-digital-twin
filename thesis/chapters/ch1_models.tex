@@ -119,7 +119,7 @@ Hàm mất mát ảnh hưởng trực tiếp tới hành vi của mô hình Pane
   \end{equation}
 \end{enumerate}
 
-\section{Định lượng bất định không tham số: CQR và ACI}
+\section{Định lượng bất định không tham số: Split-CQR, NexCP và ACI}
 \label{sec:conformal}
 
 Khi tính lượng hàng cần nhập, chỉ có một con số dự báo điểm là chưa đủ; ta cần thêm khoảng bất định \([L_t, U_t]\) ứng với mức rủi ro danh nghĩa \(\alpha_{\text{cov}} = 0{,}10\) (độ bao phủ mục tiêu \(1 - \alpha_{\text{cov}} = 90\%\)). Phần dư nhu cầu bán lẻ thường lệch và có phương sai đổi theo quy mô từng sản phẩm, nên giả định phân phối chuẩn không còn sát thực tế. Vì vậy, khóa luận sử dụng hồi quy phân vị Conformal tách mẫu (Split-CQR) của Romano và cộng sự \cite{romano2019cqr} (giữ nguyên tên \textit{Conformal} thay vì dịch là \textit{bảo giác}). Dữ liệu quá khứ \(\mathcal{D}\) được tách theo thời gian làm hai phần rời nhau: tập huấn luyện \(\mathcal{D}_{\text{train}}\) dùng để khớp hai cây hồi quy phân vị \(\hat{q}_{\alpha_{\text{cov}}/2}(\cdot)\), \(\hat{q}_{1-\alpha_{\text{cov}}/2}(\cdot)\) trên miền đã chuẩn hóa \(L_{i,t}\), và tập hiệu chuẩn \(\mathcal{D}_{\text{cal},w}\) cho từng tuần tầm xa \(w\). Điểm không phù hợp (nonconformity score) cùng khoảng dự báo CQR sau khi đổi lại đơn vị gốc có dạng:
@@ -145,6 +145,29 @@ Với chín mô hình thống kê chỉ trả về dự báo điểm \(\hat{y}_{
 \end{equation}
 Mỗi khi thực tế rơi ra ngoài khoảng (\(\mathrm{err}_t = 1 > \alpha_{\text{cov}}\)), \(\alpha_{t+1}\) giảm xuống để nới rộng biên ở ngày kế tiếp. Điểm hạn chế là trên chuỗi kiểm tra ngắn, độ trễ thích nghi có thể khiến độ bao phủ trung bình thấp hơn một chút so với mốc \(90\%\).
 
+\textit{Hiệu chuẩn Conformal có trọng số suy giảm theo thời gian (NexCP):} Khi dữ liệu bán lẻ có tự tương quan và biến động theo tuần làm phá vỡ giả định khả hoán của Split-CQR, khung \textit{Non-Exchangeable Conformal Prediction} (NexCP) của Barber và cộng sự \cite{barber2023beyond} thay phân vị đồng đều bằng phân vị có trọng số giảm dần theo độ tuổi dữ liệu. Tại cửa sổ dự báo thứ \(K + 1\), gọi \(\mathcal{B}_1, \dots, \mathcal{B}_K\) là các khối tuần hiệu chuẩn đã xảy ra hoàn toàn trước thời điểm dự báo, trong đó mỗi phần tử \(j \in \mathcal{B}_b\) mang điểm không phù hợp \(E_j\) tính theo~\eqref{eq:cqr_score} từ cặp mô hình phân vị thô không cắt cận \((\hat{q}_{\alpha_{\text{cov}}/2}, \hat{q}_{1-\alpha_{\text{cov}}/2})\) đã tách mẫu. Độ tuổi theo tuần của khối \(\mathcal{B}_b\) là \(\Delta w_b = K - b + 1 \in \{1, \dots, K\}\) (tuần gần nhất có \(\Delta w_K = 1\)). Với hệ số suy giảm \(\rho \in (0, 1]\), trọng số của từng quan sát \(j \in \mathcal{B}_b\), trọng số chuẩn hóa kèm khối điểm tại vô cực \(w_{n+1} = 1\) và phân vị hiệu chuẩn NexCP được định nghĩa như sau:
+\begin{align}
+  w_j &= \rho^{2\,\Delta w_b} \quad (j \in \mathcal{B}_b),\qquad
+  \tilde{w}_j = \frac{w_j}{1 + \sum_{k=1}^{n} w_k}, \label{eq:nexcp_weights} \\
+  \hat{Q}_{1-\alpha_{\text{cov}}}^{\text{NexCP}} &= \inf\!\left\{ e \in \mathbb{R} \;:\; \sum_{j=1}^{n} \tilde{w}_j\,\mathbb{I}\{E_j \le e\} \;\ge\; 1 - \alpha_{\text{cov}} \right\}, \label{eq:nexcp_quantile}
+\end{align}
+trong đó \(n = \sum_{b=1}^{K} |\mathcal{B}_b|\) là tổng số điểm hiệu chuẩn lịch sử. Tham số \(\rho\) điều khiển tốc độ quên quá khứ: khi \(\rho \to 1\), các khối lịch sử được gán trọng số gần như nhau (tiệm cận hiệu chuẩn đồng đều), còn khi \(\rho\) giảm nhỏ, phân vị tập trung vào sai số của các tuần gần nhất giúp thích nghi nhanh với dịch chuyển phân phối nhưng làm giảm kích thước mẫu hữu hiệu và tăng phương sai giữa các tuần. Để tránh hoàn toàn rò rỉ dữ liệu kiểm tra, siêu tham số \(\rho^*_{\text{pre}}\) được chọn trên lưới ứng viên \(\{0{,}80;\; 0{,}85;\; 0{,}90;\; 0{,}95;\; 0{,}98\}\) hoàn toàn trên các tuần xác thực trước cửa sổ kiểm tra đầu tiên (ngày \(42\text{--}62\), trước \texttt{W1}), hoặc cập nhật trực tuyến chỉ từ các cửa sổ đã xảy ra nghiêm ngặt trước đó (\(b < K + 1\)), tối thiểu hóa độ lệch tuyệt đối \(|\widehat{\mathrm{Cov}}_{\text{val}}(\rho) - (1 - \alpha_{\text{cov}})|\) (ưu tiên \(\mathrm{MPIW}\) hẹp hơn khi hòa). Khoảng dự báo NexCP sau đó tạo thành bằng cách thay \(Q_{1-\alpha_{\text{cov}},w}\) trong~\eqref{eq:cqr_set} bởi \(\hat{Q}_{1-\alpha_{\text{cov}}}^{\text{NexCP}}\). Dưới định lý của Barber và cộng sự \cite{barber2023beyond}, độ hụt bao phủ bị chặn trên bởi tổng khoảng cách toàn biến phân có trọng số giữa phân phối cũ và mới, nhưng không cung cấp bảo chứng cứng \(\ge 90\%\) cho từng tuần riêng lẻ khi xảy ra cú sốc đột ngột. Toàn bộ quy trình nhân quả của NexCP được tóm tắt tại Đoạn mã giả~\ref{lst:nexcp_algo}.
+
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{7.4pt}{8.6pt}\selectfont,aboveskip=4pt,belowskip=4pt,label={lst:nexcp_algo},caption={Quy trình nhân quả chọn siêu tham số và hiệu chuẩn khoảng NexCP (không rò rỉ tập kiểm tra)}]
+Input: Chuoi lich su toi moc T_0; tap ung vien rho in {0.80, 0.85, 0.90, 0.95, 0.98}; alpha = 0.10.
+1. Chon rho*_pre thuan tren tap xac thuc truoc kiem tra (t <= T_0, cac tuan V0..V2):
+   - Huan luyen Split-CQR (q_lo, q_hi) tren du lieu nghiem ngat truoc moi tuan V_m.
+   - Tinh diem E_j = max(q_lo - y_j/L_j, y_j/L_j - q_hi) va luu vao khoi B_m.
+   - Voi moi rho, tinh Q_NexCP theo trong so w_j va phan vi co trong so tren cac khoi truoc V_m; do Cov_val(rho), MPIW_val(rho).
+   - Chon rho*_pre = argmin_rho |Cov_val(rho) - (1 - alpha)| (uu tien MPIW nho hon khi hoa).
+2. Danh gia ngoai mau tren tung cua so kiem tra W_w (w = 1..5, moc > T_0):
+   - Khop Split-CQR chi tren du lieu <= ngay goc cua W_w; tinh q_lo, q_hi tho khong cat can.
+   - Neu chua co khoi lich su (w = 1): dung Q_Split tu tap hieu chuan noi bo.
+   - Nguoc lai: gan trong so w_j = (rho*)^(2 * Delta_w_b) cho cac khoi da xay ra < w, tinh Q_NexCP.
+   - Xuat khoang [max(0, L*(q_lo - Q_NexCP)), max(0, L*(q_hi + Q_NexCP))].
+   - Sau khi quan sat thuc te y cua W_w, moi luu diem E cua W_w thanh khoi B_w cho cua so w+1.
+\end{lstlisting}
+
 \section{Mô hình tồn kho khả hoại Newsvendor dưới ràng buộc FEFO}
 \label{sec:newsvendor}
 
@@ -160,17 +183,29 @@ Nếu tổng \(L_{\text{eff}} + R\) vượt quá vòng đời thực phẩm tư�
   \qquad
   H_{\text{eff}} = \min\!\left(L_{\text{eff}} + R_{\text{eff}},\; H_{\max}\right).
 \end{equation}
-Trong mô-đun vận hành đã hoàn thiện (\texttt{resolve\_fefo\_cycle\_policy} tại \texttt{forecast.py}), chu kỳ rà soát \(R_{\text{eff}}\) không còn áp cứng một giá trị duy nhất \(R = 16\) ngày cho mọi mặt hàng mà được phân tầng tự động theo ba nhóm hạn dùng: hàng siêu tươi (\(L_{\text{shelf}} \le 10\) ngày, chu kỳ cơ sở \(2\) ngày), hàng lạnh dễ hỏng (\(10 < L_{\text{shelf}} \le 21\) ngày, cơ sở \(7\) ngày) và hàng khô (\(L_{\text{shelf}} > 21\) ngày, cơ sở \(16\) ngày), đồng thời tự rút gọn về \(\max(1, \lfloor H_{\max} - L_{\text{eff}} \rfloor)\) khi cần để thỏa \textit{điều kiện khả thi của chính sách trần FEFO theo chu kỳ} \(L_{\text{eff}} + R_{\text{eff}} \le H_{\max}\). Trường hợp thời gian giao hàng một mình đã lớn hơn \(H_{\max}\), hệ thống gắn cờ cảnh báo bất khả thi (\texttt{fefo\_feasible = False}) thay vì im lặng để đứt kệ kéo dài. Giả sử tổng cầu trong kỳ bảo vệ xấp xỉ \(\mathcal{N}(\mu_d H_{\text{eff}}, \sigma_{H_{\text{eff}}}^2)\), đặt chi phí cơ hội thiếu hàng là \(c_u = p_{\text{sell}} - c_{\text{unit}}\) và xấp xỉ chi phí lưu kho cộng rủi ro hủy là \(c_o = c_{\text{unit}}\bigl(r_{\text{hold}} H_{\text{eff}}/365 + H_{\text{eff}}/L_{\text{shelf}}\bigr)\) với \(r_{\text{hold}} = 20\%\)/năm. Khi cài đặt, phân vị tới hạn \(q^*\) được kẹp vào \([0{,}50;\; 0{,}975]\) để tránh \(\Phi^{-1}(q^*) \to \infty\) ở hàng khô có \(c_o \ll c_u\), đồng thời tránh đặt thấp dưới trung vị ở mặt hàng biên mỏng:
+Trong mô-đun vận hành đã hoàn thiện (\texttt{resolve\_fefo\_cycle\_policy} tại \texttt{forecast.py}), chu kỳ rà soát \(R_{\text{eff}}\) được phân tầng theo ba nhóm hạn dùng với chu kỳ cơ sở \(R_{\text{tier}} = 2\) ngày (hàng siêu tươi \(L_{\text{shelf}} \le 10\) ngày), \(7\) ngày (hàng lạnh \(10 < L_{\text{shelf}} \le 21\) ngày) và \(16\) ngày (hàng khô \(L_{\text{shelf}} > 21\) ngày). Để tránh lỗ hổng biên khi khoảng dư \(H_{\max} - L_{\text{eff}}\) nằm trong \((0;\; 1)\) ngày (nơi phép gán \(\max(1, \lfloor H_{\max} - L_{\text{eff}}\rfloor) = 1\) vẫn làm \(L_{\text{eff}} + R_{\text{eff}} > H_{\max}\)), điều kiện khả thi theo chu kỳ ngày nguyên dương \(R_{\text{eff}} \in \mathbb{Z}_{\ge 1}\) được tách thành ba miền loại trừ nhau:
+\begin{equation}
+  \label{eq:fefo_feasibility}
+  R_{\text{eff}} = \begin{cases}
+    \min\!\bigl(R_{\text{tier}},\; \lfloor H_{\max} - L_{\text{eff}} \rfloor\bigr), & H_{\max} - L_{\text{eff}} \ge 1 \text{ (khả thi)}, \\
+    \varnothing \text{ (bất khả thi biên dưới 1 ngày)}, & 0 < H_{\max} - L_{\text{eff}} < 1, \\
+    \varnothing \text{ (bất khả thi do } L_{\text{eff}} \ge H_{\max}\text{)}, & H_{\max} - L_{\text{eff}} \le 0.
+  \end{cases}
+\end{equation}
+Ở hai miền bất khả thi (tương ứng mã trạng thái \texttt{infeasible\_sub\_day\_margin} và \texttt{infeasible\_lead\_exceeds\_cap}), hệ thống bắt buộc đặt \texttt{fefo\_feasible = False}, ghi nhận \(R_{\max}^{\text{int}} = 0\), phát cảnh báo yêu cầu rút ngắn thời gian giao hàng về \(L_{\text{eff}} \le H_{\max} - 1\) (và chặn đặt hàng khi bật chế độ \texttt{strict\_feasibility = True}) thay vì tự ép chu kỳ \(1\) ngày vi phạm trần. Giả sử tổng cầu trong kỳ bảo vệ xấp xỉ \(\mathcal{N}(\mu_d H_{\text{eff}}, \sigma_{H_{\text{eff}}}^2)\), đặt chi phí cơ hội thiếu hàng là \(c_u = p_{\text{sell}} - c_{\text{unit}}\) và xấp xỉ chi phí lưu kho cộng rủi ro hủy là \(c_o = c_{\text{unit}}\bigl(r_{\text{hold}} H_{\text{eff}}/365 + H_{\text{eff}}/L_{\text{shelf}}\bigr)\) với \(r_{\text{hold}} = 20\%\)/năm. Khi cài đặt, phân vị tới hạn \(q^*\) được kẹp vào \([0{,}50;\; 0{,}975]\) để tránh \(\Phi^{-1}(q^*) \to \infty\) ở hàng khô có \(c_o \ll c_u\), đồng thời tránh đặt thấp dưới trung vị ở mặt hàng biên mỏng:
 \begin{align}
   q^* &= \mathrm{clip}\!\left(\frac{c_u}{c_u + c_o},\; 0{,}50,\; 0{,}975\right), \qquad
   \sigma_{H_{\text{eff}}} = \sqrt{H_{\text{eff}}\,\sigma_d^2 + \mu_d^2 \sigma_L^2}, \label{eq:nv_quantile} \\
   S_{\text{NV}} &= \left\lceil \mu_d H_{\text{eff}} + \Phi^{-1}(q^*)\,\sigma_{H_{\text{eff}}} \right\rceil, \qquad
   S_{\text{cap}} = \min\!\left(S_{\text{NV}},\; \left\lceil \mu_d H_{\max} \right\rceil\right), \label{eq:nv_cap} \\
-  Q_t^{\text{ceil}} &= \max\left(0,\; m_{\text{pack}} \left\lceil \frac{S_{\text{cap}} - I_t^{\text{net}}}{m_{\text{pack}}} \right\rceil \right), \label{eq:nv_order}
+  Q_t^{\text{auto}} &= \begin{cases}
+    m_{\text{pack}} \left\lceil \dfrac{(S_{\text{cap}} - I_t^{\text{net}})_+}{m_{\text{pack}}} \right\rceil, & m_{\text{pack}} \le 12 \text{ hoặc hàng không giới hạn hạn dùng}, \\[8pt]
+    m_{\text{pack}} \left\lfloor \dfrac{(S_{\text{cap}} - I_t^{\text{net}})_+}{m_{\text{pack}}} \right\rfloor, & m_{\text{pack}} > 12,\; L_{\text{shelf}} < \infty \text{ và } I_t^{\text{net}} + Q_t^{\text{ceil}} > S_{\text{cap}},
+  \end{cases} \label{eq:nv_order}
 \end{align}
 với \(I_t^{\text{net}} = \max(0, I_t^{\text{avail}} - W_t^{\text{exp}}) + I_t^{\text{on-order}}\) là vị thế tồn kho hiệu dụng sau khi trừ phần cận hạn dự kiến bán không kịp \(W_t^{\text{exp}}\).
 
-Khi đọc các công thức trên, cần tách rõ ba chi tiết triển khai. Thứ nhất, \(H_{\max}\) là trần tính theo số ngày bán trung bình, còn \(S_{\text{cap}}\) là mức tồn mục tiêu trước khi làm tròn thùng chứ không phải trần cứng sau khi đóng kiện. Thứ hai, công thức làm tròn lên \(Q_t^{\text{ceil}}\) ở \eqref{eq:nv_order} (đang dùng trên giao diện với \(L_0 = 5\), \(R = 16\), \(\tau_{\text{FEFO}} = 0{,}65\)) giữ lượng tồn sau đặt đạt ít nhất \(S_{\text{cap}}\), nhưng nếu quy cách thùng \(m_{\text{pack}}\) lớn thì phần lẻ làm tròn lên có thể làm tăng hàng hủy. Thứ ba, ở cấu hình thử nghiệm ban đầu dùng chung \(L_0 = 5, R = 16\), bất đẳng thức \(L_{\text{eff}} + R > H_{\max}\) khiến trần FEFO chạm biên liên tục với mặt hàng hạn \(14\) ngày; phần thực nghiệm tại Mục~\ref{sec:inventory_results} đối chiếu trực tiếp kết quả trước và sau khi áp dụng phân tầng chu kỳ tự động \(R_{\text{eff}}\) cùng công thức chọn trực tiếp trên lưới bội số kiện rời rạc \(Q \in m_{\text{pack}}\mathbb{N}_0\):
+Cấu trúc quy tắc làm tròn thích ứng~\eqref{eq:nv_order} (hiện thực trực tiếp qua hàm \texttt{select\_pack\_rounded\_order} tại \texttt{forecast.py}) phản ánh đúng hai phát hiện vận hành: với quy cách kiện bán lẻ nhỏ (\(m_{\text{pack}} \le 12\), bao gồm toàn bộ \(60\) mã hàng trong tập dữ liệu nội bộ vốn có \(m_{\text{pack}} \in \{1, 4\}\)), làm tròn lên bảo vệ tỷ lệ phục vụ với mức vượt trần rất nhỏ; ngược lại, khi nhập kiện sỉ lớn (\(m_{\text{pack}} \ge 24\)) cho hàng dễ hỏng, làm tròn lên có thể đẩy tồn kho vượt \(S_{\text{cap}}\) hàng chục đơn vị nên hệ thống tự khóa trần bằng làm tròn xuống khi vượt ngưỡng. Ngoài chế độ mặc định \texttt{auto}, hàm hỗ trợ thêm chế độ đối chứng \texttt{ceil}, \texttt{floor} và tối ưu chi phí rời rạc một kỳ \texttt{discrete} trên lưới \(Q \in m_{\text{pack}}\mathbb{N}_0\) (lưu ý đây là xấp xỉ tĩnh một kỳ chưa phản ánh trọn vẹn tồn FEFO gối sang các kỳ sau):
 \begin{equation}
   \label{eq:nv_discrete_pack}
   \begin{aligned}
@@ -277,4 +312,4 @@ với \(\mathcal{A}_{\text{fn}}\) là danh sách trắng \(19\) hàm tính toán
 \section{Tiểu kết chương}
 \label{sec:ch1_summary}
 \vspace{-6pt}
-Chương~\ref{ch:methods_models} đã trình bày đầy đủ cơ sở lý thuyết, giả định, phạm vi áp dụng và \(28\) phương trình toán học cho sáu khối chức năng lõi, từ dự báo có bù cầu ẩn, khoảng CQR/ACI, Newsvendor trần FEFO, BG/NBD -- Gamma--Gamma đến kiểm tra cây cú pháp AST. Đây là cơ sở trực tiếp để thiết kế kiến trúc phần mềm ở Chương~\ref{ch:system_design}.
+Chương~\ref{ch:methods_models} đã trình bày đầy đủ cơ sở lý thuyết, giả định, phạm vi áp dụng và \(31\) phương trình toán học cùng quy trình mã giả NexCP cho sáu khối chức năng lõi, từ dự báo có bù cầu ẩn, khoảng Split-CQR/NexCP/ACI, Newsvendor trần FEFO phân tầng có kiểm tra biên ngày nguyên và làm tròn kiện thích ứng, BG/NBD -- Gamma--Gamma đến kiểm tra cây cú pháp AST kèm hậu kiểm ngữ nghĩa. Đây là cơ sở trực tiếp để thiết kế kiến trúc phần mềm ở Chương~\ref{ch:system_design}.

@@ -3,16 +3,16 @@
 \vspace{-12pt}
 
 {\sloppy\setlength{\parskip}{0.8pt}
-Phụ lục này tổng hợp các thẻ phát hành trên kho \url{https://github.com/dantq/business-digital-twin} (bản tĩnh: \url{https://dantq.github.io/business-digital-twin/}), gồm các mốc lịch sử bảo toàn (V6--V9) và bản hoàn thiện cuối \texttt{thesis-v10-final-2026-12-10}. Môi trường thử nghiệm gồm Python \(3.14\), PostgreSQL \(18.6\) (\texttt{max\_connections=100}, \texttt{shared\_buffers=2GB}, \texttt{work\_mem=4MB}), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama (\texttt{eos-copilot:latest}, \texttt{qwen2.5:1.5b} \cite{qwen2024qwen25}).
+Phụ lục này tổng hợp các thẻ phát hành trên kho \url{https://github.com/dantq/business-digital-twin} (bản tĩnh: \url{https://dantq.github.io/business-digital-twin/}), gồm các mốc lịch sử bảo toàn (V6--V10) và bản hoàn thiện cuối \texttt{thesis-v11-final-2026-12-10}. Môi trường thử nghiệm gồm Python \(3.14\), PostgreSQL \(18.6\) (\texttt{max\_connections=100}, \texttt{shared\_buffers=2GB}, \texttt{work\_mem=4MB}), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama (\texttt{eos-copilot:latest}, \texttt{qwen2.5:1.5b} \cite{qwen2024qwen25}).
 
 \vspace{-12pt}
 \section{Lệnh tái lập các bộ thí nghiệm khoa học}
 \label{app:exp_commands}
 \vspace{-6pt}
-Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(232\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}; Bảng~\ref{tab:cmd_to_json} đối chiếu kịch bản với tệp JSON đầu ra và trạng thái truy nguyên phiên bản từ V6 đến V10.
+Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(236\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}; Bảng~\ref{tab:cmd_to_json} đối chiếu kịch bản với tệp báo cáo đầu ra và trạng thái truy nguyên phiên bản từ V6 đến V11.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{5.9pt}{6.6pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập toàn bộ thí nghiệm khoa học (gồm bộ nâng cấp V9--V10), kiểm chứng SHA-256 và 232 bài kiểm thử}]
-git checkout thesis-v10-final-2026-12-10
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{5.9pt}{6.6pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập toàn bộ thí nghiệm khoa học (gồm bộ nâng cấp V9--V11), kiểm chứng SHA-256 và 236 bài kiểm thử}]
+git checkout thesis-v11-final-2026-12-10
 python scripts/experiment_freshretailnet_rigor_v6.py
 python scripts/experiment_inventory_rigor_v6.py
 python scripts/experiment_clv_uci_and_unified_v9.py
@@ -22,31 +22,33 @@ python scripts/experiment_inventory_sensitivity_v10.py
 python scripts/experiment_clv_conformal_deep_v10.py
 python scripts/experiment_multiturn_v10.py
 python scripts/experiment_load_matrix_pooled_v10.py
+python scripts/experiment_v11_rigor_validation.py
 TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
-python scripts/verify_thesis_reproducibility_v10.py
+python scripts/verify_thesis_reproducibility_v11.py
 \end{lstlisting}
 
 \begin{table}[H]
 \centering
 \vspace{-6pt}
-\caption{Bảng truy nguyên phiên bản thí nghiệm (V6--V10) và ánh xạ kịch bản tới tệp JSON trong \texttt{docs/}}
+\caption{Bảng truy nguyên phiên bản thí nghiệm (V6--V11) và ánh xạ kịch bản tới tệp báo cáo trong \texttt{docs/}}
 \label{tab:cmd_to_json}
-\fontsize{6.0pt}{6.8pt}\selectfont
-\setlength{\tabcolsep}{2.6pt}
-\renewcommand{\arraystretch}{0.87}
+\fontsize{5.9pt}{6.6pt}\selectfont
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.85}
 \begin{tabular}{@{}L{6.0cm}L{5.4cm}L{2.8cm}@{}}
 \toprule
-\textbf{Kịch bản chạy (\texttt{scripts/})} & \textbf{Tệp kết quả sinh ra (\texttt{docs/})} & \textbf{Trạng thái tại V10} \\
+\textbf{Kịch bản chạy (\texttt{scripts/})} & \textbf{Tệp báo cáo sinh ra (\texttt{docs/})} & \textbf{Trạng thái tại V11} \\
 \midrule
-\texttt{experiment\_inventory\_sensitivity\_v10.py} & \texttt{EXPERIMENT-INVENTORY-SENSITIVITY-V10.json} & Mới (V10: độ nhạy \(\pm 20\%\), FEFO phân tầng) \\
-\texttt{experiment\_clv\_conformal\_deep\_v10.py} & \texttt{EXPERIMENT-CLV-CONFORMAL-DEEP-V10.json} & Mới (V10: KTC CLV, \texttt{W1--W5} NexCP) \\
-\texttt{experiment\_multiturn\_v10.py} & \texttt{EXPERIMENT-MULTITURN-V10.json} & Mới (V10: sau sửa \texttt{MT\_05}, tái chạy 250Q) \\
-\texttt{experiment\_load\_matrix\_pooled\_v10.py} & \texttt{EXPERIMENT-LOAD-MATRIX-POOLED-V10.json} & Mới (V10: đối chứng A/B 5.000 req pool) \\
-\texttt{verify\_thesis\_reproducibility\_v10.py} & \texttt{REPRODUCIBILITY-MANIFEST-V10.json} & Mới (V10: bản kê SHA-256 hiện hành) \\
+\texttt{experiment\_v11\_rigor\_validation.py} & \texttt{EXPERIMENT-V11-RIGOR-VALIDATION.json} & Mới (V11: chọn \(\rho\) NexCP, biên FEFO, \texttt{auto} kiện, S5) \\
+\texttt{verify\_thesis\_reproducibility\_v11.py} & \texttt{REPRODUCIBILITY-MANIFEST-V11.json} & Mới (V11: bản kê SHA-256 hiện hành) \\
+\texttt{experiment\_inventory\_sensitivity\_v10.py} & \texttt{EXPERIMENT-INVENTORY-SENSITIVITY-V10.json} & Kế thừa (V10: độ nhạy \(\pm 20\%\), FEFO phân tầng) \\
+\texttt{experiment\_clv\_conformal\_deep\_v10.py} & \texttt{EXPERIMENT-CLV-CONFORMAL-DEEP-V10.json} & Kế thừa (V10: KTC CLV, \texttt{W1--W5} NexCP) \\
+\texttt{experiment\_multiturn\_v10.py} & \texttt{EXPERIMENT-MULTITURN-V10.json} & Kế thừa (V10: sau sửa \texttt{MT\_05}, tái chạy 250Q) \\
+\texttt{experiment\_load\_matrix\_pooled\_v10.py} & \texttt{EXPERIMENT-LOAD-MATRIX-POOLED-V10.json} & Kế thừa (V10: đối chứng A/B 5.000 req pool) \\
 \midrule
 \texttt{experiment\_clv\_uci\_and\_unified\_v9.py} & \texttt{EXPERIMENT-CLV-UCI-V9.json} & Kế thừa (V9, mở rộng bởi V10-B) \\
 \texttt{experiment\_inventory\_real\_demand\_v9.py} & \texttt{EXPERIMENT-INVENTORY-REAL-DEMAND-V9.json} & Kế thừa (V9, mở rộng bởi V10-A) \\
-\texttt{experiment\_conformal\_diagnostics\_and\_profiling\_v9.py} & \texttt{EXPERIMENT-CONFORMAL-DIAGNOSTICS-V9.json} & Kế thừa chẩn đoán (pool 128 req thay bởi V10-D) \\
+\texttt{experiment\_conformal\_diagnostics\_and\_profiling\_v9.py} & \texttt{EXPERIMENT-CONFORMAL-DIAGNOSTICS-V9.json} & Kế thừa chẩn đoán (pool thay bởi V10-D) \\
 \texttt{experiment\_multiturn\_rigor\_v7.py} & \texttt{EXPERIMENT-MULTITURN-RIGOR-V7.json} & Mốc trước sửa (giữ nguyên đối chứng) \\
 \texttt{experiment\_freshretailnet\_rigor\_v6.py} & \texttt{EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json} & Kế thừa (mã nguồn không đổi) \\
 \texttt{experiment\_inventory\_rigor\_v6.py} & \texttt{EXPERIMENT-INVENTORY-RIGOR-V6.json} & Kế thừa (mô phỏng 30 hạt giống \& 1.000 KB) \\
@@ -78,27 +80,29 @@ node scripts/audit_full_ui_clickthrough.mjs
 \label{app:artifacts}
 \vspace{-10pt}
 
-\section{Danh mục 28 tệp JSON thực nghiệm và bản kê tái lập SHA-256}
+\section{Danh mục 30 tệp báo cáo (24 tệp JSON thực nghiệm và 6 bản kê SHA-256)}
 \label{app:artifact_list}
 \vspace{-4pt}
-Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(23\) tệp JSON kết quả thực nghiệm cùng \(5\) bản kê mã băm SHA-256 (V6, V7, V8, V9 và V10) lưu trong thư mục \texttt{docs/} (Bảng~\ref{tab:artifact_index}). Các bản kê lịch sử V6--V9 và bộ chuẩn khóa V7 được bảo toàn nguyên trạng không chỉnh sửa.
+Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(30\) tệp báo cáo lưu trong thư mục \texttt{docs/}, gồm \(24\) tệp JSON kết quả thực nghiệm và \(6\) bản kê mã băm SHA-256 (V6, V7, V8, V9, V10 và V11; Bảng~\ref{tab:artifact_index}). Các bản kê lịch sử V6--V10 và bộ chuẩn khóa V7 được bảo toàn nguyên trạng không chỉnh sửa.
 
 \begin{table}[H]
 \centering
 \vspace{-6pt}
-\caption{Danh mục 28 tệp kết quả thực nghiệm và bản kê đối chiếu SHA-256 của khóa luận}
+\caption{Danh mục 30 tệp báo cáo (24 tệp JSON kết quả thực nghiệm và 6 bản kê SHA-256) của khóa luận}
 \label{tab:artifact_index}
-\fontsize{6.0pt}{6.8pt}\selectfont
-\renewcommand{\arraystretch}{0.84}
+\fontsize{5.8pt}{6.5pt}\selectfont
+\renewcommand{\arraystretch}{0.82}
 \begin{tabular}{@{}L{6.5cm}L{7.9cm}@{}}
 \toprule
 \textbf{Đường dẫn tệp báo cáo} & \textbf{Nội dung kiểm chứng chính} \\
 \midrule
+\texttt{docs/EXPERIMENT-V11-RIGOR-VALIDATION.json} & Chọn \(\rho\) NexCP không rò rỉ (ngày 42--62 và trực tuyến), \(8\) ca biên FEFO, kiểm định làm tròn kiện \texttt{auto}, kiểm toán nhân quả \texttt{S5} (\(t \ge 62\)) và phân rã chênh tuyệt đối. \\
+\texttt{docs/REPRODUCIBILITY-MANIFEST-V11.json} & Bản kê hoàn thiện cuối (\texttt{thesis-v11-final-2026-12-10}): \(30\) tệp báo cáo (\(24\) JSON thực nghiệm + \(6\) bản kê SHA-256), \(236\) kiểm thử, bảo toàn V6--V10. \\
 \texttt{docs/EXPERIMENT-INVENTORY-SENSITIVITY-V10.json} & Độ nhạy giả định kinh tế (\(\pm 20\%\), thuần kế toán \(g{=}0\), thang gốc \(1\times\)) trên \(50\) chuỗi thật và đối chiếu trước/sau phân tầng FEFO tự động (\(7, 14, 21, 120\) ngày). \\
 \texttt{docs/EXPERIMENT-CLV-CONFORMAL-DEEP-V10.json} & KTC \(95\%\) bootstrap CLV UCI (\(x=0\) vs \(x\ge 1\), tứ phân vị chi tiêu, ổn định MLE) cùng phân rã Conformal \texttt{W1--W5} và NexCP (\(\rho\in\{0{,}85;0{,}90;0{,}95\}\)). \\
 \texttt{docs/EXPERIMENT-MULTITURN-V10.json} & Xác minh sau sửa lỗi \texttt{MT\_05} và đối chiếu ngữ nghĩa sau AST trên bộ khóa SHA-256 (\(40/40\), \(8/8\) chuỗi, \(12/12\) rủi ro) và hồi quy đủ \(250\) câu. \\
 \texttt{docs/EXPERIMENT-LOAD-MATRIX-POOLED-V10.json} & Ma trận đối chứng A/B cùng ngày \(5.000\) yêu cầu có bể kết nối \texttt{PgConnectionPool} so với \(5.000\) yêu cầu không pool (\(1\text{--}64\) luồng, thông số PostgreSQL). \\
-\texttt{docs/REPRODUCIBILITY-MANIFEST-V10.json} & Bản kê hoàn thiện cuối cùng (\texttt{thesis-v10-final-2026-12-10}): \(28\) tệp JSON, \(232\) kiểm thử, kiểm tra bảo toàn V6--V9 và mã băm SHA-256 toàn bộ sản phẩm. \\
+\texttt{docs/REPRODUCIBILITY-MANIFEST-V10.json} & Bản kê đóng băng mốc V10 (\texttt{thesis-v10-final-2026-12-10}): bảo toàn nguyên trạng. \\
 \midrule
 \texttt{docs/EXPERIMENT-CLV-UCI-V9.json} & BG/NBD, Gamma--Gamma và CLV \(183\) ngày trên \(4.966\) khách hàng thật UCI Online Retail II; mốc cắt thống nhất 31/05/2026 trên nội bộ và chuẩn hóa \(p_{\text{GG}}\). \\
 \texttt{docs/EXPERIMENT-INVENTORY-REAL-DEMAND-V9.json} & Tồn kho khép kín Panel--ETS + CQR trên \(50\) chuỗi cầu thật FreshRetailNet-50K, chuẩn mạnh Base-Stock phân vị thực nghiệm, độ nhạy \(R=7\) vs \(R=16\) và \(d_z/\delta\). \\
@@ -193,8 +197,8 @@ Mô phỏng doanh nghiệp & \texttt{src/twin/} & Sinh dữ liệu kế toán k�
 Phân tích định lượng & \texttt{src/retail\_app/} & Dự báo chuỗi/Panel, CQR/ACI, Newsvendor FEFO phân tầng, BG/NBD -- GG \\
 Trợ lý AI & \texttt{assistant.py}, \texttt{sql\_chat.py}, \texttt{conversation\_state.py} & \(24\) công cụ đơn định, BM25, Text-to-SQL AST + kiểm định ngữ nghĩa, khóa phiên \\
 Máy chủ & \texttt{server.py}, \texttt{db\_pool.py}, \texttt{cache.py} & Snapshot MVCC, bể kết nối \texttt{PgConnectionPool}, LRU 16 phân đoạn, Singleflight \\
-Kiểm thử tự động & \texttt{tests/} & \(232\) kiểm thử đơn vị và tích hợp trên \(28\) tệp kiểm định \\
-Thực nghiệm & \texttt{scripts/}, \texttt{docs/} & Tái lập V5--V10, \(28\) tệp JSON kết quả, SHA-256 manifest và hồ sơ phản biện \\
+Kiểm thử tự động & \texttt{tests/} & \(236\) kiểm thử đơn vị và tích hợp trên \(29\) tệp kiểm định \\
+Thực nghiệm & \texttt{scripts/}, \texttt{docs/} & Tái lập V5--V11, \(30\) tệp báo cáo (\(24\) JSON thực nghiệm + \(6\) bản kê SHA-256) và hồ sơ phản biện \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -210,9 +214,9 @@ business-digital-twin/
 |       |-- customer_clv.py, inventory_rl.py, business_ops.py
 |       |-- assistant.py, sql_chat.py, conversation_state.py
 |       \-- server.py, db_pool.py, cache.py, decisions.py, static/
-|-- scripts/                # (*@Kịch bản thực nghiệm V5--V10 và kiểm chứng SHA-256@*)
-|-- tests/                  # (*@232 bài kiểm thử đơn vị và tích hợp trên 28 tệp@*)
-|-- docs/                   # (*@28 tệp JSON kết quả, manifest SHA-256 và hồ sơ kiểm toán V10@*)
+|-- scripts/                # (*@Kịch bản thực nghiệm V5--V11 và kiểm chứng SHA-256@*)
+|-- tests/                  # (*@236 bài kiểm thử đơn vị và tích hợp trên 29 tệp@*)
+|-- docs/                   # (*@30 tệp báo cáo (24 JSON thực nghiệm + 6 bản kê SHA-256) và hồ sơ kiểm toán V11@*)
 |-- knowledge_base/         # (*@Kho tài liệu Markdown phục vụ truy xuất BM25@*)
 \-- thesis/                 # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
 \end{lstlisting}
