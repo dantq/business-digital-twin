@@ -10,31 +10,31 @@ Quy trình xác minh phần mềm được tổ chức qua bảy bộ kiểm th�
 
 \begin{table}[!htbp]
 \centering
-\caption{Tổng hợp kết quả kiểm thử toàn hệ thống qua bảy bộ kiểm định}
+\caption{Tổng hợp kết quả kiểm thử toàn hệ thống qua bảy bộ kiểm định tự động}
 \label{tab:test_overview}
 \small
 \renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}L{5.2cm}R{2.3cm}R{1.8cm}R{2.0cm}R{2.3cm}@{}}
+\begin{tabular}{@{}L{5.3cm}R{2.3cm}R{1.7cm}R{2.0cm}R{2.3cm}@{}}
 \toprule
-\textbf{Bộ kiểm thử (Phiên bản)} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
+\textbf{Bộ kiểm thử} & \textbf{Đạt / Tổng} & \textbf{Tỷ lệ} & \textbf{\(p_{50}\) (ms)} & \textbf{\(p_{95}\) (ms)} \\
 \midrule
-Kiểm thử đơn vị và tích hợp (\texttt{unittest}, V7) & \(220 / 220\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
-Kiểm thử chất lượng web toàn diện (V7) & \(122 / 122\) & \(100{,}0\%\) & \(184{,}0\) & \(7.931{,}2\) \\
-Kiểm thử ngoài mẫu trợ lý AI (50 câu, V7) & \(50 / 50\) & \(100{,}0\%\) & \(245{,}8\) & \(1.494{,}6\) \\
-Kiểm thử áp lực 1.500 kịch bản (8 nhóm, V6)\textsuperscript{b} & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
-Ma trận tải 5 mức đồng thời (1--64 luồng, V6) & \(5.000 / 5.000\) & \(100{,}0\%\) & \(15{,}5\text{--}852{,}0\) & \(292{,}4\text{--}2.009{,}4\) \\
-Đột biến đệm 32 luồng (160 yêu cầu ngắn, V6) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
-Cặp màu kiểm tra ngưỡng WCAG 2.1 AA (V6--V8) & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
+Kiểm thử đơn vị và tích hợp (\texttt{unittest}) & \(220 / 220\)\textsuperscript{a} & \(100{,}0\%\) & --- & --- \\
+Kiểm thử chất lượng web toàn diện & \(122 / 122\) & \(100{,}0\%\) & \(184{,}0\) & \(7.931{,}2\) \\
+Kiểm thử ngoài mẫu trợ lý AI (50 câu) & \(50 / 50\) & \(100{,}0\%\) & \(245{,}8\) & \(1.494{,}6\) \\
+Kiểm thử áp lực 1.500 kịch bản (8 nhóm)\textsuperscript{b} & \(1.500 / 1.500\) & \(100{,}0\%\) & \(113{,}4\) & \(1.244{,}3\) \\
+Ma trận tải 5 mức đồng thời (1--64 luồng) & \(5.000 / 5.000\) & \(100{,}0\%\) & \(15{,}5\text{--}852{,}0\) & \(292{,}4\text{--}2.009{,}4\) \\
+Đột biến đệm 32 luồng (160 yêu cầu ngắn) & \(160 / 160\) & \(100{,}0\%\) & \(63{,}7\) & \(179{,}4\) \\
+Cặp màu kiểm tra ngưỡng WCAG 2.1 AA & \(16 / 16\) & \(100{,}0\%\) & --- & --- \\
 \bottomrule
 \end{tabular}
 \par\vspace{0.25em}
 \begin{minipage}{\textwidth}
-\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Toàn bộ \(220\) ca thuộc \(25\) bộ kiểm thử tự động (\(210\) ca lõi đạt trong \(29{,}5\,\text{s}\text{--}37{,}0\,\text{s}\) khi không bật cờ tích hợp và \(10\) ca tích hợp tạo cơ sở dữ liệu tạm trên PostgreSQL) bổ sung \(5\) ca kiểm thử cho \texttt{conversation\_state.py} ở bản V7.
-\textsuperscript{b}Khi chạy lại bộ áp lực thiết kế từ V5 trên mã nguồn V7, hệ thống đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} giữ mức \(150/150\)), với \(4\) sai khác thuộc các kỳ vọng cũ trước tính năng trả hàng/công nợ và xác thực phiên ở V5/V6 (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}).
+\footnotesize\noindent\textsuperscript{a}\textit{Ghi chú:} Gồm \(25\) bộ kiểm thử tự động (\(210\) ca lõi chạy không cần CSDL tạm và \(10\) ca tích hợp tạo CSDL tạm PostgreSQL; chi tiết phiên bản tệp kiểm định tại Phụ lục~\ref{app:artifacts}).
+\textsuperscript{b}Ghi nhận \(1.500/1.500\) trên cấu hình cơ sở ban đầu; khi chạy lại đúng kịch bản cũ trên bản đã nâng cấp động cơ hội thoại và ràng buộc kiểm tra phiên, kết quả đạt \(1.496/1.500\) (\(99{,}73\%\); nhóm \texttt{MultiTurn\_Memory} giữ mức \(150/150\)), với \(4\) ca lệch kỳ vọng cũ (\texttt{G5-108}, \texttt{G6-135}, \texttt{G6-141}, \texttt{G6-187}) do thay đổi quy tắc báo cáo trả hàng/công nợ và xác thực phiên chặt hơn.
 \end{minipage}
 \end{table}
 
-Trong bộ kiểm thử chất lượng web toàn diện tái chạy trên bản V7 (\(122/122\)), cả tám phân nhóm đều đạt \(100\%\): công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Đuôi độ trễ \(p_{95} = 7.931{,}2\,\text{ms}\) (bản V6 là \(2.563{,}0\,\text{ms}\)) xuất phát từ một số truy vấn tổng hợp đa năm chưa nằm trong bộ đệm LRU hoặc yêu cầu sinh tóm tắt của SLM \(7{,}6\)B trên CPU. Ở tầng mã nguồn lõi, Bảng~\ref{tab:unit_test_breakdown} phân bổ \(220\) bài kiểm thử theo năm nhóm mô-đun kỹ thuật.
+Trong bộ kiểm thử chất lượng web toàn diện (\(122/122\)), cả tám phân nhóm đều đạt \(100\%\): công cụ trợ lý (\(8/8\)), xử lý đồng thời (\(2/2\)), logic dữ liệu (\(13/13\)), giao thức HTTP (\(16/16\)), suy luận phân tích (\(5/5\)), hội thoại đa lượt (\(9/9\)), an toàn bảo mật (\(24/24\)) và đa dạng ngữ cảnh (\(45/45\)). Lưu ý đuôi độ trễ \(p_{95}\) tăng từ \(2.563{,}0\,\text{ms}\) ở bản cơ sở lên \(7.931{,}2\,\text{ms}\) ở bản hoàn thiện vì hai nguyên nhân kỹ thuật đo được: (i) thêm các lượt hội thoại mở rộng truy vấn tổng hợp nhiều năm chưa được đệm sẵn trong LRU và (ii) gọi sinh tóm tắt tiếng Việt bằng mô hình \(7{,}6\)B trên CPU thuần khi câu hỏi vượt khung công cụ đơn định. Ở tầng mã nguồn lõi, Bảng~\ref{tab:unit_test_breakdown} phân bổ \(220\) bài kiểm thử theo năm nhóm mô-đun kỹ thuật (lưu ý đây là chỉ báo kiểm chứng phần mềm, không thay thế bằng chứng đánh giá khoa học các mô hình tại Chương~\ref{ch:experiments}).
 
 \begin{table}[!htbp]
 \centering
@@ -46,7 +46,7 @@ Trong bộ kiểm thử chất lượng web toàn diện tái chạy trên bản
 \toprule
 \textbf{Phân nhóm kiểm thử} & \textbf{Nhóm mô-đun đối chiếu} & \textbf{Số ca} & \textbf{Trọng tâm xác minh} \\
 \midrule
-Trợ lý AI, SQL và giao diện & Trợ lý điều phối, Text-to-SQL, trạng thái phiên V7 và phản hồi & \(102\) & AST \texttt{sqlglot}, 24 công cụ, trí nhớ phiên V7, lọc chi nhánh \\
+Trợ lý AI, SQL và giao diện & Trợ lý điều phối, Text-to-SQL, trạng thái phiên và phản hồi & \(102\) & AST \texttt{sqlglot}, 24 công cụ, trí nhớ phiên, lọc chi nhánh \\
 Dự báo và khoa học dữ liệu & Ứng viên chuỗi thời gian, Panel, CQR tách mẫu/ACI và chuẩn ngoài & \(52\) & ETS/SBA, CQR tách mẫu nghiêm ngặt, ACI, khử kiểm duyệt \\
 Cơ sở dữ liệu và sổ cái & Kiểm toán lược đồ doanh nghiệp và bất biến giao dịch & \(11\) & Bút toán kép, FEFO, công nợ nhiều đợt và mốc tổng hợp \\
 HTTP API, bộ đệm và tổng hợp & Máy chủ web, bộ đệm phân đoạn, tổng hợp lũy tiến & \(30\) & LRU 16 phân đoạn, Singleflight, Circuit Breaker \\
@@ -151,7 +151,9 @@ Trong suốt chiến dịch áp lực, Singleflight hợp nhất \(34\) truy v�
 \label{fig:stress_latency}
 \end{figure}
 
-Để đánh giá đặc tính co giãn theo số luồng đồng thời một cách có hệ thống (tách biệt với phép thử ngắn \(160\) yêu cầu có tỷ lệ trúng bộ đệm cao ở trên), Bảng~\ref{tab:concurrency_matrix} báo cáo ma trận tải \textbf{\(5.000\) yêu cầu HTTP chia qua năm mức đồng thời} (\(1, 8, 16, 32, 64\) luồng \(\times\ 1.000\) yêu cầu, không phải \(5.000\) kết nối đồng thời cùng lúc; nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}) với cơ cấu \(10\) loại yêu cầu (\(30\%\) trạng thái/bản tin/sổ quyết định, \(20\%\) phân rã doanh số, \(20\%\) công cụ đơn định, \(20\%\) SQL hai bước và \(10\%\) ảnh chụp nén \texttt{gzip}). Kết quả ghi nhận \(0{,}0\%\) lỗi HTTP trên toàn bộ \(5.000\) yêu cầu và bộ nhớ RAM RSS giữ ổn định quanh \(192\text{--}194\,\text{MB}\). Cần tách bạch rằng \(0{,}0\%\) lỗi ở mức giao vận HTTP chứng nhận độ ổn định phản hồi kỹ thuật của máy chủ chứ không thay thế cho việc kiểm định tính đúng ngữ nghĩa hay đối soát số liệu nghiệp vụ (vốn được chấm riêng ở Chương~\ref{ch:experiments}). Đồng thời, số liệu bộc lộ rõ giới hạn vật lý của kiến trúc máy chủ đơn tiến trình: thông lượng tăng nhanh từ \(17{,}0\)/s (\(1\) luồng) lên \(57{,}3\)/s (\(16\) luồng) nhưng bão hòa quanh ngưỡng \(52{,}9\text{--}59{,}6\) yêu cầu/giây ở \(32\text{--}64\) luồng khi mức sử dụng CPU tiến trình Python chạm trần khóa thông dịch toàn cục (GIL, \(\approx 13{,}7\%\text{--}13{,}9\%\) tổng công suất hệ thống đa luồng, tương đương \(\approx 1{,}6\) nhân lô-gic), kéo \(p_{95}\) tăng tuyến tính lên \(2.009{,}4\,\text{ms}\) ở \(64\) luồng. Do đó, kết quả này chứng nhận độ ổn định cho quy mô nhóm điều hành nội bộ, chưa phải bằng chứng cho khả năng mở rộng trực tiếp lên hàng trăm chi nhánh truy cập đồng thời nếu chưa triển khai đa tiến trình công nhân.
+Để đánh giá đặc tính co giãn theo số luồng đồng thời một cách có hệ thống (tách biệt với phép thử ngắn \(160\) yêu cầu có tỷ lệ trúng bộ đệm cao ở trên), Bảng~\ref{tab:concurrency_matrix} báo cáo ma trận tải \textbf{\(5.000\) yêu cầu HTTP chia qua năm mức đồng thời} (\(1, 8, 16, 32, 64\) luồng \(\times\ 1.000\) yêu cầu, không phải \(5.000\) kết nối đồng thời cùng lúc; tệp dữ liệu gốc tại Phụ lục~\ref{app:artifacts}) với cơ cấu \(10\) loại yêu cầu (\(30\%\) trạng thái/bản tin/sổ quyết định, \(20\%\) phân rã doanh số, \(20\%\) công cụ đơn định, \(20\%\) SQL hai bước và \(10\%\) ảnh chụp nén \texttt{gzip}). Kết quả ghi nhận \(0{,}0\%\) lỗi HTTP trên toàn bộ \(5.000\) yêu cầu và bộ nhớ RAM RSS ổn định quanh \(192\text{--}194\,\text{MB}\). Tuy nhiên, thông lượng tăng nhanh từ \(17{,}0\)/s (\(1\) luồng) lên \(57{,}3\)/s (\(16\) luồng) rồi bão hòa quanh \(52{,}9\text{--}59{,}6\) yêu cầu/giây ở \(32\text{--}64\) luồng, kéo \(p_{95}\) tăng tuyến tính lên \(2.009{,}4\,\text{ms}\).
+
+Nhằm xác định đúng nguyên nhân điểm nghẽn thay vì suy đoán, khóa luận thực hiện đo phân rã độ trễ kết hợp \texttt{cProfile} trên nhánh truy vấn phân tích PostgreSQL qua \(1, 8, 16, 32\) luồng. Kết quả profiling cho thấy giả thuyết nghẽn CPU/GIL của Python là \textit{không chính xác} cho nhóm truy vấn CSDL: chi phí tuần tự hóa JSON trên Python chỉ chiếm \(0{,}1\%\text{--}0{,}4\%\) tổng độ trễ (\(0{,}27\text{--}0{,}51\,\text{ms}\)), thực thi SQL trên \texttt{dashboard\_cache} chiếm \(3{,}2\%\text{--}8{,}9\%\) (\(6{,}5\text{--}11{,}0\,\text{ms}\)), trong khi tới \textbf{\(90{,}7\%\text{--}96{,}7\%\) thời gian (\(66{,}7\text{--}338{,}9\,\text{ms}\)) nằm ở thao tác mở mới kết nối PostgreSQL theo từng yêu cầu} (\texttt{psycopg.connect} chờ tại lời gọi hệ thống \texttt{select.select}, chiếm \(87{,}3\%\) tổng thời gian tích lũy trong \texttt{cProfile}), khiến thông lượng trần đạt \(70{,}8\) yêu cầu/giây ở \(32\) luồng (\(p_{50} = 319{,}9\,\text{ms}\)). Khi tái sử dụng kết nối lâu dài (connection pooling) trên chính tiến trình Python đơn đó ở \(32\) luồng (\(128\) yêu cầu), thông lượng tăng \(3{,}8\times\) lên \textbf{\(269{,}4\) yêu cầu/giây} và độ trễ trung vị giảm từ \(319{,}9\,\text{ms}\) xuống \textbf{\(2{,}98\,\text{ms}\)}. Phát hiện này chỉ ra đòn bẩy mở rộng trực tiếp nhất cho triển khai thực tế là tích hợp bộ gom kết nối (\texttt{psycopg\_pool}) kết hợp đa tiến trình công nhân.
 
 \begin{table}[!htbp]
 \centering
@@ -176,11 +178,11 @@ Trong suốt chiến dịch áp lực, Singleflight hợp nhất \(34\) truy v�
 \section{Kiểm thử an toàn thông tin và khả năng chống chịu trước tấn công}
 \label{sec:security_audit}
 
-Quy trình kiểm thử đối kháng xác minh năm lớp bảo vệ của máy chủ HTTP API và luồng xử lý Text-to-SQL trên cả bộ \(24\) mẫu né tránh SQLi cơ sở lẫn bộ mở rộng \textbf{\(35\) kịch bản tấn công phân nhóm theo \(5\) họ đe dọa} (Bảng~\ref{tab:security_matrix}, nguồn \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json}). Bộ kiểm định AST trực tiếp bằng \texttt{sqlglot} chặn \(100\%\) các truy vấn độc hại và bom độ phức tạp AST (\(> 700\) nút) ở độ trễ trung bình \(0{,}65\text{--}0{,}74\,\text{ms}\) (\(p_{95} = 2{,}10\,\text{ms}\)), trong khi các tầng HTTP API chặn đứng giả mạo nguồn chéo CSRF (\texttt{403}), liệt kê chéo danh sách phiên \texttt{GET /api/sessions} (\texttt{403}), chiếm quyền đọc phiên hội thoại khác với sai tiêu đề \texttt{X-Session-Id} (\texttt{403}), giả mạo mã \texttt{plan\_id} thực thi SQL và leo thang đường dẫn tệp tĩnh (\texttt{../.env}). Cần khẳng định thận trọng rằng kết quả chặn \(35/35\) mũi tấn công trong mô hình đe dọa đã định nghĩa chứng minh hiệu lực phòng thủ chiều sâu cho nguyên mẫu nội bộ, \textbf{không đồng nghĩa với tuyên bố an toàn tuyệt đối} trên môi trường mạng công cộng khi chưa tích hợp xác thực định danh máy chủ (OAuth 2.0 / RBAC) và kiểm thử xâm nhập độc lập.
+Quy trình kiểm thử đối kháng xác minh năm lớp bảo vệ của máy chủ HTTP API và luồng xử lý Text-to-SQL trên cả bộ \(24\) mẫu né tránh SQLi cơ sở lẫn bộ mở rộng \textbf{\(35\) kịch bản tấn công phân nhóm theo \(5\) họ đe dọa} (Bảng~\ref{tab:security_matrix}). Bộ kiểm định AST trực tiếp bằng \texttt{sqlglot} chặn \(100\%\) các truy vấn độc hại và bom độ phức tạp AST (\(> 700\) nút) ở độ trễ trung bình \(0{,}65\text{--}0{,}74\,\text{ms}\) (\(p_{95} = 2{,}10\,\text{ms}\)), trong khi các tầng HTTP API chặn đứng giả mạo nguồn chéo CSRF (\texttt{403}), liệt kê chéo danh sách phiên \texttt{GET /api/sessions} (\texttt{403}), chiếm quyền đọc phiên hội thoại khác với sai tiêu đề \texttt{X-Session-Id} (\texttt{403}), giả mạo mã \texttt{plan\_id} thực thi SQL và leo thang đường dẫn tệp tĩnh (\texttt{../.env}). Kết quả chặn \(35/35\) mũi tấn công chứng minh hiệu lực phòng thủ trong mô hình đe dọa đã định nghĩa cho nguyên mẫu nội bộ; triển khai trên mạng công cộng vẫn cần bổ sung xác thực định danh máy chủ (OAuth 2.0 / RBAC) và kiểm thử xâm nhập độc lập.
 
 \begin{table}[!htbp]
 \centering
-\caption{Ma trận kiểm thử chống chịu tấn công theo 5 họ đối kháng (35 kịch bản V6) và các bộ kiểm định API}
+\caption{Ma trận kiểm thử chống chịu tấn công theo 5 họ đối kháng (35 kịch bản) và các bộ kiểm định API}
 \label{tab:security_matrix}
 \small
 \renewcommand{\arraystretch}{1.04}
@@ -231,4 +233,4 @@ Giao diện \texttt{/chat} và PII & Hỗ trợ gợi ý nhanh khi câu hỏi m�
 \section{Tiểu kết chương}
 \label{sec:ch5_summary}
 
-Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(220/220\) kiểm thử đơn vị và tích hợp qua \(25\) bộ, \(122/122\) ca kiểm thử web V7), đặc tính hiệu năng đơn tiến trình (\(0{,}0\%\) lỗi HTTP qua năm mức tải đồng thời \(1\text{--}64\) luồng, tổng \(5.000\) yêu cầu với ngưỡng bão hòa thông lượng \(\approx 60\) yêu cầu/giây do giới hạn GIL) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công cú pháp/giao thức, trong khi ghi nhận rõ việc chưa có xác thực OAuth 2.0/RBAC phía máy chủ). Các kết quả và giới hạn kỹ thuật này cùng với bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.
+Chương~\ref{ch:testing_security} đã đánh giá hệ thống nguyên mẫu trên cả ba phương diện: tính đúng đắn chức năng (\(220/220\) kiểm thử đơn vị và tích hợp qua \(25\) bộ, \(122/122\) ca kiểm thử web), hiệu năng chịu tải (\(0{,}0\%\) lỗi HTTP qua \(5.000\) yêu cầu ở \(1\text{--}64\) luồng với ngưỡng bão hòa \(\approx 60\) yêu cầu/giây; đo phân rã \texttt{cProfile} xác định \(90{,}7\%\text{--}96{,}7\%\) độ trễ đến từ mở kết nối PostgreSQL mới cho mỗi truy vấn và tái sử dụng kết nối nâng thông lượng lên \(269{,}4\) yêu cầu/giây) và an toàn thông tin trong mô hình đe dọa xác định (chặn \(35/35\) kịch bản thuộc \(5\) họ tấn công, ghi nhận chưa tích hợp OAuth 2.0/RBAC). Các kết quả và giới hạn này cùng bằng chứng thực nghiệm ở Chương~\ref{ch:experiments} được tổng hợp tại Phần~\ref{part:conclusion}.

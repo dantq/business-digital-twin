@@ -1,0 +1,814 @@
+{
+  "generated_at": "2026-12-10T16:55:36.056968",
+  "b1_real_demand_closed_loop_freshretailnet50k": {
+    "fresh_7d_short_review": {
+      "config": {
+        "description": "Fresh produce 7-day shelf life, R=2d review, L0=1d lead (p_late=12%, +2d)",
+        "shelf_life_days": 7,
+        "review_days": 2,
+        "lead_days": 1,
+        "p_late": 0.12,
+        "late_extra_days": 2,
+        "unit_cost": 18000.0,
+        "unit_price": 25200.0,
+        "pack_size": 6
+      },
+      "policies": {
+        "static_21d": {
+          "n_series": 50,
+          "profit_mean_m_vnd": -132.442,
+          "profit_sd_m_vnd": 23.761,
+          "profit_total_m_vnd": -6622.09,
+          "cvar10_m_vnd": -161.446,
+          "service_level_pct": 99.8,
+          "mean_lost_units": 17.24,
+          "mean_expired_units": 10758.38,
+          "cap_bind_rate_pct": 0.0
+        },
+        "base_stock_empirical_nocap": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 36.725,
+          "profit_sd_m_vnd": 11.131,
+          "profit_total_m_vnd": 1836.24,
+          "cvar10_m_vnd": 17.09,
+          "service_level_pct": 81.61,
+          "mean_lost_units": 1602.42,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "base_stock_empirical_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 36.725,
+          "profit_sd_m_vnd": 11.131,
+          "profit_total_m_vnd": 1836.24,
+          "cvar10_m_vnd": 17.09,
+          "service_level_pct": 81.61,
+          "mean_lost_units": 1602.42,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "forecast_nv_nocap": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 50.988,
+          "profit_sd_m_vnd": 10.784,
+          "profit_total_m_vnd": 2549.42,
+          "cvar10_m_vnd": 32.241,
+          "service_level_pct": 91.74,
+          "mean_lost_units": 719.44,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "forecast_nv_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 50.988,
+          "profit_sd_m_vnd": 10.784,
+          "profit_total_m_vnd": 2549.42,
+          "cvar10_m_vnd": 32.241,
+          "service_level_pct": 91.74,
+          "mean_lost_units": 719.44,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "forecast_nv_fefo_65": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 50.988,
+          "profit_sd_m_vnd": 10.784,
+          "profit_total_m_vnd": 2549.42,
+          "cvar10_m_vnd": 32.241,
+          "service_level_pct": 91.74,
+          "mean_lost_units": 719.44,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "cqr_conformal_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 51.089,
+          "profit_sd_m_vnd": 10.807,
+          "profit_total_m_vnd": 2554.43,
+          "cvar10_m_vnd": 32.337,
+          "service_level_pct": 91.81,
+          "mean_lost_units": 713.2,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        }
+      },
+      "effect_sizes": {
+        "cqr_conformal_fefo_vs_static_21d": {
+          "paired_gain_mean_m_vnd": 183.53,
+          "paired_gain_ci95_m_vnd": [
+            175.289,
+            191.398
+          ],
+          "cohens_dz": 6.302,
+          "cliffs_delta": 1.0,
+          "win_series_of_50": 50
+        },
+        "cqr_conformal_fefo_vs_base_stock_empirical_nocap": {
+          "paired_gain_mean_m_vnd": 14.364,
+          "paired_gain_ci95_m_vnd": [
+            11.904,
+            16.93
+          ],
+          "cohens_dz": 1.594,
+          "cliffs_delta": 0.652,
+          "win_series_of_50": 49
+        },
+        "cqr_conformal_fefo_vs_base_stock_empirical_fefo": {
+          "paired_gain_mean_m_vnd": 14.364,
+          "paired_gain_ci95_m_vnd": [
+            11.904,
+            16.93
+          ],
+          "cohens_dz": 1.594,
+          "cliffs_delta": 0.652,
+          "win_series_of_50": 49
+        },
+        "cqr_conformal_fefo_vs_forecast_nv_nocap": {
+          "paired_gain_mean_m_vnd": 0.1,
+          "paired_gain_ci95_m_vnd": [
+            0.034,
+            0.163
+          ],
+          "cohens_dz": 0.421,
+          "cliffs_delta": 0.007,
+          "win_series_of_50": 29
+        },
+        "forecast_nv_fefo_vs_static_21d": {
+          "paired_gain_mean_m_vnd": 183.43,
+          "paired_gain_ci95_m_vnd": [
+            175.214,
+            191.24
+          ],
+          "cohens_dz": 6.297,
+          "cliffs_delta": 1.0,
+          "win_series_of_50": 50
+        },
+        "forecast_nv_fefo_vs_base_stock_empirical_nocap": {
+          "paired_gain_mean_m_vnd": 14.264,
+          "paired_gain_ci95_m_vnd": [
+            11.779,
+            16.813
+          ],
+          "cohens_dz": 1.585,
+          "cliffs_delta": 0.647,
+          "win_series_of_50": 49
+        },
+        "forecast_nv_fefo_vs_base_stock_empirical_fefo": {
+          "paired_gain_mean_m_vnd": 14.264,
+          "paired_gain_ci95_m_vnd": [
+            11.779,
+            16.813
+          ],
+          "cohens_dz": 1.585,
+          "cliffs_delta": 0.647,
+          "win_series_of_50": 49
+        },
+        "forecast_nv_fefo_vs_forecast_nv_nocap": {
+          "paired_gain_mean_m_vnd": 0.0,
+          "paired_gain_ci95_m_vnd": [
+            0.0,
+            0.0
+          ],
+          "cohens_dz": 0.0,
+          "cliffs_delta": 0.0,
+          "win_series_of_50": 0
+        }
+      }
+    },
+    "chilled_14d_weekly_review": {
+      "config": {
+        "description": "Chilled dairy 14-day shelf life, R=7d review, L0=2d lead (p_late=12%, +3d)",
+        "shelf_life_days": 14,
+        "review_days": 7,
+        "lead_days": 2,
+        "p_late": 0.12,
+        "late_extra_days": 3,
+        "unit_cost": 18000.0,
+        "unit_price": 24500.0,
+        "pack_size": 6
+      },
+      "policies": {
+        "static_21d": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 39.33,
+          "profit_sd_m_vnd": 13.227,
+          "profit_total_m_vnd": 1966.51,
+          "cvar10_m_vnd": 24.23,
+          "service_level_pct": 100.0,
+          "mean_lost_units": 0.0,
+          "mean_expired_units": 905.42,
+          "cap_bind_rate_pct": 0.0
+        },
+        "base_stock_empirical_nocap": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 38.648,
+          "profit_sd_m_vnd": 9.606,
+          "profit_total_m_vnd": 1932.38,
+          "cvar10_m_vnd": 20.801,
+          "service_level_pct": 86.85,
+          "mean_lost_units": 1145.42,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "base_stock_empirical_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 33.13,
+          "profit_sd_m_vnd": 9.8,
+          "profit_total_m_vnd": 1656.5,
+          "cvar10_m_vnd": 14.674,
+          "service_level_pct": 82.75,
+          "mean_lost_units": 1503.26,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 12.0
+        },
+        "forecast_nv_nocap": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 51.403,
+          "profit_sd_m_vnd": 9.339,
+          "profit_total_m_vnd": 2570.15,
+          "cvar10_m_vnd": 35.878,
+          "service_level_pct": 96.36,
+          "mean_lost_units": 317.1,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "forecast_nv_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 41.044,
+          "profit_sd_m_vnd": 8.067,
+          "profit_total_m_vnd": 2052.21,
+          "cvar10_m_vnd": 27.57,
+          "service_level_pct": 88.64,
+          "mean_lost_units": 989.98,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 100.0
+        },
+        "forecast_nv_fefo_65": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 48.414,
+          "profit_sd_m_vnd": 8.988,
+          "profit_total_m_vnd": 2420.7,
+          "cvar10_m_vnd": 33.638,
+          "service_level_pct": 94.13,
+          "mean_lost_units": 511.74,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 100.0
+        },
+        "cqr_conformal_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 41.044,
+          "profit_sd_m_vnd": 8.067,
+          "profit_total_m_vnd": 2052.21,
+          "cvar10_m_vnd": 27.57,
+          "service_level_pct": 88.64,
+          "mean_lost_units": 989.98,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 100.0
+        }
+      },
+      "effect_sizes": {
+        "cqr_conformal_fefo_vs_static_21d": {
+          "paired_gain_mean_m_vnd": 1.714,
+          "paired_gain_ci95_m_vnd": [
+            -1.473,
+            4.783
+          ],
+          "cohens_dz": 0.155,
+          "cliffs_delta": 0.203,
+          "win_series_of_50": 29
+        },
+        "cqr_conformal_fefo_vs_base_stock_empirical_nocap": {
+          "paired_gain_mean_m_vnd": 2.397,
+          "paired_gain_ci95_m_vnd": [
+            -0.367,
+            5.071
+          ],
+          "cohens_dz": 0.244,
+          "cliffs_delta": 0.108,
+          "win_series_of_50": 28
+        },
+        "cqr_conformal_fefo_vs_base_stock_empirical_fefo": {
+          "paired_gain_mean_m_vnd": 7.914,
+          "paired_gain_ci95_m_vnd": [
+            4.893,
+            10.847
+          ],
+          "cohens_dz": 0.746,
+          "cliffs_delta": 0.425,
+          "win_series_of_50": 40
+        },
+        "cqr_conformal_fefo_vs_forecast_nv_nocap": {
+          "paired_gain_mean_m_vnd": -10.359,
+          "paired_gain_ci95_m_vnd": [
+            -11.046,
+            -9.661
+          ],
+          "cohens_dz": -4.189,
+          "cliffs_delta": -0.579,
+          "win_series_of_50": 0
+        },
+        "forecast_nv_fefo_vs_static_21d": {
+          "paired_gain_mean_m_vnd": 1.714,
+          "paired_gain_ci95_m_vnd": [
+            -1.473,
+            4.783
+          ],
+          "cohens_dz": 0.155,
+          "cliffs_delta": 0.203,
+          "win_series_of_50": 29
+        },
+        "forecast_nv_fefo_vs_base_stock_empirical_nocap": {
+          "paired_gain_mean_m_vnd": 2.397,
+          "paired_gain_ci95_m_vnd": [
+            -0.367,
+            5.071
+          ],
+          "cohens_dz": 0.244,
+          "cliffs_delta": 0.108,
+          "win_series_of_50": 28
+        },
+        "forecast_nv_fefo_vs_base_stock_empirical_fefo": {
+          "paired_gain_mean_m_vnd": 7.914,
+          "paired_gain_ci95_m_vnd": [
+            4.893,
+            10.847
+          ],
+          "cohens_dz": 0.746,
+          "cliffs_delta": 0.425,
+          "win_series_of_50": 40
+        },
+        "forecast_nv_fefo_vs_forecast_nv_nocap": {
+          "paired_gain_mean_m_vnd": -10.359,
+          "paired_gain_ci95_m_vnd": [
+            -11.046,
+            -9.661
+          ],
+          "cohens_dz": -4.189,
+          "cliffs_delta": -0.579,
+          "win_series_of_50": 0
+        }
+      }
+    },
+    "chilled_14d_deploy_R16_L5": {
+      "config": {
+        "description": "Deployed system config: 14-day shelf life, R=16d review, L0=5d lead (p_late=12%, +3d)",
+        "shelf_life_days": 14,
+        "review_days": 16,
+        "lead_days": 5,
+        "p_late": 0.12,
+        "late_extra_days": 3,
+        "unit_cost": 18000.0,
+        "unit_price": 24500.0,
+        "pack_size": 6
+      },
+      "policies": {
+        "static_21d": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 39.264,
+          "profit_sd_m_vnd": 9.87,
+          "profit_total_m_vnd": 1963.18,
+          "cvar10_m_vnd": 20.544,
+          "service_level_pct": 89.51,
+          "mean_lost_units": 913.52,
+          "mean_expired_units": 148.44,
+          "cap_bind_rate_pct": 0.0
+        },
+        "base_stock_empirical_nocap": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 27.273,
+          "profit_sd_m_vnd": 7.669,
+          "profit_total_m_vnd": 1363.64,
+          "cvar10_m_vnd": 12.88,
+          "service_level_pct": 78.61,
+          "mean_lost_units": 1864.04,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 0.0
+        },
+        "base_stock_empirical_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": -25.067,
+          "profit_sd_m_vnd": 8.973,
+          "profit_total_m_vnd": -1253.35,
+          "cvar10_m_vnd": -41.972,
+          "service_level_pct": 39.58,
+          "mean_lost_units": 5264.2,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 7.3
+        },
+        "forecast_nv_nocap": {
+          "n_series": 50,
+          "profit_mean_m_vnd": 38.672,
+          "profit_sd_m_vnd": 12.148,
+          "profit_total_m_vnd": 1933.59,
+          "cvar10_m_vnd": 18.48,
+          "service_level_pct": 93.26,
+          "mean_lost_units": 587.1,
+          "mean_expired_units": 456.58,
+          "cap_bind_rate_pct": 0.0
+        },
+        "forecast_nv_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": -18.218,
+          "profit_sd_m_vnd": 5.493,
+          "profit_total_m_vnd": -910.88,
+          "cvar10_m_vnd": -29.194,
+          "service_level_pct": 44.67,
+          "mean_lost_units": 4821.04,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 100.0
+        },
+        "forecast_nv_fefo_65": {
+          "n_series": 50,
+          "profit_mean_m_vnd": -10.963,
+          "profit_sd_m_vnd": 4.67,
+          "profit_total_m_vnd": -548.15,
+          "cvar10_m_vnd": -20.461,
+          "service_level_pct": 50.06,
+          "mean_lost_units": 4351.36,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 100.0
+        },
+        "cqr_conformal_fefo": {
+          "n_series": 50,
+          "profit_mean_m_vnd": -18.218,
+          "profit_sd_m_vnd": 5.493,
+          "profit_total_m_vnd": -910.88,
+          "cvar10_m_vnd": -29.194,
+          "service_level_pct": 44.67,
+          "mean_lost_units": 4821.04,
+          "mean_expired_units": 0.0,
+          "cap_bind_rate_pct": 100.0
+        }
+      },
+      "effect_sizes": {
+        "cqr_conformal_fefo_vs_static_21d": {
+          "paired_gain_mean_m_vnd": -57.481,
+          "paired_gain_ci95_m_vnd": [
+            -61.038,
+            -53.774
+          ],
+          "cohens_dz": -4.464,
+          "cliffs_delta": -1.0,
+          "win_series_of_50": 0
+        },
+        "cqr_conformal_fefo_vs_base_stock_empirical_nocap": {
+          "paired_gain_mean_m_vnd": -45.49,
+          "paired_gain_ci95_m_vnd": [
+            -47.454,
+            -43.448
+          ],
+          "cohens_dz": -6.289,
+          "cliffs_delta": -1.0,
+          "win_series_of_50": 0
+        },
+        "cqr_conformal_fefo_vs_base_stock_empirical_fefo": {
+          "paired_gain_mean_m_vnd": 6.85,
+          "paired_gain_ci95_m_vnd": [
+            5.705,
+            8.01
+          ],
+          "cohens_dz": 1.688,
+          "cliffs_delta": 0.514,
+          "win_series_of_50": 50
+        },
+        "cqr_conformal_fefo_vs_forecast_nv_nocap": {
+          "paired_gain_mean_m_vnd": -56.889,
+          "paired_gain_ci95_m_vnd": [
+            -61.543,
+            -52.626
+          ],
+          "cohens_dz": -3.489,
+          "cliffs_delta": -1.0,
+          "win_series_of_50": 0
+        },
+        "forecast_nv_fefo_vs_static_21d": {
+          "paired_gain_mean_m_vnd": -57.481,
+          "paired_gain_ci95_m_vnd": [
+            -61.038,
+            -53.774
+          ],
+          "cohens_dz": -4.464,
+          "cliffs_delta": -1.0,
+          "win_series_of_50": 0
+        },
+        "forecast_nv_fefo_vs_base_stock_empirical_nocap": {
+          "paired_gain_mean_m_vnd": -45.49,
+          "paired_gain_ci95_m_vnd": [
+            -47.454,
+            -43.448
+          ],
+          "cohens_dz": -6.289,
+          "cliffs_delta": -1.0,
+          "win_series_of_50": 0
+        },
+        "forecast_nv_fefo_vs_base_stock_empirical_fefo": {
+          "paired_gain_mean_m_vnd": 6.85,
+          "paired_gain_ci95_m_vnd": [
+            5.705,
+            8.01
+          ],
+          "cohens_dz": 1.688,
+          "cliffs_delta": 0.514,
+          "win_series_of_50": 50
+        },
+        "forecast_nv_fefo_vs_forecast_nv_nocap": {
+          "paired_gain_mean_m_vnd": -56.889,
+          "paired_gain_ci95_m_vnd": [
+            -61.543,
+            -52.626
+          ],
+          "cohens_dz": -3.489,
+          "cliffs_delta": -1.0,
+          "win_series_of_50": 0
+        }
+      }
+    }
+  },
+  "b2_fefo_cap_sensitivity_weekly_vs_deployed": {
+    "weekly_R7_L2": [
+      {
+        "tau_pct": 50,
+        "profit_mean_m_vnd": 32.284,
+        "cvar10_m_vnd": 18.652,
+        "service_level_pct": 82.12,
+        "mean_lost_units": 1557.68,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 55,
+        "profit_mean_m_vnd": 39.585,
+        "cvar10_m_vnd": 22.994,
+        "service_level_pct": 87.56,
+        "mean_lost_units": 1084.16,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 60,
+        "profit_mean_m_vnd": 39.585,
+        "cvar10_m_vnd": 22.994,
+        "service_level_pct": 87.56,
+        "mean_lost_units": 1084.16,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 65,
+        "profit_mean_m_vnd": 46.982,
+        "cvar10_m_vnd": 29.543,
+        "service_level_pct": 93.07,
+        "mean_lost_units": 604.14,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 70,
+        "profit_mean_m_vnd": 49.954,
+        "cvar10_m_vnd": 32.524,
+        "service_level_pct": 95.29,
+        "mean_lost_units": 410.58,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 0.0
+      },
+      {
+        "tau_pct": 80,
+        "profit_mean_m_vnd": 49.954,
+        "cvar10_m_vnd": 32.524,
+        "service_level_pct": 95.29,
+        "mean_lost_units": 410.58,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 0.0
+      },
+      {
+        "tau_pct": 100,
+        "profit_mean_m_vnd": 49.954,
+        "cvar10_m_vnd": 32.524,
+        "service_level_pct": 95.29,
+        "mean_lost_units": 410.58,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 0.0
+      }
+    ],
+    "deployed_R16_L5": [
+      {
+        "tau_pct": 50,
+        "profit_mean_m_vnd": -24.503,
+        "cvar10_m_vnd": -37.396,
+        "service_level_pct": 40.0,
+        "mean_lost_units": 5227.72,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 55,
+        "profit_mean_m_vnd": -18.218,
+        "cvar10_m_vnd": -29.198,
+        "service_level_pct": 44.67,
+        "mean_lost_units": 4821.04,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 60,
+        "profit_mean_m_vnd": -18.218,
+        "cvar10_m_vnd": -29.198,
+        "service_level_pct": 44.67,
+        "mean_lost_units": 4821.04,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 65,
+        "profit_mean_m_vnd": -10.964,
+        "cvar10_m_vnd": -20.466,
+        "service_level_pct": 50.06,
+        "mean_lost_units": 4351.36,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 70,
+        "profit_mean_m_vnd": -3.63,
+        "cvar10_m_vnd": -11.703,
+        "service_level_pct": 55.51,
+        "mean_lost_units": 3876.28,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 80,
+        "profit_mean_m_vnd": 3.602,
+        "cvar10_m_vnd": -3.148,
+        "service_level_pct": 60.89,
+        "mean_lost_units": 3407.48,
+        "mean_expired_units": 0.0,
+        "cap_bind_rate_pct": 100.0
+      },
+      {
+        "tau_pct": 100,
+        "profit_mean_m_vnd": 38.934,
+        "cvar10_m_vnd": 22.062,
+        "service_level_pct": 93.68,
+        "mean_lost_units": 550.98,
+        "mean_expired_units": 472.74,
+        "cap_bind_rate_pct": 0.0
+      }
+    ]
+  },
+  "b3_30seed_effect_sizes_and_r7_r14_reconciliation": {
+    "baseline": {
+      "n_seeds": 30,
+      "static_21d": {
+        "profit_mean_m_vnd": 292.04,
+        "profit_sd_m_vnd": 34.8,
+        "expired_mean": 1483.6,
+        "service_pct": 96.48
+      },
+      "emp_base_stock_nocap": {
+        "profit_mean_m_vnd": 415.79,
+        "profit_sd_m_vnd": 20.59,
+        "expired_mean": 269.7,
+        "service_pct": 99.65
+      },
+      "newsvendor_R7": {
+        "profit_mean_m_vnd": 421.24,
+        "profit_sd_m_vnd": 33.42,
+        "expired_mean": 174.8,
+        "expired_reduction_vs_static_pct": 88.22,
+        "service_pct": 99.47
+      },
+      "newsvendor_R14": {
+        "profit_mean_m_vnd": 438.06,
+        "profit_sd_m_vnd": 37.49,
+        "expired_mean": 569.6,
+        "expired_reduction_vs_static_pct": 61.61,
+        "service_pct": 99.95
+      },
+      "effect_sizes": {
+        "nv14_vs_static21d": {
+          "paired_gain_m_vnd": 146.02,
+          "cohens_dz": 5.335,
+          "cliffs_delta": 0.998
+        },
+        "nv7_vs_static21d": {
+          "paired_gain_m_vnd": 129.2,
+          "cohens_dz": 5.442,
+          "cliffs_delta": 0.996
+        },
+        "nv14_vs_emp_base_stock": {
+          "paired_gain_m_vnd": 22.27,
+          "cohens_dz": 0.678,
+          "cliffs_delta": 0.367
+        },
+        "nv7_vs_emp_base_stock": {
+          "paired_gain_m_vnd": 5.44,
+          "cohens_dz": 0.201,
+          "cliffs_delta": 0.151
+        }
+      }
+    },
+    "demand_surge": {
+      "n_seeds": 30,
+      "static_21d": {
+        "profit_mean_m_vnd": 481.56,
+        "profit_sd_m_vnd": 46.22,
+        "expired_mean": 2207.2,
+        "service_pct": 96.35
+      },
+      "emp_base_stock_nocap": {
+        "profit_mean_m_vnd": 666.16,
+        "profit_sd_m_vnd": 34.61,
+        "expired_mean": 287.4,
+        "service_pct": 99.69
+      },
+      "newsvendor_R7": {
+        "profit_mean_m_vnd": 675.81,
+        "profit_sd_m_vnd": 37.85,
+        "expired_mean": 164.1,
+        "expired_reduction_vs_static_pct": 92.56,
+        "service_pct": 99.49
+      },
+      "newsvendor_R14": {
+        "profit_mean_m_vnd": 704.9,
+        "profit_sd_m_vnd": 45.6,
+        "expired_mean": 660.4,
+        "expired_reduction_vs_static_pct": 70.08,
+        "service_pct": 99.96
+      },
+      "effect_sizes": {
+        "nv14_vs_static21d": {
+          "paired_gain_m_vnd": 223.35,
+          "cohens_dz": 5.73,
+          "cliffs_delta": 1.0
+        },
+        "nv7_vs_static21d": {
+          "paired_gain_m_vnd": 194.25,
+          "cohens_dz": 5.539,
+          "cliffs_delta": 0.998
+        },
+        "nv14_vs_emp_base_stock": {
+          "paired_gain_m_vnd": 38.75,
+          "cohens_dz": 0.97,
+          "cliffs_delta": 0.449
+        },
+        "nv7_vs_emp_base_stock": {
+          "paired_gain_m_vnd": 9.65,
+          "cohens_dz": 0.327,
+          "cliffs_delta": 0.138
+        }
+      }
+    },
+    "supply_shock": {
+      "n_seeds": 30,
+      "static_21d": {
+        "profit_mean_m_vnd": 38.74,
+        "profit_sd_m_vnd": 53.61,
+        "expired_mean": 1317.9,
+        "service_pct": 86.11
+      },
+      "emp_base_stock_nocap": {
+        "profit_mean_m_vnd": 149.36,
+        "profit_sd_m_vnd": 32.26,
+        "expired_mean": 231.5,
+        "service_pct": 89.57
+      },
+      "newsvendor_R7": {
+        "profit_mean_m_vnd": 144.17,
+        "profit_sd_m_vnd": 41.96,
+        "expired_mean": 166.6,
+        "expired_reduction_vs_static_pct": 87.36,
+        "service_pct": 89.77
+      },
+      "newsvendor_R14": {
+        "profit_mean_m_vnd": 195.92,
+        "profit_sd_m_vnd": 59.87,
+        "expired_mean": 486.5,
+        "expired_reduction_vs_static_pct": 63.09,
+        "service_pct": 95.78
+      },
+      "effect_sizes": {
+        "nv14_vs_static21d": {
+          "paired_gain_m_vnd": 157.18,
+          "cohens_dz": 4.824,
+          "cliffs_delta": 0.94
+        },
+        "nv7_vs_static21d": {
+          "paired_gain_m_vnd": 105.43,
+          "cohens_dz": 3.534,
+          "cliffs_delta": 0.878
+        },
+        "nv14_vs_emp_base_stock": {
+          "paired_gain_m_vnd": 46.55,
+          "cohens_dz": 0.839,
+          "cliffs_delta": 0.524
+        },
+        "nv7_vs_emp_base_stock": {
+          "paired_gain_m_vnd": -5.19,
+          "cohens_dz": -0.139,
+          "cliffs_delta": -0.049
+        }
+      }
+    }
+  }
+}

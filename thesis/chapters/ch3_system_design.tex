@@ -203,7 +203,7 @@ Luồng công cụ đơn định (Bảng~\ref{tab:deterministic_tools}) xử lý
 
 Đối với các câu hỏi thống kê số liệu tùy biến không thuộc danh mục công cụ cố định, luồng Text-to-SQL biên dịch câu hỏi qua khung ngữ nghĩa năm thành phần~\eqref{eq:semantic_frame} theo quy trình hai pha HTTP. Ở pha chuẩn bị (\texttt{POST /api/prepare}), hệ thống phân tích chỉ tiêu, thời gian, chiều nhóm và bộ lọc để sinh truy vấn SQL ứng viên, kiểm định cây AST theo \eqref{eq:ast_guard}, tạo bản giải thích tiếng Việt và lưu kế hoạch vào bộ đệm \(8\) phân đoạn (hạn lưu \(600\,\text{s}\)). Ở pha thực thi (\texttt{POST /api/execute}), máy chủ chỉ chạy truy vấn khi nhận mã \texttt{plan\_id} hợp lệ thuộc đúng phiên, giới hạn đồng thời bởi semaphore \(16\) khe trên vai trò cơ sở dữ liệu chỉ đọc và lưu ngữ cảnh phiên trong \(7.200\,\text{s}\). Mô hình ngôn ngữ nhỏ chạy cục bộ qua Ollama mặc định là \texttt{eos-copilot:latest} (tinh chỉnh chỉ dẫn trên nền \texttt{Qwen2.5-7B-Instruct} lượng tử hóa \texttt{Q4\_K\_M}, \(7{,}6\) tỷ tham số \cite{qwen2024qwen25}; hỗ trợ thêm \texttt{qwen2.5:1.5b} cho thí nghiệm đối chứng loại trừ). Trong kiến trúc này, SLM chỉ đóng vai trò phụ trợ chọn mẫu báo cáo khi câu hỏi vượt khung từ vựng hoặc sinh đoạn tóm tắt từ kết quả JSON đã truy vấn xong, không có quyền thực thi SQL bỏ qua bộ kiểm định AST.
 
-Để khắc phục lỗi mất bộ lọc từng gặp ở phiên bản V6 khi người dùng đổi chỉ tiêu đột ngột ở lượt thứ \(3\text{--}5\) (Mục~\ref{sec:chatbot_eval}), toán tử chuyển tiếp hội thoại \(\Psi\) trong \eqref{eq:semantic_frame} được hiện thực hóa bằng cấu trúc trạng thái định phiên bản (\texttt{conversation\_state.py}, chi tiết tệp tại Phụ lục~\ref{app:source_tree}).
+Để khắc phục lỗi mất bộ lọc từng gặp ở cơ chế ghép chuỗi ngữ cảnh ban đầu khi người dùng đổi chỉ tiêu đột ngột ở lượt thứ \(3\text{--}5\) (Mục~\ref{sec:chatbot_eval}), toán tử chuyển tiếp hội thoại \(\Psi\) trong \eqref{eq:semantic_frame} được hiện thực hóa bằng cấu trúc trạng thái định phiên bản (\texttt{conversation\_state.py}, chi tiết tệp tại Phụ lục~\ref{app:source_tree}).
 
 Về cấu trúc và an toàn đồng thời, mỗi phiên duy trì một khóa tái nhập riêng (\texttt{RLock}) cùng nhãn phiên bản tăng đơn điệu \texttt{state\_version}, tách biệt sáu phép chuyển đổi trạng thái (\texttt{INIT}, \texttt{UPDATE}, \texttt{ADD}, \texttt{RESET}, \texttt{NOOP\_CLARIFY}, \texttt{NOOP\_ABSTAIN}) để chỉ cập nhật các khe bị tác động.
 
@@ -374,20 +374,19 @@ Hình~\ref{fig:ui_cockpit_overview} và Hình~\ref{fig:ui_chat_hybrid} minh họ
 \begin{figure}[!htbp]
 \centering
 \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
-\fcolorbox{BorderGray}{white}{\includegraphics[width=0.76\textwidth,height=4.30cm,keepaspectratio]{figures/ui_cockpit_overview.png}}
+\fcolorbox{BorderGray}{white}{\includegraphics[width=0.98\textwidth]{figures/ui_cockpit_overview.png}}
 \caption{Giao diện Bảng điều hành tám thẻ tại mốc đồng bộ 10/12/2026 hiển thị bộ chọn bốn vai trò, nút chế độ PII, các thao tác đơn mua tiếng Việt và bộ lọc ngày dd/mm/yyyy}
 \label{fig:ui_cockpit_overview}
 \end{figure}
 
+\clearpage
 \begin{figure}[H]
 \centering
-\vspace{-4pt}
 \setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.6pt}%
-\fcolorbox{BorderGray}{white}{\includegraphics[width=0.76\textwidth,height=4.30cm,keepaspectratio]{figures/ui_chat_hybrid.png}}
-\caption{Giao diện trợ lý phân tích AI (\texttt{/chat}) trên phiên bản hoàn thiện hiển thị thẻ xác nhận hai bước, bản xem trước SQL chỉ đọc qua kiểm định AST, nhãn động cơ đã Việt hóa và định dạng ngày dd/mm/yyyy}
+\fcolorbox{BorderGray}{white}{\includegraphics[width=0.96\textwidth]{figures/ui_chat_hybrid.png}}
+\caption{Giao diện trợ lý phân tích AI (\texttt{/chat}) hiển thị thẻ xác nhận hai bước, bản xem trước SQL chỉ đọc qua kiểm định AST, nhãn động cơ đã Việt hóa và định dạng ngày dd/mm/yyyy}
 \label{fig:ui_chat_hybrid}
 \end{figure}
-\vspace{-4pt}
 
 \section{Tiểu kết chương}
 \label{sec:ch3_summary}

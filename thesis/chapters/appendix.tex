@@ -2,58 +2,59 @@
 \label{app:reproducibility}
 \vspace{-12pt}
 
-{\setlength{\parskip}{1.2pt}
-Phụ lục này cung cấp lệnh tái lập thí nghiệm cho thẻ phát hành cơ sở \texttt{thesis-final-2026-12-09} (V6), thẻ nâng cấp hội thoại \texttt{thesis-v7-multiturn-2026-12-09} (V7) và bản hiệu đính hoàn thiện \texttt{thesis-v8-final-2026-12-10} (V8) trên kho \url{https://github.com/dantq/business-digital-twin} (trình diễn trực tuyến: \url{https://dantq.github.io/business-digital-twin/}). Môi trường gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama nạp \texttt{eos-copilot:latest} (\texttt{Qwen2.5-7B-Instruct Q4\_K\_M} \cite{qwen2024qwen25}) cùng \texttt{qwen2.5:1.5b} (đối chứng loại trừ).
+{\setlength{\parskip}{0.8pt}
+Phụ lục này tập trung các thẻ phát hành (\texttt{thesis-final-2026-12-09}, \texttt{thesis-v7-multiturn-2026-12-09}, \texttt{thesis-v8-final-2026-12-10}, \texttt{thesis-v8.1-final-2026-12-10}, \texttt{thesis-v9-final-2026-12-10}) trên kho \url{https://github.com/dantq/business-digital-twin} (trình diễn: \url{https://dantq.github.io/business-digital-twin/}). Môi trường gồm Python \(3.14\), PostgreSQL \(18\), \texttt{sqlglot} \(30.27.0\) \cite{sqlglot2026} và Ollama (\texttt{eos-copilot:latest}, \texttt{qwen2.5:1.5b} \cite{qwen2024qwen25}).
 
-\vspace{-12pt}
+\vspace{-14pt}
 \section{Lệnh tái lập các bộ thí nghiệm khoa học}
 \label{app:exp_commands}
-\vspace{-5pt}
-Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(220\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}; Bảng~\ref{tab:cmd_to_json} đối chiếu nhanh từng kịch bản thực nghiệm với tệp JSON đầu ra tương ứng.
+\vspace{-6pt}
+Các thí nghiệm tại Chương~\ref{ch:experiments}--\ref{ch:testing_security} và \(220\) bài kiểm thử chạy qua Đoạn mã~\ref{lst:exp_cmds}; Bảng~\ref{tab:cmd_to_json} đối chiếu kịch bản với tệp JSON đầu ra.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.3pt}{7.3pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập thí nghiệm khoa học V5/V6/V7/V8, kiểm chứng băm SHA-256 và 220 bài kiểm thử tự động}]
-git checkout thesis-v8-final-2026-12-10   # or V7 / V6 baseline tags
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.0pt}{6.8pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:exp_cmds},caption={Lệnh tái lập toàn bộ thí nghiệm khoa học (bao gồm các thí nghiệm dữ liệu thật V9), kiểm chứng SHA-256 và 220 bài kiểm thử}]
+git checkout thesis-v9-final-2026-12-10
 python scripts/experiment_freshretailnet_rigor_v6.py
 python scripts/experiment_inventory_rigor_v6.py
+python scripts/experiment_clv_uci_and_unified_v9.py
+python scripts/experiment_inventory_real_demand_v9.py
+python scripts/experiment_conformal_diagnostics_and_profiling_v9.py
 python scripts/benchmark_scientific_upgrades.py
-python scripts/experiment_forecast_inventory_scenarios.py
-python scripts/experiment_supplemental_verification.py
-python scripts/experiment_clv_calibration_audit.py
 TEST_DATABASE_URL="dbname=postgres" PYTHONPATH=src python -m unittest discover -s tests -p "test_*.py" -v
-python scripts/verify_thesis_reproducibility_v8.py
+python scripts/verify_thesis_reproducibility_v9.py
 \end{lstlisting}
 
 \begin{table}[H]
 \centering
-\vspace{-4pt}
+\vspace{-6pt}
 \caption{Ánh xạ các kịch bản thực nghiệm chính tới tệp JSON kết quả trong thư mục \texttt{docs/}}
 \label{tab:cmd_to_json}
-\fontsize{6.9pt}{8.0pt}\selectfont
-\renewcommand{\arraystretch}{0.94}
+\fontsize{6.4pt}{7.2pt}\selectfont
+\renewcommand{\arraystretch}{0.88}
 \begin{tabular}{@{}L{6.5cm}L{7.9cm}@{}}
 \toprule
 \textbf{Kịch bản chạy (\texttt{scripts/})} & \textbf{Tệp kết quả sinh ra (\texttt{docs/})} \\
 \midrule
 \texttt{experiment\_freshretailnet\_rigor\_v6.py} & \texttt{EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json} \\
 \texttt{experiment\_inventory\_rigor\_v6.py} & \texttt{EXPERIMENT-INVENTORY-RIGOR-V6.json} \\
-\texttt{experiment\_ai\_system\_rigor\_v6.py} & \texttt{EXPERIMENT-AI-SYSTEM-RIGOR-V6.json} \\
-\texttt{build\_v7\_locked\_benchmark.py} & \texttt{BENCHMARK-MULTITURN-V7-LOCKED.json} (SHA-256) \\
-\texttt{experiment\_multiturn\_rigor\_v7.py} & \texttt{EXPERIMENT-MULTITURN-RIGOR-V7.json} \\
-\texttt{verify\_thesis\_reproducibility\_v8.py} & \texttt{REPRODUCIBILITY-MANIFEST-V8.json} \\
+\texttt{experiment\_clv\_uci\_and\_unified\_v9.py} & \texttt{EXPERIMENT-CLV-UCI-V9.json} (UCI thật \& cắt chung 31/05) \\
+\texttt{experiment\_inventory\_real\_demand\_v9.py} & \texttt{EXPERIMENT-INVENTORY-REAL-DEMAND-V9.json} (cầu thật \& Base-Stock) \\
+\texttt{experiment\_conformal\_diagnostics\_and\_profiling\_v9.py} & \texttt{EXPERIMENT-CONFORMAL-DIAGNOSTICS-V9.json} (Ljung--Box, W3, cProfile) \\
+\texttt{experiment\_multiturn\_rigor\_v7.py} & \texttt{EXPERIMENT-MULTITURN-RIGOR-V7.json} \& bộ khóa SHA-256 \\
+\texttt{verify\_thesis\_reproducibility\_v9.py} & \texttt{REPRODUCIBILITY-MANIFEST-V9.json} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\vspace{-12pt}
-\section{Lệnh kiểm thử web, bộ chuẩn 250 câu AI, hội thoại V7 và ma trận tải}
+\vspace{-14pt}
+\section{Lệnh kiểm thử web, bộ chuẩn 250 câu AI, hội thoại đa lượt và ma trận tải}
 \label{app:qa_commands}
-\vspace{-5pt}
-Sau khi bật máy chủ cổng \texttt{8765}, các bộ kiểm thử web, \(250\) câu AI, bộ khóa đa lượt V7 và áp lực chạy theo Đoạn mã~\ref{lst:qa_cmds}.
+\vspace{-6pt}
+Sau khi bật máy chủ cổng \texttt{8765}, các bộ kiểm thử web, \(250\) câu AI, bộ khóa đa lượt và áp lực chạy theo Đoạn mã~\ref{lst:qa_cmds}.
 
-\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.3pt}{7.3pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy bộ chuẩn 250 câu AI, hội thoại V7, ma trận tải 5.000 req và 1.500 ca}]
+\begin{lstlisting}[style=bashstyle,basicstyle=\ttfamily\fontsize{6.0pt}{6.8pt}\selectfont,aboveskip=1pt,belowskip=0pt,label={lst:qa_cmds},caption={Lệnh khởi động máy chủ và chạy bộ chuẩn 250 câu AI, hội thoại đa lượt, ma trận tải 5.000 req và 1.500 ca}]
 python scripts/start_analytics.py
 python scripts/experiment_ai_system_rigor_v6.py
-python scripts/build_v7_locked_benchmark.py      # verify SHA-256 locked V7 benchmark
+python scripts/build_v7_locked_benchmark.py      # verify SHA-256 locked benchmark
 python scripts/experiment_multiturn_rigor_v7.py
 python scripts/comprehensive_web_qa_suite.py
 python scripts/experiment_chatbot_50_holdout.py
@@ -67,22 +68,26 @@ node scripts/audit_full_ui_clickthrough.mjs
 \label{app:artifacts}
 \vspace{-10pt}
 
-\section{Danh mục 19 tệp JSON thực nghiệm và bản kê tái lập SHA-256}
+\section{Danh mục 23 tệp JSON thực nghiệm và bản kê tái lập SHA-256}
 \label{app:artifact_list}
 \vspace{-4pt}
-Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(16\) tệp JSON kết quả thực nghiệm cùng \(3\) bản kê mã băm SHA-256 (V6, V7 và V8) lưu trong thư mục \texttt{docs/} (Bảng~\ref{tab:artifact_index}).
+Toàn bộ bảng số liệu và chỉ số kiểm định trong khóa luận được đối chiếu trực tiếp từ \(19\) tệp JSON kết quả thực nghiệm cùng \(4\) bản kê mã băm SHA-256 (V6, V7, V8 và V9) lưu trong thư mục \texttt{docs/} (Bảng~\ref{tab:artifact_index}).
 
 \begin{table}[H]
 \centering
 \vspace{-6pt}
-\caption{Danh mục 19 tệp kết quả thực nghiệm và bản kê đối chiếu SHA-256 của khóa luận}
+\caption{Danh mục 23 tệp kết quả thực nghiệm và bản kê đối chiếu SHA-256 của khóa luận}
 \label{tab:artifact_index}
-\fontsize{6.8pt}{8.0pt}\selectfont
-\renewcommand{\arraystretch}{0.92}
+\fontsize{6.3pt}{7.3pt}\selectfont
+\renewcommand{\arraystretch}{0.87}
 \begin{tabular}{@{}L{6.6cm}L{7.8cm}@{}}
 \toprule
 \textbf{Đường dẫn tệp báo cáo} & \textbf{Nội dung kiểm chứng chính} \\
 \midrule
+\texttt{docs/EXPERIMENT-CLV-UCI-V9.json} & BG/NBD, Gamma--Gamma và CLV \(183\) ngày trên \(4.966\) khách hàng thật UCI Online Retail II; mốc cắt thống nhất 31/05/2026 trên nội bộ và kiểm chứng chuẩn hóa \(p_{\text{GG}}\). \\
+\texttt{docs/EXPERIMENT-INVENTORY-REAL-DEMAND-V9.json} & Tồn kho khép kín Panel--ETS + CQR trên \(50\) chuỗi cầu thật FreshRetailNet-50K, chuẩn mạnh Base-Stock phân vị thực nghiệm, độ nhạy \(R=7\) vs \(R=16\) và cỡ hiệu ứng \(d_z/\delta\). \\
+\texttt{docs/EXPERIMENT-CONFORMAL-DIAGNOSTICS-V9.json} & Kiểm định tự tương quan Ljung--Box, tương quan chéo cửa hàng, Conformal theo khối, chẩn đoán \texttt{W3}, thống nhất dòng tiền 04/12/2026 (KTC Wilson) và \texttt{cProfile} tải đồng thời. \\
+\texttt{docs/REPRODUCIBILITY-MANIFEST-V9.json} & Bản kê hoàn thiện cuối cùng (\texttt{thesis-v9-final-2026-12-10}): \(23\) tệp JSON, kiểm tra bảo toàn V6/V7/V8 và mã băm SHA-256 toàn bộ sản phẩm. \\
 \texttt{docs/EXPERIMENT-FRESHRETAILNET-RIGOR-V6.json} & Che khuất cầu giờ thực có ground truth (\(1.504\) ngày, \texttt{S1--S5}), gốc trượt \(5\) cửa sổ (\(N=1.750\)), CQR tách mẫu nghiêm ngặt và \(3\) tầng sản lượng (\(150\) chuỗi). \\
 \texttt{docs/EXPERIMENT-INVENTORY-RIGOR-V6.json} & Ghép cặp \(1.000\) kịch bản (\(\mathrm{CVaR}_{10\%}\), \(\mathrm{CVaR}_{3\%}\)), \(30\) hạt giống \(\times\ 3\) chế độ (\(2.160\) tập), độ nhạy trần FEFO \(50\%\text{--}100\%\) và bội số kiện \(6\text{--}48\). \\
 \texttt{docs/EXPERIMENT-AI-SYSTEM-RIGOR-V6.json} & Đánh giá cơ sở V6: BG/NBD nhóm \(Q_2\text{--}Q_4\) \& \(\mathrm{ROC\text{-}AUC}\), Gamma--Gamma, bộ chuẩn \(250\) câu AI và ma trận tải \(1\text{--}64\) luồng (\(5.000\) yêu cầu). \\
@@ -171,9 +176,9 @@ Kho mã nguồn được tổ chức phân tầng rõ ràng giữa mô-đun mô 
 Mô phỏng doanh nghiệp & \texttt{src/twin/} & Sinh dữ liệu kế toán kép, lô FEFO, công nợ nhiều đợt và bất biến CSDL \\
 Phân tích định lượng & \texttt{src/retail\_app/} & Dự báo chuỗi/Panel, CQR/ACI, Newsvendor FEFO, BG/NBD -- Gamma--Gamma \\
 Trợ lý AI đa lượt & \texttt{assistant.py}, \texttt{sql\_chat.py}, \texttt{conversation\_state.py} & \(24\) công cụ đơn định, BM25, Text-to-SQL AST, bộ nhớ phiên có khóa \\
-Kịch bản thực nghiệm & \texttt{scripts/} & Tái lập thí nghiệm V5/V6/V7/V8 và xuất bản kê SHA-256 \\
+Kịch bản thực nghiệm & \texttt{scripts/} & Tái lập toàn bộ thí nghiệm V5--V9 và xuất bản kê SHA-256 \\
 Kiểm thử tự động & \texttt{tests/} & \(220\) kiểm thử đơn vị và tích hợp trên \(25\) tệp kiểm định \\
-Báo cáo và kiểm chứng & \texttt{docs/} & \(19\) tệp JSON kết quả, SHA-256 manifest và bộ \(45\) câu phản biện \\
+Báo cáo và kiểm chứng & \texttt{docs/} & \(23\) tệp JSON kết quả, SHA-256 manifest và bộ \(45\) câu phản biện \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -189,9 +194,9 @@ business-digital-twin/
 |       |-- customer_clv.py, inventory_rl.py, business_ops.py
 |       |-- assistant.py, sql_chat.py, conversation_state.py
 |       \-- server.py, cache.py, decisions.py, static/
-|-- scripts/                # (*@Kịch bản thực nghiệm V5--V8 và kiểm chứng SHA-256@*)
+|-- scripts/                # (*@Kịch bản thực nghiệm V5--V9 và kiểm chứng SHA-256@*)
 |-- tests/                  # (*@220 bài kiểm thử đơn vị và tích hợp trên 25 tệp@*)
-|-- docs/                   # (*@19 tệp JSON kết quả, manifest SHA-256 và bộ 45 Q\&A@*)
+|-- docs/                   # (*@23 tệp JSON kết quả, manifest SHA-256 và bộ 45 Q\&A@*)
 |-- knowledge_base/         # (*@Kho tài liệu Markdown phục vụ truy xuất BM25@*)
 \-- thesis/                 # (*@Mã nguồn LaTeX chuẩn 1967/HD-ĐHH và hình ảnh@*)
 \end{lstlisting}

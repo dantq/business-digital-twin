@@ -1,0 +1,460 @@
+{
+  "generated_at": "2026-12-10T17:04:42.401762",
+  "uci_online_retail_ii_real_clv": {
+    "currency": "GBP",
+    "calibration_end": "2011-06-09",
+    "holdout_start": "2011-06-10",
+    "holdout_end": "2011-12-09",
+    "holdout_days": 183,
+    "customers_evaluated_bgnbd": 4966,
+    "customers_repeat_in_cal": 3346,
+    "customers_evaluated_gamma_gamma": 2154,
+    "bgnbd": {
+      "params": {
+        "r": 0.5205,
+        "alpha": 39.4996,
+        "a": 0.2554,
+        "b": 2.4755,
+        "converged": true,
+        "nll": 19.2547
+      },
+      "overall": {
+        "bgnbd": {
+          "mae": 1.0171,
+          "rmse": 1.7603,
+          "wape_pct": 64.91,
+          "bias_pct": -6.2,
+          "pearson_r": 0.8512
+        },
+        "baseline_hist_rate": {
+          "mae": 1.0921,
+          "rmse": 1.9324,
+          "wape_pct": 69.7,
+          "bias_pct": 5.55,
+          "pearson_r": 0.8125
+        },
+        "baseline_lag183": {
+          "mae": 1.005,
+          "rmse": 1.8467,
+          "wape_pct": 64.14,
+          "bias_pct": -15.31,
+          "pearson_r": 0.8298
+        },
+        "baseline_const_mean": {
+          "mae": 1.6552,
+          "rmse": 3.2828,
+          "wape_pct": 105.64,
+          "bias_pct": -15.31,
+          "pearson_r": 0.0
+        },
+        "mae_reduction_vs_hist_rate_pct": 6.87,
+        "mae_reduction_vs_lag183_pct": -1.2,
+        "cohens_dz_vs_lag183": -0.0149,
+        "cohens_dz_vs_hist_rate": 0.0842,
+        "wilcoxon_p_vs_lag183": 0.0027480572183248924,
+        "wilcoxon_p_vs_hist_rate": 0.9560248700057006
+      },
+      "repeat_buyers_only": {
+        "n": 3346,
+        "mae_bgnbd": 1.2286,
+        "mae_lag183": 1.2576,
+        "mae_hist_rate": 1.4098,
+        "mae_reduction_vs_lag183_pct": 2.31
+      },
+      "q2_to_q4_active_strata": {
+        "n": 3725,
+        "mae_bgnbd": 1.0692,
+        "mae_lag183": 1.0604,
+        "mae_hist_rate": 1.0757,
+        "mae_reduction_vs_lag183_pct": -0.83,
+        "mae_reduction_vs_hist_rate_pct": 0.6
+      },
+      "p_alive_classification": {
+        "observed_active_rate": 0.5185,
+        "zero_repeat_customer_share_pct": 32.62,
+        "bgnbd_p_alive_all_roc_auc": 0.4346,
+        "bgnbd_p_alive_all_brier": 0.3904,
+        "bgnbd_p_alive_repeat_only_roc_auc": 0.7484,
+        "bgnbd_p_alive_repeat_only_brier": 0.2211,
+        "bgnbd_expected_purchases_all_roc_auc": 0.8073,
+        "baseline_recency_only_roc_auc": 0.7698,
+        "baseline_recency_repeat_only_roc_auc": 0.7426,
+        "baseline_lag183_count_roc_auc": 0.7503,
+        "baseline_const_brier": 0.2524,
+        "baseline_logistic_noleak_roc_auc": 0.7968,
+        "baseline_logistic_noleak_brier": 0.1907
+      },
+      "quartiles": [
+        {
+          "quartile": "Q1",
+          "n": 1241,
+          "p_alive_mean": 0.5705,
+          "observed_active_rate": 0.44,
+          "actual_mean_purchases": 0.8646,
+          "pred_bgnbd_mean_purchases": 0.7068,
+          "mae_bgnbd": 0.8608,
+          "mae_lag183": 0.8388
+        },
+        {
+          "quartile": "Q2",
+          "n": 1242,
+          "p_alive_mean": 0.882,
+          "observed_active_rate": 0.6659,
+          "actual_mean_purchases": 1.5604,
+          "pred_bgnbd_mean_purchases": 1.5387,
+          "mae_bgnbd": 1.0992,
+          "mae_lag183": 1.1514
+        },
+        {
+          "quartile": "Q3",
+          "n": 1241,
+          "p_alive_mean": 0.9748,
+          "observed_active_rate": 0.7099,
+          "actual_mean_purchases": 3.4327,
+          "pred_bgnbd_mean_purchases": 3.1949,
+          "mae_bgnbd": 1.5486,
+          "mae_lag183": 1.5713
+        },
+        {
+          "quartile": "Q4",
+          "n": 1242,
+          "p_alive_mean": 1.0,
+          "observed_active_rate": 0.2585,
+          "actual_mean_purchases": 0.4106,
+          "pred_bgnbd_mean_purchases": 0.4395,
+          "mae_bgnbd": 0.5602,
+          "mae_lag183": 0.4589
+        }
+      ]
+    },
+    "gamma_gamma": {
+      "frequency_monetary_spearman_r": 0.2125,
+      "frequency_monetary_spearman_p": 1.7764769517269607e-35,
+      "within_customer_cv_median": 0.4485,
+      "within_customer_cv_mean": 0.4863,
+      "within_customer_cv_n_customers_ge3": 2468,
+      "params_raw_penalized": {
+        "p": 18.1582,
+        "q": 2.2524,
+        "v": 31.5306,
+        "converged": true
+      },
+      "params_scale_normalized_penalized": {
+        "scale_divisor": 3.0825,
+        "p": 11.0733,
+        "q": 2.4066,
+        "v_scaled": 18.4243,
+        "v_original_units": 56.79,
+        "converged": true
+      },
+      "params_unregularized_mle": {
+        "p": 4.0931,
+        "q": 3.3827,
+        "v_original_units": 240.1,
+        "converged": true
+      },
+      "metrics_raw_penalized": {
+        "mae": 163.94,
+        "rmse": 313.83,
+        "wape_pct": 35.54,
+        "pearson_r": 0.8394,
+        "bias_pct": -4.37
+      },
+      "metrics_scale_normalized": {
+        "mae": 163.81,
+        "rmse": 312.78,
+        "wape_pct": 35.51,
+        "pearson_r": 0.841,
+        "bias_pct": -4.2
+      },
+      "metrics_unregularized": {
+        "mae": 165.5,
+        "rmse": 310.5,
+        "wape_pct": 35.88,
+        "pearson_r": 0.8493,
+        "bias_pct": -4.16
+      },
+      "baseline_global_mean": {
+        "mae": 272.18,
+        "rmse": 576.79,
+        "wape_pct": 59.0,
+        "pearson_r": -0.0,
+        "bias_pct": -9.5
+      },
+      "baseline_personal_mean": {
+        "mae": 164.45,
+        "rmse": 315.46,
+        "wape_pct": 35.65,
+        "pearson_r": 0.8372,
+        "bias_pct": -4.72
+      },
+      "scaled_mae_reduction_vs_global_pct": 39.82,
+      "scaled_mae_reduction_vs_personal_pct": 0.39,
+      "cohens_dz_vs_personal": 0.0362,
+      "cohens_dz_vs_global": 0.2811,
+      "wilcoxon_p_vs_personal": 0.09918804140166033,
+      "wilcoxon_p_vs_global": 7.210792958014422e-102
+    },
+    "combined_clv_183d": {
+      "bgnbd_gamma_gamma": {
+        "mae": 589.82,
+        "rmse": 3290.06,
+        "wape_pct": 64.07,
+        "pearson_r": 0.8418,
+        "bias_pct": -19.09
+      },
+      "baseline_naive_rate_x_global": {
+        "mae": 823.07,
+        "rmse": 5149.28,
+        "wape_pct": 89.41,
+        "pearson_r": 0.4088,
+        "bias_pct": -26.76
+      },
+      "baseline_lag183_x_personal": {
+        "mae": 601.89,
+        "rmse": 3536.75,
+        "wape_pct": 65.38,
+        "pearson_r": 0.8138,
+        "bias_pct": -26.69
+      }
+    },
+    "dataset_summary": {
+      "raw_rows_combined_two_sheets": 1067371,
+      "valid_line_items_after_cleaning": 779425,
+      "valid_invoices": 36969,
+      "total_unique_customers": 5878,
+      "date_min": "2009-12-01",
+      "date_max": "2011-12-09"
+    }
+  },
+  "internal_twin_unified_clv": {
+    "currency": "VND",
+    "calibration_end": "2026-05-31",
+    "holdout_start": "2026-06-01",
+    "holdout_end": "2026-11-30",
+    "holdout_days": 183,
+    "customers_evaluated_bgnbd": 19999,
+    "customers_repeat_in_cal": 19997,
+    "customers_evaluated_gamma_gamma": 12354,
+    "bgnbd": {
+      "params": {
+        "r": 3.2865,
+        "alpha": 29.493,
+        "a": 0.3818,
+        "b": 43.5702,
+        "converged": true,
+        "nll": 301.4832
+      },
+      "overall": {
+        "bgnbd": {
+          "mae": 2.8325,
+          "rmse": 4.7775,
+          "wape_pct": 27.52,
+          "bias_pct": 9.29,
+          "pearson_r": 0.9035
+        },
+        "baseline_hist_rate": {
+          "mae": 7.0789,
+          "rmse": 9.6142,
+          "wape_pct": 68.78,
+          "bias_pct": 54.49,
+          "pearson_r": 0.6948
+        },
+        "baseline_lag183": {
+          "mae": 3.3767,
+          "rmse": 5.5565,
+          "wape_pct": 32.81,
+          "bias_pct": 8.88,
+          "pearson_r": 0.868
+        },
+        "baseline_const_mean": {
+          "mae": 9.3692,
+          "rmse": 10.7106,
+          "wape_pct": 91.04,
+          "bias_pct": 8.88,
+          "pearson_r": 0.0
+        },
+        "mae_reduction_vs_hist_rate_pct": 59.99,
+        "mae_reduction_vs_lag183_pct": 16.12,
+        "cohens_dz_vs_lag183": 0.1821,
+        "cohens_dz_vs_hist_rate": 0.6016,
+        "wilcoxon_p_vs_lag183": 5.173484710242655e-14,
+        "wilcoxon_p_vs_hist_rate": 0.0
+      },
+      "repeat_buyers_only": {
+        "n": 19997,
+        "mae_bgnbd": 2.8325,
+        "mae_lag183": 3.3769,
+        "mae_hist_rate": 7.0793,
+        "mae_reduction_vs_lag183_pct": 16.12
+      },
+      "q2_to_q4_active_strata": {
+        "n": 15000,
+        "mae_bgnbd": 3.7765,
+        "mae_lag183": 4.4989,
+        "mae_hist_rate": 5.4761,
+        "mae_reduction_vs_lag183_pct": 16.06,
+        "mae_reduction_vs_hist_rate_pct": 31.04
+      },
+      "p_alive_classification": {
+        "observed_active_rate": 0.6178,
+        "zero_repeat_customer_share_pct": 0.01,
+        "bgnbd_p_alive_all_roc_auc": 0.9896,
+        "bgnbd_p_alive_all_brier": 0.0221,
+        "bgnbd_p_alive_repeat_only_roc_auc": 0.9896,
+        "bgnbd_p_alive_repeat_only_brier": 0.0221,
+        "bgnbd_expected_purchases_all_roc_auc": 0.9838,
+        "baseline_recency_only_roc_auc": 0.9884,
+        "baseline_recency_repeat_only_roc_auc": 0.9884,
+        "baseline_lag183_count_roc_auc": 0.9661,
+        "baseline_const_brier": 0.2388,
+        "baseline_logistic_noleak_roc_auc": 0.9851,
+        "baseline_logistic_noleak_brier": 0.0262
+      },
+      "quartiles": [
+        {
+          "quartile": "Q1",
+          "n": 4999,
+          "p_alive_mean": 0.0,
+          "observed_active_rate": 0.0,
+          "actual_mean_purchases": 0.0,
+          "pred_bgnbd_mean_purchases": 0.0,
+          "mae_bgnbd": 0.0,
+          "mae_lag183": 0.0096
+        },
+        {
+          "quartile": "Q2",
+          "n": 5000,
+          "p_alive_mean": 0.5086,
+          "observed_active_rate": 0.4978,
+          "actual_mean_purchases": 6.8364,
+          "pred_bgnbd_mean_purchases": 7.3643,
+          "mae_bgnbd": 2.7568,
+          "mae_lag183": 3.8536
+        },
+        {
+          "quartile": "Q3",
+          "n": 5000,
+          "p_alive_mean": 0.9895,
+          "observed_active_rate": 0.98,
+          "actual_mean_purchases": 15.1222,
+          "pred_bgnbd_mean_purchases": 16.007,
+          "mae_bgnbd": 4.0226,
+          "mae_lag183": 4.4886
+        },
+        {
+          "quartile": "Q4",
+          "n": 5000,
+          "p_alive_mean": 0.9964,
+          "observed_active_rate": 0.9934,
+          "actual_mean_purchases": 19.2054,
+          "pred_bgnbd_mean_purchases": 21.6176,
+          "mae_bgnbd": 4.5501,
+          "mae_lag183": 5.1544
+        }
+      ]
+    },
+    "gamma_gamma": {
+      "frequency_monetary_spearman_r": 0.1433,
+      "frequency_monetary_spearman_p": 3.2811593970063254e-92,
+      "within_customer_cv_median": 0.6865,
+      "within_customer_cv_mean": 0.6905,
+      "within_customer_cv_n_customers_ge3": 19990,
+      "params_raw_penalized": {
+        "p": 2764.4641,
+        "q": 14.3331,
+        "v": 2800.8888,
+        "converged": true
+      },
+      "params_scale_normalized_penalized": {
+        "scale_divisor": 5441.7297,
+        "p": 42.5354,
+        "q": 18.4943,
+        "v_scaled": 43.5159,
+        "v_original_units": 236801.91,
+        "converged": true
+      },
+      "params_unregularized_mle": {
+        "p": 7.3796,
+        "q": 27.3166,
+        "v_original_units": 2033801.79,
+        "converged": true
+      },
+      "metrics_raw_penalized": {
+        "mae": 101769.21,
+        "rmse": 138648.88,
+        "wape_pct": 17.18,
+        "pearson_r": 0.6973,
+        "bias_pct": -2.87
+      },
+      "metrics_scale_normalized": {
+        "mae": 101370.3,
+        "rmse": 137881.9,
+        "wape_pct": 17.12,
+        "pearson_r": 0.6997,
+        "bias_pct": -2.85
+      },
+      "metrics_unregularized": {
+        "mae": 99523.94,
+        "rmse": 135158.35,
+        "wape_pct": 16.8,
+        "pearson_r": 0.7082,
+        "bias_pct": -2.78
+      },
+      "baseline_global_mean": {
+        "mae": 122634.79,
+        "rmse": 190667.69,
+        "wape_pct": 20.71,
+        "pearson_r": 0.0,
+        "bias_pct": -3.4
+      },
+      "baseline_personal_mean": {
+        "mae": 101774.58,
+        "rmse": 138659.79,
+        "wape_pct": 17.18,
+        "pearson_r": 0.6973,
+        "bias_pct": -2.87
+      },
+      "scaled_mae_reduction_vs_global_pct": 17.34,
+      "scaled_mae_reduction_vs_personal_pct": 0.4,
+      "cohens_dz_vs_personal": 0.1101,
+      "cohens_dz_vs_global": 0.1701,
+      "wilcoxon_p_vs_personal": 3.592513821709918e-122,
+      "wilcoxon_p_vs_global": 7.453090816249863e-20
+    },
+    "combined_clv_183d": {
+      "bgnbd_gamma_gamma": {
+        "mae": 1890602.59,
+        "rmse": 3244324.95,
+        "wape_pct": 29.96,
+        "pearson_r": 0.9086,
+        "bias_pct": 5.94
+      },
+      "baseline_naive_rate_x_global": {
+        "mae": 4620706.48,
+        "rmse": 6256800.84,
+        "wape_pct": 73.23,
+        "pearson_r": 0.68,
+        "bias_pct": 44.16
+      },
+      "baseline_lag183_x_personal": {
+        "mae": 2224850.1,
+        "rmse": 3757701.96,
+        "wape_pct": 35.26,
+        "pearson_r": 0.8774,
+        "bias_pct": 5.83
+      }
+    },
+    "simulator_aov_diagnostics": {
+      "retail_customers_ge3": 19988,
+      "retail_aov_mean_vnd": 510052.49,
+      "retail_between_customer_cv": 0.1299,
+      "retail_within_customer_cv_median": 0.6608,
+      "b2b_customers_ge3": 1000,
+      "b2b_aov_mean_vnd": 1743604.09,
+      "b2b_between_customer_cv": 0.1486,
+      "b2b_within_customer_cv_median": 0.559,
+      "diagnosis": "Raw-VND penalized Gamma-Gamma hit the upper log(p) bound because L2 penalty on log(v)^2 suppresses v (~10^6 VND) and forces p upward (~2,786) to keep E[M]=p*v/(q-1) unchanged. On scale-normalized units (median=100), p drops to realistic finite range reflecting true within-customer CV (~0.47-0.55) while bimodal B2B vs Retail separation dominates between-customer variance."
+    }
+  }
+}

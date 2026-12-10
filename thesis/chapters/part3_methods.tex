@@ -23,27 +23,38 @@ Về nguyên tắc phân tách theo thời gian, khóa luận tách biệt tư�
 \label{tab:scope_boundaries}
 \footnotesize
 \renewcommand{\arraystretch}{0.91}
-\begin{tabular}{@{}L{4.0cm}L{5.1cm}L{5.4cm}@{}}
+\begin{tabular}{@{}L{3.9cm}L{5.2cm}L{5.4cm}@{}}
 \toprule
 \textbf{Tập dữ liệu} & \textbf{Quy mô và đặc điểm} & \textbf{Vai trò và giới hạn diễn giải} \\
 \midrule
 Mô phỏng doanh nghiệp (nội bộ) & Sinh từ 01/01/2022 (hạt giống \(42\)): \(10\) cửa hàng, \(60\) sản phẩm, \(20.000\) khách hàng, \(66\) bảng và \(19\) khung nhìn & Môi trường kế toán kép phục vụ kiểm thử tích hợp; không thay thế bằng chứng triển khai POS thực tế \\
-Tập holdout lịch mô phỏng & Khung lịch mô phỏng 15/11--12/12/2026 (khóa huấn luyện tại 14/11/2026, băm SHA-256) & Ngăn rò rỉ dữ liệu tương lai khi chấm điểm dự báo nội bộ; tách biệt với ngày chạy máy (06--10/12/2026) \\
-FreshRetailNet-50K \cite{freshretailnet2025} & \(5\) cửa sổ đánh giá gốc trượt (\(N=1.750\)), \(1.504\) ngày đủ hàng đối chứng theo giờ và \(3\) tầng sản lượng (\(150\) chuỗi) & Chuẩn công khai kiểm chứng khử kiểm duyệt đối chiếu ground truth \cite{yin2026cadre}, CQR tách mẫu và phân tầng tốc độ bán \\
-UCI Online Retail II \cite{chen2019uci} & Top \(20\) mã hàng bán sỉ B2B (\(3 \times 28 = 84\) ngày holdout, \(N = 1.680\) quan sát) & Đánh giá sự đánh đổi WAPE--Bias của hàm mất mát \(L_1\) trên dữ liệu bán sỉ lệch phải, nhiễu cao \\
+Tập holdout lịch mô phỏng & Khung lịch mô phỏng 15/11--12/12/2026 (khóa huấn luyện tại 14/11/2026, băm SHA-256) & Ngăn rò rỉ dữ liệu tương lai khi chấm dự báo nội bộ; cùng bộ sinh dữ liệu nên không coi là dữ liệu ngoài miền thực địa \\
+FreshRetailNet-50K \cite{freshretailnet2025} & \(5\) cửa sổ gốc trượt (\(N=1.750\)), \(1.504\) ngày đủ hàng theo giờ, \(3\) tầng sản lượng (\(150\) chuỗi) và tồn kho khép kín \(50\) chuỗi thật & Kiểm chứng khử kiểm duyệt đối chiếu ground truth \cite{yin2026cadre}, CQR/Conformal theo khối và nối khép kín dự báo -- tồn kho trên cầu thật \\
+UCI Online Retail II \cite{chen2019uci} & Top \(20\) mã hàng bán sỉ B2B (\(N=1.680\)) và \(1{,}07\) triệu dòng giao dịch khách hàng thật (\(4.966\) KH, holdout \(183\) ngày) & Đánh giá đánh đổi WAPE--Bias của \(L_1\) và kiểm chứng độc lập BG/NBD -- Gamma--Gamma trên giao dịch khách hàng thật \\
 Chuỗi doanh số tháng Hoa Kỳ \cite{uscensus2016retail,taylor2018prophet} & \(293\) tháng doanh số bán lẻ (1992--2016, tách \(12\) tháng cuối kiểm tra ngoài mẫu) & Kiểm chứng lựa chọn ETS giảm dần tự động và hiệu chuẩn trực tuyến ACI trên chuỗi vĩ mô thực tế \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\partheading{3. Phương pháp nghiên cứu}
+\partheading{3. Cơ chế sinh dữ liệu của bộ mô phỏng nội bộ}
+\label{sec:simulator_dgp}
+
+Để bảo đảm minh bạch phương pháp luận và giúp người đọc đánh giá nguy cơ tính vòng lặp (circularity) khi kiểm định các mô hình khoa học dữ liệu trên cơ sở dữ liệu nội bộ, cơ chế sinh dữ liệu (Data-Generating Process --- DGP) trong \texttt{src/twin/} được khai báo tường minh theo bốn thành phần sau (toàn bộ số ngẫu nhiên gắn mã băm SHA-256 theo hạt giống và khóa sự kiện để tái lập tất định):
+\begin{enumerate}[itemsep=0pt,topsep=1pt,parsep=0pt]
+  \item \textit{Cường độ đơn hàng theo ngày:} Lượng đơn ngày rút từ hỗn hợp Gamma--Poisson (phân phối Nhị thức âm quá phân tán với tham số hình dạng \(k=12\)) quanh kỳ vọng cơ sở \(2.000\) đơn/ngày, nhân với xu hướng tuyến tính (\(+2\%\)/năm ở kịch bản nền, \(+10\%\)/năm ở kịch bản tăng trưởng), hao mòn cạnh tranh (\(-2\%\)/năm), mùa vụ tháng (\(1{,}40\times\) tháng 11--12; \(0{,}88\times\) tháng 5--6), cuối tuần (\(1{,}25\times\)), khuyến mãi ngày \(10, 20\) (\(1{,}15\times\)) và hiệu ứng Tết Âm lịch (\(1{,}35\times\text{--}1{,}55\times\) trước Tết; \(0{,}50\times\) trong Tết).
+  \item \textit{Vòng đời khách hàng và cơ chế rời bỏ:} Một phần ba trong \(20.000\) khách hàng gia nhập từ ngày đầu 01/01/2022, phần còn lại phân bố đều trong \(1.460\) ngày tiếp theo; \(55\%\) hồ sơ có mốc rời bỏ vĩnh viễn ngẫu nhiên sau \(180\text{--}1.500\) ngày (kể từ mốc đó không phát sinh đơn nữa) và mỗi khách có trọng số tần suất mua cố định \(\sim \mathcal{U}(0{,}3;\; 2{,}5)\). Chính cấu trúc ``mua liên tục rồi dừng hẳn'' này gần với giả định của mô hình BG/NBD --- đây là nguyên nhân khiến điểm phân loại nội bộ rất cao và là lý do bắt buộc phải kiểm chứng độc lập trên khách hàng thật ở bộ UCI Online Retail II (Mục~\ref{sec:bgnbd_results}).
+  \item \textit{Giỏ hàng, giá trị đơn và kênh bán:} Tỷ trọng kênh cố định \(75\%\) POS (\(45\%\) gán khách vãng lai mã \(0\)), \(20\%\) Trực tuyến và \(5\%\) B2B (chỉ gán cho nhóm khách có mã chia hết cho \(20\)). Mỗi giỏ gồm \(2\text{--}8\) mặt hàng với lượng mua mỗi dòng thuộc \(\{1..4\}\) ở kênh bán lẻ và \(\mathcal{U}(4, 15)\) ở kênh B2B, tạo nên phân phối giá trị đơn hai đỉnh rõ rệt giữa bán lẻ và B2B (hệ số biến thiên nội cá nhân trung vị đạt \(0{,}66\) ở bán lẻ và \(0{,}56\) ở B2B).
+  \item \textit{Bổ sung tồn kho, hạn dùng và trễ giao hàng:} Thời gian giao cơ sở theo nhà cung cấp \(L_0 = 2 + (\text{supplier}\bmod 4)\) ngày, xác suất giao trễ ngẫu nhiên \(12\%\) thêm \(2\text{--}7\) ngày (cộng thêm \(14\) ngày trong tháng 6--7 ở kịch bản đứt gãy nguồn cung), tỷ lệ giao tách hai đợt \(25\%\) và hạn sử dụng cố định theo nhóm hàng từ \(14\) ngày (sữa tươi) đến \(730\) ngày (hàng khô).
+\end{enumerate}
+
+\partheading{4. Phương pháp nghiên cứu}
 \label{sec:methodology_overview}
 
 Để kiểm chứng có hệ thống bốn câu hỏi nghiên cứu ở Phần~\ref{part:intro}, khóa luận sử dụng ba nhóm phương pháp tương ứng với bốn chương của Phần~\ref{part:results}:
 
 \begin{enumerate}[itemsep=0pt,topsep=1pt,parsep=0pt]
-  \item \textit{Mô hình hóa toán học và thống kê:} Hình thức hóa bài toán, giả định, công thức và điều kiện áp dụng cho dự báo chuỗi thời gian/Panel có khử kiểm duyệt, CQR tách mẫu và ACI, chính sách Newsvendor gắn trần FEFO và kiện rời rạc, ước lượng hợp lý cực đại (MLE) cho BG/NBD và Gamma--Gamma, kiểm soát BH-FDR, chỉ số CCC, xếp hạng BM25 cấu trúc và kiểm định hình thức cây AST (Chương~\ref{ch:methods_models}).
-  \item \textit{Kỹ nghệ kiến trúc phần mềm:} Thiết kế kiến trúc bốn tầng tách biệt lưu trữ giao dịch, động cơ phân tích, dịch vụ HTTP API và giao diện điều hành; áp dụng Snapshot MVCC cùng bảng tổng hợp lũy tiến để giảm sai khác số liệu do đọc không đồng thời và lưu vết phê duyệt hai bước (Chương~\ref{ch:system_design}).
-  \item \textit{Thực nghiệm đối chứng và kiểm định giả thuyết:} Đánh giá ngoài mẫu theo trình tự thời gian trên MAE, RMSE, WAPE, Bias, độ bao phủ, MPIW và \(\mathrm{CVaR}\); sử dụng kiểm định Wilcoxon ghép cặp kèm hiệu chỉnh Holm--Bonferroni và bootstrap theo cụm chuỗi hoặc hạt giống. Trợ lý AI được chấm bốn chỉ số tách biệt đối chiếu PostgreSQL và kiểm thử tải đơn tiến trình (Chương~\ref{ch:experiments}--\ref{ch:testing_security}).
+  \item \textit{Mô hình hóa toán học và thống kê:} Hình thức hóa bài toán, giả định, công thức và điều kiện áp dụng cho dự báo chuỗi thời gian/Panel có khử kiểm duyệt, CQR tách mẫu, Conformal theo khối và ACI, chính sách Newsvendor gắn trần FEFO và kiện rời rạc, MLE cho BG/NBD và Gamma--Gamma, kiểm soát BH-FDR, chỉ số CCC, xếp hạng BM25 cấu trúc và kiểm định hình thức cây AST (Chương~\ref{ch:methods_models}).
+  \item \textit{Kỹ nghệ kiến trúc phần mềm:} Thiết kế kiến trúc bốn tầng tách biệt lưu trữ giao dịch, động cơ phân tích, dịch vụ HTTP API và giao diện điều hành; áp dụng Snapshot MVCC cùng bảng tổng hợp lũy tiến để đồng bộ số liệu và lưu vết phê duyệt hai bước (Chương~\ref{ch:system_design}).
+  \item \textit{Thực nghiệm đối chứng, cỡ hiệu ứng và kiểm định thống kê:} Đánh giá ngoài mẫu theo trình tự thời gian trên MAE, RMSE, WAPE, Bias, độ bao phủ (kèm sai số chuẩn nhị thức, khoảng tin cậy Wilson và kiểm định tự tương quan phần dư Ljung--Box), MPIW và \(\mathrm{CVaR}\); báo cáo cỡ hiệu ứng ghép cặp (Cohen's \(d_z\), Cliff's \(\delta\), KTC \(95\%\) bootstrap) song hành cùng kiểm định Wilcoxon--Holm. Trợ lý AI được chấm các chỉ số tách mẫu số đối chiếu PostgreSQL kèm đo phân rã hiệu năng (\texttt{cProfile}) trên máy chủ đơn tiến trình (Chương~\ref{ch:experiments}--\ref{ch:testing_security}).
 \end{enumerate}
 }
