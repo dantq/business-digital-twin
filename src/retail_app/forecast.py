@@ -50,6 +50,101 @@ def estimate_expiring_waste(daily_rate, demand_mult, expired_qty=0, exp_3d_qty=0
     waste_4_to_7 = max(0, rem_3_to_7 - cap_3_to_7)
     return exp0 + waste3 + waste_4_to_7
 
+def resolve_fefo_cycle_policy(
+    shelf_life_days,
+    lead_days=5.0,
+    review_days=None,
+    supplier_late_pct=0.0,
+    fefo_cap_ratio=0.65,
+    auto_tier=True,
+):
+    """Resolve shelf-life-tiered review cycle and verify FEFO policy feasibility (H_max >= L_eff + R).
+
+    Addresses the structural stockout failure mode when a single long review cycle (e.g. R=16d)
+    is applied blindly to short-shelf-life perishables (e.g. 7-14d).
+    """
+    shelf = float(shelf_life_days) if (shelf_life_days is not None and float(shelf_life_days) > 0) else None
+    p_late = min(1.0, max(0.0, float(supplier_late_pct or 0.0) / 100.0))
+    delay_days = 3.0
+    eff_lead = float(lead_days) + p_late * delay_days
+    sigma_lead = delay_days * sqrt(p_late * (1.0 - p_late))
+    cap_ratio = min(1.0, max(0.20, float(fefo_cap_ratio)))
+
+    if shelf is None:
+        eff_review = float(review_days if review_days is not None else 16.0)
+        return dict(
+            shelf_tier='non_perishable',
+            shelf_life_days=None,
+            eff_lead_days=round(eff_lead, 2),
+            sigma_lead_days=round(sigma_lead, 2),
+            max_cover_days=round(eff_lead + eff_review, 2),
+            effective_review_days=round(eff_review, 2),
+            horizon_days=round(eff_lead + eff_review, 2),
+            fefo_feasible=True,
+            feasibility_warning=None,
+            max_allowed_review_days=None,
+        )
+
+    # For ultra-fresh produce (< 8 days), avoid forcing an artificial 5-day floor that violates cap_ratio.
+    if shelf < 8.0:
+        max_cover_days = max(2.0, float(int(floor(shelf * cap_ratio))))
+    else:
+        max_cover_days = max(5.0, float(int(shelf * cap_ratio)))
+
+    if shelf <= 10.0:
+        tier = 'ultra_fresh'
+        default_tier_review = 2.0
+    elif shelf <= 21.0:
+        tier = 'chilled_perishable'
+        default_tier_review = 7.0
+    else:
+        tier = 'ambient_dry'
+        default_tier_review = 16.0
+
+    max_allowed_review = max(0.0, max_cover_days - eff_lead)
+
+    if auto_tier and review_days is None:
+        if max_allowed_review >= 1.0:
+            eff_review = min(default_tier_review, float(int(floor(max_allowed_review))))
+            eff_review = max(1.0, eff_review)
+        else:
+            eff_review = default_tier_review
+    else:
+        requested_review = float(review_days if review_days is not None else 16.0)
+        if auto_tier and max_allowed_review >= 1.0 and (eff_lead + requested_review) > max_cover_days:
+            eff_review = max(1.0, min(requested_review, default_tier_review, float(int(floor(max_allowed_review)))))
+        else:
+            eff_review = requested_review
+
+    feasible = (eff_lead + eff_review) <= (max_cover_days + 1e-9)
+    warning = None
+    if not feasible:
+        if max_allowed_review < 1.0:
+            warning = (
+                f'Bất khả thi FEFO: L_eff={eff_lead:.2f}N >= trần H_max={max_cover_days:.1f}N '
+                f'(hạn {int(shelf)}N, trần {int(round(cap_ratio * 100))}%). Cần rút ngắn thời gian giao hàng < {max_cover_days - 1.0:.1f}N.'
+            )
+        else:
+            warning = (
+                f'Chu kỳ rà soát R={eff_review:.1f}N vượt giới hạn khả thi R_max={int(floor(max_allowed_review))}N '
+                f'với H_max={max_cover_days:.1f}N và L_eff={eff_lead:.2f}N.'
+            )
+
+    horizon_days = min(eff_lead + eff_review, max_cover_days)
+    return dict(
+        shelf_tier=tier,
+        shelf_life_days=int(shelf),
+        eff_lead_days=round(eff_lead, 2),
+        sigma_lead_days=round(sigma_lead, 2),
+        max_cover_days=round(max_cover_days, 2),
+        effective_review_days=round(eff_review, 2),
+        horizon_days=round(horizon_days, 2),
+        fefo_feasible=bool(feasible),
+        feasibility_warning=warning,
+        max_allowed_review_days=round(max_allowed_review, 2),
+    )
+
+
 def newsvendor_order_quantity(
     daily_rate,
     available,
@@ -57,7 +152,7 @@ def newsvendor_order_quantity(
     purchase_multiple,
     demand_mult=1.0,
     lead_days=5,
-    review_days=16,
+    review_days=None,
     demand_std=None,
     unit_price=None,
     unit_cost=None,
@@ -65,17 +160,30 @@ def newsvendor_order_quantity(
     holding_rate_annual=0.20,
     expiring_waste_units=0,
     supplier_late_pct=0.0,
+    fefo_cap_ratio=0.65,
+    auto_tier_review=True,
+    strict_feasibility=False,
 ):
-    """Compute perishable Newsvendor safety-stock order quantity with supplier lead-time variance."""
+    """Compute perishable Newsvendor safety-stock order quantity with shelf-life-tiered FEFO feasibility."""
     rate = max(0.0, float(daily_rate))
     pack = max(1, int(purchase_multiple))
     usable_avail = max(0, int(available) - max(0, int(expiring_waste_units or 0)))
     inv_pos = usable_avail + int(incoming)
+    pol = resolve_fefo_cycle_policy(
+        shelf_life_days=shelf_life_days,
+        lead_days=lead_days,
+        review_days=review_days,
+        supplier_late_pct=supplier_late_pct,
+        fefo_cap_ratio=fefo_cap_ratio,
+        auto_tier=auto_tier_review,
+    )
+    if strict_feasibility and not pol['fefo_feasible']:
+        raise ValueError(pol['feasibility_warning'] or 'Cấu hình trần FEFO không khả thi (H_max < L_eff + R).')
     shelf = float(shelf_life_days) if (shelf_life_days is not None and float(shelf_life_days) > 0) else None
-    p_late = min(1.0, max(0.0, float(supplier_late_pct or 0.0) / 100.0))
-    delay_days = 3.0
-    eff_lead = float(lead_days) + p_late * delay_days
-    sigma_lead = delay_days * sqrt(p_late * (1.0 - p_late))
+    eff_lead = pol['eff_lead_days']
+    sigma_lead = pol['sigma_lead_days']
+    max_cover_days = pol['max_cover_days']
+    horizon_days = pol['horizon_days']
     mean_daily = rate * float(demand_mult)
     if (
         unit_price is not None and unit_cost is not None
@@ -84,8 +192,6 @@ def newsvendor_order_quantity(
     ):
         price = float(unit_price)
         cost = float(unit_cost)
-        max_cover_days = max(5.0, float(int(shelf * 0.65))) if shelf else (eff_lead + float(review_days))
-        horizon_days = min(eff_lead + float(review_days), max_cover_days)
         underage = max(1e-6, price - cost)
         hold_cost = cost * float(holding_rate_annual) * (horizon_days / 365.0)
         expiry_cost = (cost * horizon_days / max(1.0, shelf)) if shelf else 0.0
@@ -95,12 +201,12 @@ def newsvendor_order_quantity(
         combined_std = sqrt(horizon_days * (float(demand_std) ** 2) + (mean_daily ** 2) * (sigma_lead ** 2))
         target_level = ceil(mean_daily * horizon_days + z * combined_std)
         if shelf:
-            # Strict FEFO shelf-life cap: never hold more than 65% of total product shelf life
-            max_perishable = ceil(mean_daily * max(5, int(shelf * 0.65)))
+            # Strict FEFO shelf-life cap bound on target order-up-to level
+            max_perishable = ceil(mean_daily * max_cover_days)
             target_level = min(target_level, max_perishable)
     else:
-        base_cover = ceil(21.0 + p_late * delay_days)
-        target_cover = min(base_cover, max(5, int(shelf * 0.65))) if shelf else base_cover
+        base_cover = ceil(eff_lead + pol['effective_review_days'])
+        target_cover = min(base_cover, int(round(max_cover_days))) if shelf else base_cover
         target_level = ceil(mean_daily * target_cover)
     need = max(0, target_level - inv_pos)
     return ceil(need / pack) * pack
@@ -184,18 +290,29 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
             and float(unit_price) > float(unit_cost) > 0
             and demand_std is not None and float(demand_std) > 0
         )
+        fefo_policy = resolve_fefo_cycle_policy(
+            shelf_life_days=shelf_life,
+            lead_days=5.0,
+            review_days=None,
+            supplier_late_pct=sup_late_pct,
+            fefo_cap_ratio=0.65,
+            auto_tier=True,
+        )
         suggested = newsvendor_order_quantity(
             rate,
             row['available'],
             row['incoming'],
             pack,
             demand_mult=sku_mult,
+            lead_days=5.0,
+            review_days=fefo_policy['effective_review_days'],
             demand_std=demand_std,
             unit_price=unit_price,
             unit_cost=unit_cost,
             shelf_life_days=shelf_life,
             expiring_waste_units=exp_waste,
             supplier_late_pct=sup_late_pct,
+            auto_tier_review=True,
         )
         usable_avail = max(0, int(row['available']) - exp_waste)
         est_cost = round(suggested * float(unit_cost)) if (unit_cost is not None and float(unit_cost) > 0) else None
@@ -239,6 +356,12 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
             if sup_name in sup_late_map:
                 item['supplier_late_pct'] = sup_late_pct
         item['policy_mode'] = 'Newsvendor + Trần FEFO' if is_nv else ('Trần FEFO' if shelf_life else 'Mục tiêu 21 ngày')
+        item['shelf_tier'] = fefo_policy['shelf_tier']
+        item['review_days_policy'] = fefo_policy['effective_review_days']
+        item['fefo_max_cover_days'] = fefo_policy['max_cover_days']
+        item['fefo_feasible'] = fefo_policy['fefo_feasible']
+        if fefo_policy['feasibility_warning']:
+            item['feasibility_warning'] = fefo_policy['feasibility_warning']
         reorder.append(item)
     liquid=data['liquidity'][0]
     opening=float(liquid['bank'])+float(liquid['till_cash'])

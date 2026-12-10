@@ -12,6 +12,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.optimizer.qualify import qualify
 from .cache import ShardedLRUCache, Singleflight
+from .db_pool import PG_POOL, pooled_connection
 from .feedback import apply_learned_synonyms
 from twin.dashboard_rollups import is_current as rollups_are_current
 
@@ -733,9 +734,11 @@ def _top_n_limit(question):
         (rf'\b(?:top|hang dau|xep(?:\s+hang)?)\s*({_NUMBER_TOKEN})\b', True),
         (rf'(?<![\d/-])\b({_ENTITY_NUMBER_TOKEN})\s+(?:san pham|mat hang|nhan vien|cua hang|chi nhanh|kenh|kho)\b', False),
     )
+    _ID_PREFIX_RE = re.compile(r'\b(?:cua hang|chi nhanh|ch|ma|so|kho|san pham|mat hang|thang|quy|nam|ngay)\s+$')
     for pattern, explicit in patterns:
-        match = re.search(pattern, q)
-        if match:
+        for match in re.finditer(pattern, q):
+            if not explicit and _ID_PREFIX_RE.search(q[:match.start()]):
+                continue
             limit = _number_value(match[1])
             if limit is None:
                 raise ValueError(f'Số dòng yêu cầu phải nằm trong khoảng 1 đến {MAX_ROWS}.')
@@ -753,7 +756,7 @@ def _get_entity_catalog():
     if cached is not None:
         return cached
     try:
-        with psycopg.connect('',dbname='twin',connect_timeout=2) as conn:
+        with pooled_connection('',dbname='twin',connect_timeout=2) as conn:
             conn.execute('SET TRANSACTION READ ONLY')
             conn.execute('SET LOCAL ROLE retail_chat_reader')
             conn.execute("SET LOCAL statement_timeout='3s'")
@@ -1934,7 +1937,15 @@ def _comparison_sql(question, stamp, catalog=None):
         return validate_sql(sql), f'So sánh trả hàng (chưa VAT): Kỳ 1 ({lbl1}) vs Kỳ 2 ({lbl2}).'
 
     val_expr='net_sales-cogs' if 'loi nhuan gop' in q else 'cogs' if 'gia von' in q else 'net_sales'
-    use_prod=('san pham' in q or 'mat hang' in q or bool(resolved_products)) and not (group_store or group_channel)
+    explicit_prod_grp = (
+        'theo san pham' in q or 'theo mat hang' in q or 'tung san pham' in q or 'san pham nao' in q
+        or (top is not None and ('san pham' in q or 'mat hang' in q))
+    )
+    if explicit_prod_grp and resolved_store is not None and not ('theo cua hang' in q or 'tung cua hang' in q):
+        group_store = False
+    if explicit_prod_grp and requested_channels and not ('theo kenh' in q or 'tung kenh' in q):
+        group_channel = False
+    use_prod = (explicit_prod_grp or 'san pham' in q or 'mat hang' in q or bool(resolved_products)) and not (group_store or group_channel)
     if not use_prod and not resolved_products:
         d_conds=[f"d.day >= DATE '{span_start}' AND d.day < DATE '{span_end}'"]
         if requested_channels:
@@ -3276,7 +3287,13 @@ def _store_group_intent(q):
         or 'nhung chi nhanh' in q
         or 'cua hang va kenh' in q
         or 'kenh va cua hang' in q
-        or bool(_top_n_limit(q) is not None and ('cua hang' in q or 'chi nhanh' in q))
+        or bool(
+            _top_n_limit(q) is not None
+            and ('cua hang' in q or 'chi nhanh' in q)
+            and _store_id_intent(q) is None
+            and 'san pham' not in q
+            and 'mat hang' not in q
+        )
         or bool(
             _store_id_intent(q) is None
             and re.search(
@@ -4401,6 +4418,77 @@ def get_session_history(session_id):
     return list(session.get('history',[])) if session else []
 
 
+def validate_sql_semantics(sql, candidate_state=None, effective_question=''):
+    """Post-AST semantic verifier checking alignment between ConversationState and SQL AST.
+
+    Beyond syntactic read-only safety (validate_sql), this checks that projected/grouped
+    dimensions, LIMIT bounds, comparison periods, and entity filters match the resolved intent.
+    """
+    issues = []
+    checks = []
+    try:
+        tree = sqlglot.parse_one(sql, read='postgres')
+    except Exception as exc:
+        return dict(passed=False, checks=['ast_parse'], issues=[f'parse_error: {exc}'])
+
+    top_select = tree if isinstance(tree, exp.Select) else tree.find(exp.Select)
+    out_aliases = set()
+    if top_select is not None:
+        for proj in top_select.expressions:
+            alias = proj.alias_or_name
+            if alias:
+                out_aliases.add(alias.lower())
+
+    sql_lower = sql.lower()
+    limit_node = tree.args.get('limit') if isinstance(tree, exp.Expression) else None
+    actual_limit = None
+    if limit_node is not None:
+        lit = limit_node.find(exp.Literal)
+        if lit is not None and str(lit.this).isdigit():
+            actual_limit = int(lit.this)
+
+    st = candidate_state if isinstance(candidate_state, dict) else {}
+    if st:
+        exp_grp = st.get('group_by')
+        if exp_grp == 'product':
+            checks.append('group_by_product')
+            if 'product' not in out_aliases and 'master.products' not in sql_lower:
+                issues.append('semantic_dim_mismatch: expected product grouping')
+        elif exp_grp == 'store':
+            checks.append('group_by_store')
+            if 'store' not in out_aliases and 'master.stores' not in sql_lower:
+                issues.append('semantic_dim_mismatch: expected store grouping')
+        elif exp_grp == 'channel':
+            checks.append('group_by_channel')
+            if 'channel' not in out_aliases:
+                issues.append('semantic_dim_mismatch: expected channel grouping')
+
+        exp_top = st.get('top_k')
+        if exp_top is not None:
+            checks.append('limit_match')
+            if actual_limit != int(exp_top):
+                issues.append(f'semantic_limit_mismatch: expected LIMIT {exp_top}, got {actual_limit}')
+
+        exp_branch = st.get('branch_id')
+        if exp_branch is not None and not st.get('group_by') == 'store':
+            checks.append('branch_filter')
+            if f'store_id = {int(exp_branch)}' not in sql_lower and f'store_id={int(exp_branch)}' not in sql_lower and f's.id = {int(exp_branch)}' not in sql_lower:
+                issues.append(f'semantic_branch_filter_missing: store_id={exp_branch}')
+
+        exp_chan = st.get('channel')
+        if exp_chan:
+            checks.append('channel_filter')
+            if f"'{str(exp_chan).lower()}'" not in sql_lower:
+                issues.append(f'semantic_channel_filter_missing: {exp_chan}')
+
+        if st.get('comparison_period') or st.get('cmp_start'):
+            checks.append('comparison_columns')
+            if 'period_1' not in out_aliases or 'period_2' not in out_aliases:
+                issues.append('semantic_comparison_columns_missing')
+
+    return dict(passed=(len(issues) == 0), checks=checks, issues=issues)
+
+
 def prepare_sql_plan(question, session_id=None):
     """Validate intent, resolve follow-up context, generate AST-checked SQL without mutating committed state."""
     if not isinstance(question,str) or not 1<=len(question.strip())<=1000 or '\x00' in question:
@@ -4413,7 +4501,7 @@ def prepare_sql_plan(question, session_id=None):
     if FORECAST_INTENT_RE.search(q_norm):
         raise ValueError('Chatbot chỉ truy vấn dữ liệu thực tế đã ghi nhận; hãy xem mục Dự báo trên dashboard.')
     rewritten_question, learned_rules = apply_learned_synonyms(question)
-    with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
+    with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
         conn.execute('SET TRANSACTION READ ONLY')
         conn.execute('SET LOCAL ROLE retail_chat_reader')
         conn.execute("SET LOCAL statement_timeout='5s'")
@@ -4448,6 +4536,7 @@ def prepare_sql_plan(question, session_id=None):
     if _top_n_limit(effective_question) is None:
         raw=re.sub(r'\s+LIMIT\s+100\s*$','',raw.strip(),flags=re.IGNORECASE)
     sql=optimize_liquidity(validate_sql(raw))
+    semantic_check=validate_sql_semantics(sql, candidate_state=candidate_state, effective_question=effective_question)
     interpretation=describe_sql_plan(effective_question,stamp.isoformat())
     if learned_rules:
         interpretation['learned_rules']=learned_rules
@@ -4459,13 +4548,14 @@ def prepare_sql_plan(question, session_id=None):
         question=question,effective_question=effective_question,q_norm=normalize(effective_question),
         sql=sql,scope=scope,mode=mode,stamp=stamp.isoformat(),interpretation=interpretation,
         session_id=session_id,used_context=used_context,intent_key=intent_key,
-        candidate_state=candidate_state,transition=transition_info,
+        candidate_state=candidate_state,transition=transition_info,semantic_check=semantic_check,
     ))
     return dict(plan_id=plan_id,question=question,effective_question=effective_question,
                 used_context=used_context,history_count=len(history),intent_key=intent_key,
                 learned_rules=learned_rules,
                 state_version=(candidate_state or {}).get('state_version',0),
                 transition_op=(transition_info or {}).get('op_type','INIT'),
+                semantic_check=semantic_check,
                 sql=sql,scope=scope,mode=mode,as_of=stamp.isoformat(),
                 interpretation=interpretation,requires_confirmation=True)
 
@@ -4497,7 +4587,7 @@ def execute_sql_plan(plan_id):
         except ValueError:statement_timeout=30
 
         def _run():
-            with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
+            with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
                 conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
                 conn.execute('SET LOCAL ROLE retail_chat_reader')
                 conn.execute("SET LOCAL search_path=pg_catalog")
@@ -4545,6 +4635,7 @@ def cache_stats():
         lru=QUERY_CACHE.stats(),
         singleflight_coalesced=QUERY_FLIGHT.coalesced,
         ollama_circuit=OLLAMA_CIRCUIT.stats(),
+        pg_pool=PG_POOL.stats(),
     )
 
 
@@ -4561,7 +4652,7 @@ def sql_answer(question, session_id=None):
     rewritten_question, learned_rules = apply_learned_synonyms(question)
     try:statement_timeout=max(1,min(120,int(os.getenv('RETAIL_SQL_CHAT_STATEMENT_TIMEOUT','30'))))
     except ValueError:statement_timeout=30
-    with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
+    with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
         conn.execute('SET TRANSACTION READ ONLY')
         conn.execute('SET LOCAL ROLE retail_chat_reader')
         conn.execute("SET LOCAL statement_timeout='5s'")
@@ -4606,7 +4697,7 @@ def sql_answer(question, session_id=None):
             if _top_n_limit(effective_q) is None:
                 raw=re.sub(r'\s+LIMIT\s+100\s*$','',raw.strip(),flags=re.IGNORECASE)
             sql=optimize_liquidity(validate_sql(raw))
-            with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
+            with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
                 conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
                 conn.execute('SET LOCAL ROLE retail_chat_reader')
                 conn.execute("SET LOCAL search_path=pg_catalog")

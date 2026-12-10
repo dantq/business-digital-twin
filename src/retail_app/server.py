@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import psycopg
 from psycopg import sql as psql
 from .cache import ShardedLRUCache, Singleflight
+from .db_pool import pooled_connection
 from .queries import QUERIES, CHAT_ROLE_QUERIES, ROLLUP_QUERIES, NOTES
 from .forecast import build, locked_evaluation_end
 from .business_ops import (
@@ -28,6 +29,8 @@ ROOT=Path(__file__).resolve().parents[2]
 CACHE={'data':None,'error':None,'refreshing':False,'last_refresh_seconds':None,
        'source_as_of':None,'refresh_started_at':None,'last_refresh_at':None}
 LOCK=threading.Lock()
+_API_DATA_WIRE_CACHE={'key':None,'raw':None,'gzip':None}
+_API_DATA_WIRE_LOCK=threading.Lock()
 BREAKDOWN_CACHE=ShardedLRUCache(capacity=256,ttl_seconds=300.0,num_shards=8)
 BREAKDOWN_FLIGHT=Singleflight()
 SNAPSHOT_FILE=ROOT/'.venv/dashboard-snapshot.json'
@@ -642,9 +645,10 @@ def execute_answer(plan_id,data=None):
                 mode='Chatbot SQL — chưa có kết quả',source='',error_code='query_not_executed')
 
 def refresh_if_changed():
-    with psycopg.connect('',dbname='twin',connect_timeout=5,autocommit=True) as conn:
-        conn.execute('SET ROLE retail_dashboard_reader')
-        conn.execute("SET statement_timeout='5s'")
+    with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
+        conn.execute('SET TRANSACTION READ ONLY')
+        conn.execute('SET LOCAL ROLE retail_dashboard_reader')
+        conn.execute("SET LOCAL statement_timeout='5s'")
         stamp,dataset_version=conn.execute('SELECT processed_until,version FROM simulation.dataset').fetchone()
         if conn.execute("SELECT to_regclass('dashboard_cache.rollup_state')").fetchone()[0]:
             rollup=conn.execute('SELECT version,dataset_version,watermark FROM dashboard_cache.rollup_state WHERE id=1').fetchone()
@@ -684,7 +688,7 @@ def sales_breakdown(date_from, date_to):
 
     def _compute():
         store_pnl = []
-        with psycopg.connect('',dbname='twin',connect_timeout=5) as conn:
+        with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
             conn.execute('SET TRANSACTION READ ONLY')
             conn.execute('SET LOCAL ROLE retail_dashboard_reader')
             conn.execute("SET LOCAL statement_timeout='15s'")
@@ -734,7 +738,7 @@ def sales_breakdown(date_from, date_to):
         store_pnl_failed = False
         if use_rollups:
             try:
-                with psycopg.connect('',dbname='twin',connect_timeout=5) as c2:
+                with pooled_connection('',dbname='twin',connect_timeout=5) as c2:
                     c2.execute('SET TRANSACTION READ ONLY')
                     c2.execute('SET LOCAL ROLE retail_chat_reader')
                     c2.execute("SET LOCAL work_mem='64MB'")
@@ -913,7 +917,35 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({'error':'Không tạo được bản tin từ snapshot hiện tại.'},503)
             return
         if path=='/api/data':
-            with LOCK:result=dict(CACHE)
+            with LOCK:
+                result=dict(CACHE)
+                wire_key=(id(result.get('data')),result.get('error'),result.get('refreshing'),
+                          result.get('last_refresh_at'),result.get('source_as_of'),result.get('refresh_started_at'))
+            if os.environ.get('RETAIL_SNAPSHOT_PREENCODE','1').strip().lower() not in ('0','false','no','off'):
+                with _API_DATA_WIRE_LOCK:
+                    if _API_DATA_WIRE_CACHE['key']!=wire_key:
+                        raw_bytes=json.dumps(result,ensure_ascii=False,default=encode).encode()
+                        gz_bytes=gzip.compress(raw_bytes,compresslevel=6) if len(raw_bytes)>=1024 else None
+                        _API_DATA_WIRE_CACHE.update(key=wire_key,raw=raw_bytes,gzip=gz_bytes)
+                    raw_bytes=_API_DATA_WIRE_CACHE['raw']
+                    gz_bytes=_API_DATA_WIRE_CACHE['gzip']
+                accept_enc=(self.headers.get('Accept-Encoding') or '').lower()
+                use_gzip=('gzip' in accept_enc) and (gz_bytes is not None)
+                body=gz_bytes if use_gzip else raw_bytes
+                try:
+                    self.send_response(200)
+                    self.send_header('Content-Type','application/json; charset=utf-8')
+                    self.send_header('Cache-Control','no-store')
+                    self.send_header('Vary','Accept-Encoding')
+                    self._send_security_headers(is_html=False)
+                    if use_gzip:
+                        self.send_header('Content-Encoding','gzip')
+                    self.send_header('Content-Length',str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except (BrokenPipeError,ConnectionAbortedError,ConnectionResetError):
+                    logging.debug('Client disconnected while receiving pre-encoded /api/data')
+                return
             self.send_json(result);return
         if path in ('/','/chat','/app.js','/style.css','/query-chart.js'):
             filename={'/':'index.html','/chat':'chat.html','/app.js':'app.js','/style.css':'style.css','/query-chart.js':'query-chart.js'}[path]
@@ -1142,9 +1174,14 @@ class HighBacklogHTTPServer(ThreadingHTTPServer):
     daemon_threads=True
 
 def main():
+    port=int(os.environ.get('RETAIL_PORT','8765'))
     logging.basicConfig(filename=ROOT/'.venv/analytics.log',level=logging.INFO)
     restore_snapshot()
-    server=HighBacklogHTTPServer(('127.0.0.1',8765),Handler)
+    server=HighBacklogHTTPServer(('127.0.0.1',port),Handler)
     threading.Thread(target=auto_refresh,daemon=True).start()
-    print('Analytics: http://127.0.0.1:8765',flush=True)
+    print(f'Analytics: http://127.0.0.1:{port}',flush=True)
     server.serve_forever()
+
+
+if __name__=='__main__':
+    main()

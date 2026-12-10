@@ -1,0 +1,739 @@
+{
+  "experiment": "V10-B UCI CLV Deep Cohort/Bootstrap Audit & Conformal W1-W5 / NexCP Comparison",
+  "generated_at": "2026-12-10T11:49:51.591054+00:00",
+  "part_1_uci_clv_deep": {
+    "metric_definition": "183-day expected gross spend (GBP, undiscounted, gross invoice value without COGS margin)",
+    "customers_evaluated": 4966,
+    "cohorts": {
+      "all_customers": {
+        "n": 4966,
+        "active_rate_pct": 51.85,
+        "auc_expected_purchases": 0.8073,
+        "auc_p_alive": 0.4346,
+        "clv_vs_lag183_personal": {
+          "n": 4966,
+          "mae_model": 589.82,
+          "mae_baseline": 601.89,
+          "mae_diff_model_minus_base": -12.07,
+          "mae_diff_ci95": [
+            -43.47,
+            13.61
+          ],
+          "rel_improvement_pct": 2.01,
+          "cohens_dz": 0.0116,
+          "wilcoxon_p": 5.3778156307587e-11
+        },
+        "clv_vs_rate_global": {
+          "n": 4966,
+          "mae_model": 589.82,
+          "mae_baseline": 1220.73,
+          "mae_diff_model_minus_base": -630.92,
+          "mae_diff_ci95": [
+            -745.19,
+            -533.22
+          ],
+          "rel_improvement_pct": 51.68,
+          "cohens_dz": 0.1569,
+          "wilcoxon_p": 0.0
+        },
+        "clv_gg_vs_bgnbd_personal_aov": {
+          "n": 4966,
+          "mae_model": 589.82,
+          "mae_baseline": 584.31,
+          "mae_diff_model_minus_base": 5.51,
+          "mae_diff_ci95": [
+            -1.34,
+            11.07
+          ],
+          "rel_improvement_pct": -0.94,
+          "cohens_dz": -0.0247,
+          "wilcoxon_p": 7.469693786992991e-67
+        }
+      },
+      "one_time_x0": {
+        "n": 1620,
+        "active_rate_pct": 25.99,
+        "auc_expected_purchases": 0.6746,
+        "auc_p_alive": null,
+        "clv_vs_lag183_personal": {
+          "n": 1620,
+          "mae_model": 334.92,
+          "mae_baseline": 290.07,
+          "mae_diff_model_minus_base": 44.85,
+          "mae_diff_ci95": [
+            27.77,
+            57.59
+          ],
+          "rel_improvement_pct": -15.46,
+          "cohens_dz": -0.1495,
+          "wilcoxon_p": 4.7354077715260176e-51
+        },
+        "clv_vs_rate_global": {
+          "n": 1620,
+          "mae_model": 334.92,
+          "mae_baseline": 1190.02,
+          "mae_diff_model_minus_base": -855.1,
+          "mae_diff_ci95": [
+            -1129.48,
+            -623.58
+          ],
+          "rel_improvement_pct": 71.86,
+          "cohens_dz": 0.1653,
+          "wilcoxon_p": 6.070312210308861e-157
+        },
+        "clv_gg_vs_bgnbd_personal_aov": {
+          "n": 1620,
+          "mae_model": 334.92,
+          "mae_baseline": 320.9,
+          "mae_diff_model_minus_base": 14.02,
+          "mae_diff_ci95": [
+            -6.98,
+            30.12
+          ],
+          "rel_improvement_pct": -4.37,
+          "cohens_dz": -0.0368,
+          "wilcoxon_p": 3.8228272119856515e-39
+        }
+      },
+      "repeat_x_ge_1": {
+        "n": 3346,
+        "active_rate_pct": 64.38,
+        "auc_expected_purchases": 0.788,
+        "auc_p_alive": 0.7484,
+        "clv_vs_lag183_personal": {
+          "n": 3346,
+          "mae_model": 713.22,
+          "mae_baseline": 752.86,
+          "mae_diff_model_minus_base": -39.64,
+          "mae_diff_ci95": [
+            -83.76,
+            -0.97
+          ],
+          "rel_improvement_pct": 5.26,
+          "cohens_dz": 0.0318,
+          "wilcoxon_p": 0.11563464149290183
+        },
+        "clv_vs_rate_global": {
+          "n": 3346,
+          "mae_model": 713.22,
+          "mae_baseline": 1235.6,
+          "mae_diff_model_minus_base": -522.38,
+          "mae_diff_ci95": [
+            -636.59,
+            -421.65
+          ],
+          "rel_improvement_pct": 42.28,
+          "cohens_dz": 0.1573,
+          "wilcoxon_p": 1.0187717820676865e-196
+        },
+        "clv_gg_vs_bgnbd_personal_aov": {
+          "n": 3346,
+          "mae_model": 713.22,
+          "mae_baseline": 711.84,
+          "mae_diff_model_minus_base": 1.38,
+          "mae_diff_ci95": [
+            -0.77,
+            2.93
+          ],
+          "rel_improvement_pct": -0.19,
+          "cohens_dz": -0.0245,
+          "wilcoxon_p": 9.116798497244815e-17
+        }
+      },
+      "repeat_1_to_3": {
+        "n": 1856,
+        "active_rate_pct": 50.05,
+        "auc_expected_purchases": 0.6843,
+        "auc_p_alive": 0.6397,
+        "clv_vs_lag183_personal": {
+          "n": 1856,
+          "mae_model": 360.06,
+          "mae_baseline": 379.53,
+          "mae_diff_model_minus_base": -19.47,
+          "mae_diff_ci95": [
+            -47.42,
+            0.73
+          ],
+          "rel_improvement_pct": 5.13,
+          "cohens_dz": 0.0354,
+          "wilcoxon_p": 0.783754030767256
+        },
+        "clv_vs_rate_global": {
+          "n": 1856,
+          "mae_model": 360.06,
+          "mae_baseline": 667.91,
+          "mae_diff_model_minus_base": -307.85,
+          "mae_diff_ci95": [
+            -351.3,
+            -263.13
+          ],
+          "rel_improvement_pct": 46.09,
+          "cohens_dz": 0.3295,
+          "wilcoxon_p": 2.9171105047468614e-139
+        },
+        "clv_gg_vs_bgnbd_personal_aov": {
+          "n": 1856,
+          "mae_model": 360.06,
+          "mae_baseline": 358.98,
+          "mae_diff_model_minus_base": 1.08,
+          "mae_diff_ci95": [
+            -2.69,
+            3.58
+          ],
+          "rel_improvement_pct": -0.3,
+          "cohens_dz": -0.0149,
+          "wilcoxon_p": 4.3156172380392746e-15
+        }
+      },
+      "repeat_ge_4": {
+        "n": 1490,
+        "active_rate_pct": 82.21,
+        "auc_expected_purchases": 0.797,
+        "auc_p_alive": 0.7652,
+        "clv_vs_lag183_personal": {
+          "n": 1490,
+          "mae_model": 1153.14,
+          "mae_baseline": 1217.9,
+          "mae_diff_model_minus_base": -64.76,
+          "mae_diff_ci95": [
+            -163.34,
+            11.26
+          ],
+          "rel_improvement_pct": 5.32,
+          "cohens_dz": 0.0367,
+          "wilcoxon_p": 0.1067805479663559
+        },
+        "clv_vs_rate_global": {
+          "n": 1490,
+          "mae_model": 1153.14,
+          "mae_baseline": 1942.74,
+          "mae_diff_model_minus_base": -789.6,
+          "mae_diff_ci95": [
+            -1055.61,
+            -568.42
+          ],
+          "rel_improvement_pct": 40.64,
+          "cohens_dz": 0.1627,
+          "wilcoxon_p": 5.4095933189618005e-73
+        },
+        "clv_gg_vs_bgnbd_personal_aov": {
+          "n": 1490,
+          "mae_model": 1153.14,
+          "mae_baseline": 1151.38,
+          "mae_diff_model_minus_base": 1.76,
+          "mae_diff_ci95": [
+            0.55,
+            3.14
+          ],
+          "rel_improvement_pct": -0.15,
+          "cohens_dz": -0.0707,
+          "wilcoxon_p": 0.0018997045140117046
+        }
+      }
+    },
+    "spend_quartiles": [
+      {
+        "quartile": "Spend_Q1",
+        "cal_mean_gbp_range": [
+          2.9,
+          185.0
+        ],
+        "vs_lag183_personal": {
+          "n": 1242,
+          "mae_model": 327.27,
+          "mae_baseline": 277.71,
+          "mae_diff_model_minus_base": 49.56,
+          "mae_diff_ci95": [
+            41.45,
+            57.6
+          ],
+          "rel_improvement_pct": -17.85,
+          "cohens_dz": -0.3397,
+          "wilcoxon_p": 1.0061568397412553e-39
+        },
+        "gg_vs_bgnbd_personal_aov": {
+          "n": 1242,
+          "mae_model": 327.27,
+          "mae_baseline": 282.37,
+          "mae_diff_model_minus_base": 44.9,
+          "mae_diff_ci95": [
+            39.29,
+            50.45
+          ],
+          "rel_improvement_pct": -15.9,
+          "cohens_dz": -0.4491,
+          "wilcoxon_p": 1.9527512017941157e-78
+        }
+      },
+      {
+        "quartile": "Spend_Q2",
+        "cal_mean_gbp_range": [
+          185.0,
+          294.0
+        ],
+        "vs_lag183_personal": {
+          "n": 1241,
+          "mae_model": 314.51,
+          "mae_baseline": 295.1,
+          "mae_diff_model_minus_base": 19.4,
+          "mae_diff_ci95": [
+            8.87,
+            29.49
+          ],
+          "rel_improvement_pct": -6.57,
+          "cohens_dz": -0.1016,
+          "wilcoxon_p": 1.074061949386301e-05
+        },
+        "gg_vs_bgnbd_personal_aov": {
+          "n": 1241,
+          "mae_model": 314.51,
+          "mae_baseline": 303.18,
+          "mae_diff_model_minus_base": 11.33,
+          "mae_diff_ci95": [
+            8.23,
+            14.3
+          ],
+          "rel_improvement_pct": -3.74,
+          "cohens_dz": -0.2069,
+          "wilcoxon_p": 9.391226260010438e-29
+        }
+      },
+      {
+        "quartile": "Spend_Q3",
+        "cal_mean_gbp_range": [
+          294.0,
+          436.1
+        ],
+        "vs_lag183_personal": {
+          "n": 1241,
+          "mae_model": 428.14,
+          "mae_baseline": 425.54,
+          "mae_diff_model_minus_base": 2.6,
+          "mae_diff_ci95": [
+            -12.77,
+            17.85
+          ],
+          "rel_improvement_pct": -0.61,
+          "cohens_dz": -0.0095,
+          "wilcoxon_p": 0.20582107428543683
+        },
+        "gg_vs_bgnbd_personal_aov": {
+          "n": 1241,
+          "mae_model": 428.14,
+          "mae_baseline": 422.97,
+          "mae_diff_model_minus_base": 5.17,
+          "mae_diff_ci95": [
+            3.67,
+            6.67
+          ],
+          "rel_improvement_pct": -1.22,
+          "cohens_dz": -0.1964,
+          "wilcoxon_p": 1.481261463854525e-20
+        }
+      },
+      {
+        "quartile": "Spend_Q4",
+        "cal_mean_gbp_range": [
+          436.1,
+          22267.2
+        ],
+        "vs_lag183_personal": {
+          "n": 1242,
+          "mae_model": 1288.99,
+          "mae_baseline": 1408.81,
+          "mae_diff_model_minus_base": -119.82,
+          "mae_diff_ci95": [
+            -244.78,
+            -16.74
+          ],
+          "rel_improvement_pct": 8.5,
+          "cohens_dz": 0.0586,
+          "wilcoxon_p": 0.025583204590855294
+        },
+        "gg_vs_bgnbd_personal_aov": {
+          "n": 1242,
+          "mae_model": 1288.99,
+          "mae_baseline": 1328.36,
+          "mae_diff_model_minus_base": -39.37,
+          "mae_diff_ci95": [
+            -66.17,
+            -18.06
+          ],
+          "rel_improvement_pct": 2.96,
+          "cohens_dz": 0.0925,
+          "wilcoxon_p": 9.554183700267732e-11
+        }
+      }
+    ],
+    "mle_stability": {
+      "bgnbd_full": {
+        "r": 0.5205,
+        "alpha": 39.4996,
+        "a": 0.2554,
+        "b": 2.4755
+      },
+      "bgnbd_5sub80_sd": {
+        "r": 0.0093,
+        "alpha": 0.8999,
+        "a": 0.0058,
+        "b": 0.0339
+      },
+      "gg_full_scale_norm": {
+        "scale_divisor_gbp": 3.08,
+        "p": 11.0733,
+        "q": 2.4066,
+        "v_gbp": 56.79
+      },
+      "gg_5sub80_sd": {
+        "p": 0.3058,
+        "q": 0.0353,
+        "v_gbp": 1.4981
+      },
+      "freq_monetary_spearman_r": 0.2125
+    }
+  },
+  "part_2_conformal_w1_w5_and_nexcp": {
+    "strict_split_cqr": {
+      "windows": [
+        {
+          "window": "W1",
+          "dates": "2024-05-29..2024-06-04",
+          "coverage_all_pct": 86.29,
+          "coverage_instock_pct": 94.41,
+          "mpiw": 13.89,
+          "under_miss_pct": 13.71,
+          "over_miss_pct": 0.0
+        },
+        {
+          "window": "W2",
+          "dates": "2024-06-05..2024-06-11",
+          "coverage_all_pct": 95.14,
+          "coverage_instock_pct": 96.81,
+          "mpiw": 15.11,
+          "under_miss_pct": 3.14,
+          "over_miss_pct": 1.71
+        },
+        {
+          "window": "W3",
+          "dates": "2024-06-12..2024-06-18",
+          "coverage_all_pct": 86.29,
+          "coverage_instock_pct": 84.97,
+          "mpiw": 9.83,
+          "under_miss_pct": 4.29,
+          "over_miss_pct": 9.43
+        },
+        {
+          "window": "W4",
+          "dates": "2024-06-19..2024-06-25",
+          "coverage_all_pct": 84.86,
+          "coverage_instock_pct": 85.39,
+          "mpiw": 11.29,
+          "under_miss_pct": 2.0,
+          "over_miss_pct": 13.14
+        },
+        {
+          "window": "W5",
+          "dates": "2024-06-26..2024-07-02",
+          "coverage_all_pct": 91.14,
+          "coverage_instock_pct": 93.59,
+          "mpiw": 18.33,
+          "under_miss_pct": 3.43,
+          "over_miss_pct": 5.43
+        }
+      ],
+      "mean_cov_all_pct": 88.74,
+      "sd_cov_all_pct": 4.29,
+      "mean_cov_instock_pct": 91.03,
+      "mean_mpiw": 13.69,
+      "w2_w5_mean_cov_all_pct": 89.36,
+      "w2_w5_mean_cov_instock_pct": 90.19,
+      "w3_cov_all_pct": 86.29,
+      "w3_mpiw": 9.83
+    },
+    "block_recent2_cqr": {
+      "windows": [
+        {
+          "window": "W1",
+          "dates": "2024-05-29..2024-06-04",
+          "coverage_all_pct": 86.29,
+          "coverage_instock_pct": 94.41,
+          "mpiw": 13.89,
+          "under_miss_pct": 13.71,
+          "over_miss_pct": 0.0
+        },
+        {
+          "window": "W2",
+          "dates": "2024-06-05..2024-06-11",
+          "coverage_all_pct": 96.86,
+          "coverage_instock_pct": 97.87,
+          "mpiw": 20.28,
+          "under_miss_pct": 1.71,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W3",
+          "dates": "2024-06-12..2024-06-18",
+          "coverage_all_pct": 98.29,
+          "coverage_instock_pct": 97.93,
+          "mpiw": 16.43,
+          "under_miss_pct": 0.29,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W4",
+          "dates": "2024-06-19..2024-06-25",
+          "coverage_all_pct": 72.29,
+          "coverage_instock_pct": 72.6,
+          "mpiw": 8.19,
+          "under_miss_pct": 3.43,
+          "over_miss_pct": 24.29
+        },
+        {
+          "window": "W5",
+          "dates": "2024-06-26..2024-07-02",
+          "coverage_all_pct": 82.29,
+          "coverage_instock_pct": 84.19,
+          "mpiw": 14.18,
+          "under_miss_pct": 5.14,
+          "over_miss_pct": 12.57
+        }
+      ],
+      "mean_cov_all_pct": 87.2,
+      "sd_cov_all_pct": 10.77,
+      "mean_cov_instock_pct": 89.4,
+      "mean_mpiw": 14.59,
+      "w2_w5_mean_cov_all_pct": 87.43,
+      "w2_w5_mean_cov_instock_pct": 88.15,
+      "w3_cov_all_pct": 98.29,
+      "w3_mpiw": 16.43
+    },
+    "nexcp_rho_095": {
+      "windows": [
+        {
+          "window": "W1",
+          "dates": "2024-05-29..2024-06-04",
+          "coverage_all_pct": 86.29,
+          "coverage_instock_pct": 94.41,
+          "mpiw": 13.89,
+          "under_miss_pct": 13.71,
+          "over_miss_pct": 0.0
+        },
+        {
+          "window": "W2",
+          "dates": "2024-06-05..2024-06-11",
+          "coverage_all_pct": 96.86,
+          "coverage_instock_pct": 97.87,
+          "mpiw": 20.28,
+          "under_miss_pct": 1.71,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W3",
+          "dates": "2024-06-12..2024-06-18",
+          "coverage_all_pct": 98.29,
+          "coverage_instock_pct": 97.93,
+          "mpiw": 16.29,
+          "under_miss_pct": 0.29,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W4",
+          "dates": "2024-06-19..2024-06-25",
+          "coverage_all_pct": 83.14,
+          "coverage_instock_pct": 83.56,
+          "mpiw": 10.66,
+          "under_miss_pct": 2.0,
+          "over_miss_pct": 14.86
+        },
+        {
+          "window": "W5",
+          "dates": "2024-06-26..2024-07-02",
+          "coverage_all_pct": 84.86,
+          "coverage_instock_pct": 85.9,
+          "mpiw": 15.16,
+          "under_miss_pct": 4.29,
+          "over_miss_pct": 10.86
+        }
+      ],
+      "mean_cov_all_pct": 89.89,
+      "sd_cov_all_pct": 7.12,
+      "mean_cov_instock_pct": 91.93,
+      "mean_mpiw": 15.26,
+      "w2_w5_mean_cov_all_pct": 90.79,
+      "w2_w5_mean_cov_instock_pct": 91.31,
+      "w3_cov_all_pct": 98.29,
+      "w3_mpiw": 16.29
+    },
+    "nexcp_rho_090": {
+      "windows": [
+        {
+          "window": "W1",
+          "dates": "2024-05-29..2024-06-04",
+          "coverage_all_pct": 86.29,
+          "coverage_instock_pct": 94.41,
+          "mpiw": 13.89,
+          "under_miss_pct": 13.71,
+          "over_miss_pct": 0.0
+        },
+        {
+          "window": "W2",
+          "dates": "2024-06-05..2024-06-11",
+          "coverage_all_pct": 96.86,
+          "coverage_instock_pct": 97.87,
+          "mpiw": 20.3,
+          "under_miss_pct": 1.71,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W3",
+          "dates": "2024-06-12..2024-06-18",
+          "coverage_all_pct": 98.29,
+          "coverage_instock_pct": 97.93,
+          "mpiw": 16.26,
+          "under_miss_pct": 0.29,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W4",
+          "dates": "2024-06-19..2024-06-25",
+          "coverage_all_pct": 82.57,
+          "coverage_instock_pct": 83.56,
+          "mpiw": 10.25,
+          "under_miss_pct": 2.0,
+          "over_miss_pct": 15.43
+        },
+        {
+          "window": "W5",
+          "dates": "2024-06-26..2024-07-02",
+          "coverage_all_pct": 84.86,
+          "coverage_instock_pct": 85.9,
+          "mpiw": 15.15,
+          "under_miss_pct": 4.29,
+          "over_miss_pct": 10.86
+        }
+      ],
+      "mean_cov_all_pct": 89.77,
+      "sd_cov_all_pct": 7.26,
+      "mean_cov_instock_pct": 91.93,
+      "mean_mpiw": 15.17,
+      "w2_w5_mean_cov_all_pct": 90.65,
+      "w2_w5_mean_cov_instock_pct": 91.31,
+      "w3_cov_all_pct": 98.29,
+      "w3_mpiw": 16.26
+    },
+    "nexcp_rho_085": {
+      "windows": [
+        {
+          "window": "W1",
+          "dates": "2024-05-29..2024-06-04",
+          "coverage_all_pct": 86.29,
+          "coverage_instock_pct": 94.41,
+          "mpiw": 13.89,
+          "under_miss_pct": 13.71,
+          "over_miss_pct": 0.0
+        },
+        {
+          "window": "W2",
+          "dates": "2024-06-05..2024-06-11",
+          "coverage_all_pct": 96.86,
+          "coverage_instock_pct": 97.87,
+          "mpiw": 20.3,
+          "under_miss_pct": 1.71,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W3",
+          "dates": "2024-06-12..2024-06-18",
+          "coverage_all_pct": 98.29,
+          "coverage_instock_pct": 97.93,
+          "mpiw": 16.23,
+          "under_miss_pct": 0.29,
+          "over_miss_pct": 1.43
+        },
+        {
+          "window": "W4",
+          "dates": "2024-06-19..2024-06-25",
+          "coverage_all_pct": 80.86,
+          "coverage_instock_pct": 81.74,
+          "mpiw": 9.94,
+          "under_miss_pct": 2.29,
+          "over_miss_pct": 16.86
+        },
+        {
+          "window": "W5",
+          "dates": "2024-06-26..2024-07-02",
+          "coverage_all_pct": 84.86,
+          "coverage_instock_pct": 85.9,
+          "mpiw": 15.15,
+          "under_miss_pct": 4.29,
+          "over_miss_pct": 10.86
+        }
+      ],
+      "mean_cov_all_pct": 89.43,
+      "sd_cov_all_pct": 7.71,
+      "mean_cov_instock_pct": 91.57,
+      "mean_mpiw": 15.1,
+      "w2_w5_mean_cov_all_pct": 90.22,
+      "w2_w5_mean_cov_instock_pct": 90.86,
+      "w3_cov_all_pct": 98.29,
+      "w3_mpiw": 16.23
+    },
+    "refit_cqr": {
+      "windows": [
+        {
+          "window": "W1",
+          "dates": "2024-05-29..2024-06-04",
+          "coverage_all_pct": 91.14,
+          "coverage_instock_pct": 100.0,
+          "mpiw": 14.3,
+          "under_miss_pct": 8.57,
+          "over_miss_pct": 0.29
+        },
+        {
+          "window": "W2",
+          "dates": "2024-06-05..2024-06-11",
+          "coverage_all_pct": 96.86,
+          "coverage_instock_pct": 97.87,
+          "mpiw": 17.93,
+          "under_miss_pct": 1.43,
+          "over_miss_pct": 1.71
+        },
+        {
+          "window": "W3",
+          "dates": "2024-06-12..2024-06-18",
+          "coverage_all_pct": 52.86,
+          "coverage_instock_pct": 51.81,
+          "mpiw": 4.46,
+          "under_miss_pct": 33.43,
+          "over_miss_pct": 13.71
+        },
+        {
+          "window": "W4",
+          "dates": "2024-06-19..2024-06-25",
+          "coverage_all_pct": 80.57,
+          "coverage_instock_pct": 80.37,
+          "mpiw": 11.44,
+          "under_miss_pct": 1.71,
+          "over_miss_pct": 17.71
+        },
+        {
+          "window": "W5",
+          "dates": "2024-06-26..2024-07-02",
+          "coverage_all_pct": 94.29,
+          "coverage_instock_pct": 97.86,
+          "mpiw": 18.24,
+          "under_miss_pct": 4.29,
+          "over_miss_pct": 1.43
+        }
+      ],
+      "mean_cov_all_pct": 83.14,
+      "sd_cov_all_pct": 18.03,
+      "mean_cov_instock_pct": 85.58,
+      "mean_mpiw": 13.27,
+      "w2_w5_mean_cov_all_pct": 81.14,
+      "w2_w5_mean_cov_instock_pct": 81.98,
+      "w3_cov_all_pct": 52.86,
+      "w3_mpiw": 4.46
+    }
+  }
+}

@@ -1675,11 +1675,15 @@ def _answer_whatif_leadtime(question, data):
         avail = int(r.get('available') or 0) + int(r.get('incoming') or 0) - int(r.get('expiring_waste_units') or 0)
         shelf = int(r.get('shelf_life_days') or 0)
         ucost = float(r.get('unit_cost') or 0)
-        # Additional cycle demand + pooled lead-time safety stock, bounded by 65% FEFO shelf-life ceiling
-        raw_extra = int(round(daily * delta_days + daily * 1.28 * (scale_sigma - 1.0) * math.sqrt(l0_plus_r)))
+        item_review = float(r.get('review_days_policy') or 16.0)
+        item_horizon = max(2.0, 5.0 + item_review)
+        item_scale = math.sqrt((item_horizon + delta_days) / item_horizon)
+        # Additional cycle demand + pooled lead-time safety stock, bounded by FEFO shelf-life ceiling
+        raw_extra = int(round(daily * delta_days + daily * 1.28 * (item_scale - 1.0) * math.sqrt(item_horizon)))
         uncapped_u = base_u + max(0, raw_extra)
         if shelf > 0:
-            fefo_cap_units = max(0, math.ceil(daily * max(5, int(shelf * 0.65))) - max(0, avail))
+            max_cover = float(r.get('fefo_max_cover_days') or (max(2, int(shelf * 0.65)) if shelf < 8 else max(5, int(shelf * 0.65))))
+            fefo_cap_units = max(0, math.ceil(daily * max_cover) - max(0, avail))
             if uncapped_u > max(base_u, fefo_cap_units):
                 sim_u = max(base_u, fefo_cap_units)
                 is_capped = True

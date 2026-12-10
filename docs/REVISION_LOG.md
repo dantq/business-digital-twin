@@ -1,0 +1,47 @@
+# REVISION LOG — MASTER PROMPT V10 UPGRADE (`V9 → V10`)
+
+**Date:** 2026-12-10  
+**Target Release Tag:** `thesis-v10-final-2026-12-10`  
+**Protected Pages Invariant:** `frontmatter.tex` lines `84–210` (`Lời cam đoan`, `Lời cảm ơn`, `Phiếu giao nhiệm vụ`) and `mau10_ip_declaration.tex` (final page `Mẫu 10`) have **0 lines modified**.  
+**Frozen History Invariant:** `REPRODUCIBILITY-MANIFEST-V6/V7/V8/V9.json`, `BENCHMARK-MULTITURN-V7-LOCKED.json`, `EXPERIMENT-MULTITURN-RIGOR-V7.json`, and all prior Git tags have **0 bytes modified**.
+
+---
+
+## 1. P0–P1 Source Code & Automated Regression Test Repairs
+
+| ID | File / Lines | Old State | Defect Found | New State (V10) | Verification & Evidence |
+|---|---|---|---|---|---|
+| **P0-1a** | `src/retail_app/forecast.py` (`resolve_fefo_cycle_policy`, `newsvendor_order_quantity`, `build`) | Hardcoded `review_days=16`, `max_cover_days = max(5, int(shelf * 0.65))` across all SKUs | Violated policy feasibility ($H_{\max}=9 < L_{\text{eff}}+R=21.36$) on 14-day chilled items (`50.06%` fill, `-10.96M` profit, `100%` cap binding) and broke `65%` cap on `<8d` items via 5-day floor | Implemented `resolve_fefo_cycle_policy`: `<8d` floor fixed to `max(1, floor(tau*L_shelf))`; auto-tiers review cycle (`ultra_fresh <=10d: 2d`, `chilled <=21d: 7d`, `ambient >21d: 16d`) and tightens $R_{\text{eff}} \le \lfloor H_{\max} - L_{\text{eff}}\rfloor$; emits `fefo_feasible` & `feasibility_warning` (raises `ValueError` under `strict_feasibility=True`) | `tests/test_fefo_feasibility_v10.py` (`4/4` pass); `EXPERIMENT-INVENTORY-SENSITIVITY-V10.json`: 14d chilled recovers `-10.96M / 50.06%` → `+47.29M / 93.21% / 0% bind` |
+| **P0-1b** | `src/retail_app/assistant.py` (`_answer_whatif_leadtime`) | Hardcoded `21.0`-day cycle and `max(5, int(shelf*0.65))` in What-If simulator | Diverged from tiered FEFO cycle policy on perishable SKUs | Uses per-item `review_days_policy` and `fefo_max_cover_days` from `resolve_fefo_cycle_policy` | Full `unittest` (`232/232` pass) + `S2` deterministic tool regression (`50/50`) |
+| **P0-2a** | `src/retail_app/sql_chat.py` (`_top_n_limit`, `_store_group_intent`, `_comparison_sql`) | `_store_group_intent` forced `master.stores` on `top N` even when single `store_id` was filtered; `_top_n_limit` falsely matched `"cửa hàng 3 kênh ONLINE"` as `LIMIT 3` | Caused `V7_MT_05` failure (returned 1 store row instead of Top 3 products) AND hidden spurious `LIMIT 3` on `V7_MT_04` | Added `_ID_PREFIX_RE` lookbehind guard in `_top_n_limit`; fixed `_store_group_intent` & `_comparison_sql` to group by `master.products` when single store is filtered + product/Top-K requested | `tests/test_sql_semantic_guard_v10.py` (`4/4` pass); `EXPERIMENT-MULTITURN-V10.json`: frozen V7 locked rises `39/40 (7/8)` → `40/40 (8/8)` |
+| **P0-2b** | `src/retail_app/sql_chat.py` (`validate_sql_semantics`, `prepare_sql_plan`) | Only syntactic AST check (`validate_sql`) existed | Valid AST could still mismatch `ConversationState` (as shown by `OOT08` and `MT_05`) | Added post-AST `sqlglot` semantic validator verifying grouped/projected dimension, `LIMIT`, `store_id`, `channel`, and two-period comparison alignment against `ConversationState` | `tests/test_sql_semantic_guard_v10.py` + `EXPERIMENT-MULTITURN-V10.json` (`180/180`, `40/40`, `35/35`, `35/35`) |
+| **P1-1a** | `src/retail_app/db_pool.py` (new module) | No PostgreSQL connection pool; every request called fresh `psycopg.connect` | `90.7%–96.7%` latency spent in connection setup; 5,000-req throughput capped at `52.9–59.6 req/s` | Implemented pure-Python thread-safe `PgConnectionPool` (bounded LIFO `max_size=32`, health checks, clean `ROLLBACK`/`RESET ALL` isolation on return, `atexit.register(PG_POOL.close_all)`, `RETAIL_PG_POOL_ENABLED` toggle, monkeypatch-safe for tests) | `tests/test_db_pool_v10.py` (`4/4` pass); `98.23%` pool hit rate during 250-Q+V7; full `5,000`-req A/B load matrix in `EXPERIMENT-LOAD-MATRIX-POOLED-V10.json` |
+| **P1-1b** | `src/retail_app/server.py`, `src/retail_app/sql_chat.py` | Direct `psycopg.connect` in `refresh_if_changed`, `sales_breakdown`, `_get_entity_catalog`, `prepare_sql_plan`, `execute_sql_plan`, `sql_answer`; hardcoded port `8765` | High per-request connection overhead; no `pg_pool` telemetry; couldn't run isolated benchmark port | Wired `pooled_connection(...)` into all request-path DB calls, exposed `pg_pool` stats on `/api/cache-stats`, added `RETAIL_PORT` env var & `__main__` entrypoint | `232/232` unit tests pass + live isolated server benchmarks on `18766/18767/18768` |
+
+---
+
+## 2. New V10 Reproducible Experiments
+
+| Experiment | New Script (`scripts/`) | Output JSON (`docs/`) | Scientific Gap Addressed |
+|---|---|---|---|
+| **V10-A** | `experiment_inventory_sensitivity_v10.py` | `EXPERIMENT-INVENTORY-SENSITIVITY-V10.json` | Explicit economic assumptions table, scale-invariant metrics (`1×` raw units `+39.2%`), pure-accounting `g=0` (`+14.5%`), $\pm 20\%$ sensitivity sweeps, and Before/After V10 auto-tiered FEFO across `7d/14d/21d/120d` |
+| **V10-B** | `experiment_clv_conformal_deep_v10.py` | `EXPERIMENT-CLV-CONFORMAL-DEEP-V10.json` | UCI CLV 95% paired bootstrap CIs, one-time ($x=0$) vs repeat ($x\ge 1$) & spend-quartile breakdown, Gamma–Gamma ablation, 5-subsample MLE stability, plus `W1–W5` Conformal & Barber et al. (2023) NexCP |
+| **V10-C** | `experiment_multiturn_v10.py` | `EXPERIMENT-MULTITURN-V10.json` | Transparent pre-fix V7 (`39/40`, `7/8`) vs post-fix V10 (`40/40`, `8/8`) on untouched locked SHA-256 + full `250-Q` zero-regression verification |
+| **V10-D** | `experiment_load_matrix_pooled_v10.py` | `EXPERIMENT-LOAD-MATRIX-POOLED-V10.json` | Full `5,000`-request Pooled vs `5,000`-request Unpooled same-day A/B concurrency matrix (`1–64` threads) + PostgreSQL runtime config (`18.6`, `max_connections=100`, `shared_buffers=2GB`) |
+
+---
+
+## 3. Thesis LaTeX Revisions (`thesis/chapters/*.tex`)
+
+| File | Key Changes Made | Rationale |
+|---|---|---|
+| `frontmatter.tex` (`L222–254` ONLY; `L1–221` untouched) | Removed repetitive `"Ở mảng..."` pattern and `"cú sụt"` / `"thắng 49/50"` phrasing; trimmed ~20% minor metric clutter; updated with V10 sensitivity, NexCP, post-fix `MT_05`, and full 5,000-req pooled throughput; preserved strict 1-page fit (`iv`, `v`) | Resolves ChatGPT AI-style critique and aligns Tóm tắt / Abstract with verified V10 evidence |
+| `part1_intro.tex` | Replaced `"bản sao sổ sách sống"` with formal academic taxonomy (business simulation vs DSS vs full Digital Twin vs prototype); updated RQ2–RQ4 framing | Eliminates informal product-marketing phrasing while preserving all 4 Research Questions |
+| `part2_overview.tex` | Rewrote all 4 literature streams in analytical researcher voice (problem → methods & limits → design choice); separated quantitative research gaps from engineering integration challenges; preserved all `48` BibTeX citations | Fixes weakest writing section (previously `7.0/10` laundry list) |
+| `part3_methods.tex` | Added NexCP, auto-tiered FEFO, post-AST semantic guard, economic sensitivity, and pooled A/B load control to methodology overview | Keeps Part III 100% synchronized with Chapters 1–4 |
+| `ch1_models.tex` | Updated `Eq. (1.12)` with `<8d` branch + documented `resolve_fefo_cycle_policy` (policy feasibility condition, not universal law); clarified Conformal dependence diagnostics vs exchangeability & NexCP; standardized *expected gross spend* CLV terminology; added post-AST `validate_sql_semantics` | Full alignment between Chapter 1 formulas and V10 source code |
+| `ch3_system_design.tex` | Documented `PgConnectionPool` (`db_pool.py`), V10 `MT_05`/`LIMIT` fix & `validate_sql_semantics`, and explicit separation of client-side UI role views vs server-side OAuth/RBAC and UI PII masking vs full data governance | Eliminates code–documentation drift and over-broad security/compliance implications |
+| `ch4_experiments.tex` | Guarded RF/XGB/GRU strictly to 90d/7-window univariate setting; added Table `W1–W5` Conformal + NexCP; added Table Economic Assumptions & $\pm 20\%$ Sensitivity + Before/After Auto-Tiered FEFO (`7d/14d/21d/120d`); added Table UCI CLV Bootstrap/Cohort/Spend-Quartile audit; reported BOTH pre-fix V7 (`39/40`) and post-fix V10 (`40/40`) transparently; removed all competitive/absolute phrasing | Directly addresses every P0/P1 scientific evidence critique from independent review |
+| `ch5_testing_security.tex` | Updated `unittest` to `232/232` across `28` suites; upgraded Table 4.3 to full `5,000`-request Pooled vs Unpooled A/B matrix (`1–64` threads) + PG config; separated `128`-req profiling microbenchmark from full `5,000`-req pooled server benchmark; neutralized `"chặn sạch 100%"` | Eliminates microbenchmark-vs-production conflation and strengthens neutral academic tone |
+| `part5_conclusion.tex` | Broke `"Mức thứ nhất/hai/ba"` template; removed `"dứt điểm"`, `"cú sụt"`, `"thắng 49/50"`; updated resolved V10 items (auto-tiered FEFO, `MT_05`, `PgConnectionPool`) while honestly keeping remaining open limits (simulated ERP DB, no TFT/PatchTST, author-written AI benchmarks, no OAuth/RBAC/full WCAG audit) | Authentic, critical, non-repetitive researcher conclusion |
+| `appendix.tex` | Added Version Provenance Table (`V6–V10`); updated JSON inventory to `28` files, `232` tests (`28` suites), and `db_pool.py` in source tree | Full version traceability and reproducibility auditability |
