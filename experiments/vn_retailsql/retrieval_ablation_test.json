@@ -1,0 +1,57 @@
+{
+  "experiment": "VN-RetailSQL Schema Retrieval & Linking Ablation",
+  "split": "test",
+  "top_k": 10,
+  "results": {
+    "R0_full_schema_68": {
+      "n_sql_examples": 66,
+      "top_k": 68,
+      "table_recall": 1.0,
+      "table_precision": 0.0287,
+      "table_f1": 0.0555,
+      "exact_table_coverage_pct": 100.0,
+      "avg_prompt_chars": 6071.0,
+      "prompt_reduction_vs_full_pct": 0.0
+    },
+    "R1_hybrid_bm25_tfidf_only": {
+      "n_sql_examples": 66,
+      "top_k": 10,
+      "table_recall": 0.904,
+      "table_precision": 0.1697,
+      "table_f1": 0.2762,
+      "exact_table_coverage_pct": 78.79,
+      "avg_prompt_chars": 1969.1,
+      "prompt_reduction_vs_full_pct": 67.57
+    },
+    "R2_hybrid_plus_fk_graph": {
+      "n_sql_examples": 66,
+      "top_k": 10,
+      "table_recall": 0.9419,
+      "table_precision": 0.1791,
+      "table_f1": 0.2911,
+      "exact_table_coverage_pct": 84.85,
+      "avg_prompt_chars": 2821.2,
+      "prompt_reduction_vs_full_pct": 53.53
+    },
+    "R3_hybrid_fk_glossary": {
+      "n_sql_examples": 66,
+      "top_k": 10,
+      "table_recall": 0.9874,
+      "table_precision": 0.1928,
+      "table_f1": 0.3118,
+      "exact_table_coverage_pct": 96.97,
+      "avg_prompt_chars": 3365.2,
+      "prompt_reduction_vs_full_pct": 44.57
+    },
+    "R4_full_schema_linking": {
+      "n_sql_examples": 66,
+      "top_k": 10,
+      "table_recall": 0.9874,
+      "table_precision": 0.1928,
+      "table_f1": 0.3118,
+      "exact_table_coverage_pct": 96.97,
+      "avg_prompt_chars": 3699.7,
+      "prompt_reduction_vs_full_pct": 39.06
+    }
+  }
+}

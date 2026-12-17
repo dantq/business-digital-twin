@@ -1,0 +1,51 @@
+{
+  "benchmark": "MultiSpider-VI (with_english_value, AAAI 2023)",
+  "source_repo": "dreamerdeo/multispider",
+  "dev_examples": 1034,
+  "dev_databases_total": 20,
+  "dev_databases_downloaded": 20,
+  "missing_databases": [],
+  "gold_sql_exec_ok": 1032,
+  "gold_sql_exec_fail": 2,
+  "gold_fail_samples": [
+    {
+      "idx": 455,
+      "db_id": "wta_1",
+      "error": "Could not decode to UTF-8 column 'last_name' with text 'Treyes Albarrac��N'",
+      "query": "SELECT first_name ,  last_name FROM players ORDER BY birth_date"
+    },
+    {
+      "idx": 456,
+      "db_id": "wta_1",
+      "error": "Could not decode to UTF-8 column 'last_name' with text 'Treyes Albarrac��N'",
+      "query": "SELECT first_name ,  last_name FROM players ORDER BY birth_date"
+    }
+  ],
+  "by_db_id": {
+    "battle_death": 16,
+    "car_1": 92,
+    "concert_singer": 45,
+    "course_teach": 30,
+    "cre_Doc_Template_Mgt": 84,
+    "dog_kennels": 82,
+    "employee_hire_evaluation": 38,
+    "flight_2": 80,
+    "museum_visit": 18,
+    "network_1": 56,
+    "orchestra": 40,
+    "pets_1": 42,
+    "poker_player": 40,
+    "real_estate_properties": 4,
+    "singer": 30,
+    "student_transcripts_tracking": 78,
+    "tvshow": 62,
+    "voter_1": 15,
+    "world_1": 120,
+    "wta_1": 62
+  },
+  "sample_example": {
+    "db_id": "concert_singer",
+    "question": "Có tất cả bao nhiêu ca sĩ ?",
+    "query": "SELECT count(*) FROM singer"
+  }
+}

@@ -443,12 +443,24 @@ def create_app(
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
         retrieval_reports: list[dict[str, Any]] = []
+        multispider_retrieval: dict[str, Any] | None = None
         llm_reports: list[dict[str, Any]] = []
         if EXP_DIR.exists():
             for p in sorted(EXP_DIR.glob("retrieval_ablation_*.json")):
                 retrieval_reports.append(json.loads(p.read_text(encoding="utf-8")))
+            ms_ret_path = EXP_DIR / "multispider_vi_retrieval_dev.json"
+            if ms_ret_path.exists():
+                multispider_retrieval = json.loads(ms_ret_path.read_text(encoding="utf-8"))
             for p in sorted(EXP_DIR.glob("ablation_*.json")):
-                llm_reports.append(json.loads(p.read_text(encoding="utf-8")))
+                raw = json.loads(p.read_text(encoding="utf-8"))
+                # Omit verbose per_case rows from summary payload so HTTP stays lightweight
+                slim_cfgs = {
+                    k: {ck: cv for ck, cv in v.items() if ck != "per_case"}
+                    for k, v in (raw.get("configs") or {}).items()
+                }
+                raw["configs"] = slim_cfgs
+                raw.setdefault("benchmark", "VN-RetailSQL (PG)")
+                llm_reports.append(raw)
 
         sample_questions: list[dict[str, Any]] = []
         test_path = BENCH_DIR / "test.json"
@@ -470,6 +482,7 @@ def create_app(
         return {
             "dataset_manifest": manifest,
             "retrieval_reports": retrieval_reports,
+            "multispider_retrieval": multispider_retrieval,
             "llm_ablation_reports": llm_reports,
             "sample_test_questions": sample_questions,
         }

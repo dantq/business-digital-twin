@@ -1,0 +1,8 @@
+benchmarks/multispider_vi/databases/
+benchmarks/multispider_vi/train_vi.json
+benchmarks/multispider_vi/dev_vi.json
+benchmarks/multispider_vi/tables_*.json
+__pycache__/
+*.pyc
+*.sqlite3
+colab_outputs/

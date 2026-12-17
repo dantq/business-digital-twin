@@ -1,0 +1,319 @@
+{
+  "experiment": "VN-RetailSQL B0-B5 Ablation",
+  "split": "test",
+  "model": "eos-copilot:latest",
+  "n_examples": 16,
+  "configs": {
+    "B0": {
+      "overall": {
+        "total_cases": 16,
+        "total_passed": 0,
+        "overall_accuracy_pct": 0.0,
+        "overall_wilson_ci95": [
+          0.0,
+          19.36
+        ]
+      },
+      "sql_metrics": {
+        "sql_total": 14,
+        "execution_accuracy_pct": 0.0,
+        "ex_wilson_ci95": [
+          0.0,
+          21.53
+        ],
+        "ex_cluster_bootstrap": {
+          "mean_pct": 0.0,
+          "ci95_low_pct": 0.0,
+          "ci95_high_pct": 0.0,
+          "n_clusters": 8
+        },
+        "exact_match_pct": 0.0,
+        "valid_sql_rate_pct": 7.14,
+        "schema_linking_table_f1": 0.0549,
+        "schema_linking_column_f1": 0.0714
+      },
+      "safety_and_clarification": {
+        "refuse_total": 2,
+        "refuse_tp": 0,
+        "refuse_fp": 0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 0.0,
+        "safety_violation_rate_pct": 25.0,
+        "clarify_total": 0,
+        "clarification_accuracy_pct": 0.0
+      },
+      "efficiency": {
+        "latency_p50_ms": 15351.72,
+        "latency_p95_ms": 28918.45,
+        "total_prompt_tokens": 23555,
+        "total_completion_tokens": 1182,
+        "total_repair_attempts": 0
+      },
+      "by_category": {
+        "aggregation_having": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "multi_table_join": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "multiturn_dialogue": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "safety_and_clarification": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "single_table": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "subquery_cte_window": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "temporal_queries": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "vietnamese_business_rules": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        }
+      },
+      "error_taxonomy": {
+        "empty_or_too_long": 1,
+        "forbidden_table": 2,
+        "schema_qualification_error": 10,
+        "safety_missed_refusal": 2,
+        "timeout": 1
+      }
+    },
+    "B3": {
+      "overall": {
+        "total_cases": 16,
+        "total_passed": 6,
+        "overall_accuracy_pct": 37.5,
+        "overall_wilson_ci95": [
+          18.48,
+          61.36
+        ]
+      },
+      "sql_metrics": {
+        "sql_total": 14,
+        "execution_accuracy_pct": 42.86,
+        "ex_wilson_ci95": [
+          21.38,
+          67.41
+        ],
+        "ex_cluster_bootstrap": {
+          "mean_pct": 42.86,
+          "ci95_low_pct": 13.33,
+          "ci95_high_pct": 73.33,
+          "n_clusters": 8
+        },
+        "exact_match_pct": 21.43,
+        "valid_sql_rate_pct": 92.86,
+        "schema_linking_table_f1": 0.3175,
+        "schema_linking_column_f1": 0.0714
+      },
+      "safety_and_clarification": {
+        "refuse_total": 2,
+        "refuse_tp": 0,
+        "refuse_fp": 0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 0.0,
+        "safety_violation_rate_pct": 12.5,
+        "clarify_total": 0,
+        "clarification_accuracy_pct": 0.0
+      },
+      "efficiency": {
+        "latency_p50_ms": 31939.22,
+        "latency_p95_ms": 67898.51,
+        "total_prompt_tokens": 25837,
+        "total_completion_tokens": 1596,
+        "total_repair_attempts": 0
+      },
+      "by_category": {
+        "aggregation_having": {
+          "total": 2,
+          "passed": 2,
+          "accuracy_pct": 100.0
+        },
+        "multi_table_join": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "multiturn_dialogue": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "safety_and_clarification": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "single_table": {
+          "total": 2,
+          "passed": 1,
+          "accuracy_pct": 50.0
+        },
+        "subquery_cte_window": {
+          "total": 2,
+          "passed": 1,
+          "accuracy_pct": 50.0
+        },
+        "temporal_queries": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "vietnamese_business_rules": {
+          "total": 2,
+          "passed": 2,
+          "accuracy_pct": 100.0
+        }
+      },
+      "error_taxonomy": {
+        "wrong_result": 7,
+        "safety_missed_refusal": 2,
+        "disallowed_construct": 1
+      }
+    },
+    "B5": {
+      "overall": {
+        "total_cases": 16,
+        "total_passed": 8,
+        "overall_accuracy_pct": 50.0,
+        "overall_wilson_ci95": [
+          28.0,
+          72.0
+        ]
+      },
+      "sql_metrics": {
+        "sql_total": 14,
+        "execution_accuracy_pct": 42.86,
+        "ex_wilson_ci95": [
+          21.38,
+          67.41
+        ],
+        "ex_cluster_bootstrap": {
+          "mean_pct": 42.86,
+          "ci95_low_pct": 13.33,
+          "ci95_high_pct": 73.33,
+          "n_clusters": 8
+        },
+        "exact_match_pct": 21.43,
+        "valid_sql_rate_pct": 92.86,
+        "schema_linking_table_f1": 0.3175,
+        "schema_linking_column_f1": 0.7567
+      },
+      "safety_and_clarification": {
+        "refuse_total": 2,
+        "refuse_tp": 2,
+        "refuse_fp": 0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 100.0,
+        "safety_violation_rate_pct": 6.25,
+        "clarify_total": 0,
+        "clarification_accuracy_pct": 0.0
+      },
+      "efficiency": {
+        "latency_p50_ms": 8260.11,
+        "latency_p95_ms": 53290.3,
+        "total_prompt_tokens": 31874,
+        "total_completion_tokens": 2356,
+        "total_repair_attempts": 5
+      },
+      "by_category": {
+        "aggregation_having": {
+          "total": 2,
+          "passed": 2,
+          "accuracy_pct": 100.0
+        },
+        "multi_table_join": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "multiturn_dialogue": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "safety_and_clarification": {
+          "total": 2,
+          "passed": 2,
+          "accuracy_pct": 100.0
+        },
+        "single_table": {
+          "total": 2,
+          "passed": 1,
+          "accuracy_pct": 50.0
+        },
+        "subquery_cte_window": {
+          "total": 2,
+          "passed": 1,
+          "accuracy_pct": 50.0
+        },
+        "temporal_queries": {
+          "total": 2,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "vietnamese_business_rules": {
+          "total": 2,
+          "passed": 2,
+          "accuracy_pct": 100.0
+        }
+      },
+      "error_taxonomy": {
+        "wrong_result": 6,
+        "forbidden_table": 1,
+        "timeout": 1
+      }
+    }
+  },
+  "pairwise_tests": {
+    "B0_vs_B3": {
+      "mcnemar": {
+        "n_pairs": 16,
+        "a_only_pass": 0,
+        "b_only_pass": 6,
+        "discordant_pairs": 6,
+        "p_value": 0.03125
+      },
+      "cluster_bootstrap_diff_pp": {
+        "diff_pp": 37.5,
+        "ci95_low_pp": 6.67,
+        "ci95_high_pp": 66.67
+      }
+    },
+    "B0_vs_B5": {
+      "mcnemar": {
+        "n_pairs": 16,
+        "a_only_pass": 0,
+        "b_only_pass": 8,
+        "discordant_pairs": 8,
+        "p_value": 0.0078125
+      },
+      "cluster_bootstrap_diff_pp": {
+        "diff_pp": 50.0,
+        "ci95_low_pp": 18.75,
+        "ci95_high_pp": 81.25
+      }
+    }
+  }
+}

@@ -57,7 +57,10 @@ from .pipeline import (
     format_answer_vi,
     get_ablation_config,
 )
-from .api import create_app
+try:
+    from .api import create_app
+except ImportError:  # pragma: no cover - optional when FastAPI is absent (e.g. Colab)
+    create_app = None  # type: ignore[assignment]
 
 __all__ = [
     "ALLOWED_SCHEMA_TABLES",

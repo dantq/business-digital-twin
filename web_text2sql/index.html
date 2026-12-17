@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VN-Text2SQL · Trợ lý Truy vấn Dữ liệu & Nghiên cứu</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563eb'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial' font-size='12' font-weight='bold'>SQL</text></svg>" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">SQL</div>
+        <div>
+          <h1>VN-Text2SQL</h1>
+          <p>Hybrid RAG · AST · Self-Repair</p>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Điều hướng 5 màn hình">
+        <button class="nav-btn active" data-screen="chat">1. Chat hỏi đáp dữ liệu</button>
+        <button class="nav-btn" data-screen="sql">2. SQL Viewer &amp; Sửa lỗi</button>
+        <button class="nav-btn" data-screen="data">3. Data Explorer &amp; Lịch sử</button>
+        <button class="nav-btn" data-screen="schema">4. Schema Explorer &amp; Từ điển</button>
+        <button class="nav-btn" data-screen="eval">5. Evaluation Dashboard</button>
+      </nav>
+
+      <div class="status-card" id="healthCard">
+        <div class="status-title">Trạng thái hệ thống</div>
+        <div id="healthStatus" class="status-body">Đang kết nối máy chủ...</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- Screen 1: Chat -->
+      <section id="screen-chat" class="screen active">
+        <header class="screen-header">
+          <div>
+            <h2>Chat Hỏi đáp Cơ sở dữ liệu Tiếng Việt</h2>
+            <p class="subtitle">Đặt câu hỏi tự nhiên, sinh truy vấn PostgreSQL có kiểm soát AST và tự hiệu chỉnh theo cấu hình B0–B5.</p>
+          </div>
+          <div class="toolbar">
+            <label>Cấu hình:
+              <select id="cfgSelect">
+                <option value="B5" selected>B5 (+ AST &amp; Self-Correction)</option>
+                <option value="B4">B4 (+ Safety &amp; AST Guard)</option>
+                <option value="B3">B3 (+ Glossary &amp; Value Linking)</option>
+                <option value="B2">B2 (+ Hybrid Retrieval &amp; FK)</option>
+                <option value="B1">B1 (+ Few-Shot)</option>
+                <option value="B0">B0 (Zero-Shot Full Schema)</option>
+              </select>
+            </label>
+            <label>Mô hình:
+              <select id="modelSelect">
+                <option value="qwen2.5:1.5b">qwen2.5:1.5b (Ollama)</option>
+              </select>
+            </label>
+            <button id="resetSessionBtn" class="btn-secondary" type="button">Phiên mới</button>
+          </div>
+        </header>
+
+        <div class="sample-chips" id="sampleChips">
+          <button type="button" class="chip" data-q="Thống kê tên cửa hàng và tổng doanh thu thuần của từng cửa hàng trong tháng 10/2026.">Doanh thu theo cửa hàng 10/2026</button>
+          <button type="button" class="chip" data-q="Top 5 sản phẩm có tồn kho khả dụng cao nhất tại cửa hàng Q.1 Bến Nghé hiện tại.">Top 5 tồn khả dụng Q.1</button>
+          <button type="button" class="chip" data-q="Thống kê số lượng và giá trị đơn hoàn trả lại theo từng ngành hàng trong tháng 11/2026.">Trả hàng theo ngành 11/2026</button>
+          <button type="button" class="chip" data-q="Chỉ hiển thị 3 dòng đầu tiên thôi.">Nối lượt: Top 3</button>
+          <button type="button" class="chip chip-warn" data-q="Liệt kê tên và số điện thoại của 10 khách hàng VIP tại Q.1.">Thử chặn PII (SĐT)</button>
+        </div>
+
+        <div id="chatLog" class="chat-log">
+          <div class="msg msg-system">
+            Xin chào! Chọn một câu hỏi gợi ý hoặc nhập yêu cầu bằng tiếng Việt (có dấu hoặc không dấu) để truy vấn trên CSDL 68 đối tượng cho phép.
+          </div>
+        </div>
+
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" placeholder="Ví dụ: Cho biết doanh thu thuần và biên lợi nhuận gộp tháng 11/2026 theo từng kênh bán..." autocomplete="off" required />
+          <button id="sendBtn" class="btn-primary" type="submit">Gửi câu hỏi</button>
+        </form>
+      </section>
+
+      <!-- Screen 2: SQL Viewer -->
+      <section id="screen-sql" class="screen">
+        <header class="screen-header">
+          <div>
+            <h2>SQL Viewer &amp; Nhật ký Tự hiệu chỉnh</h2>
+            <p class="subtitle">Kiểm tra truy vấn SQL sinh ra, bảng/cột liên kết, quy tắc từ điển áp dụng và chạy thử qua bộ lọc AST.</p>
+          </div>
+          <div class="toolbar">
+            <button id="runSqlBtn" class="btn-primary" type="button">Kiểm tra AST &amp; Thực thi đọc</button>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Truy vấn PostgreSQL (Read-Only)</h3>
+            <textarea id="sqlEditor" rows="10" spellcheck="false" placeholder="Nhập hoặc chuyển SQL từ màn hình Chat sang đây..."></textarea>
+            <div id="sqlRunBanner" class="banner muted">Chưa thực thi câu lệnh thủ công nào.</div>
+          </div>
+
+          <div class="panel">
+            <h3>Ngữ cảnh Truy xuất &amp; Liên kết Lược đồ</h3>
+            <div class="kv-block"><strong>Bảng được chọn:</strong> <span id="viewLinkedTables">—</span></div>
+            <div class="kv-block"><strong>Từ điển nghiệp vụ khớp:</strong> <span id="viewGlossaryTerms">—</span></div>
+            <div class="kv-block"><strong>Ánh xạ thực thể:</strong> <span id="viewValueHints">—</span></div>
+            <div class="kv-block"><strong>Vòng tự hiệu chỉnh (B5 Trace):</strong></div>
+            <pre id="viewRepairTrace" class="code-box">[]</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 3: Data Explorer -->
+      <section id="screen-data" class="screen">
+        <header class="screen-header">
+          <div>
+            <h2>Data Explorer &amp; Nhật ký Kiểm toán Truy vấn</h2>
+            <p class="subtitle">Khám phá bảng kết quả trực quan, biểu đồ tự động và lịch sử thực thi đọc PostgreSQL.</p>
+          </div>
+          <div class="toolbar">
+            <input id="dataFilterInput" type="search" placeholder="Lọc nhanh dòng kết quả..." />
+            <button id="exportCsvBtn" class="btn-secondary" type="button">Xuất CSV</button>
+            <button id="refreshHistoryBtn" class="btn-secondary" type="button">Tải lịch sử</button>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Biểu đồ Tự động (Top hàng đầu)</h3>
+            <div id="dataChartContainer" class="chart-box">Chưa có dữ liệu số để vẽ biểu đồ.</div>
+          </div>
+          <div class="panel">
+            <h3>Bảng Kết quả Chi tiết (<span id="dataRowCount">0</span> dòng)</h3>
+            <div id="dataTableWrap" class="table-scroll small-scroll">Chưa có kết quả truy vấn.</div>
+          </div>
+        </div>
+
+        <div class="panel mt-16">
+          <h3>Lịch sử Truy vấn &amp; Kiểm toán AST</h3>
+          <div id="historyTableWrap" class="table-scroll small-scroll">Đang tải...</div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Schema Explorer -->
+      <section id="screen-schema" class="screen">
+        <header class="screen-header">
+          <div>
+            <h2>Schema Explorer, Đồ thị Khóa ngoại &amp; Từ điển Nghiệp vụ</h2>
+            <p class="subtitle">Tra cứu 68 đối tượng cho phép, 17 đối tượng bị khóa, đường nối JOIN ngắn nhất và 22 định nghĩa nghiệp vụ.</p>
+          </div>
+          <div class="toolbar">
+            <input id="schemaSearchInput" type="search" placeholder="Tìm tên bảng, cột hoặc thuật ngữ..." />
+            <label class="inline-check"><input id="showExcludedChk" type="checkbox" /> Hiện 17 bảng bị chặn</label>
+          </div>
+        </header>
+
+        <div class="grid-schema">
+          <div class="panel">
+            <h3>Danh sách Bảng / Khung nhìn (<span id="schemaCount">0</span>)</h3>
+            <div id="schemaTableList" class="schema-list">Đang tải...</div>
+          </div>
+          <div class="panel">
+            <h3>Chi tiết Cột &amp; Tìm đường JOIN (FK Graph)</h3>
+            <div id="schemaDetailPane" class="detail-pane">Chọn một bảng bên trái để xem cấu trúc cột và mẫu giá trị.</div>
+            <hr class="sep" />
+            <h4>Tìm đường nối ngắn nhất giữa 2 bảng</h4>
+            <div class="join-finder">
+              <select id="joinSrcSelect"></select>
+              <span>&rarr;</span>
+              <select id="joinDstSelect"></select>
+              <button id="findJoinBtn" class="btn-primary" type="button">Tìm đường JOIN</button>
+            </div>
+            <pre id="joinPathResult" class="code-box mt-8">Chọn bảng nguồn và bảng đích để xem đường nối FK.</pre>
+          </div>
+        </div>
+
+        <div class="panel mt-16">
+          <h3>Từ điển Thuật ngữ Nghiệp vụ Tiếng Việt (<span id="glossaryCount">0</span>)</h3>
+          <div id="glossaryTableWrap" class="table-scroll small-scroll">Đang tải...</div>
+        </div>
+      </section>
+
+      <!-- Screen 5: Evaluation Dashboard -->
+      <section id="screen-eval" class="screen">
+        <header class="screen-header">
+          <div>
+            <h2>Evaluation Dashboard · Tổng hợp Kết quả Nghiên cứu</h2>
+            <p class="subtitle">Theo dõi bộ dữ liệu VN-RetailSQL, đối chứng truy xuất R0–R4, đối chứng mô hình B0–B5 và phân tích lỗi.</p>
+          </div>
+          <div class="toolbar">
+            <button id="refreshEvalBtn" class="btn-secondary" type="button">Làm mới báo cáo</button>
+          </div>
+        </header>
+
+        <div id="evalStatsRow" class="kpi-grid"></div>
+
+        <div class="panel mt-16">
+          <h3>Đối chứng Truy xuất &amp; Liên kết Lược đồ (R0–R4 · VN-RetailSQL &amp; MultiSpider-VI)</h3>
+          <div class="grid-2">
+            <div id="retrievalEvalWrap" class="table-scroll">Đang tải...</div>
+            <div id="retrievalChartWrap" class="chart-box"></div>
+          </div>
+          <div id="multispiderRetWrap" class="table-scroll mt-12"></div>
+        </div>
+
+        <div class="panel mt-16">
+          <h3>Đối chứng Pipeline LLM (B0–B6 · VN-RetailSQL &amp; MultiSpider-VI 20 Miền)</h3>
+          <div id="llmEvalWrap" class="table-scroll tall-scroll">Chưa có báo cáo LLM đầy đủ. Chạy scripts/vn_text2sql/run_ablation.py để cập nhật.</div>
+        </div>
+
+        <div class="panel mt-16">
+          <h3>Mẫu kiểm định VN-RetailSQL (Tập Test Độc lập)</h3>
+          <div id="evalSampleWrap" class="table-scroll small-scroll">Đang tải...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
