@@ -1,5 +1,11 @@
 /* Frontend controller for the 5-screen VN-Text2SQL Web Application. */
 (() => {
+  const API_BASE = String(window.VN_TEXT2SQL_API_BASE || "").replace(/\/$/, "");
+  function apiUrl(path) {
+    if (!API_BASE) return path;
+    return path.startsWith("/api/") ? API_BASE + path.slice(4) : API_BASE + path;
+  }
+
   const state = {
     sessionId: "sess_" + Math.random().toString(36).slice(2, 10),
     latestRows: [],
@@ -34,7 +40,7 @@
   async function loadHealth() {
     const el = document.getElementById("healthStatus");
     try {
-      const res = await fetch("/api/health");
+      const res = await fetch(apiUrl("/api/health"));
       const data = await res.json();
       const summary = data.audit_summary || {};
       el.innerHTML =
@@ -173,7 +179,7 @@
     document.getElementById("sendBtn").disabled = true;
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await fetch(apiUrl("/api/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -225,7 +231,7 @@
     banner.className = "banner muted";
     banner.textContent = "Đang kiểm tra AST & thực thi...";
     try {
-      const res = await fetch("/api/sql/run", {
+      const res = await fetch(apiUrl("/api/sql/run"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sql, enforce_limit: true }),
@@ -272,7 +278,7 @@
   async function loadHistory() {
     const wrap = document.getElementById("historyTableWrap");
     try {
-      const res = await fetch("/api/history?limit=30");
+      const res = await fetch(apiUrl("/api/history?limit=30"));
       const data = await res.json();
       const items = data.items || [];
       if (!items.length) {
@@ -291,7 +297,7 @@
 
   async function loadSchema() {
     try {
-      const res = await fetch("/api/schema");
+      const res = await fetch(apiUrl("/api/schema"));
       state.schemaData = await res.json();
       renderSchemaList();
       populateJoinSelects();
@@ -375,7 +381,7 @@
     const src = document.getElementById("joinSrcSelect").value;
     const dst = document.getElementById("joinDstSelect").value;
     const out = document.getElementById("joinPathResult");
-    const res = await fetch(`/api/schema/join-path?src=${encodeURIComponent(src)}&dst=${encodeURIComponent(dst)}`);
+    const res = await fetch(apiUrl(`/api/schema/join-path?src=${encodeURIComponent(src)}&dst=${encodeURIComponent(dst)}`));
     const data = await res.json();
     if (!data.path || !data.path.length) {
       out.textContent = src === dst ? "Cùng một bảng." : "Không tìm thấy đường nối trong đồ thị FK.";
@@ -411,7 +417,7 @@
 
   async function loadEvalSummary() {
     try {
-      const res = await fetch("/api/eval/summary");
+      const res = await fetch(apiUrl("/api/eval/summary"));
       const data = await res.json();
       const mf = data.dataset_manifest || {};
       const splits = mf.by_split || {};
@@ -516,4 +522,13 @@
   document.getElementById("refreshEvalBtn").addEventListener("click", loadEvalSummary);
 
   loadHealth();
+  try {
+    const handoffSql = sessionStorage.getItem("vn_text2sql_handoff_sql");
+    if (handoffSql) {
+      sessionStorage.removeItem("vn_text2sql_handoff_sql");
+      const editor = document.getElementById("sqlEditor");
+      if (editor) editor.value = handoffSql;
+      switchScreen("sql");
+    }
+  } catch (_) {}
 })();

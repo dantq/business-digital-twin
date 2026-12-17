@@ -10,7 +10,7 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 
-from .ast_guard import validate_sql_ast
+from .ast_guard import validate_sql_ast, validate_sql_semantics
 from .config import FORBIDDEN_COLUMNS
 from .evaluator import BenchmarkExample, PredictionRecord
 from .fk_graph import ForeignKeyGraph
@@ -193,6 +193,7 @@ class PipelineResult:
     error_category: str | None = None
     error_message: str | None = None
     blocked_by_guard: bool = False
+    used_context: bool = False
 
     def to_prediction_record(self) -> PredictionRecord:
         return PredictionRecord(
@@ -381,6 +382,7 @@ class Text2SQLPipeline:
         *,
         question_id: str = "Q001",
         history_questions: list[str] | None = None,
+        previous_sql: str | None = None,
         evidence: str = "",
         execute: bool = True,
         config: PipelineConfig | None = None,
@@ -467,12 +469,21 @@ class Text2SQLPipeline:
             minimal_join_rules=cfg.use_minimal_join_rules,
             use_decomposed_plan=eff_decomposed_plan,
         )
+        prev_turn_pair: tuple[str, str] | None = None
+        prompt_question = effective_q
+        if analysis.is_followup and previous_sql and str(previous_sql).strip() and history_questions:
+            prev_q_txt = str(history_questions[-1]).strip()
+            if prev_q_txt:
+                prev_turn_pair = (prev_q_txt, str(previous_sql).strip())
+                prompt_question = question_vi.strip()
+
         messages = self.prompt_builder.build_generation_messages(
-            effective_q,
+            prompt_question,
             spec=p_spec,
             retrieval=retrieval,
             few_shots=few_shots,
             evidence=evidence,
+            previous_turn=prev_turn_pair,
         )
         prompt_chars = sum(len(m.get("content", "")) for m in messages)
 
@@ -566,6 +577,29 @@ class Text2SQLPipeline:
                     break
                 repair_trace.append({"attempt": attempt, "stage": "explain", "ok": True, "sql": candidate_sql})
 
+            if cfg.use_ast_guard and cfg.use_explain_repair:
+                sem_res = validate_sql_semantics(candidate_sql, question_vi, self.catalog)
+                if not sem_res.valid:
+                    err_cat = sem_res.error_category or "semantic_ast_mismatch"
+                    err_msg = sem_res.error_message or "Truy vấn chưa khớp ngữ nghĩa câu hỏi."
+                    repair_trace.append(
+                        {"attempt": attempt, "stage": "semantic_ast", "ok": False, "error_category": err_cat, "error": err_msg, "sql": candidate_sql}
+                    )
+                    if attempt + 1 < max_attempts:
+                        repairs_used += 1
+                        repair_msgs = self.prompt_builder.build_repair_messages(
+                            messages, candidate_sql, err_cat, err_msg
+                        )
+                        rep = active_llm.generate(repair_msgs, json_mode=True, temperature=0.0)
+                        total_p_toks += rep.prompt_tokens
+                        total_c_toks += rep.completion_tokens
+                        new_sql = extract_sql_from_llm_output(rep.text)
+                        if new_sql:
+                            candidate_sql = new_sql
+                        continue
+                    final_sql = candidate_sql
+                    break
+
             err_cat = None
             err_msg = None
             final_sql = candidate_sql
@@ -574,7 +608,8 @@ class Text2SQLPipeline:
         # Stage 6b: Empty-Result Execution Feedback Repair (1 bounded pass when query returns 0 rows)
         prefetched_exec: Any = None
         if (
-            cfg.use_empty_result_repair
+            execute
+            and cfg.use_empty_result_repair
             and self.executor is not None
             and final_sql
             and ((not cfg.use_ast_guard) or (ast_valid and err_cat is None))
@@ -622,7 +657,8 @@ class Text2SQLPipeline:
 
         # Stage 6c: Execution-Guided Self-Consistency Voting (when K > 1 on complex queries)
         if (
-            eff_k > 1
+            execute
+            and eff_k > 1
             and self.executor is not None
             and final_sql
             and ((not cfg.use_ast_guard) or (ast_valid and err_cat is None))
@@ -733,4 +769,5 @@ class Text2SQLPipeline:
             error_category=err_cat,
             error_message=err_msg,
             blocked_by_guard=bool(cfg.use_ast_guard and not ast_valid),
+            used_context=bool(analysis.is_followup),
         )

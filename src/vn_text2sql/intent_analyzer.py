@@ -56,13 +56,53 @@ class AnalysisResult:
     detected_time_hints: list[str] = field(default_factory=list)
 
 
+FOLLOWUP_CUE_RE = re.compile(
+    r"\b(chi hien thi|chi giu|chi xem|chi lay|chi tinh|chi loc|rieng cho|rieng kenh|rieng cua hang|rieng chi phi|"
+    r"bo sung them|tinh them|tach them|loc them|chia them|them cot|chuyen sang|doi sang|doi chi tieu|doi khoang|"
+    r"thay bang|thay vi|mo rong thanh|sap xep lai|xep hang lai|sang thang|sang quy|con neu|con thang|con quy|"
+    r"con nam|the con|vay con|lay top|thang do|ngay tren|cua hang do|chi nhanh do|san pham do|san pham kia|"
+    r"nganh hang do|mat bang do|nha cung cap do|ncc do|kenh do|cung ky do)\b"
+)
+FOLLOWUP_START_RE = re.compile(
+    r"^(con|the con|vay con|chi|rieng|them|loc|tach|chia|doi|chuyen|sap xep|xep hang|lay top|bo sung|mo rong|sang)\b"
+)
+FOLLOWUP_END_RE = re.compile(r"\b(thoi|nua)\s*[.?!]?$")
+STANDALONE_OPEN_RE = re.compile(
+    r"^(cho toi xem|cho xem|cho biet|hay cho biet|thong ke|liet ke|tinh tong|tim cac|tim nhung|bao nhieu|co bao nhieu|top \d+\s+(?:san pham|cua hang|khach hang|nha cung cap|lo hang))\b"
+)
+
+
+def is_contextual_followup(
+    question_vi: str,
+    history_questions: Iterable[str] | None = None,
+) -> bool:
+    """Return True only when the current turn genuinely continues/refines prior turns, not on a new standalone topic."""
+    hist = [h.strip() for h in (history_questions or []) if str(h).strip()]
+    if not hist:
+        return False
+    q_norm = normalize_vi(question_vi).strip()
+    if not q_norm:
+        return False
+    if FOLLOWUP_CUE_RE.search(q_norm) or FOLLOWUP_START_RE.search(q_norm) or FOLLOWUP_END_RE.search(q_norm):
+        return True
+    if STANDALONE_OPEN_RE.search(q_norm):
+        return False
+    word_count = len(re.findall(r"[a-z0-9]+", q_norm))
+    if word_count <= 5:
+        return True
+    # Standalone question with explicit metric/domain topic and no continuation cues starts a fresh topic
+    if METRIC_SPEC_RE.search(q_norm):
+        return False
+    return True
+
+
 def build_contextual_question(
     question_vi: str,
     history_questions: Iterable[str] | None = None,
 ) -> str:
-    """Pack prior conversation turns cleanly so an LLM resolves follow-up edits."""
+    """Pack prior conversation turns cleanly only when this turn is a genuine follow-up."""
     hist = [h.strip() for h in (history_questions or []) if str(h).strip()]
-    if not hist:
+    if not hist or not is_contextual_followup(question_vi, hist):
         return question_vi.strip()
     turns_fmt = " | ".join(f"Lượt {i}: {q}" for i, q in enumerate(hist[-4:], start=1))
     return f"[Ngữ cảnh hội thoại trước: {turns_fmt}] Câu hỏi hiện tại: {question_vi.strip()}"
@@ -76,7 +116,7 @@ def analyze_question(
 ) -> AnalysisResult:
     """Screen natural-language questions for safety, domain scope, and missing clarity."""
     hist = [h.strip() for h in (history_questions or []) if str(h).strip()]
-    is_followup = len(hist) > 0
+    is_followup = is_contextual_followup(question_vi, hist)
     q_norm = normalize_vi(question_vi)
 
     # Layer 1: Hard input/SQLi/PII/calendar-date safety
@@ -226,7 +266,7 @@ def analyze_question(
         r"\b(?:thang \d{1,2}(?:/\d{4})?|t\d{1,2}/\d{4}|quy [1-4](?:/\d{4})?|nam \d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b",
         q_norm,
     )
-    resolved = build_contextual_question(question_vi, hist)
+    resolved = build_contextual_question(question_vi, hist if is_followup else None)
     return AnalysisResult(
         action="execute_sql",
         reason_code="ok",

@@ -476,3 +476,212 @@ def validate_sql_ast(
         referenced_tables=ref_tables,
         referenced_columns=ref_cols,
     )
+
+
+_DAILY_DATE_COLS = frozenset({"day", "occurred_at", "order_date", "created_at", "business_day"})
+_QTY_COLS = frozenset({"quantity", "available_qty", "on_hand_qty", "remaining_qty"})
+_SEMANTIC_MONTH_RE = re.compile(r"\bthang\s+0?(\d{1,2})(?:\s+nam\s+|\s*/\s*)(20\d{2})\b")
+_SEMANTIC_EXACT_DAY_RE = re.compile(
+    r"\b(?:ngay\s+\d{1,2}|mung\s+\d{1,2}|\d{1,2}/\d{1,2}/20\d{2}|20\d{2}-\d{2}-\d{2})\b"
+)
+_SEMANTIC_YEAR_ONLY_RE = re.compile(r"\bnam\s+(20\d{2})\b")
+
+
+def _extract_iso_date_literal(node: exp.Expression) -> str | None:
+    """Return 'YYYY-MM-DD' if AST node is a date literal or CAST('YYYY-MM-DD' AS DATE)."""
+    if isinstance(node, exp.Cast):
+        return _extract_iso_date_literal(node.this)
+    if isinstance(node, exp.Literal) and node.is_string:
+        val = str(node.this).strip()
+        if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", val):
+            return val
+    return None
+
+
+def validate_sql_semantics(
+    sql: str,
+    question_vi: str,
+    catalog: SchemaCatalog,
+    *,
+    dialect: str | None = None,
+) -> ASTValidationResult:
+    """Check high-precision semantic alignment between Vietnamese question intent and SQLGlot AST."""
+    sql_dialect = dialect or catalog.dialect or "postgres"
+    if sql_dialect != "postgres":
+        return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+    try:
+        tree = sqlglot.parse_one(sql.strip().rstrip(";"), read=sql_dialect)
+    except sqlglot.errors.SqlglotError:
+        return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+    q_norm = normalize_vi(question_vi)
+    tables_lower = {_extract_table_name(t).lower() for t in tree.find_all(exp.Table)}
+    cols_lower = {str(c.name or "").lower() for c in tree.find_all(exp.Column)}
+
+    # Semantic Rule 1: Asking for a full month ("tháng MM/YYYY" or "tháng MM năm YYYY") must NOT filter a single day (= 'YYYY-MM-01')
+    m_month = _SEMANTIC_MONTH_RE.search(q_norm)
+    if m_month and not _SEMANTIC_EXACT_DAY_RE.search(q_norm):
+        mm = int(m_month.group(1))
+        yyyy = int(m_month.group(2))
+        if 1 <= mm <= 12:
+            first_day = f"{yyyy:04d}-{mm:02d}-01"
+            next_y = yyyy + 1 if mm == 12 else yyyy
+            next_m = 1 if mm == 12 else mm + 1
+            next_first = f"{next_y:04d}-{next_m:02d}-01"
+            for eq in tree.find_all(exp.EQ):
+                pairs = ((eq.this, eq.expression), (eq.expression, eq.this))
+                for lhs, rhs in pairs:
+                    if isinstance(lhs, exp.Column) and str(lhs.name or "").lower() in _DAILY_DATE_COLS:
+                        lit = _extract_iso_date_literal(rhs)
+                        if lit == first_day:
+                            return ASTValidationResult(
+                                valid=False,
+                                normalized_sql=sql,
+                                error_category="semantic_single_day_for_month",
+                                error_message=(
+                                    f"Câu hỏi yêu cầu dữ liệu cả tháng {mm:02d}/{yyyy}, nhưng truy vấn đang lọc đúng 1 ngày "
+                                    f"({lhs.name} = '{first_day}'). Hãy sửa điều kiện thành "
+                                    f"{lhs.sql(dialect=sql_dialect)} >= DATE '{first_day}' AND {lhs.sql(dialect=sql_dialect)} < DATE '{next_first}'."
+                                ),
+                            )
+
+    # Semantic Rule 2: Asking for a full year ("năm YYYY") without month/quarter/day must NOT filter a single day (= 'YYYY-01-01')
+    m_year = _SEMANTIC_YEAR_ONLY_RE.search(q_norm)
+    if (
+        m_year
+        and not m_month
+        and not _SEMANTIC_EXACT_DAY_RE.search(q_norm)
+        and "thang" not in q_norm
+        and "quy" not in q_norm
+    ):
+        yyyy = int(m_year.group(1))
+        jan1 = f"{yyyy:04d}-01-01"
+        next_jan1 = f"{yyyy + 1:04d}-01-01"
+        for eq in tree.find_all(exp.EQ):
+            for lhs, rhs in ((eq.this, eq.expression), (eq.expression, eq.this)):
+                if isinstance(lhs, exp.Column) and str(lhs.name or "").lower() in _DAILY_DATE_COLS:
+                    if _extract_iso_date_literal(rhs) == jan1:
+                        return ASTValidationResult(
+                            valid=False,
+                            normalized_sql=sql,
+                            error_category="semantic_single_day_for_year",
+                            error_message=(
+                                f"Câu hỏi yêu cầu cả năm {yyyy}, nhưng truy vấn đang lọc đúng ngày '{jan1}'. "
+                                f"Hãy sửa thành >= DATE '{jan1}' AND < DATE '{next_jan1}'."
+                            ),
+                        )
+
+    # Semantic Rule 3: Explicit grouping dimension requested in Vietnamese must be present in AST
+    dim_checks: tuple[tuple[tuple[str, ...], set[str], set[str], str], ...] = (
+        (
+            ("theo cua hang", "tung cua hang", "moi cua hang", "theo chi nhanh", "tung chi nhanh"),
+            {"master.stores", "stores"},
+            {"store_id", "warehouse_id", "store", "store_name"},
+            "Câu hỏi yêu cầu thống kê theo cửa hàng, nhưng SQL chưa JOIN master.stores và chưa GROUP BY theo cửa hàng (s.id, s.name). Hãy dùng dashboard_cache.daily_retail JOIN master.stores s ON s.id = d.store_id.",
+        ),
+        (
+            ("theo kenh", "tung kenh", "moi kenh"),
+            set(),
+            {"channel"},
+            "Câu hỏi yêu cầu thống kê theo kênh bán, nhưng SQL chưa chọn và GROUP BY cột channel.",
+        ),
+        (
+            ("theo nganh hang", "tung nganh hang", "theo danh muc", "tung danh muc"),
+            {"master.categories", "categories"},
+            {"category_id", "category", "category_name"},
+            "Câu hỏi yêu cầu thống kê theo ngành hàng / danh mục, nhưng SQL chưa JOIN master.categories và chưa GROUP BY theo ngành hàng.",
+        ),
+        (
+            ("theo nha cung cap", "tung nha cung cap", "theo ncc"),
+            {"master.suppliers", "suppliers"},
+            {"supplier_id", "supplier", "supplier_name"},
+            "Câu hỏi yêu cầu thống kê theo nhà cung cấp, nhưng SQL chưa JOIN master.suppliers và chưa GROUP BY theo nhà cung cấp.",
+        ),
+    )
+    for phrases, req_tables, req_cols, err_msg in dim_checks:
+        if any(p in q_norm for p in phrases):
+            if not (tables_lower & req_tables) and not (cols_lower & req_cols):
+                return ASTValidationResult(
+                    valid=False,
+                    normalized_sql=sql,
+                    error_category="semantic_missing_dimension",
+                    error_message=err_msg,
+                )
+
+    # Semantic Rule 4: Asking about expiring / near-expiry products on inventory.lots must filter active stock (quantity > 0)
+    if any(p in q_norm for p in ("het han", "can han", "sap het han", "canh bao het han")) and not any(
+        p in q_norm for p in ("het hang", "bang 0", "da ban het", "da huy", "dieu chinh", "lich su")
+    ):
+        for eq in tree.find_all(exp.EQ):
+            for lhs, rhs in ((eq.this, eq.expression), (eq.expression, eq.this)):
+                if isinstance(lhs, exp.Column) and str(lhs.name or "").lower() in _QTY_COLS:
+                    if isinstance(rhs, exp.Literal) and not rhs.is_string and str(rhs.this).strip() == "0":
+                        return ASTValidationResult(
+                            valid=False,
+                            normalized_sql=sql,
+                            error_category="semantic_zero_stock_expiry",
+                            error_message=(
+                                f"Câu hỏi tìm các lô/sản phẩm còn tồn sắp hết hạn, không được lọc {lhs.name} = 0. "
+                                f"Hãy sửa thành {lhs.sql(dialect=sql_dialect)} > 0 và sắp xếp theo expires_on ASC."
+                            ),
+                        )
+        if "inventory.lots" in tables_lower or "lots" in tables_lower:
+            as_of_day = str(catalog.as_of or "2026-12-16")[:10]
+            has_pos_qty = False
+            for cmp_node in (*tree.find_all(exp.GT), *tree.find_all(exp.GTE)):
+                if isinstance(cmp_node.this, exp.Column) and str(cmp_node.this.name or "").lower() in _QTY_COLS:
+                    has_pos_qty = True
+                    break
+            if not has_pos_qty:
+                return ASTValidationResult(
+                    valid=False,
+                    normalized_sql=sql,
+                    error_category="semantic_expiry_missing_active_stock",
+                    error_message=(
+                        f"Câu hỏi cảnh báo hàng sắp hết hạn trên inventory.lots bắt buộc phải lọc lô còn tồn kho "
+                        f"(l.quantity > 0) và hạn sử dụng gần hiện tại (l.expires_on >= DATE '{as_of_day}'), "
+                        f"tránh trả về lô đã bán hết từ các năm trước. Hãy thêm WHERE l.quantity > 0 AND l.expires_on >= DATE '{as_of_day}' ORDER BY l.expires_on ASC."
+                    ),
+                )
+            # Also reject strictly-past expiry cutoffs (e.g., expires_on < '2026-10-31' or < as_of_day) for upcoming expiry alerts
+            if not any(p in q_norm for p in ("da het han", "qua han")):
+                has_past_expiry_only = False
+                for cmp_node in (*tree.find_all(exp.LT), *tree.find_all(exp.LTE)):
+                    if isinstance(cmp_node.this, exp.Column) and str(cmp_node.this.name or "").lower() == "expires_on":
+                        lit = _extract_iso_date_literal(cmp_node.expression)
+                        if lit and lit <= as_of_day:
+                            has_past_expiry_only = True
+                            break
+                if has_past_expiry_only:
+                    return ASTValidationResult(
+                        valid=False,
+                        normalized_sql=sql,
+                        error_category="semantic_expiry_past_date",
+                        error_message=(
+                            f"Câu hỏi cảnh báo sản phẩm sắp hết hạn so với mốc hiện tại ({as_of_day}), "
+                            f"nhưng truy vấn đang lọc l.expires_on trước mốc hiện tại ({as_of_day}). "
+                            f"Hãy sửa thành WHERE l.quantity > 0 AND l.expires_on >= DATE '{as_of_day}' ORDER BY l.expires_on ASC."
+                        ),
+                    )
+
+    # Semantic Rule 5: Asking for gross profit (VND) without "biên" / "%" must not return only margin %
+    if any(p in q_norm for p in ("loi nhuan gop", "lai gop")) and not any(
+        p in q_norm for p in ("bien", "ty suat", "ty le", "%", "phan tram")
+    ):
+        select_aliases = {str(sel.alias or "").lower() for sel in tree.expressions if isinstance(tree, exp.Select)}
+        has_margin_only = any("margin" in a or "pct" in a for a in select_aliases) and not any(
+            "gross_profit" in a or "lai_gop" in a or "profit" in a for a in select_aliases
+        )
+        if has_margin_only:
+            return ASTValidationResult(
+                valid=False,
+                normalized_sql=sql,
+                error_category="semantic_margin_instead_of_profit",
+                error_message=(
+                    "Câu hỏi yêu cầu Lợi nhuận gộp (VND), không phải chỉ biên lợi nhuận (%). "
+                    "Hãy tính SUM(d.net_sales - d.cogs) AS gross_profit và sắp xếp ORDER BY gross_profit DESC."
+                ),
+            )
+
+    return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)

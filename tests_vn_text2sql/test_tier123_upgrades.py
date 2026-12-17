@@ -251,3 +251,209 @@ def test_tier3_complexity_router_escalation_and_mixed_qlora_manifest(tmp_path: P
         assert mf["zero_test_and_dev_leakage_verified"] is True
         assert mf["train"]["total"] >= 1000
         assert len(mf["excluded_multispider_dev_dbs"]) == 20
+
+
+class _FakeChatTokenizer:
+    """Deterministic fake ChatML tokenizer for CPU unit tests of completion-only masking."""
+
+    def __init__(self, *, boundary_shift: bool = False) -> None:
+        self.boundary_shift = boundary_shift
+        self._vocab: dict[str, int] = {}
+
+    def _id(self, tok: str) -> int:
+        if tok not in self._vocab:
+            self._vocab[tok] = len(self._vocab) + 10
+        return self._vocab[tok]
+
+    def apply_chat_template(
+        self,
+        conversation: list[dict[str, str]],
+        *,
+        tokenize: bool = False,
+        add_generation_prompt: bool = False,
+    ) -> str:
+        assert tokenize is False
+        parts = [f"<|{m['role']}|> {m['content']} <|end|>" for m in conversation]
+        if add_generation_prompt:
+            parts.append("<|assistant|>")
+        return " ".join(parts)
+
+    def __call__(self, text: str, *, add_special_tokens: bool = False) -> dict[str, list[int]]:
+        assert add_special_tokens is False
+        if self.boundary_shift:
+            # Simulate BPE merging trailing '<|assistant|> SELECT' slightly differently than standalone '<|assistant|>'
+            text = text.replace("<|assistant|> SELECT", "<|assistant|_SELECT")
+        return {"input_ids": [self._id(t) for t in text.split()]}
+
+
+def test_qlora_completion_only_masking_and_summary() -> None:
+    from vn_text2sql.qlora_utils import encode_completion_only_example, summarize_masked_dataset
+
+    tok = _FakeChatTokenizer(boundary_shift=False)
+    msgs = [
+        {"role": "system", "content": "schema tables"},
+        {"role": "user", "content": "tổng doanh thu"},
+        {"role": "assistant", "content": "SELECT SUM(net_revenue) FROM daily_retail;"},
+    ]
+    rec = encode_completion_only_example(msgs, tok, max_seq_len=256)
+    assert rec["truncated"] is False
+    assert rec["prompt_tokens"] > 0
+    assert rec["supervised_tokens"] > 0
+    assert rec["total_tokens"] == len(rec["input_ids"]) == len(rec["labels"])
+    assert all(x == -100 for x in rec["labels"][: rec["prompt_tokens"]])
+    assert rec["labels"][rec["prompt_tokens"] :] == rec["input_ids"][rec["prompt_tokens"] :]
+
+    # Multi-turn 5-message ChatML must mask prior user AND assistant turns
+    mt_msgs = [
+        {"role": "system", "content": "schema tables"},
+        {"role": "user", "content": "tổng doanh thu"},
+        {"role": "assistant", "content": "SELECT SUM(net_revenue) FROM daily_retail;"},
+        {"role": "user", "content": "chia theo cửa hàng"},
+        {"role": "assistant", "content": "SELECT store_id, SUM(net_revenue) FROM daily_retail GROUP BY store_id;"},
+    ]
+    mt_rec = encode_completion_only_example(mt_msgs, tok, max_seq_len=256)
+    assert all(x == -100 for x in mt_rec["labels"][: mt_rec["prompt_tokens"]])
+    assert mt_rec["labels"][mt_rec["prompt_tokens"] :] == mt_rec["input_ids"][mt_rec["prompt_tokens"] :]
+    assert mt_rec["prompt_tokens"] > rec["total_tokens"]
+
+    # Boundary-shift BPE fallback must still mask up to LCP without failing
+    bpe_tok = _FakeChatTokenizer(boundary_shift=True)
+    bpe_rec = encode_completion_only_example(msgs, bpe_tok, max_seq_len=256)
+    assert bpe_rec["prompt_tokens"] > 0
+    assert bpe_rec["supervised_tokens"] >= 1
+    assert all(x == -100 for x in bpe_rec["labels"][: bpe_rec["prompt_tokens"]])
+
+    # Over-budget truncation marks truncated=True while keeping at least 1 supervised token
+    trunc_rec = encode_completion_only_example(msgs, tok, max_seq_len=8)
+    assert trunc_rec["truncated"] is True
+    assert trunc_rec["total_tokens"] == 8
+    assert trunc_rec["supervised_tokens"] >= 1
+
+    stats = summarize_masked_dataset([rec, mt_rec, trunc_rec])
+    assert stats["count"] == 3
+    assert stats["truncated_count"] == 1
+    assert stats["zero_supervised_count"] == 0
+    assert stats["total_tokens_max"] == mt_rec["total_tokens"]
+    assert stats["supervised_ratio_pct"] > 0.0
+
+
+def test_mixed_qlora_v2_manifest_leakage_and_repair_validity() -> None:
+    import json
+    import re
+    from pathlib import Path
+    from vn_text2sql.ast_guard import validate_sql_ast, validate_sql_semantics
+    from vn_text2sql.llm_client import extract_sql_from_llm_output
+    from vn_text2sql.public_benchmarks import load_vn_retailsql
+    from vn_text2sql.schema_catalog import SchemaCatalog
+
+    root = Path(__file__).resolve().parents[1]
+    qlora_dir = root / "benchmarks" / "vn_retailsql" / "qlora"
+    mf_path = qlora_dir / "mixed_qlora_manifest.json"
+    if not mf_path.exists():
+        return
+
+    mf = json.loads(mf_path.read_text(encoding="utf-8"))
+    assert mf["zero_test_and_dev_leakage_verified"] is True
+    assert mf["train"]["est_tokens_max"] <= 2048
+    assert mf["val"]["est_tokens_max"] <= 2048
+    assert mf["train"]["total"] >= 1000
+    assert mf["val"]["total"] >= 100
+
+    test_examples = load_vn_retailsql(root / "benchmarks" / "vn_retailsql" / "test.json")
+    test_ids = {str(ex.question_id) for ex in test_examples}
+    excluded_dbs = set(mf["excluded_multispider_dev_dbs"])
+    cat = SchemaCatalog.from_json(root / "src" / "vn_text2sql" / "metadata" / "schema_catalog.json")
+
+    seen_msvi = 0
+    seen_retail = 0
+    seen_fs = 0
+    seen_repair = 0
+    seen_multiturn = 0
+    for split_name in ("train_mixed_qlora.jsonl", "val_mixed_qlora.jsonl"):
+        p = qlora_dir / split_name
+        assert p.exists()
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            msgs = row["messages"]
+            assert msgs[-1]["role"] == "assistant"
+            total_chars = sum(len(m["content"]) for m in msgs)
+            assert total_chars / 3.2 <= 2048, f"Row {row.get('question_id')} exceeds 2048 est tokens"
+
+            qid = str(row["question_id"])
+            assert qid
+            base_qid = qid
+            while True:
+                stripped = re.sub(r"(_R\d+|_FS|_REP\d+)$", "", base_qid)
+                if stripped == base_qid:
+                    break
+                base_qid = stripped
+            assert base_qid not in test_ids, f"Leaked test question_id: {qid}"
+
+            src = str(row.get("source", ""))
+            if src.startswith("multispider_vi"):
+                seen_msvi += 1
+                assert str(row.get("db_id", "")) not in excluded_dbs
+            elif src == "vn_retailsql":
+                seen_retail += 1
+            elif src == "vn_retailsql_fs":
+                seen_fs += 1
+            elif src == "vn_retailsql_multiturn":
+                seen_multiturn += 1
+                assert len(msgs) >= 5
+            elif src == "vn_retailsql_repair":
+                seen_repair += 1
+                assert len(msgs) >= 5
+                assert msgs[-2]["role"] == "user"
+                assert "lỗi" in msgs[-2]["content"].lower()
+                sql_target = extract_sql_from_llm_output(msgs[-1]["content"])
+                assert sql_target
+                ar = validate_sql_ast(sql_target, cat, enforce_limit=False)
+                assert ar.valid, f"Repair target failed AST: {ar.error_message}"
+                sr = validate_sql_semantics(ar.normalized_sql or sql_target, msgs[1]["content"], cat)
+                assert sr.valid, f"Repair target failed semantics: {sr.error_message}"
+
+    assert seen_msvi > 0
+    assert seen_retail > 0
+    assert seen_fs > 0
+    assert seen_repair > 0
+    assert seen_multiturn > 0
+
+
+def test_qlora_v2_scripts_compile_and_notebook_parity() -> None:
+    import json
+    import py_compile
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for rel in (
+        "src/vn_text2sql/qlora_utils.py",
+        "scripts/vn_text2sql/build_mixed_qlora_dataset.py",
+        "scripts/vn_text2sql/run_tier123_gpu.py",
+    ):
+        py_compile.compile(str(root / rel), doraise=True)
+
+    gpu_src = (root / "scripts" / "vn_text2sql" / "run_tier123_gpu.py").read_text(encoding="utf-8")
+    nb_path = root / "notebooks_vn_text2sql" / "VN_Text2SQL_Tier123_Upgrade_Colab.ipynb"
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    assert len(nb["cells"]) == 5
+    full_src = "\n".join("".join(c["source"]) for c in nb["cells"])
+    assert "scripts/vn_text2sql/run_tier123_gpu.py" in full_src
+    assert "b6_mixed_adapter.zip" in full_src
+    assert "tier123_colab_outputs.zip" in full_src
+    for flag in (
+        "--out-dir",
+        "--base-model",
+        "--epochs",
+        "--lr",
+        "--max-seq-len",
+        "--retail-repeat",
+        "--max-msvi-train",
+        "--schema-top-k",
+        "--eval-steps",
+        "--skip-stage1",
+    ):
+        assert flag in gpu_src, f"Notebook flag missing in run_tier123_gpu.py: {flag}"
+

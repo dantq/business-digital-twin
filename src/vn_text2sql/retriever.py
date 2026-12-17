@@ -360,12 +360,65 @@ class HybridSchemaRetriever:
         )
 
 
+def _canonicalize_retrieval_text(text: str) -> str:
+    """Normalize Vietnamese date phrasings so 'tháng 10 năm 2026' matches 'tháng 10/2026'."""
+    norm = normalize_vi(text)
+    norm = re.sub(
+        r"\bthang\s+0?(\d{1,2})\s+nam\s+(20\d{2})\b",
+        lambda m: f"thang {int(m.group(1)):02d}/{m.group(2)}",
+        norm,
+    )
+    norm = re.sub(
+        r"\bthang\s+0?(\d{1,2})/(20\d{2})\b",
+        lambda m: f"thang {int(m.group(1)):02d}/{m.group(2)}",
+        norm,
+    )
+    norm = re.sub(
+        r"\bt0?(\d{1,2})/(20\d{2})\b",
+        lambda m: f"thang {int(m.group(1)):02d}/{m.group(2)}",
+        norm,
+    )
+    norm = re.sub(
+        r"\bquy\s+([1-4])\s+nam\s+(20\d{2})\b",
+        lambda m: f"quy {m.group(1)}/{m.group(2)}",
+        norm,
+    )
+    return norm
+
+
+_FEW_SHOT_DIM_SIGNALS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("store", ("cua hang", "chi nhanh")),
+    ("channel", ("kenh ban", "theo kenh", "tung kenh", "online", "pos", "b2b")),
+    ("product", ("san pham", "mat hang", "sku")),
+    ("category", ("nganh hang", "danh muc", "nhom hang")),
+    ("supplier", ("nha cung cap", "ncc")),
+    ("customer", ("khach hang", "khach vip")),
+    ("expiry", ("het han", "can han", "sap het han", "lo hang")),
+    ("inventory", ("ton kho", "kha dung", "dat giu")),
+    ("returns", ("tra hang", "hoan tra", "don hoan")),
+    ("expense", ("chi phi", "lai lo", "loi nhuan", "bien loi nhuan", "gia von")),
+    ("monthly_trend", ("theo thang", "hang thang", "tung thang", "xu huong")),
+)
+
+
+def _extract_dim_signals(norm_text: str) -> set[str]:
+    hits: set[str] = set()
+    for tag, phrases in _FEW_SHOT_DIM_SIGNALS:
+        if any(p in norm_text for p in phrases):
+            hits.add(tag)
+    return hits
+
+
 class DynamicFewShotRetriever:
-    """Retrieve semantically closest verified (question, gold_sql) examples from train split."""
+    """Retrieve diverse, semantically closest verified (question, gold_sql) examples from train split."""
 
     def __init__(self, train_examples: list[BenchmarkExample]) -> None:
         self.examples = [ex for ex in train_examples if ex.expected_action == "execute_sql" and ex.gold_sql]
-        self.docs = [normalize_vi(f"{ex.question_vi} {ex.intent} {ex.category}") for ex in self.examples]
+        self.docs = [
+            _canonicalize_retrieval_text(f"{ex.question_vi} {ex.intent} {ex.category}")
+            for ex in self.examples
+        ]
+        self._doc_dims = [_extract_dim_signals(_canonicalize_retrieval_text(ex.question_vi)) for ex in self.examples]
         self._bm25 = _BM25Index([_tokenize_vi(d) for d in self.docs]) if self.docs else None
         self._vec = TfidfVectorizer(ngram_range=(1, 2), min_df=1) if self.docs else None
         self._mat = self._vec.fit_transform(self.docs) if (self._vec and self.docs) else None
@@ -373,10 +426,44 @@ class DynamicFewShotRetriever:
     def retrieve(self, question_vi: str, *, top_k: int = 4) -> list[BenchmarkExample]:
         if not self.examples or self._bm25 is None or self._vec is None or self._mat is None:
             return []
-        q_norm = normalize_vi(question_vi)
+        q_norm = _canonicalize_retrieval_text(question_vi)
+        q_dims = _extract_dim_signals(q_norm)
         bm25_raw = self._bm25.score_all(_tokenize_vi(q_norm))
         bm25_norm = bm25_raw / max(1e-9, float(np.max(bm25_raw))) if np.max(bm25_raw) > 0 else bm25_raw
         tfidf_sim = cosine_similarity(self._vec.transform([q_norm]), self._mat).ravel()
         combined = 0.50 * bm25_norm + 0.50 * tfidf_sim
-        top_idxs = np.argsort(-combined)[: max(1, int(top_k))]
-        return [self.examples[int(i)] for i in top_idxs]
+
+        if q_dims:
+            for i, d_dims in enumerate(self._doc_dims):
+                shared = len(q_dims & d_dims)
+                if shared:
+                    combined[i] += 0.30 * (shared / len(q_dims))
+                if "monthly_trend" in d_dims and "monthly_trend" not in q_dims:
+                    combined[i] -= 0.15
+
+        ranked_idxs = np.argsort(-combined)
+        limit = max(1, int(top_k))
+        selected: list[BenchmarkExample] = []
+        seen_families: set[str] = set()
+        seen_idx: set[int] = set()
+        # Pass 1: enforce query_family diversity so cloned templates never crowd out relevant families
+        for idx in ranked_idxs:
+            ii = int(idx)
+            ex = self.examples[ii]
+            fam = (ex.query_family or ex.question_id).strip().lower()
+            if fam in seen_families:
+                continue
+            seen_families.add(fam)
+            seen_idx.add(ii)
+            selected.append(ex)
+            if len(selected) >= limit:
+                return selected
+        # Pass 2: fill remaining slots only if train split has fewer distinct families than top_k
+        for idx in ranked_idxs:
+            ii = int(idx)
+            if ii in seen_idx:
+                continue
+            selected.append(self.examples[ii])
+            if len(selected) >= limit:
+                break
+        return selected

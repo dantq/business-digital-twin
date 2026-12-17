@@ -40,6 +40,7 @@ class PromptBuilder:
         retrieval: RetrievalResult | None = None,
         few_shots: list[BenchmarkExample] | None = None,
         evidence: str = "",
+        previous_turn: tuple[str, str] | None = None,
     ) -> list[dict[str, str]]:
         dialect_label = "PostgreSQL" if self.catalog.dialect == "postgres" else "SQLite"
         if spec.use_schema_retrieval and retrieval is not None:
@@ -105,7 +106,7 @@ class PromptBuilder:
 
         messages: list[dict[str, str]] = [{"role": "system", "content": "\n".join(system_parts)}]
 
-        if spec.use_few_shots and few_shots:
+        if spec.use_few_shots and few_shots and previous_turn is None:
             for ex in few_shots:
                 if ex.gold_sql:
                     messages.append({"role": "user", "content": ex.question_vi})
@@ -115,6 +116,27 @@ class PromptBuilder:
                             "content": json.dumps({"sql": ex.gold_sql}, ensure_ascii=False),
                         }
                     )
+
+        if previous_turn is not None:
+            prev_q, prev_sql = previous_turn
+            if prev_q and prev_sql:
+                messages.append({"role": "user", "content": prev_q})
+                messages.append(
+                    {
+                        "role": "assistant",
+                        "content": json.dumps({"sql": prev_sql}, ensure_ascii=False),
+                    }
+                )
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f"{question_vi}\n"
+                            "(Dựa trực tiếp trên câu SQL lượt trước ở ngay trên, chỉ chỉnh sửa đúng phần thay đổi mà người dùng yêu cầu và giữ nguyên các bảng/cột/bộ lọc hợp lệ còn lại.)"
+                        ),
+                    }
+                )
+                return messages
 
         messages.append({"role": "user", "content": question_vi})
         return messages
