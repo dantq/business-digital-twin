@@ -72,6 +72,7 @@ def main() -> None:
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--max-seq-len", type=int, default=1280)
+    ap.add_argument("--skip-stage1", action="store_true", help="Reuse existing Stage 1 JSONs in out-dir and jump straight to Stage 2 QLoRA.")
     args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -504,31 +505,34 @@ def main() -> None:
         return ordered
 
     # === STAGE 1: TIER 1 + TIER 2 (Base 7B with B5_plus) ===
-    msvi_report = {
-        "benchmark": "MultiSpider-VI",
-        "split": "dev_vi_stratified_100",
-        "model": args.base_model,
-        "gpu_name": gpu_name,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "configs": {},
-    }
-    retail_preds = {
-        "model": args.base_model,
-        "gpu_name": gpu_name,
-        "split": "test",
-        "n_examples": len(pg_test),
-        "training_metadata": {},
-        "configs": {},
-    }
-
-    msvi_report["configs"]["B5_plus_zs"] = eval_msvi_b5_plus(base_model, "B5_plus_zs")
-    retail_preds["configs"]["B5_plus"] = eval_retailsql_b5_plus(base_model, "B5_plus", use_few_shots=True)
-
     msvi_out = out_dir / "eval_multispider_vi_100_tier123_7b.json"
     retail_out = out_dir / "colab_preds_vn_retailsql_tier123_7b_test.json"
-    msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
-    retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"CHECKPOINT_STAGE1_SAVED -> {msvi_out} & {retail_out}", flush=True)
+    if args.skip_stage1 and msvi_out.exists() and retail_out.exists():
+        msvi_report = json.loads(msvi_out.read_text(encoding="utf-8"))
+        retail_preds = json.loads(retail_out.read_text(encoding="utf-8"))
+        print(f"SKIP_STAGE1_REUSED -> loaded existing Stage 1 configs: msvi={list(msvi_report.get('configs', {}).keys())}, retail={list(retail_preds.get('configs', {}).keys())}", flush=True)
+    else:
+        msvi_report = {
+            "benchmark": "MultiSpider-VI",
+            "split": "dev_vi_stratified_100",
+            "model": args.base_model,
+            "gpu_name": gpu_name,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "configs": {},
+        }
+        retail_preds = {
+            "model": args.base_model,
+            "gpu_name": gpu_name,
+            "split": "test",
+            "n_examples": len(pg_test),
+            "training_metadata": {},
+            "configs": {},
+        }
+        msvi_report["configs"]["B5_plus_zs"] = eval_msvi_b5_plus(base_model, "B5_plus_zs")
+        retail_preds["configs"]["B5_plus"] = eval_retailsql_b5_plus(base_model, "B5_plus", use_few_shots=True)
+        msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
+        retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"CHECKPOINT_STAGE1_SAVED -> {msvi_out} & {retail_out}", flush=True)
 
     # === STAGE 2: TIER 3 MIXED-DOMAIN QLORA ===
     train_ds = load_dataset("json", data_files=str(ROOT / "benchmarks" / "vn_retailsql" / "qlora" / "train_mixed_qlora.jsonl"), split="train")
@@ -569,13 +573,16 @@ def main() -> None:
         output_dir=str(out_dir / "b6_mixed_lora_ckpt"),
         num_train_epochs=args.epochs,
         per_device_train_batch_size=2,
+        per_device_eval_batch_size=1,
+        eval_accumulation_steps=1,
+        prediction_loss_only=True,
         gradient_accumulation_steps=8,
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
         warmup_ratio=0.08,
         weight_decay=0.01,
         logging_steps=10,
-        eval_strategy="epoch",
+        eval_strategy="no",
         save_strategy="no",
         bf16=use_bf16,
         fp16=not use_bf16,
@@ -604,10 +611,21 @@ def main() -> None:
     t_tr = time.monotonic()
     trainer = SFTTrainer(**t_kwargs)
     tr_res = trainer.train()
-    ev_res = trainer.evaluate()
     tr_sec = round(time.monotonic() - t_tr, 1)
+    # Persist trained LoRA adapter immediately before validation/inference so weights are never lost
+    adapter_dir = out_dir / "b6_mixed_adapter"
+    peft_model.save_pretrained(str(adapter_dir))
+    print(f"SAVED_LORA_ADAPTER -> {adapter_dir} ({tr_sec}s, train_loss={tr_res.training_loss:.4f})", flush=True)
+
+    gc.collect()
+    torch.cuda.empty_cache()
+    peft_model.eval()
+    with torch.inference_mode():
+        ev_res = trainer.evaluate()
     print(f"B6_mixed QLoRA DONE in {tr_sec}s | train_loss={tr_res.training_loss:.4f} | eval={ev_res}", flush=True)
 
+    gc.collect()
+    torch.cuda.empty_cache()
     peft_model.gradient_checkpointing_disable()
     peft_model.config.use_cache = True
     peft_model.eval()
