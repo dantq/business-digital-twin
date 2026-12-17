@@ -352,4 +352,17 @@ def build_mixed_qlora_datasets(
 
 
 if __name__ == "__main__":
-    build_mixed_qlora_datasets()
+    import argparse
+
+    ap = argparse.ArgumentParser(description="Build leak-free Mixed-Domain QLoRA dataset.")
+    ap.add_argument("--max-msvi-train", type=int, default=1200)
+    ap.add_argument("--max-msvi-val", type=int, default=120)
+    ap.add_argument("--retail-repeat", type=int, default=2)
+    ap.add_argument("--seed", type=int, default=42)
+    args = ap.parse_args()
+    build_mixed_qlora_datasets(
+        max_msvi_train=args.max_msvi_train,
+        max_msvi_val=args.max_msvi_val,
+        retail_repeat=args.retail_repeat,
+        seed=args.seed,
+    )

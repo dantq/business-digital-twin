@@ -69,7 +69,7 @@ def estimate_query_complexity(
         cues.append(f"long_question_{word_count}w")
 
     n_tables = len(linked_tables or [])
-    if n_tables >= 4:
+    if n_tables >= 7:
         cues.append(f"wide_schema_{n_tables}t")
 
     if not cues:

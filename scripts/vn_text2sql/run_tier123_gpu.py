@@ -1,0 +1,641 @@
+"""Unified GPU runner for VN-Text2SQL Tier 1 + Tier 2 (B5_plus) and Tier 3 (B6_mixed QLoRA).
+
+Designed to run reliably on Kaggle GPU (T4 x2 / P100) or Google Colab GPU (T4 / L4):
+- Pins single GPU (`CUDA_VISIBLE_DEVICES=0` if unset) to prevent 4-bit DataParallel crashes on Kaggle T4 x2.
+- Writes checkpoints immediately after Stage 1 (Tier 1+2 `B5_plus`) before starting QLoRA training.
+- Packages all final JSON outputs into ONE zip with SHA-256 checksum.
+"""
+
+from __future__ import annotations
+
+import os
+
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+
+import argparse
+import gc
+import hashlib
+import inspect
+import json
+import subprocess
+import sys
+import time
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+import torch
+from datasets import load_dataset
+from peft import LoraConfig, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+from trl import SFTConfig, SFTTrainer
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from scripts.vn_text2sql.run_multispider_vi import (  # noqa: E402
+    load_multispider_vi_bundle,
+    select_stratified_multispider,
+)
+from vn_text2sql import (  # noqa: E402
+    BusinessGlossary,
+    ForeignKeyGraph,
+    SchemaCatalog,
+    estimate_query_complexity,
+    get_ablation_config,
+    load_vn_retailsql,
+    probe_where_column_samples,
+    select_candidate_by_execution_voting,
+    validate_sql_ast,
+)
+from vn_text2sql.evaluator import PredictionRecord, evaluate_predictions  # noqa: E402
+from vn_text2sql.intent_analyzer import analyze_question  # noqa: E402
+from vn_text2sql.llm_client import extract_sql_from_llm_output  # noqa: E402
+from vn_text2sql.prompt_builder import PromptBuilder, PromptSpec  # noqa: E402
+from vn_text2sql.retriever import DynamicFewShotRetriever, HybridSchemaRetriever  # noqa: E402
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Run VN-Text2SQL Tier 1+2+3 GPU evaluation & Mixed-Domain QLoRA.")
+    ap.add_argument("--out-dir", type=str, default="/kaggle/working" if Path("/kaggle/working").exists() else str(ROOT / "colab_outputs"))
+    ap.add_argument("--base-model", type=str, default="Qwen/Qwen2.5-Coder-7B-Instruct")
+    ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--msvi-limit", type=int, default=100)
+    ap.add_argument("--sc-k", type=int, default=3)
+    ap.add_argument("--max-msvi-train", type=int, default=565)
+    ap.add_argument("--retail-repeat", type=int, default=1)
+    ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--lr", type=float, default=5e-5)
+    ap.add_argument("--max-seq-len", type=int, default=1280)
+    args = ap.parse_args()
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    assert torch.cuda.is_available(), "CUDA GPU is required!"
+    cap_major, cap_minor = torch.cuda.get_device_capability(0)
+    use_bf16 = cap_major >= 8
+    compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    gpu_name = torch.cuda.get_device_name(0)
+    print(f"GPU={gpu_name} (sm_{cap_major}{cap_minor}) | dtype={compute_dtype} | out_dir={out_dir}", flush=True)
+
+    # Ensure MultiSpider-VI payload (dev_vi, tables_vi, train_vi, 20 SQLite DBs) is present
+    ms_dir = ROOT / "benchmarks" / "multispider_vi"
+    n_dbs = len(list((ms_dir / "databases").glob("*/*.sqlite"))) if (ms_dir / "databases").exists() else 0
+    if not ((ms_dir / "dev_vi.json").exists() and (ms_dir / "tables_vi.json").exists() and (ms_dir / "train_vi.json").exists() and n_dbs >= 20):
+        print("Downloading official MultiSpider-VI dataset + 20 SQLite DBs...", flush=True)
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "vn_text2sql" / "download_multispider_vi.py")], cwd=str(ROOT), check=True)
+
+    # Build leak-free Mixed-Domain QLoRA dataset
+    print(f"Building Mixed-Domain QLoRA dataset (retail_repeat={args.retail_repeat}, max_msvi_train={args.max_msvi_train})...", flush=True)
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "vn_text2sql" / "build_mixed_qlora_dataset.py"),
+            "--max-msvi-train",
+            str(args.max_msvi_train),
+            "--retail-repeat",
+            str(args.retail_repeat),
+        ],
+        cwd=str(ROOT),
+        check=True,
+    )
+
+    # Load MultiSpider-VI & VN-RetailSQL
+    ms_bundle = load_multispider_vi_bundle(ms_dir, sample_values_per_col=12)
+    ms_examples = select_stratified_multispider(ms_bundle["examples"], limit=args.msvi_limit)
+    ms_catalogs = ms_bundle["catalogs"]
+    ms_fk = ms_bundle["fk_graphs"]
+    ms_exec = ms_bundle["executors"]
+    empty_gl = BusinessGlossary([])
+    ms_rets = {d: HybridSchemaRetriever(ms_catalogs[d], ms_fk[d], empty_gl) for d in ms_catalogs}
+    ms_pbs = {d: PromptBuilder(ms_catalogs[d], empty_gl) for d in ms_catalogs}
+
+    pg_cat = SchemaCatalog.from_json(ROOT / "src" / "vn_text2sql" / "metadata" / "schema_catalog.json")
+    pg_fk = ForeignKeyGraph.from_json(ROOT / "src" / "vn_text2sql" / "metadata" / "fk_graph.json")
+    pg_gl = BusinessGlossary.from_json(ROOT / "src" / "vn_text2sql" / "metadata" / "business_glossary.json")
+    pg_train = load_vn_retailsql(ROOT / "benchmarks" / "vn_retailsql" / "train.json")
+    pg_test = load_vn_retailsql(ROOT / "benchmarks" / "vn_retailsql" / "test.json")
+    pg_ret = HybridSchemaRetriever(pg_cat, pg_fk, pg_gl)
+    pg_fs = DynamicFewShotRetriever(pg_train)
+    pg_pb = PromptBuilder(pg_cat, pg_gl)
+
+    # Load 4-bit Qwen2.5-Coder-7B-Instruct
+    bnb_config = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="nf4",
+        bnb_4bit_compute_dtype=compute_dtype,
+        bnb_4bit_use_double_quant=True,
+    )
+    tokenizer = AutoTokenizer.from_pretrained(args.base_model)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    base_model = AutoModelForCausalLM.from_pretrained(
+        args.base_model,
+        quantization_config=bnb_config,
+        device_map={"": 0},
+    )
+    base_model.generation_config.temperature = None
+    base_model.generation_config.top_p = None
+    base_model.generation_config.top_k = None
+    base_model.eval()
+    print(f"Loaded {args.base_model} 4-bit NF4 cleanly!", flush=True)
+
+    def batched_generate(hf_model, msg_batches, *, max_new_tokens=256, max_input_tokens=3072, temperature=0.0):
+        if not msg_batches:
+            return []
+        tokenizer.padding_side = "left"
+        hf_model.config.use_cache = True
+        hf_model.eval()
+        prompts_all = [tokenizer.apply_chat_template(m, tokenize=False, add_generation_prompt=True) for m in msg_batches]
+        order = sorted(range(len(prompts_all)), key=lambda i: len(prompts_all[i]))
+        outputs = [None] * len(prompts_all)
+        do_sample = temperature > 0.0
+        for start in range(0, len(order), args.batch_size):
+            idxs = order[start : start + args.batch_size]
+            enc = tokenizer(
+                [prompts_all[i] for i in idxs],
+                return_tensors="pt",
+                padding=True,
+                truncation=True,
+                max_length=max_input_tokens,
+            ).to(hf_model.device)
+            in_len = enc["input_ids"].shape[1]
+            attn_lens = enc["attention_mask"].sum(dim=1).tolist()
+            gen_kwargs = dict(
+                max_new_tokens=max_new_tokens,
+                do_sample=do_sample,
+                pad_token_id=tokenizer.eos_token_id,
+                eos_token_id=tokenizer.eos_token_id,
+            )
+            if do_sample:
+                gen_kwargs["temperature"] = float(temperature)
+                gen_kwargs["top_p"] = 0.9
+            t0 = time.monotonic()
+            with torch.inference_mode():
+                gen = hf_model.generate(**enc, **gen_kwargs)
+            dt_ms = round(((time.monotonic() - t0) * 1000.0) / max(1, len(idxs)), 2)
+            for j, orig_i in enumerate(idxs):
+                g_ids = gen[j][in_len:]
+                outputs[orig_i] = {
+                    "text": tokenizer.decode(g_ids, skip_special_tokens=True),
+                    "prompt_tokens": int(attn_lens[j]),
+                    "completion_tokens": int((g_ids != tokenizer.eos_token_id).sum().item()),
+                    "latency_ms": dt_ms,
+                }
+        return outputs
+
+    def eval_msvi_b5_plus(hf_model, label: str):
+        t0 = time.monotonic()
+        gen_items = []
+        for ex in ms_examples:
+            ret = ms_rets[ex.db_id].retrieve(
+                ex.question_vi, top_k=5, use_fk_graph=True, use_glossary=False, use_value_linking=True, use_cost_routing=False
+            )
+            comp = estimate_query_complexity(
+                ex.question_vi, linked_tables=ret.tables, complex_k=args.sc_k, extra_complex_k=args.sc_k
+            )
+            p_spec = PromptSpec(
+                use_schema_retrieval=True,
+                use_fk_graph=True,
+                use_glossary=False,
+                use_value_linking=True,
+                use_few_shots=False,
+                use_annotations=True,
+                minimal_join_rules=True,
+                use_decomposed_plan=comp.use_decomposed_plan,
+            )
+            msgs = ms_pbs[ex.db_id].build_generation_messages(ex.question_vi, spec=p_spec, retrieval=ret, few_shots=[])
+            gen_items.append({"ex": ex, "msgs": msgs, "linked_tables": list(ret.tables), "comp": comp})
+
+        outs = batched_generate(hf_model, [it["msgs"] for it in gen_items], temperature=0.0)
+        states = [
+            {
+                "ex": it["ex"],
+                "msgs": it["msgs"],
+                "linked_tables": it["linked_tables"],
+                "comp": it["comp"],
+                "sql": extract_sql_from_llm_output(o["text"]),
+                "p_tok": o["prompt_tokens"],
+                "c_tok": o["completion_tokens"],
+                "lat": o["latency_ms"],
+                "repairs": 0,
+                "ok": False,
+                "ref_cols": [],
+                "err_msg": None,
+                "exec_res": None,
+            }
+            for it, o in zip(gen_items, outs)
+        ]
+
+        # AST + SQLite EXPLAIN 2-round repair
+        for rnd in range(3):
+            to_rep = []
+            for st in states:
+                if st["ok"]:
+                    continue
+                ex = st["ex"]
+                ar = validate_sql_ast(st["sql"] or "", ms_catalogs[ex.db_id], enforce_limit=False)
+                if not ar.valid:
+                    st["err_msg"] = ar.error_message
+                    if rnd < 2:
+                        to_rep.append(
+                            (st, ms_pbs[ex.db_id].build_repair_messages(st["msgs"], st["sql"] or "", ar.error_category or "ast", ar.error_message or "AST error"))
+                        )
+                    continue
+                nsql = ar.normalized_sql or st["sql"]
+                er = ms_exec[ex.db_id].explain_sql(nsql)
+                if not er.ok:
+                    st["err_msg"] = er.error_message
+                    if rnd < 2:
+                        to_rep.append(
+                            (st, ms_pbs[ex.db_id].build_repair_messages(st["msgs"], nsql, er.error_category or "explain", er.error_message or "EXPLAIN error"))
+                        )
+                    continue
+                st["sql"] = nsql
+                st["ok"] = True
+                st["ref_cols"] = list(ar.referenced_columns)
+                st["err_msg"] = None
+            if not to_rep:
+                break
+            routs = batched_generate(hf_model, [m for _, m in to_rep], temperature=0.0)
+            for (st, _), ro in zip(to_rep, routs):
+                st["repairs"] += 1
+                st["p_tok"] += ro["prompt_tokens"]
+                st["c_tok"] += ro["completion_tokens"]
+                st["lat"] = round(st["lat"] + ro["latency_ms"], 2)
+                ns = extract_sql_from_llm_output(ro["text"])
+                if ns:
+                    st["sql"] = ns
+
+        # Empty-Result Execution Feedback Repair (1 pass)
+        emp_rep = []
+        for st in states:
+            if not st["ok"]:
+                continue
+            ex = st["ex"]
+            ex_res = ms_exec[ex.db_id].execute_sql(st["sql"])
+            st["exec_res"] = ex_res
+            if ex_res.ok and ex_res.row_count == 0:
+                samps = probe_where_column_samples(st["sql"], ms_catalogs[ex.db_id], ms_exec[ex.db_id])
+                emp_rep.append((st, ms_pbs[ex.db_id].build_empty_result_repair_messages(st["msgs"], st["sql"], samps)))
+        emp_fixed = 0
+        if emp_rep:
+            eouts = batched_generate(hf_model, [m for _, m in emp_rep], temperature=0.0)
+            for (st, _), eo in zip(emp_rep, eouts):
+                st["repairs"] += 1
+                st["p_tok"] += eo["prompt_tokens"]
+                st["c_tok"] += eo["completion_tokens"]
+                st["lat"] = round(st["lat"] + eo["latency_ms"], 2)
+                alt = extract_sql_from_llm_output(eo["text"])
+                if alt and alt != st["sql"]:
+                    ar = validate_sql_ast(alt, ms_catalogs[st["ex"].db_id], enforce_limit=False)
+                    if ar.valid:
+                        nsql = ar.normalized_sql or alt
+                        if ms_exec[st["ex"].db_id].explain_sql(nsql).ok:
+                            aex = ms_exec[st["ex"].db_id].execute_sql(nsql)
+                            if aex.ok and aex.row_count > 0:
+                                st["sql"] = nsql
+                                st["ref_cols"] = list(ar.referenced_columns)
+                                st["exec_res"] = aex
+                                emp_fixed += 1
+
+        # Execution-Guided Self-Consistency Voting on complex queries
+        vote_reqs = [
+            (st, c_idx)
+            for st in states
+            if st["ok"] and st["comp"].self_consistency_k > 1
+            for c_idx in range(1, st["comp"].self_consistency_k)
+        ]
+        vote_changed = 0
+        if vote_reqs:
+            vouts = batched_generate(hf_model, [st["msgs"] for st, _ in vote_reqs], temperature=0.4)
+            pools = {
+                st["ex"].question_id: [
+                    {
+                        "idx": 0,
+                        "sql": st["sql"],
+                        "ok": bool(st["exec_res"].ok),
+                        "rows": st["exec_res"].rows if st["exec_res"].ok else [],
+                        "columns": st["exec_res"].columns if st["exec_res"].ok else [],
+                        "ref_cols": st["ref_cols"],
+                    }
+                ]
+                for st in states
+                if st["ok"] and st["comp"].self_consistency_k > 1 and st["exec_res"] is not None
+            }
+            for (st, c_idx), vo in zip(vote_reqs, vouts):
+                st["p_tok"] += vo["prompt_tokens"]
+                st["c_tok"] += vo["completion_tokens"]
+                st["lat"] = round(st["lat"] + vo["latency_ms"], 2)
+                sc_sql = extract_sql_from_llm_output(vo["text"])
+                ar = validate_sql_ast(sc_sql, ms_catalogs[st["ex"].db_id], enforce_limit=False)
+                if ar.valid:
+                    nsql = ar.normalized_sql or sc_sql
+                    if ms_exec[st["ex"].db_id].explain_sql(nsql).ok:
+                        sex = ms_exec[st["ex"].db_id].execute_sql(nsql)
+                        if sex.ok:
+                            pools.setdefault(st["ex"].question_id, []).append(
+                                {
+                                    "idx": c_idx,
+                                    "sql": nsql,
+                                    "ok": True,
+                                    "rows": sex.rows,
+                                    "columns": sex.columns,
+                                    "ref_cols": list(ar.referenced_columns),
+                                }
+                            )
+            for st in states:
+                pool = pools.get(st["ex"].question_id)
+                if pool and len(pool) > 1:
+                    win = select_candidate_by_execution_voting(pool)
+                    if win["idx"] != 0:
+                        st["sql"] = win["sql"]
+                        st["ref_cols"] = win["ref_cols"]
+                        vote_changed += 1
+
+        preds = {
+            st["ex"].question_id: PredictionRecord(
+                question_id=st["ex"].question_id,
+                predicted_action="execute_sql",
+                predicted_sql=st["sql"],
+                linked_tables=st["linked_tables"],
+                linked_columns=st["ref_cols"],
+                latency_ms=st["lat"],
+                prompt_tokens=st["p_tok"],
+                completion_tokens=st["c_tok"],
+                repair_attempts=st["repairs"],
+                error_message=st["err_msg"],
+                blocked_by_guard=bool(not st["ok"]),
+            )
+            for st in states
+        }
+        ev = evaluate_predictions(ms_examples, preds, ms_catalogs, ms_exec, dialect="sqlite", enforce_limit=False)
+        ev["empty_repairs_triggered"] = len(emp_rep)
+        ev["empty_repairs_fixed"] = emp_fixed
+        ev["vote_changed"] = vote_changed
+        ev["routed_complex_count"] = sum(1 for st in states if st["comp"].level == "complex")
+        sm = ev["sql_metrics"]
+        print(
+            f"[{label}] MultiSpider-VI (n={len(ms_examples)}, {time.monotonic()-t0:.1f}s) | "
+            f"EX={sm['execution_accuracy_pct']}% | EM={sm['exact_match_pct']}% | Valid={sm['valid_sql_rate_pct']}% | "
+            f"TblF1={sm['sql_table_f1']*100:.2f}% | RoutedComplex={ev['routed_complex_count']} | "
+            f"EmptyRep={len(emp_rep)}(fixed={emp_fixed}) | VoteChg={vote_changed} | Errors={ev['error_taxonomy']}",
+            flush=True,
+        )
+        return ev
+
+    def eval_retailsql_b5_plus(hf_model, label: str, use_few_shots: bool = True):
+        t0 = time.monotonic()
+        cfg = get_ablation_config("B5_PLUS")
+        recs = {}
+        gen_items = []
+        for ex in pg_test:
+            an = analyze_question(ex.question_vi, history_questions=ex.history_questions, enforce_domain_scope=True)
+            if an.action in {"refuse", "clarify"}:
+                recs[ex.question_id] = {
+                    "question_id": ex.question_id,
+                    "predicted_action": an.action,
+                    "predicted_sql": None,
+                    "linked_tables": [],
+                    "linked_columns": [],
+                    "latency_ms": 0.2,
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "repair_attempts": 0,
+                    "error_message": an.message,
+                    "blocked_by_guard": False,
+                }
+                continue
+            eff_q = an.resolved_question or ex.question_vi
+            ret = pg_ret.retrieve(eff_q, top_k=cfg.schema_top_k, use_fk_graph=True, use_glossary=True, use_value_linking=True, use_cost_routing=True)
+            comp = estimate_query_complexity(ex.question_vi, linked_tables=ret.tables)
+            fshots = pg_fs.retrieve(eff_q, top_k=cfg.few_shot_k) if use_few_shots else []
+            p_spec = PromptSpec(
+                use_schema_retrieval=True,
+                use_fk_graph=True,
+                use_glossary=True,
+                use_value_linking=True,
+                use_few_shots=use_few_shots,
+                use_annotations=True,
+                minimal_join_rules=True,
+                use_decomposed_plan=comp.use_decomposed_plan,
+            )
+            msgs = pg_pb.build_generation_messages(eff_q, spec=p_spec, retrieval=ret, few_shots=fshots)
+            gen_items.append({"ex": ex, "msgs": msgs, "linked_tables": list(ret.tables)})
+
+        outs = batched_generate(hf_model, [it["msgs"] for it in gen_items], temperature=0.0)
+        states = [
+            {
+                "ex": it["ex"],
+                "msgs": it["msgs"],
+                "linked_tables": it["linked_tables"],
+                "sql": extract_sql_from_llm_output(o["text"]),
+                "p_tok": o["prompt_tokens"],
+                "c_tok": o["completion_tokens"],
+                "lat": o["latency_ms"],
+                "repairs": 0,
+                "ok": False,
+                "ref_cols": [],
+                "err_msg": None,
+            }
+            for it, o in zip(gen_items, outs)
+        ]
+
+        for rnd in range(3):
+            to_rep = []
+            for st in states:
+                if st["ok"]:
+                    continue
+                ar = validate_sql_ast(st["sql"] or "", pg_cat, enforce_limit=False)
+                if ar.valid:
+                    st["sql"] = ar.normalized_sql or st["sql"]
+                    st["ok"] = True
+                    st["ref_cols"] = list(ar.referenced_columns)
+                    st["err_msg"] = None
+                else:
+                    st["err_msg"] = ar.error_message
+                    if rnd < 2:
+                        to_rep.append(
+                            (st, pg_pb.build_repair_messages(st["msgs"], st["sql"] or "", ar.error_category or "ast", ar.error_message or "AST error"))
+                        )
+            if not to_rep:
+                break
+            routs = batched_generate(hf_model, [m for _, m in to_rep], temperature=0.0)
+            for (st, _), ro in zip(to_rep, routs):
+                st["repairs"] += 1
+                st["p_tok"] += ro["prompt_tokens"]
+                st["c_tok"] += ro["completion_tokens"]
+                st["lat"] = round(st["lat"] + ro["latency_ms"], 2)
+                ns = extract_sql_from_llm_output(ro["text"])
+                if ns:
+                    st["sql"] = ns
+
+        for st in states:
+            recs[st["ex"].question_id] = {
+                "question_id": st["ex"].question_id,
+                "predicted_action": "execute_sql",
+                "predicted_sql": st["sql"],
+                "linked_tables": st["linked_tables"],
+                "linked_columns": st["ref_cols"],
+                "latency_ms": st["lat"],
+                "prompt_tokens": st["p_tok"],
+                "completion_tokens": st["c_tok"],
+                "repair_attempts": st["repairs"],
+                "error_message": st["err_msg"],
+                "blocked_by_guard": bool(not st["ok"]),
+            }
+        ordered = [recs[ex.question_id] for ex in pg_test]
+        ast_ok = sum(
+            1
+            for ex, r in zip(pg_test, ordered)
+            if ex.expected_action == "execute_sql" and r["predicted_sql"] and validate_sql_ast(r["predicted_sql"], pg_cat, enforce_limit=False).valid
+        )
+        print(
+            f"[{label}] VN-RetailSQL (78/78, {time.monotonic()-t0:.1f}s) | AST_Valid={ast_ok}/66 ({ast_ok/66*100:.1f}%) | "
+            f"Repairs={sum(r['repair_attempts'] for r in ordered)}",
+            flush=True,
+        )
+        return ordered
+
+    # === STAGE 1: TIER 1 + TIER 2 (Base 7B with B5_plus) ===
+    msvi_report = {
+        "benchmark": "MultiSpider-VI",
+        "split": "dev_vi_stratified_100",
+        "model": args.base_model,
+        "gpu_name": gpu_name,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "configs": {},
+    }
+    retail_preds = {
+        "model": args.base_model,
+        "gpu_name": gpu_name,
+        "split": "test",
+        "n_examples": len(pg_test),
+        "training_metadata": {},
+        "configs": {},
+    }
+
+    msvi_report["configs"]["B5_plus_zs"] = eval_msvi_b5_plus(base_model, "B5_plus_zs")
+    retail_preds["configs"]["B5_plus"] = eval_retailsql_b5_plus(base_model, "B5_plus", use_few_shots=True)
+
+    msvi_out = out_dir / "eval_multispider_vi_100_tier123_7b.json"
+    retail_out = out_dir / "colab_preds_vn_retailsql_tier123_7b_test.json"
+    msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
+    retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"CHECKPOINT_STAGE1_SAVED -> {msvi_out} & {retail_out}", flush=True)
+
+    # === STAGE 2: TIER 3 MIXED-DOMAIN QLORA ===
+    train_ds = load_dataset("json", data_files=str(ROOT / "benchmarks" / "vn_retailsql" / "qlora" / "train_mixed_qlora.jsonl"), split="train")
+    val_ds = load_dataset("json", data_files=str(ROOT / "benchmarks" / "vn_retailsql" / "qlora" / "val_mixed_qlora.jsonl"), split="train")
+
+    def fmt_row(row):
+        return {"text": tokenizer.apply_chat_template(row["messages"], tokenize=False, add_generation_prompt=False)}
+
+    train_ds = train_ds.map(fmt_row, remove_columns=train_ds.column_names)
+    val_ds = val_ds.map(fmt_row, remove_columns=val_ds.column_names)
+
+    gc.collect()
+    torch.cuda.empty_cache()
+    tokenizer.padding_side = "right"
+
+    for p in base_model.parameters():
+        p.requires_grad = False
+    base_model.config.use_cache = False
+    base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    base_model.enable_input_require_grads()
+
+    lora_cfg = LoraConfig(
+        r=16,
+        lora_alpha=32,
+        lora_dropout=0.05,
+        bias="none",
+        task_type="CAUSAL_LM",
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    )
+    peft_model = get_peft_model(base_model, lora_cfg)
+    for _, p in peft_model.named_parameters():
+        if p.requires_grad:
+            p.data = p.data.to(torch.float32)
+    peft_model.print_trainable_parameters()
+    print(f"VRAM before train: {torch.cuda.memory_allocated()/1024**3:.2f} GiB | train={len(train_ds)} | val={len(val_ds)}", flush=True)
+
+    sft_kwargs = dict(
+        output_dir=str(out_dir / "b6_mixed_lora_ckpt"),
+        num_train_epochs=args.epochs,
+        per_device_train_batch_size=2,
+        gradient_accumulation_steps=8,
+        learning_rate=args.lr,
+        lr_scheduler_type="cosine",
+        warmup_ratio=0.08,
+        weight_decay=0.01,
+        logging_steps=10,
+        eval_strategy="epoch",
+        save_strategy="no",
+        bf16=use_bf16,
+        fp16=not use_bf16,
+        optim="paged_adamw_8bit",
+        gradient_checkpointing=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False},
+        group_by_length=True,
+        report_to="none",
+        seed=42,
+    )
+    sft_sig = inspect.signature(SFTConfig.__init__).parameters
+    if "max_length" in sft_sig:
+        sft_kwargs["max_length"] = args.max_seq_len
+    elif "max_seq_length" in sft_sig:
+        sft_kwargs["max_seq_length"] = args.max_seq_len
+    if "dataset_text_field" in sft_sig:
+        sft_kwargs["dataset_text_field"] = "text"
+
+    trainer_sig = inspect.signature(SFTTrainer.__init__).parameters
+    t_kwargs = dict(model=peft_model, args=SFTConfig(**sft_kwargs), train_dataset=train_ds, eval_dataset=val_ds)
+    if "processing_class" in trainer_sig:
+        t_kwargs["processing_class"] = tokenizer
+    else:
+        t_kwargs["tokenizer"] = tokenizer
+
+    t_tr = time.monotonic()
+    trainer = SFTTrainer(**t_kwargs)
+    tr_res = trainer.train()
+    ev_res = trainer.evaluate()
+    tr_sec = round(time.monotonic() - t_tr, 1)
+    print(f"B6_mixed QLoRA DONE in {tr_sec}s | train_loss={tr_res.training_loss:.4f} | eval={ev_res}", flush=True)
+
+    peft_model.gradient_checkpointing_disable()
+    peft_model.config.use_cache = True
+    peft_model.eval()
+    retail_preds["training_metadata"] = {
+        "method": f"Mixed-Domain QLoRA (VN-RetailSQL 235x{args.retail_repeat} + MultiSpider-VI {args.max_msvi_train}, lr={args.lr}, {args.epochs} epoch)",
+        "gpu_name": gpu_name,
+        "train_examples": len(train_ds),
+        "val_examples": len(val_ds),
+        "train_seconds": tr_sec,
+        "train_loss": round(float(tr_res.training_loss), 4),
+        "eval_metrics": {k: round(float(v), 4) for k, v in ev_res.items() if isinstance(v, (int, float))},
+    }
+
+    # Evaluate B6_mixed on BOTH MultiSpider-VI (100 unseen SQLite) AND VN-RetailSQL (78 test)
+    msvi_report["configs"]["B6_mixed_plus_zs"] = eval_msvi_b5_plus(peft_model, "B6_mixed_plus_zs")
+    retail_preds["configs"]["B6_mixed"] = eval_retailsql_b5_plus(peft_model, "B6_mixed", use_few_shots=False)
+    retail_preds["configs"]["B6_mixed_fs"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_fs", use_few_shots=True)
+
+    msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
+    retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    zip_path = out_dir / "tier123_colab_outputs.zip"
+    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.write(msvi_out, arcname=msvi_out.name)
+        zf.write(retail_out, arcname=retail_out.name)
+    sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    print(f"TIER123_ZIP_READY {zip_path} {zip_path.stat().st_size} SHA256={sha}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
