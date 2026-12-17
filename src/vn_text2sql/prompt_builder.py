@@ -55,10 +55,17 @@ class PromptBuilder:
         system_parts = [
             f"Bạn là chuyên gia Text-to-SQL viết đúng một câu lệnh {dialect_label} SELECT chỉ đọc dữ liệu.",
             'Luôn trả về JSON hợp lệ dạng {"sql": "SELECT ..."}. Không giải thích dài, không viết nhiều câu lệnh, không dùng SELECT *.',
-            f"Ngày chốt dữ liệu tham chiếu: {(self.catalog.as_of or '2026-12-16')[:10]} (múi giờ Asia/Ho_Chi_Minh +07).",
-            "Chỉ sử dụng đúng tên bảng và tên cột trong Lược đồ dưới đây.",
-            f"\n[LƯỢC ĐỒ CƠ SỞ DỮ LIỆU]\n{schema_block}",
         ]
+        if self.catalog.as_of:
+            system_parts.append(
+                f"Ngày chốt dữ liệu tham chiếu: {self.catalog.as_of[:10]} (múi giờ Asia/Ho_Chi_Minh +07)."
+            )
+        system_parts.extend(
+            [
+                "Chỉ sử dụng đúng tên bảng và tên cột trong Lược đồ dưới đây.",
+                f"\n[LƯỢC ĐỒ CƠ SỞ DỮ LIỆU]\n{schema_block}",
+            ]
+        )
 
         if spec.use_fk_graph and retrieval is not None and retrieval.join_hints:
             system_parts.append(f"\n[QUAN HỆ NỐI BẢNG (JOIN PATHS)]\n{retrieval.join_hints}")

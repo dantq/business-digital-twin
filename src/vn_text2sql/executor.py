@@ -176,7 +176,9 @@ class SQLiteReadOnlyExecutor:
 
     def _connect(self) -> sqlite3.Connection:
         uri = f"file:{self.db_path.resolve()}?mode=ro"
-        return sqlite3.connect(uri, uri=True, timeout=self.timeout_s)
+        conn = sqlite3.connect(uri, uri=True, timeout=self.timeout_s)
+        conn.text_factory = lambda b: b.decode("utf-8", errors="replace")
+        return conn
 
     def explain_sql(self, sql: str) -> ExplainResult:
         try:
@@ -189,18 +191,26 @@ class SQLiteReadOnlyExecutor:
 
     def execute_sql(self, sql: str) -> ExecutionResult:
         started = time.monotonic()
+        deadline = started + self.timeout_s
         try:
             with self._connect() as conn:
-                cur = conn.execute(sql)
-                if cur.description is None:
-                    return ExecutionResult(
-                        ok=False,
-                        elapsed_ms=round((time.monotonic() - started) * 1000, 2),
-                        error_category="no_result_set",
-                        error_message="Truy vấn SQLite không trả về kết quả.",
-                    )
-                names = [c[0] for c in cur.description]
-                raw_rows = cur.fetchall()
+                conn.set_progress_handler(
+                    lambda: 1 if time.monotonic() > deadline else 0,
+                    50000,
+                )
+                try:
+                    cur = conn.execute(sql)
+                    if cur.description is None:
+                        return ExecutionResult(
+                            ok=False,
+                            elapsed_ms=round((time.monotonic() - started) * 1000, 2),
+                            error_category="no_result_set",
+                            error_message="Truy vấn SQLite không trả về kết quả.",
+                        )
+                    names = [c[0] for c in cur.description]
+                    raw_rows = cur.fetchall()
+                finally:
+                    conn.set_progress_handler(None, 0)
             rows = [{col: _json_safe(val) for col, val in zip(names, row)} for row in raw_rows]
             return ExecutionResult(
                 ok=True,

@@ -153,16 +153,24 @@ class _BM25Index:
 
 
 class EntityValueLinker:
-    """Link Vietnamese entity mentions & enums in questions to exact DB values and tables."""
+    """Link entity mentions & enums in questions to exact DB values and tables."""
 
-    def link(self, question_vi: str) -> tuple[list[str], list[str]]:
+    def link(
+        self,
+        question_vi: str,
+        *,
+        catalog: SchemaCatalog | None = None,
+    ) -> tuple[list[str], list[str]]:
         q_norm = normalize_vi(question_vi)
         hints: list[str] = []
         boost_tables: list[str] = []
         seen_h: set[str] = set()
         seen_t: set[str] = set()
 
+        # 1. Domain rules (only activated when the target retail tables exist in the active catalog)
         for literal_hint, triggers, primary_tbl, extra_tbls in ENTITY_VALUE_RULES:
+            if catalog is not None and primary_tbl not in catalog.tables:
+                continue
             matched = False
             for trig in triggers:
                 if " " in trig:
@@ -178,9 +186,29 @@ class EntityValueLinker:
                     seen_h.add(literal_hint)
                     hints.append(literal_hint)
                 for tbl in (primary_tbl, *extra_tbls):
-                    if tbl not in seen_t:
+                    if tbl not in seen_t and (catalog is None or tbl in catalog.tables):
                         seen_t.add(tbl)
                         boost_tables.append(tbl)
+
+        # 2. Domain-agnostic cell-value linking over any catalog's sampled text values (SQLite/MultiSpider/BIRD)
+        if catalog is not None and catalog.dialect != "postgres":
+            q_raw_lower = question_vi.lower()
+            for tbl_name, spec in catalog.tables.items():
+                for col in spec.columns:
+                    for sv in col.sample_values:
+                        s_norm = normalize_vi(sv)
+                        if len(s_norm) < 2 or s_norm.isdigit():
+                            continue
+                        if re.search(rf"(?<![a-z0-9]){re.escape(s_norm)}(?![a-z0-9])", q_norm) or (
+                            len(sv) >= 3 and sv.lower() in q_raw_lower
+                        ):
+                            hint = f"{tbl_name}.{col.name} = '{sv}'"
+                            if hint not in seen_h and len(hints) < 8:
+                                seen_h.add(hint)
+                                hints.append(hint)
+                            if tbl_name not in seen_t:
+                                seen_t.add(tbl_name)
+                                boost_tables.append(tbl_name)
         return hints, boost_tables
 
 
@@ -274,7 +302,7 @@ class HybridSchemaRetriever:
 
         value_hints: list[str] = []
         if use_value_linking:
-            value_hints, boosted_tbls = self.value_linker.link(question_vi)
+            value_hints, boosted_tbls = self.value_linker.link(question_vi, catalog=self.catalog)
             for pos, tbl in enumerate(boosted_tbls):
                 if tbl in score_map:
                     score_map[tbl] += max(0.18, 0.55 - 0.08 * pos)

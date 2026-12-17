@@ -237,10 +237,48 @@ class SchemaCatalog:
         return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
 
     @classmethod
-    def from_sqlite(cls, db_path: Path, db_name: str | None = None) -> "SchemaCatalog":
+    def from_sqlite(
+        cls,
+        db_path: Path,
+        db_name: str | None = None,
+        *,
+        tables_vi_entry: dict[str, Any] | None = None,
+        sample_values_per_col: int = 5,
+        strip_forbidden: bool = False,
+    ) -> "SchemaCatalog":
         """Extract a schema catalog from an unqualified SQLite database (BIRD/MultiSpider)."""
+        # Build optional Vietnamese table/column annotation & FK maps from MultiSpider tables_vi.json
+        vi_table_desc: dict[str, str] = {}
+        vi_col_desc: dict[tuple[str, str], str] = {}
+        extra_fks: dict[tuple[str, str], str] = {}
+        if tables_vi_entry:
+            orig_tbls = tables_vi_entry.get("table_names_original") or []
+            vi_tbls = tables_vi_entry.get("table_names") or []
+            for ot, vt in zip(orig_tbls, vi_tbls):
+                if ot and vt:
+                    vi_table_desc[str(ot).lower()] = str(vt)
+            orig_cols = tables_vi_entry.get("column_names_original") or []
+            vi_cols = tables_vi_entry.get("column_names") or []
+            for (t_idx, o_col), (_, v_col) in zip(orig_cols, vi_cols):
+                if isinstance(t_idx, int) and 0 <= t_idx < len(orig_tbls) and o_col != "*":
+                    vi_col_desc[(str(orig_tbls[t_idx]).lower(), str(o_col).lower())] = str(v_col)
+            for src_idx, dst_idx in tables_vi_entry.get("foreign_keys") or []:
+                if (
+                    isinstance(src_idx, int)
+                    and isinstance(dst_idx, int)
+                    and 0 <= src_idx < len(orig_cols)
+                    and 0 <= dst_idx < len(orig_cols)
+                ):
+                    st_i, sc = orig_cols[src_idx]
+                    dt_i, dc = orig_cols[dst_idx]
+                    if 0 <= st_i < len(orig_tbls) and 0 <= dt_i < len(orig_tbls):
+                        extra_fks[(str(orig_tbls[st_i]).lower(), str(sc).lower())] = (
+                            f"{orig_tbls[dt_i]}.{dc}"
+                        )
+
         uri = f"file:{db_path.resolve()}?mode=ro"
         with sqlite3.connect(uri, uri=True) as conn:
+            conn.text_factory = lambda b: b.decode("utf-8", errors="replace")
             tbl_rows = conn.execute(
                 "SELECT name, type FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name"
             ).fetchall()
@@ -248,23 +286,67 @@ class SchemaCatalog:
             for tbl_name, tbl_type in tbl_rows:
                 pragma_cols = conn.execute(f'PRAGMA table_info("{tbl_name}")').fetchall()
                 pragma_fks = conn.execute(f'PRAGMA foreign_key_list("{tbl_name}")').fetchall()
-                fk_by_col = {fk[3]: f"{fk[2]}.{fk[4]}" for fk in pragma_fks}
-                col_specs = [
-                    ColumnSpec(
-                        name=col[1],
-                        data_type=col[2] or "TEXT",
-                        is_pk=bool(col[5]),
-                        is_fk=(col[1] in fk_by_col),
-                        fk_target=fk_by_col.get(col[1]),
+                fk_by_col: dict[str, str] = {}
+                for fk in pragma_fks:
+                    src_c = str(fk[3])
+                    dst_t = str(fk[2])
+                    dst_c = str(fk[4]) if fk[4] else ""
+                    fk_by_col[src_c.lower()] = f"{dst_t}.{dst_c}" if dst_c else dst_t
+                col_specs: list[ColumnSpec] = []
+                col_vi_hints: list[str] = []
+                for col in pragma_cols:
+                    cname = str(col[1])
+                    if strip_forbidden and cname.lower() in FORBIDDEN_COLUMNS:
+                        continue
+                    ctype = str(col[2] or "TEXT")
+                    fk_target = fk_by_col.get(cname.lower()) or extra_fks.get((tbl_name.lower(), cname.lower()))
+                    samples: list[str] = []
+                    if sample_values_per_col > 0 and any(
+                        tok in ctype.upper() for tok in ("TEXT", "CHAR", "CLOB", "VARCHAR", "")
+                    ):
+                        # Only sample non-numeric / string values cleanly with bounded scan
+                        if not any(num in ctype.upper() for num in ("INT", "REAL", "FLOA", "DOUB", "NUM", "DEC", "BOOL")):
+                            try:
+                                q_samp = (
+                                    f'SELECT DISTINCT "{cname}" FROM ('
+                                    f'SELECT "{cname}" FROM "{tbl_name}" WHERE "{cname}" IS NOT NULL LIMIT 500'
+                                    f') LIMIT {int(sample_values_per_col)}'
+                                )
+                                raw_s = conn.execute(q_samp).fetchall()
+                                for (sv,) in raw_s:
+                                    s_txt = str(sv).strip()
+                                    if s_txt and len(s_txt) <= 40:
+                                        samples.append(s_txt)
+                            except sqlite3.Error:
+                                samples = []
+                    v_cdesc = vi_col_desc.get((tbl_name.lower(), cname.lower()))
+                    if v_cdesc:
+                        col_vi_hints.append(f"{cname}={v_cdesc}")
+                    col_specs.append(
+                        ColumnSpec(
+                            name=cname,
+                            data_type=ctype,
+                            is_pk=bool(col[5]),
+                            is_fk=bool(fk_target),
+                            fk_target=fk_target,
+                            sample_values=samples,
+                        )
                     )
-                    for col in pragma_cols
-                    if col[1].lower() not in FORBIDDEN_COLUMNS
-                ]
+                t_desc = vi_table_desc.get(tbl_name.lower(), "")
+                if col_vi_hints:
+                    t_desc = f"{t_desc} ({'; '.join(col_vi_hints)})" if t_desc else "; ".join(col_vi_hints)
+                est_rows = 0
+                try:
+                    est_rows = int(conn.execute(f'SELECT COUNT(*) FROM "{tbl_name}"').fetchone()[0])
+                except sqlite3.Error:
+                    est_rows = 0
                 tables[tbl_name] = TableSpec(
                     name=tbl_name,
                     schema="",
                     short_name=tbl_name,
                     table_type="VIEW" if tbl_type == "view" else "BASE TABLE",
+                    est_rows=est_rows,
+                    description=t_desc,
                     columns=col_specs,
                 )
         return cls(

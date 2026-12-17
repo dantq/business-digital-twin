@@ -104,13 +104,30 @@ class ForeignKeyGraph:
         edges: list[JoinEdge] = []
         valid_tables = catalog.tables
 
-        # 1. Physical FK edges captured in SchemaCatalog
+        # 1. Physical FK edges captured in SchemaCatalog (case-insensitive safe for SQLite)
+        tbl_lower_map = {k.lower(): k for k in valid_tables}
+        col_lower_map = {
+            k: {c.name.lower(): c.name for c in spec.columns}
+            for k, spec in valid_tables.items()
+        }
+        fk_note = "Khóa ngoại SQLite" if catalog.dialect == "sqlite" else "Khóa ngoại PostgreSQL"
         for src_tbl, spec in valid_tables.items():
             for col in spec.columns:
-                if col.is_fk and col.fk_target and "." in col.fk_target:
-                    parts = col.fk_target.rsplit(".", 1)
-                    dst_tbl, dst_col = parts[0], parts[1]
-                    if dst_tbl in valid_tables and dst_col in set(valid_tables[dst_tbl].column_names()):
+                if col.is_fk and col.fk_target:
+                    if "." in col.fk_target:
+                        raw_dst_tbl, raw_dst_col = col.fk_target.rsplit(".", 1)
+                    else:
+                        raw_dst_tbl, raw_dst_col = col.fk_target, ""
+                    dst_tbl = raw_dst_tbl if raw_dst_tbl in valid_tables else tbl_lower_map.get(raw_dst_tbl.lower())
+                    if not dst_tbl:
+                        continue
+                    dst_cols_map = col_lower_map[dst_tbl]
+                    if raw_dst_col:
+                        dst_col = dst_cols_map.get(raw_dst_col.lower())
+                    else:
+                        pks = [c.name for c in valid_tables[dst_tbl].columns if c.is_pk]
+                        dst_col = pks[0] if pks else None
+                    if dst_col:
                         edges.append(
                             JoinEdge(
                                 src_table=src_tbl,
@@ -118,7 +135,7 @@ class ForeignKeyGraph:
                                 dst_table=dst_tbl,
                                 dst_col=dst_col,
                                 edge_type="physical_fk",
-                                note="Khóa ngoại PostgreSQL",
+                                note=fk_note,
                             )
                         )
 

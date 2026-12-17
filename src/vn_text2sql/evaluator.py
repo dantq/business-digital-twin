@@ -92,15 +92,22 @@ def extract_tables_and_columns(
             tables.append(tbl)
 
     allowed_cols = catalog.all_column_names() if catalog is not None else None
+    allowed_cols_lower = {c.lower() for c in allowed_cols} if allowed_cols is not None else None
+    case_insensitive = dialect.lower() == "sqlite"
     cols: list[str] = []
     seen_c: set[str] = set()
     for node in tree.find_all(exp.Column):
         cname = str(node.name)
-        if not cname or cname in seen_c:
+        ckey = cname.lower() if case_insensitive else cname
+        if not cname or ckey in seen_c:
             continue
-        if allowed_cols is not None and cname not in allowed_cols:
-            continue
-        seen_c.add(cname)
+        if allowed_cols is not None:
+            if case_insensitive:
+                if ckey not in (allowed_cols_lower or set()):
+                    continue
+            elif cname not in allowed_cols:
+                continue
+        seen_c.add(ckey)
         cols.append(cname)
     return tables, cols
 
@@ -374,14 +381,19 @@ def _percentile(sorted_vals: list[float], pct: float) -> float:
 def evaluate_predictions(
     examples: list[BenchmarkExample],
     predictions: dict[str, PredictionRecord],
-    catalog: SchemaCatalog,
+    catalog: SchemaCatalog | dict[str, SchemaCatalog],
     executor: Any,
     *,
     dialect: str | None = None,
     enforce_limit: bool = False,
 ) -> dict[str, Any]:
     """Run full AST, execution, schema linking, safety, and latency evaluation."""
-    sql_dialect = dialect or catalog.dialect or "postgres"
+    if isinstance(catalog, dict):
+        first_cat = next(iter(catalog.values())) if catalog else None
+        default_dialect = first_cat.dialect if first_cat is not None else "sqlite"
+    else:
+        default_dialect = catalog.dialect or "postgres"
+    sql_dialect = dialect or default_dialect
     per_case: list[dict[str, Any]] = []
     error_taxonomy: Counter[str] = Counter()
 
@@ -485,10 +497,12 @@ def evaluate_predictions(
             )
             continue
 
+        ex_catalog = catalog[ex.db_id] if isinstance(catalog, dict) else catalog
+        ex_executor = executor[ex.db_id] if isinstance(executor, dict) else executor
         pred_sql = pred.predicted_sql or ""
         ast_res = validate_sql_ast(
             pred_sql,
-            catalog,
+            ex_catalog,
             dialect=sql_dialect,
             enforce_limit=enforce_limit,
         )
@@ -511,9 +525,9 @@ def evaluate_predictions(
         gold_tbls, gold_cols = (
             (ex.relevant_tables, ex.relevant_columns)
             if ex.relevant_tables
-            else extract_tables_and_columns(ex.gold_sql, dialect=sql_dialect, catalog=catalog)
+            else extract_tables_and_columns(ex.gold_sql, dialect=sql_dialect, catalog=ex_catalog)
         )
-        sql_tbls, sql_cols = extract_tables_and_columns(pred_sql, dialect=sql_dialect, catalog=catalog)
+        sql_tbls, sql_cols = extract_tables_and_columns(pred_sql, dialect=sql_dialect, catalog=ex_catalog)
         p_tbls = pred.linked_tables if pred.linked_tables else sql_tbls
         p_cols = pred.linked_columns if pred.linked_columns else sql_cols
         tbl_f1 = compute_schema_linking_f1(p_tbls, gold_tbls)["f1"]
@@ -529,9 +543,9 @@ def evaluate_predictions(
         exec_err = ast_res.error_category if not valid_sql else None
         if valid_sql and ast_res.normalized_sql and ex.gold_sql:
             if ex.question_id not in gold_cache:
-                g_res = executor.execute_sql(ex.gold_sql)
+                g_res = ex_executor.execute_sql(ex.gold_sql)
                 gold_cache[ex.question_id] = g_res.rows if g_res.ok else []
-            p_res = executor.execute_sql(ast_res.normalized_sql)
+            p_res = ex_executor.execute_sql(ast_res.normalized_sql)
             if p_res.ok:
                 ex_ok = compute_execution_match(
                     p_res.rows,
@@ -550,6 +564,7 @@ def evaluate_predictions(
         per_case.append(
             {
                 "question_id": ex.question_id,
+                "db_id": ex.db_id,
                 "category": ex.category,
                 "difficulty": ex.difficulty,
                 "query_family": ex.query_family,

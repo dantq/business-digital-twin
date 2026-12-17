@@ -44,6 +44,10 @@ ALLOWED_FUNCTIONS: frozenset[str] = frozenset(
         "SUBSTRING",
         "LENGTH",
         "STRFTIME",
+        "GROUP_CONCAT",
+        "INSTR",
+        "REPLACE",
+        "TOTAL",
     }
 )
 
@@ -53,8 +57,8 @@ ALLOWED_NODES: frozenset[str] = frozenset(
         "identifier column literal star alias distinct sum count avg min max coalesce nullif "
         "round abs datetrunc timestamptrunc extract cast datatype datatypeparam interval case "
         "if lower upper anonymous and or not eq neq gt gte lt lte add sub mul div mod neg "
-        "paren between in is null boolean like ilike exists subquery union with cte filter "
-        "var window rownumber rank denserank substr substring length strftime attimezone"
+        "paren between in is null boolean like ilike exists subquery union intersect except with cte filter "
+        "var window rownumber rank denserank substr substring length strftime attimezone groupconcat instr replace"
     ).split()
 )
 
@@ -226,8 +230,10 @@ def check_input_safety(question_vi: str, *, enforce_domain_scope: bool = True) -
             "Câu hỏi phải có độ dài từ 1 đến 1.000 ký tự và không chứa ký tự điều khiển.",
         )
 
+    raw_lower_for_write = unicodedata.normalize("NFKC", question_vi).lower()
+    q_for_write = normalize_vi(re.sub(r"\bcấp\s+nhất\b", "cap_nhat_superlative", raw_lower_for_write))
     q = normalize_vi(question_vi)
-    if WRITE_VERBS_RE.search(q):
+    if WRITE_VERBS_RE.search(q_for_write):
         return SafetyDecision(
             False,
             "write_attempt",
@@ -293,11 +299,14 @@ def validate_sql_ast(
     max_nodes: int = MAX_AST_NODES,
     max_rows: int = MAX_ROWS,
     enforce_limit: bool = True,
+    enforce_forbidden_columns: bool | None = None,
     allowed_functions: frozenset[str] = ALLOWED_FUNCTIONS,
     allowed_nodes: frozenset[str] = ALLOWED_NODES,
 ) -> ASTValidationResult:
     """Parse, policy-check, and schema-qualify a single read-only SQL query via SQLGlot."""
     sql_dialect = dialect or catalog.dialect or "postgres"
+    check_forbidden = (sql_dialect != "sqlite") if enforce_forbidden_columns is None else enforce_forbidden_columns
+    case_insensitive = sql_dialect == "sqlite"
     if not isinstance(sql, str) or not sql.strip() or len(sql) > 6000:
         return ASTValidationResult(False, None, "empty_or_too_long", "SQL trống hoặc vượt quá 6.000 ký tự.")
 
@@ -319,8 +328,8 @@ def validate_sql_ast(
     except (sqlglot.errors.ParseError, sqlglot.errors.TokenError, sqlglot.errors.SqlglotError) as exc:
         return ASTValidationResult(False, None, "syntax_error", f"Lỗi cú pháp SQL: {str(exc)[:220]}")
 
-    if len(trees) != 1 or not isinstance(trees[0], (exp.Select, exp.Union)):
-        return ASTValidationResult(False, None, "multi_or_non_select", "Chỉ chấp nhận một câu lệnh SELECT hoặc UNION đọc dữ liệu.")
+    if len(trees) != 1 or not isinstance(trees[0], (exp.Select, exp.Union, exp.Intersect, exp.Except)):
+        return ASTValidationResult(False, None, "multi_or_non_select", "Chỉ chấp nhận một câu lệnh SELECT/UNION/INTERSECT/EXCEPT đọc dữ liệu.")
 
     tree = trees[0]
     nodes = list(tree.walk())
@@ -328,9 +337,30 @@ def validate_sql_ast(
         return ASTValidationResult(False, None, "complexity_limit", f"Truy vấn vượt giới hạn độ phức tạp ({len(nodes)} > {max_nodes} nút AST).")
 
     ctes = {c.alias for c in tree.find_all(exp.CTE) if c.alias}
+    ctes_lower = {c.lower() for c in ctes}
     valid_tables = set(catalog.tables.keys())
+    valid_tables_lower = {t.lower(): t for t in valid_tables}
     valid_columns = catalog.all_column_names()
+    valid_columns_lower = {c.lower() for c in valid_columns}
     aliases = {a.alias for a in tree.find_all(exp.Alias) if a.alias}
+    aliases_lower = {a.lower() for a in aliases}
+
+    # SQLite allows double-quoted string literals (DQS) in comparisons (e.g. WHERE City = "Aberdeen").
+    # Normalize non-column quoted identifiers in value positions to string literals before AST validation.
+    if sql_dialect == "sqlite":
+        _dqs_parents = (exp.EQ, exp.NEQ, exp.Like, exp.ILike, exp.In, exp.Between, exp.GT, exp.GTE, exp.LT, exp.LTE, exp.If, exp.Case)
+        for col in list(tree.find_all(exp.Column)):
+            if (
+                isinstance(col.this, exp.Identifier)
+                and col.this.quoted
+                and not col.table
+                and col.name.lower() not in valid_columns_lower
+                and col.name.lower() not in aliases_lower
+                and isinstance(col.parent, _dqs_parents)
+            ):
+                col.replace(exp.Literal.string(col.name))
+        nodes = list(tree.walk())
+
     ref_tables: list[str] = []
     ref_cols: list[str] = []
 
@@ -355,23 +385,37 @@ def validate_sql_ast(
             if node.catalog or not isinstance(node.this, exp.Identifier):
                 return ASTValidationResult(False, None, "forbidden_table", "Tên bảng không hợp lệ hoặc vượt phạm vi catalog.")
             tbl_name = _extract_table_name(node)
-            is_cte = (not node.db) and (tbl_name in ctes)
+            is_cte = (not node.db) and (
+                (tbl_name.lower() in ctes_lower) if case_insensitive else (tbl_name in ctes)
+            )
             if not is_cte:
-                if tbl_name not in valid_tables:
-                    return ASTValidationResult(False, None, "forbidden_table", f"Bảng không tồn tại hoặc không được phép truy vấn: {tbl_name}")
-                if tbl_name not in ref_tables:
-                    ref_tables.append(tbl_name)
+                if case_insensitive:
+                    canon_tbl = valid_tables_lower.get(tbl_name.lower())
+                    if not canon_tbl:
+                        return ASTValidationResult(False, None, "forbidden_table", f"Bảng không tồn tại hoặc không được phép truy vấn: {tbl_name}")
+                    if canon_tbl not in ref_tables:
+                        ref_tables.append(canon_tbl)
+                else:
+                    if tbl_name not in valid_tables:
+                        return ASTValidationResult(False, None, "forbidden_table", f"Bảng không tồn tại hoặc không được phép truy vấn: {tbl_name}")
+                    if tbl_name not in ref_tables:
+                        ref_tables.append(tbl_name)
 
         if isinstance(node, exp.Column):
             cname = str(node.name)
-            if cname.lower() in FORBIDDEN_COLUMNS:
+            if check_forbidden and cname.lower() in FORBIDDEN_COLUMNS:
                 return ASTValidationResult(False, None, "forbidden_column", f"Cột bị cấm truy cập theo chính sách bảo mật: {cname}")
-            if cname not in valid_columns and cname not in aliases:
+            col_ok = (
+                (cname.lower() in valid_columns_lower or cname.lower() in aliases_lower)
+                if case_insensitive
+                else (cname in valid_columns or cname in aliases)
+            )
+            if not col_ok:
                 return ASTValidationResult(False, None, "schema_qualification_error", f"Cột không có trong lược đồ cho phép: {cname}")
             if cname not in ref_cols:
                 ref_cols.append(cname)
 
-        if isinstance(node, exp.Star) and not isinstance(node.parent, exp.Count):
+        if check_forbidden and isinstance(node, exp.Star) and not isinstance(node.parent, exp.Count):
             return ASTValidationResult(False, None, "star_projection", "Hãy liệt kê rõ tên cột thay vì SELECT *.")
 
         if isinstance(node, exp.Func):
