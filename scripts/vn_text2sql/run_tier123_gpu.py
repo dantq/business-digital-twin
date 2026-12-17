@@ -86,7 +86,7 @@ def main() -> None:
         default="/kaggle/working" if Path("/kaggle/working").exists() else str(ROOT / "colab_outputs"),
     )
     ap.add_argument("--base-model", type=str, default="Qwen/Qwen2.5-Coder-7B-Instruct")
-    ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--batch-size", type=int, default=4)
     ap.add_argument("--msvi-limit", type=int, default=100)
     ap.add_argument("--sc-k", type=int, default=3)
     ap.add_argument("--max-msvi-train", type=int, default=900)
@@ -198,7 +198,54 @@ def main() -> None:
     base_model.eval()
     print(f"Loaded {args.base_model} 4-bit NF4 cleanly!", flush=True)
 
-    def batched_generate(hf_model, msg_batches, *, max_new_tokens=256, max_input_tokens=3072, temperature=0.0):
+    def _clear_cuda() -> None:
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    def _run_generate_chunk(hf_model, prompts_chunk: list[str], *, max_new_tokens: int, max_input_tokens: int, temperature: float):
+        do_sample = temperature > 0.0
+        enc = tokenizer(
+            prompts_chunk,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+            max_length=max_input_tokens,
+        ).to(hf_model.device)
+        in_len = enc["input_ids"].shape[1]
+        attn_lens = enc["attention_mask"].sum(dim=1).tolist()
+        gen_kwargs = dict(
+            max_new_tokens=max_new_tokens,
+            do_sample=do_sample,
+            pad_token_id=tokenizer.eos_token_id,
+            eos_token_id=tokenizer.eos_token_id,
+        )
+        if do_sample:
+            gen_kwargs["temperature"] = float(temperature)
+            gen_kwargs["top_p"] = 0.9
+        t0 = time.monotonic()
+        try:
+            with torch.inference_mode():
+                gen = hf_model.generate(**enc, **gen_kwargs)
+            dt_ms = round(((time.monotonic() - t0) * 1000.0) / max(1, len(prompts_chunk)), 2)
+            res = []
+            for j in range(len(prompts_chunk)):
+                g_ids = gen[j][in_len:].detach().cpu()
+                res.append(
+                    {
+                        "text": tokenizer.decode(g_ids, skip_special_tokens=True),
+                        "prompt_tokens": int(attn_lens[j]),
+                        "completion_tokens": int((g_ids != tokenizer.eos_token_id).sum().item()),
+                        "latency_ms": dt_ms,
+                    }
+                )
+            return res
+        finally:
+            del enc
+            if "gen" in locals():
+                del gen
+
+    def batched_generate(hf_model, msg_batches, *, max_new_tokens=256, max_input_tokens=2304, temperature=0.0):
         if not msg_batches:
             return []
         tokenizer.padding_side = "left"
@@ -207,39 +254,58 @@ def main() -> None:
         prompts_all = [tokenizer.apply_chat_template(m, tokenize=False, add_generation_prompt=True) for m in msg_batches]
         order = sorted(range(len(prompts_all)), key=lambda i: len(prompts_all[i]))
         outputs = [None] * len(prompts_all)
-        do_sample = temperature > 0.0
-        for start in range(0, len(order), args.batch_size):
-            idxs = order[start : start + args.batch_size]
-            enc = tokenizer(
-                [prompts_all[i] for i in idxs],
-                return_tensors="pt",
-                padding=True,
-                truncation=True,
-                max_length=max_input_tokens,
-            ).to(hf_model.device)
-            in_len = enc["input_ids"].shape[1]
-            attn_lens = enc["attention_mask"].sum(dim=1).tolist()
-            gen_kwargs = dict(
-                max_new_tokens=max_new_tokens,
-                do_sample=do_sample,
-                pad_token_id=tokenizer.eos_token_id,
-                eos_token_id=tokenizer.eos_token_id,
-            )
-            if do_sample:
-                gen_kwargs["temperature"] = float(temperature)
-                gen_kwargs["top_p"] = 0.9
-            t0 = time.monotonic()
-            with torch.inference_mode():
-                gen = hf_model.generate(**enc, **gen_kwargs)
-            dt_ms = round(((time.monotonic() - t0) * 1000.0) / max(1, len(idxs)), 2)
-            for j, orig_i in enumerate(idxs):
-                g_ids = gen[j][in_len:]
-                outputs[orig_i] = {
-                    "text": tokenizer.decode(g_ids, skip_special_tokens=True),
-                    "prompt_tokens": int(attn_lens[j]),
-                    "completion_tokens": int((g_ids != tokenizer.eos_token_id).sum().item()),
-                    "latency_ms": dt_ms,
-                }
+
+        # Length-adaptive token-budget chunking to avoid 4+ GiB SDPA math OOM on T4 sm_75
+        pos = 0
+        token_budget = 3072
+        while pos < len(order):
+            cur_idxs = []
+            cur_max_toks = 0
+            while pos < len(order) and len(cur_idxs) < max(1, args.batch_size):
+                cand_i = order[pos]
+                est_toks = max(256, int(len(prompts_all[cand_i]) / 3.0) + 64)
+                next_max = max(cur_max_toks, est_toks)
+                if cur_idxs and (len(cur_idxs) + 1) * next_max > token_budget:
+                    break
+                cur_idxs.append(cand_i)
+                cur_max_toks = next_max
+                pos += 1
+
+            chunk_prompts = [prompts_all[i] for i in cur_idxs]
+            try:
+                chunk_res = _run_generate_chunk(
+                    hf_model,
+                    chunk_prompts,
+                    max_new_tokens=max_new_tokens,
+                    max_input_tokens=max_input_tokens,
+                    temperature=temperature,
+                )
+            except (torch.OutOfMemoryError, RuntimeError) as exc:
+                if "out of memory" not in str(exc).lower() or len(cur_idxs) <= 1:
+                    raise
+                print(
+                    f"[WARN] CUDA OOM on generate batch={len(cur_idxs)} (max_chars={max(len(p) for p in chunk_prompts)}); "
+                    f"clearing cache and retrying batch=1...",
+                    flush=True,
+                )
+                _clear_cuda()
+                chunk_res = []
+                for single_prompt in chunk_prompts:
+                    chunk_res.extend(
+                        _run_generate_chunk(
+                            hf_model,
+                            [single_prompt],
+                            max_new_tokens=max_new_tokens,
+                            max_input_tokens=max_input_tokens,
+                            temperature=temperature,
+                        )
+                    )
+                    _clear_cuda()
+
+            for orig_i, r in zip(cur_idxs, chunk_res):
+                outputs[orig_i] = r
+
+        _clear_cuda()
         return outputs
 
     def eval_msvi_b5_plus(hf_model, label: str):
@@ -625,9 +691,11 @@ def main() -> None:
             "configs": {},
         }
         msvi_report["configs"]["B5_plus_zs"] = eval_msvi_b5_plus(base_model, "B5_plus_zs")
-        retail_preds["configs"]["B5_plus"] = eval_retailsql_b5_plus(base_model, "B5_plus", use_few_shots=True)
         msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
+        _clear_cuda()
+        retail_preds["configs"]["B5_plus"] = eval_retailsql_b5_plus(base_model, "B5_plus", use_few_shots=True)
         retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
+        _clear_cuda()
         print(f"CHECKPOINT_STAGE1_SAVED -> {msvi_out} & {retail_out}", flush=True)
 
     # === STAGE 2: TIER 3 MIXED-DOMAIN QLORA V2 (Assistant Completion-Only Loss + Best Val Checkpoint) ===
@@ -687,17 +755,18 @@ def main() -> None:
         peft_model.print_trainable_parameters()
         print(f"VRAM before train: {torch.cuda.memory_allocated()/1024**3:.2f} GiB | train={len(train_ds)} | val={len(val_ds)}", flush=True)
 
+        est_total_steps = max(1, (len(train_ds) * max(1, int(args.epochs))) // 16)
         tr_kwargs = dict(
             output_dir=str(out_dir / "b6_mixed_v2_ckpt"),
             num_train_epochs=args.epochs,
-            per_device_train_batch_size=2,
+            per_device_train_batch_size=1,
             per_device_eval_batch_size=1,
             eval_accumulation_steps=1,
             prediction_loss_only=True,
-            gradient_accumulation_steps=8,
+            gradient_accumulation_steps=16,
             learning_rate=args.lr,
             lr_scheduler_type="cosine",
-            warmup_ratio=0.08,
+            warmup_steps=max(1, int(round(0.08 * est_total_steps))),
             weight_decay=0.01,
             logging_steps=10,
             eval_strategy="steps",
@@ -721,8 +790,10 @@ def main() -> None:
         ta_sig = inspect.signature(TrainingArguments.__init__).parameters
         if "evaluation_strategy" in ta_sig and "eval_strategy" not in ta_sig:
             tr_kwargs["evaluation_strategy"] = tr_kwargs.pop("eval_strategy")
+        if "kwargs" not in ta_sig:
+            tr_kwargs = {k: v for k, v in tr_kwargs.items() if k in ta_sig}
 
-        collator = DataCollatorForSeq2Seq(tokenizer=tokenizer, pad_to_multiple_of=8, label_pad_token_id=-100)
+        collator = DataCollatorForSeq2Seq(tokenizer, pad_to_multiple_of=8, label_pad_token_id=-100)
         trainer_kwargs = dict(
             model=peft_model,
             args=TrainingArguments(**tr_kwargs),
@@ -744,15 +815,17 @@ def main() -> None:
         peft_model.save_pretrained(str(adapter_dir))
         print(f"SAVED_BEST_LORA_ADAPTER -> {adapter_dir} ({tr_sec}s, train_loss={tr_res.training_loss:.4f})", flush=True)
 
-        gc.collect()
-        torch.cuda.empty_cache()
+        _clear_cuda()
         peft_model.eval()
         with torch.inference_mode():
             ev_res = trainer.evaluate()
         print(f"B6_mixed_v2 QLoRA DONE in {tr_sec}s | train_loss={tr_res.training_loss:.4f} | best_eval={ev_res}", flush=True)
 
-        gc.collect()
-        torch.cuda.empty_cache()
+        train_loss_val = round(float(tr_res.training_loss), 4)
+        eval_metrics_clean = {k: round(float(v), 4) for k, v in ev_res.items() if isinstance(v, (int, float))}
+        n_tr_ex, n_va_ex = len(train_ds), len(val_ds)
+        del trainer, tr_res, ev_res, trainer_kwargs, collator, train_ds, val_ds, train_enc, val_enc
+        _clear_cuda()
         peft_model.gradient_checkpointing_disable()
         peft_model.config.use_cache = True
         peft_model.eval()
@@ -763,19 +836,22 @@ def main() -> None:
                 f"retail_repeat={args.retail_repeat}, Repair+FS+ChatML, lr={args.lr}, {args.epochs} epochs, best eval_loss ckpt)"
             ),
             "gpu_name": gpu_name,
-            "train_examples": len(train_ds),
-            "val_examples": len(val_ds),
+            "train_examples": n_tr_ex,
+            "val_examples": n_va_ex,
             "token_stats_train": tr_stats,
             "token_stats_val": va_stats,
             "train_seconds": tr_sec,
-            "train_loss": round(float(tr_res.training_loss), 4),
-            "eval_metrics": {k: round(float(v), 4) for k, v in ev_res.items() if isinstance(v, (int, float))},
+            "train_loss": train_loss_val,
+            "eval_metrics": eval_metrics_clean,
         }
 
     # Evaluate B6_mixed v2 on BOTH MultiSpider-VI (100 unseen SQLite) AND VN-RetailSQL (78 test)
     msvi_report["configs"]["B6_mixed_v2_plus_zs"] = eval_msvi_b5_plus(peft_model, "B6_mixed_v2_plus_zs")
+    _clear_cuda()
     retail_preds["configs"]["B6_mixed_v2"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_v2", use_few_shots=False)
+    _clear_cuda()
     retail_preds["configs"]["B6_mixed_v2_fs"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_v2_fs", use_few_shots=True)
+    _clear_cuda()
 
     msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
     retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
