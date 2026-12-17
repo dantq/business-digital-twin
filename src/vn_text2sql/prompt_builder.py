@@ -21,6 +21,8 @@ class PromptSpec:
     use_value_linking: bool = True
     use_few_shots: bool = True
     use_annotations: bool = True
+    minimal_join_rules: bool = False
+    use_decomposed_plan: bool = False
 
 
 class PromptBuilder:
@@ -52,10 +54,29 @@ class PromptBuilder:
             include_samples=spec.use_value_linking,
         )
 
+        if spec.use_decomposed_plan:
+            format_instruction = (
+                'Luôn trả về JSON hợp lệ dạng {"plan": "1) bảng tối thiểu cần dùng; 2) phép lọc/tập hợp (INTERSECT/EXCEPT/UNION) hoặc truy vấn lồng nếu có; 3) cột chiếu chính xác", "sql": "SELECT ..."}. '
+                "Không viết nhiều câu lệnh, không dùng SELECT *."
+            )
+        else:
+            format_instruction = (
+                'Luôn trả về JSON hợp lệ dạng {"sql": "SELECT ..."}. Không giải thích dài, không viết nhiều câu lệnh, không dùng SELECT *.'
+            )
+
         system_parts = [
             f"Bạn là chuyên gia Text-to-SQL viết đúng một câu lệnh {dialect_label} SELECT chỉ đọc dữ liệu.",
-            'Luôn trả về JSON hợp lệ dạng {"sql": "SELECT ..."}. Không giải thích dài, không viết nhiều câu lệnh, không dùng SELECT *.',
+            format_instruction,
         ]
+        if spec.minimal_join_rules:
+            system_parts.extend(
+                [
+                    "Quy tắc chính xác truy vấn:",
+                    "- Chỉ JOIN bảng khác khi cột cần lọc hoặc hiển thị KHÔNG tồn tại trong bảng hiện tại (tránh nối thừa làm rơi dòng).",
+                    "- Chỉ SELECT đúng các cột mà câu hỏi yêu cầu; không tự thêm cột đếm hoặc cột phụ không được hỏi.",
+                    "- Chỉ dùng DISTINCT khi câu hỏi yêu cầu giá trị khác nhau/duy nhất hoặc khi phép JOIN làm trùng bản ghi.",
+                ]
+            )
         if self.catalog.as_of:
             system_parts.append(
                 f"Ngày chốt dữ liệu tham chiếu: {self.catalog.as_of[:10]} (múi giờ Asia/Ho_Chi_Minh +07)."
@@ -119,6 +140,43 @@ class PromptBuilder:
                 "content": (
                     f"Truy vấn SQL vừa sinh bị lỗi [{error_category}]: {error_message}\n"
                     "Hãy sửa lại đúng cú pháp, tên bảng, tên cột và điều kiện JOIN theo Lược đồ đã cung cấp. "
+                    'Trả về duy nhất JSON {"sql": "..."}.'
+                ),
+            }
+        )
+        return repair_msgs
+
+    def build_empty_result_repair_messages(
+        self,
+        original_messages: list[dict[str, str]],
+        empty_sql: str,
+        column_samples: dict[str, list[str]],
+    ) -> list[dict[str, str]]:
+        """Append execution-guided empty-result feedback with real DB column values."""
+        repair_msgs = list(original_messages)
+        repair_msgs.append(
+            {
+                "role": "assistant",
+                "content": json.dumps({"sql": empty_sql}, ensure_ascii=False),
+            }
+        )
+        if column_samples:
+            sample_lines = "\n".join(
+                f"- {col}: {', '.join(repr(v) for v in vals[:10])}"
+                for col, vals in column_samples.items()
+            )
+            sample_block = f"\nCác giá trị thực tế đang có trong CSDL cho cột lọc:\n{sample_lines}"
+        else:
+            sample_block = ""
+        repair_msgs.append(
+            {
+                "role": "user",
+                "content": (
+                    "Truy vấn SQL vừa sinh hợp lệ nhưng thực thi trả về 0 dòng dữ liệu."
+                    f"{sample_block}\n"
+                    "Hãy kiểm tra lại: (1) giá trị chuỗi/mã viết tắt/chữ hoa-thường trong WHERE có khớp giá trị thực trong CSDL không; "
+                    "(2) có nối thừa bảng (INNER JOIN không cần thiết) làm mất bản ghi không; "
+                    "(3) điều kiện AND/OR hoặc dấu so sánh có quá chặt không. "
                     'Trả về duy nhất JSON {"sql": "..."}.'
                 ),
             }

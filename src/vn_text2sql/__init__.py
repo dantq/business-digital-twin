@@ -49,6 +49,7 @@ from .llm_client import (
     extract_sql_from_llm_output,
 )
 from .prompt_builder import PromptBuilder, PromptSpec
+from .router import QueryComplexity, estimate_query_complexity
 from .pipeline import (
     ABLATION_PRESETS,
     PipelineConfig,
@@ -56,6 +57,8 @@ from .pipeline import (
     Text2SQLPipeline,
     format_answer_vi,
     get_ablation_config,
+    probe_where_column_samples,
+    select_candidate_by_execution_voting,
 )
 try:
     from .api import create_app
@@ -117,11 +120,15 @@ __all__ = [
     "extract_sql_from_llm_output",
     "PromptBuilder",
     "PromptSpec",
+    "QueryComplexity",
+    "estimate_query_complexity",
     "ABLATION_PRESETS",
     "PipelineConfig",
     "PipelineResult",
     "Text2SQLPipeline",
     "format_answer_vi",
     "get_ablation_config",
+    "probe_where_column_samples",
+    "select_candidate_by_execution_voting",
     "create_app",
 ]

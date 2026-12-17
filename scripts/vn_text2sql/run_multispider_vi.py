@@ -461,13 +461,27 @@ def load_manifest_items(manifest_path: Path) -> tuple[dict[str, Any], list[dict[
 
 
 def build_cross_domain_config(name: str, *, schema_top_k: int = 5, few_shot_k: int = 3) -> PipelineConfig:
-    """Adapt standard B0..B5 presets (plus B5_zs zero-shot cross-domain) to SQLite benchmarks."""
+    """Adapt standard B0..B5_PLUS presets (plus zero-shot cross-domain variants) to SQLite benchmarks."""
     norm = name.strip().upper()
     if norm in {"B5_ZS", "B5_ZEROSHOT"}:
         base = get_ablation_config("B5")
         return replace(
             base,
             name="B5_zs",
+            use_safety_guard=False,
+            use_few_shots=False,
+            use_glossary=False,
+            use_cost_routing=False,
+            schema_top_k=schema_top_k,
+            few_shot_k=0,
+            enforce_limit=False,
+            enforce_domain_scope=False,
+        )
+    if norm in {"B5_PLUS_ZS", "B5_PLUS"}:
+        base = get_ablation_config("B5_PLUS")
+        return replace(
+            base,
+            name="B5_plus_zs",
             use_safety_guard=False,
             use_few_shots=False,
             use_glossary=False,

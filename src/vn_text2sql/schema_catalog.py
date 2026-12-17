@@ -181,7 +181,8 @@ class SchemaCatalog:
                 if include_types and col.data_type:
                     tags.append(col.data_type)
                 if include_samples and col.sample_values:
-                    vals = "|".join(col.sample_values[:8])
+                    max_s = 8 if self.dialect == "postgres" else 5
+                    vals = "|".join(col.sample_values[:max_s])
                     tags.append(f"vals=[{vals}]")
                 if tags:
                     part = f"{part} ({', '.join(tags)})"
@@ -243,7 +244,7 @@ class SchemaCatalog:
         db_name: str | None = None,
         *,
         tables_vi_entry: dict[str, Any] | None = None,
-        sample_values_per_col: int = 5,
+        sample_values_per_col: int = 12,
         strip_forbidden: bool = False,
     ) -> "SchemaCatalog":
         """Extract a schema catalog from an unqualified SQLite database (BIRD/MultiSpider)."""

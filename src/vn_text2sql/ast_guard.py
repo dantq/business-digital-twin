@@ -62,6 +62,9 @@ ALLOWED_NODES: frozenset[str] = frozenset(
     ).split()
 )
 
+SQLITE_EXTRA_FUNCTIONS: frozenset[str] = frozenset({"CONCAT", "TIME_TO_STR", "TIMETOSTR", "TS_OR_DS_TO_TIMESTAMP"})
+SQLITE_EXTRA_NODES: frozenset[str] = frozenset({"dpipe", "concat", "timetostr", "tsordstotimestamp"})
+
 ALLOWED_DATA_TYPES: frozenset[str] = frozenset(
     {
         "DATE",
@@ -307,6 +310,12 @@ def validate_sql_ast(
     sql_dialect = dialect or catalog.dialect or "postgres"
     check_forbidden = (sql_dialect != "sqlite") if enforce_forbidden_columns is None else enforce_forbidden_columns
     case_insensitive = sql_dialect == "sqlite"
+    eff_allowed_nodes = (allowed_nodes | SQLITE_EXTRA_NODES) if (sql_dialect == "sqlite" and allowed_nodes is ALLOWED_NODES) else allowed_nodes
+    eff_allowed_functions = (
+        (allowed_functions | SQLITE_EXTRA_FUNCTIONS)
+        if (sql_dialect == "sqlite" and allowed_functions is ALLOWED_FUNCTIONS)
+        else allowed_functions
+    )
     if not isinstance(sql, str) or not sql.strip() or len(sql) > 6000:
         return ASTValidationResult(False, None, "empty_or_too_long", "SQL trống hoặc vượt quá 6.000 ký tự.")
 
@@ -367,7 +376,7 @@ def validate_sql_ast(
     for node in nodes:
         if node.comments:
             return ASTValidationResult(False, None, "disallowed_construct", "Không cho phép chú thích SQL trong truy vấn.")
-        if node.key not in allowed_nodes:
+        if node.key not in eff_allowed_nodes:
             return ASTValidationResult(False, None, "disallowed_construct", f"Cấu trúc AST không được phép: {node.key}")
 
         if isinstance(node, exp.Var):
@@ -420,7 +429,7 @@ def validate_sql_ast(
 
         if isinstance(node, exp.Func):
             fname = node.name.upper() if isinstance(node, exp.Anonymous) else node.sql_name().upper()
-            if fname not in allowed_functions:
+            if fname not in eff_allowed_functions:
                 return ASTValidationResult(False, None, "disallowed_function", f"Hàm SQL không nằm trong danh sách cho phép: {fname}")
 
         if isinstance(node, exp.DataType):

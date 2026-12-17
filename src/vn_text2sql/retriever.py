@@ -6,6 +6,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from typing import Callable
 
 import numpy as np
@@ -190,20 +191,34 @@ class EntityValueLinker:
                         seen_t.add(tbl)
                         boost_tables.append(tbl)
 
-        # 2. Domain-agnostic cell-value linking over any catalog's sampled text values (SQLite/MultiSpider/BIRD)
+        # 2. Domain-agnostic exact + fuzzy cell-value linking over sampled text values (SQLite/MultiSpider/BIRD)
         if catalog is not None and catalog.dialect != "postgres":
             q_raw_lower = question_vi.lower()
+            q_tokens = [t for t in re.findall(r"[a-z0-9]+", q_norm) if len(t) >= 3]
+            q_stems = {t[:-1] if len(t) >= 4 and t.endswith("s") else t for t in q_tokens}
             for tbl_name, spec in catalog.tables.items():
                 for col in spec.columns:
                     for sv in col.sample_values:
                         s_norm = normalize_vi(sv)
                         if len(s_norm) < 2 or s_norm.isdigit():
                             continue
-                        if re.search(rf"(?<![a-z0-9]){re.escape(s_norm)}(?![a-z0-9])", q_norm) or (
-                            len(sv) >= 3 and sv.lower() in q_raw_lower
-                        ):
+                        exact_hit = bool(
+                            re.search(rf"(?<![a-z0-9]){re.escape(s_norm)}(?![a-z0-9])", q_norm)
+                            or (len(sv) >= 3 and sv.lower() in q_raw_lower)
+                        )
+                        fuzzy_hit = False
+                        if not exact_hit and len(s_norm) >= 4 and " " not in s_norm:
+                            s_stem = s_norm[:-1] if s_norm.endswith("s") else s_norm
+                            if s_stem in q_stems:
+                                fuzzy_hit = True
+                            elif len(s_norm) >= 5:
+                                for qt in q_tokens:
+                                    if abs(len(qt) - len(s_norm)) <= 2 and SequenceMatcher(None, qt, s_norm).ratio() >= 0.86:
+                                        fuzzy_hit = True
+                                        break
+                        if exact_hit or fuzzy_hit:
                             hint = f"{tbl_name}.{col.name} = '{sv}'"
-                            if hint not in seen_h and len(hints) < 8:
+                            if hint not in seen_h and len(hints) < 10:
                                 seen_h.add(hint)
                                 hints.append(hint)
                             if tbl_name not in seen_t:

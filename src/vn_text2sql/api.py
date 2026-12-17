@@ -256,6 +256,12 @@ def create_app(
             few_shot_k=req.few_shot_k,
             enforce_limit=True,
             enforce_domain_scope=preset.enforce_domain_scope,
+            use_minimal_join_rules=preset.use_minimal_join_rules,
+            use_decomposed_plan=preset.use_decomposed_plan,
+            use_empty_result_repair=preset.use_empty_result_repair,
+            use_complexity_router=preset.use_complexity_router,
+            self_consistency_k=preset.self_consistency_k,
+            self_consistency_temp=preset.self_consistency_temp,
         )
 
         active_pipeline = base_pipeline

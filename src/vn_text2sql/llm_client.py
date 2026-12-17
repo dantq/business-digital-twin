@@ -36,6 +36,7 @@ class BaseLLMClient(Protocol):
         messages: list[dict[str, str]],
         *,
         json_mode: bool = False,
+        temperature: float | None = None,
     ) -> LLMResponse: ...
 
 
@@ -70,14 +71,16 @@ class OllamaLLMClient:
         messages: list[dict[str, str]],
         *,
         json_mode: bool = False,
+        temperature: float | None = None,
     ) -> LLMResponse:
+        temp = self.temperature if temperature is None else float(temperature)
         payload: dict[str, object] = {
             "model": self.model_name,
             "messages": messages,
             "stream": False,
             "keep_alive": "15m",
             "options": {
-                "temperature": self.temperature,
+                "temperature": temp,
                 "num_ctx": self.num_ctx,
                 "num_predict": self.num_predict,
                 "num_gpu": self.num_gpu,
@@ -137,11 +140,13 @@ class OpenAICompatibleLLMClient:
         messages: list[dict[str, str]],
         *,
         json_mode: bool = False,
+        temperature: float | None = None,
     ) -> LLMResponse:
+        temp = self.temperature if temperature is None else float(temperature)
         payload: dict[str, object] = {
             "model": self.model_name,
             "messages": messages,
-            "temperature": self.temperature,
+            "temperature": temp,
             "max_tokens": self.max_tokens,
         }
         if json_mode:
@@ -195,6 +200,7 @@ class MockLLMClient:
         messages: list[dict[str, str]],
         *,
         json_mode: bool = False,
+        temperature: float | None = None,
     ) -> LLMResponse:
         call_idx = len(self.calls)
         self.calls.append(messages)
@@ -215,6 +221,22 @@ class MockLLMClient:
         )
 
 
+def _clean_extracted_sql(candidate: str) -> str:
+    """Strip stray JSON wrapper tails (e.g. `\"}}`), unescape literals, and normalize whitespace."""
+    s = (candidate or "").strip()
+    if not s:
+        return ""
+    s = s.replace("\\n", " ").replace("\\t", " ").replace('\\"', '"').strip()
+    prev = None
+    while prev != s:
+        prev = s
+        s = re.sub(r'(?:["\']\s*\}+|\}+)\s*$', "", s).strip()
+        s = s.rstrip(";").strip()
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"' and s.count('"') == 2:
+        s = s[1:-1].strip().rstrip(";").strip()
+    return s
+
+
 def extract_sql_from_llm_output(raw_text: str) -> str:
     """Parse generated SQL cleanly from JSON, Markdown fenced SQL, or bare query text."""
     text = (raw_text or "").strip()
@@ -227,14 +249,23 @@ def extract_sql_from_llm_output(raw_text: str) -> str:
         try:
             obj = json.loads(json_match.group(0))
             if isinstance(obj, dict) and isinstance(obj.get("sql"), str):
-                return obj["sql"].strip().rstrip(";").strip()
+                return _clean_extracted_sql(obj["sql"])
         except json.JSONDecodeError:
             pass
+        # 1b. Tolerant regex for malformed JSON (e.g. unescaped quotes or trailing `"}}`)
+        kv_match = re.search(
+            r'"sql"\s*:\s*"([\s\S]*?)"\s*(?:,\s*"[A-Za-z0-9_]+"\s*:|\}+|\s*$)',
+            json_match.group(0),
+        )
+        if kv_match:
+            cleaned = _clean_extracted_sql(kv_match.group(1))
+            if cleaned:
+                return cleaned
 
     # 2. Try ```sql ... ``` fenced block
-    fence_match = re.search(r"```(?:sql|postgresql|postgres)?\s*([\s\S]*?)```", text, flags=re.IGNORECASE)
+    fence_match = re.search(r"```(?:sql|postgresql|postgres|sqlite)?\s*([\s\S]*?)```", text, flags=re.IGNORECASE)
     if fence_match:
-        return fence_match.group(1).strip().rstrip(";").strip()
+        return _clean_extracted_sql(fence_match.group(1))
 
     # 3. Extract first WITH ... or SELECT ... statement
     stmt_match = re.search(r"((?:WITH|SELECT)\b[\s\S]+)", text, flags=re.IGNORECASE)
@@ -242,6 +273,6 @@ def extract_sql_from_llm_output(raw_text: str) -> str:
         candidate = stmt_match.group(1).strip()
         if ";" in candidate:
             candidate = candidate.split(";", 1)[0].strip()
-        return candidate
+        return _clean_extracted_sql(candidate)
 
-    return text.rstrip(";").strip()
+    return _clean_extracted_sql(text)

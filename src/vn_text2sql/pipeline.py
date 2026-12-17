@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
+import sqlglot
+from sqlglot import exp
+
 from .ast_guard import validate_sql_ast
+from .config import FORBIDDEN_COLUMNS
 from .evaluator import BenchmarkExample, PredictionRecord
 from .fk_graph import ForeignKeyGraph
 from .glossary import BusinessGlossary
@@ -14,6 +19,7 @@ from .intent_analyzer import analyze_question
 from .llm_client import BaseLLMClient, extract_sql_from_llm_output
 from .prompt_builder import PromptBuilder, PromptSpec
 from .retriever import DynamicFewShotRetriever, HybridSchemaRetriever, RetrievalResult
+from .router import QueryComplexity, estimate_query_complexity
 from .schema_catalog import SchemaCatalog
 
 
@@ -37,6 +43,12 @@ class PipelineConfig:
     few_shot_k: int = 4
     enforce_limit: bool = False
     enforce_domain_scope: bool = True
+    use_minimal_join_rules: bool = False
+    use_decomposed_plan: bool = False
+    use_empty_result_repair: bool = False
+    use_complexity_router: bool = False
+    self_consistency_k: int = 1
+    self_consistency_temp: float = 0.4
 
 
 ABLATION_PRESETS: dict[str, PipelineConfig] = {
@@ -124,6 +136,26 @@ ABLATION_PRESETS: dict[str, PipelineConfig] = {
         use_explain_repair=True,
         max_repairs=2,
     ),
+    "B5_PLUS": PipelineConfig(
+        name="B5_plus",
+        use_safety_guard=True,
+        use_few_shots=True,
+        use_schema_retrieval=True,
+        use_fk_graph=True,
+        use_glossary=True,
+        use_value_linking=True,
+        use_cost_routing=True,
+        use_annotations=True,
+        use_ast_guard=True,
+        use_explain_repair=True,
+        max_repairs=2,
+        use_minimal_join_rules=True,
+        use_decomposed_plan=True,
+        use_empty_result_repair=True,
+        use_complexity_router=True,
+        self_consistency_k=3,
+        self_consistency_temp=0.4,
+    ),
 }
 
 
@@ -178,6 +210,134 @@ class PipelineResult:
         )
 
 
+def _quote_ident(name: str, dialect: str) -> str:
+    if dialect == "sqlite":
+        return f'"{name.replace(chr(34), chr(34)*2)}"'
+    return ".".join(f'"{part.replace(chr(34), chr(34)*2)}"' for part in name.split("."))
+
+
+def probe_where_column_samples(
+    sql: str,
+    catalog: SchemaCatalog,
+    executor: Any,
+    *,
+    max_cols: int = 4,
+    sample_limit: int = 10,
+) -> dict[str, list[str]]:
+    """Fetch bounded distinct DB values for columns filtered in WHERE/HAVING on an empty-result query."""
+    if not sql or executor is None:
+        return {}
+    dialect = catalog.dialect or "postgres"
+    try:
+        tree = sqlglot.parse_one(sql.strip().rstrip(";"), read=dialect)
+    except sqlglot.errors.SqlglotError:
+        return {}
+
+    tbl_lower_map = {t.lower(): t for t in catalog.tables}
+    alias_to_tbl: dict[str, str] = {}
+    referenced_tbls: list[str] = []
+    for node in tree.find_all(exp.Table):
+        raw_t = f"{node.db}.{node.name}" if node.db else str(node.name)
+        canon = tbl_lower_map.get(raw_t.lower())
+        if not canon:
+            continue
+        if canon not in referenced_tbls:
+            referenced_tbls.append(canon)
+        alias_to_tbl[canon.lower()] = canon
+        alias_to_tbl[canon.split(".")[-1].lower()] = canon
+        if node.alias:
+            alias_to_tbl[str(node.alias).lower()] = canon
+
+    targets: list[tuple[str, str]] = []
+    seen_targets: set[tuple[str, str]] = set()
+    filter_nodes = list(tree.find_all(exp.Where)) + list(tree.find_all(exp.Having))
+    for clause in filter_nodes:
+        for col in clause.find_all(exp.Column):
+            cname = str(col.name or "")
+            if not cname:
+                continue
+            if dialect != "sqlite" and cname.lower() in FORBIDDEN_COLUMNS:
+                continue
+            qual_tbl = alias_to_tbl.get(str(col.table or "").lower()) if col.table else None
+            cand_tbls = [qual_tbl] if qual_tbl else referenced_tbls
+            for tbl in cand_tbls:
+                if not tbl or tbl not in catalog.tables:
+                    continue
+                col_map = {c.name.lower(): c.name for c in catalog.tables[tbl].columns}
+                real_col = col_map.get(cname.lower())
+                if real_col:
+                    pair = (tbl, real_col)
+                    if pair not in seen_targets:
+                        seen_targets.add(pair)
+                        targets.append(pair)
+                    break
+            if len(targets) >= max_cols:
+                break
+        if len(targets) >= max_cols:
+            break
+
+    samples: dict[str, list[str]] = {}
+    for tbl, col in targets[:max_cols]:
+        q_tbl = _quote_ident(tbl, dialect)
+        q_col = _quote_ident(col, dialect)
+        q = f"SELECT DISTINCT {q_col} FROM {q_tbl} WHERE {q_col} IS NOT NULL LIMIT {int(sample_limit)}"
+        res = executor.execute_sql(q)
+        if res.ok and res.rows:
+            vals = [str(next(iter(r.values())))[:80] for r in res.rows if r]
+            if vals:
+                samples[f"{tbl}.{col}"] = vals
+    return samples
+
+
+def _canonical_result_signature(rows: list[dict[str, Any]]) -> tuple[tuple[str, ...], ...]:
+    """Order-insensitive canonical signature of an executed SQL result set for voting."""
+    norm_rows: list[tuple[str, ...]] = []
+    for row in rows[:200]:
+        cells: list[str] = []
+        for v in row.values():
+            if v is None:
+                cells.append("<NULL>")
+            elif isinstance(v, bool):
+                cells.append("true" if v else "false")
+            elif isinstance(v, (int, float, Decimal)):
+                cells.append(f"{float(v):.4f}")
+            else:
+                cells.append(str(v).strip().lower())
+        norm_rows.append(tuple(cells))
+    norm_rows.sort()
+    return tuple(norm_rows)
+
+
+def select_candidate_by_execution_voting(
+    candidates: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Select the best validated SQL candidate via execution-result majority voting.
+
+    Each item in `candidates` must hold keys: `sql`, `ok`, `rows`, `columns`, `idx` (0=greedy).
+    Prefers non-empty valid clusters -> largest cluster -> contains greedy (idx=0) -> fewest JOINs.
+    """
+    valid_cands = [c for c in candidates if c.get("ok") and c.get("sql")]
+    if not valid_cands:
+        return candidates[0]
+
+    clusters: dict[tuple[tuple[str, ...], ...], list[dict[str, Any]]] = {}
+    for cand in valid_cands:
+        sig = _canonical_result_signature(cand.get("rows") or [])
+        clusters.setdefault(sig, []).append(cand)
+
+    def _cluster_score(item: tuple[tuple[tuple[str, ...], ...], list[dict[str, Any]]]) -> tuple[int, int, int, int]:
+        sig, members = item
+        is_non_empty = 1 if len(sig) > 0 else 0
+        votes = len(members)
+        has_greedy = 1 if any(m.get("idx", 99) == 0 for m in members) else 0
+        min_joins = min((str(m.get("sql") or "").lower().count(" join ")) for m in members)
+        return (is_non_empty, votes, has_greedy, -min_joins)
+
+    _, best_members = max(clusters.items(), key=_cluster_score)
+    best_members.sort(key=lambda m: (m.get("idx", 99), str(m.get("sql") or "").lower().count(" join ")))
+    return best_members[0]
+
+
 def format_answer_vi(rows: list[dict[str, Any]], columns: list[str], sql: str | None = None) -> str:
     """Render concise, factual Vietnamese text summary from executed rows."""
     if not rows:
@@ -201,11 +361,13 @@ class Text2SQLPipeline:
         *,
         train_examples: list[BenchmarkExample] | None = None,
         config: PipelineConfig | None = None,
+        escalation_llm_client: BaseLLMClient | None = None,
     ) -> None:
         self.catalog = catalog
         self.fk_graph = fk_graph
         self.glossary = glossary
         self.llm_client = llm_client
+        self.escalation_llm_client = escalation_llm_client
         self.executor = executor
         self.config = config or get_ablation_config("B5")
 
@@ -273,6 +435,27 @@ class Text2SQLPipeline:
             else []
         )
 
+        # Stage 3b: Difficulty-Aware Complexity Routing (adaptive CoT plan, K voting, optional escalation model)
+        complexity: QueryComplexity | None = None
+        if cfg.use_complexity_router:
+            complexity = estimate_query_complexity(
+                question_vi,
+                linked_tables=linked_tables,
+                complex_k=max(1, cfg.self_consistency_k),
+                extra_complex_k=max(cfg.self_consistency_k, min(5, cfg.self_consistency_k + 2)),
+            )
+            eff_decomposed_plan = cfg.use_decomposed_plan and complexity.use_decomposed_plan
+            eff_k = complexity.self_consistency_k if cfg.self_consistency_k > 1 else 1
+            active_llm = (
+                self.escalation_llm_client
+                if (complexity.escalate_model and self.escalation_llm_client is not None)
+                else self.llm_client
+            )
+        else:
+            eff_decomposed_plan = cfg.use_decomposed_plan
+            eff_k = max(1, cfg.self_consistency_k)
+            active_llm = self.llm_client
+
         # Stage 4: Build Prompt & Generate SQL
         p_spec = PromptSpec(
             use_schema_retrieval=cfg.use_schema_retrieval,
@@ -281,6 +464,8 @@ class Text2SQLPipeline:
             use_value_linking=cfg.use_value_linking,
             use_few_shots=cfg.use_few_shots,
             use_annotations=cfg.use_annotations,
+            minimal_join_rules=cfg.use_minimal_join_rules,
+            use_decomposed_plan=eff_decomposed_plan,
         )
         messages = self.prompt_builder.build_generation_messages(
             effective_q,
@@ -291,7 +476,7 @@ class Text2SQLPipeline:
         )
         prompt_chars = sum(len(m.get("content", "")) for m in messages)
 
-        llm_resp = self.llm_client.generate(messages, json_mode=True)
+        llm_resp = active_llm.generate(messages, json_mode=True, temperature=0.0)
         total_p_toks = llm_resp.prompt_tokens
         total_c_toks = llm_resp.completion_tokens
         candidate_sql = extract_sql_from_llm_output(llm_resp.text)
@@ -343,7 +528,7 @@ class Text2SQLPipeline:
                         repair_msgs = self.prompt_builder.build_repair_messages(
                             messages, candidate_sql, err_cat, err_msg
                         )
-                        rep = self.llm_client.generate(repair_msgs, json_mode=True)
+                        rep = active_llm.generate(repair_msgs, json_mode=True, temperature=0.0)
                         total_p_toks += rep.prompt_tokens
                         total_c_toks += rep.completion_tokens
                         new_sql = extract_sql_from_llm_output(rep.text)
@@ -370,7 +555,7 @@ class Text2SQLPipeline:
                         repair_msgs = self.prompt_builder.build_repair_messages(
                             messages, candidate_sql, err_cat, err_msg
                         )
-                        rep = self.llm_client.generate(repair_msgs, json_mode=True)
+                        rep = active_llm.generate(repair_msgs, json_mode=True, temperature=0.0)
                         total_p_toks += rep.prompt_tokens
                         total_c_toks += rep.completion_tokens
                         new_sql = extract_sql_from_llm_output(rep.text)
@@ -386,6 +571,125 @@ class Text2SQLPipeline:
             final_sql = candidate_sql
             break
 
+        # Stage 6b: Empty-Result Execution Feedback Repair (1 bounded pass when query returns 0 rows)
+        prefetched_exec: Any = None
+        if (
+            cfg.use_empty_result_repair
+            and self.executor is not None
+            and final_sql
+            and ((not cfg.use_ast_guard) or (ast_valid and err_cat is None))
+        ):
+            first_exec = self.executor.execute_sql(final_sql)
+            prefetched_exec = first_exec
+            if first_exec.ok and first_exec.row_count == 0:
+                col_samples = probe_where_column_samples(final_sql, self.catalog, self.executor)
+                empty_msgs = self.prompt_builder.build_empty_result_repair_messages(
+                    messages, final_sql, col_samples
+                )
+                repairs_used += 1
+                emp_resp = active_llm.generate(empty_msgs, json_mode=True, temperature=0.0)
+                total_p_toks += emp_resp.prompt_tokens
+                total_c_toks += emp_resp.completion_tokens
+                alt_sql = extract_sql_from_llm_output(emp_resp.text)
+                if alt_sql and alt_sql != final_sql:
+                    alt_ok = True
+                    alt_norm = alt_sql
+                    alt_cols: list[str] = ref_cols
+                    if cfg.use_ast_guard:
+                        alt_ast = validate_sql_ast(alt_sql, self.catalog, enforce_limit=cfg.enforce_limit)
+                        alt_ok = alt_ast.valid
+                        if alt_ok:
+                            alt_norm = alt_ast.normalized_sql or alt_sql
+                            alt_cols = list(alt_ast.referenced_columns)
+                    if alt_ok:
+                        alt_exp = self.executor.explain_sql(alt_norm)
+                        alt_ok = alt_exp.ok
+                    if alt_ok:
+                        alt_exec = self.executor.execute_sql(alt_norm)
+                        repair_trace.append(
+                            {
+                                "attempt": repairs_used,
+                                "stage": "empty_result_repair",
+                                "ok": alt_exec.ok and alt_exec.row_count > 0,
+                                "rows_after": alt_exec.row_count if alt_exec.ok else 0,
+                                "sql": alt_norm,
+                            }
+                        )
+                        if alt_exec.ok and alt_exec.row_count > 0:
+                            final_sql = alt_norm
+                            ref_cols = alt_cols
+                            prefetched_exec = alt_exec
+
+        # Stage 6c: Execution-Guided Self-Consistency Voting (when K > 1 on complex queries)
+        if (
+            eff_k > 1
+            and self.executor is not None
+            and final_sql
+            and ((not cfg.use_ast_guard) or (ast_valid and err_cat is None))
+        ):
+            if prefetched_exec is None:
+                prefetched_exec = self.executor.execute_sql(final_sql)
+            voted_pool: list[dict[str, Any]] = [
+                {
+                    "idx": 0,
+                    "sql": final_sql,
+                    "ok": bool(prefetched_exec.ok),
+                    "rows": prefetched_exec.rows if prefetched_exec.ok else [],
+                    "columns": prefetched_exec.columns if prefetched_exec.ok else [],
+                    "ref_cols": ref_cols,
+                    "exec_res": prefetched_exec,
+                }
+            ]
+            for cand_idx in range(1, eff_k):
+                sc_resp = active_llm.generate(
+                    messages,
+                    json_mode=True,
+                    temperature=cfg.self_consistency_temp,
+                )
+                total_p_toks += sc_resp.prompt_tokens
+                total_c_toks += sc_resp.completion_tokens
+                sc_sql = extract_sql_from_llm_output(sc_resp.text)
+                if not sc_sql:
+                    continue
+                sc_norm = sc_sql
+                sc_ref_cols = ref_cols
+                if cfg.use_ast_guard:
+                    sc_ast = validate_sql_ast(sc_sql, self.catalog, enforce_limit=cfg.enforce_limit)
+                    if not sc_ast.valid:
+                        continue
+                    sc_norm = sc_ast.normalized_sql or sc_sql
+                    sc_ref_cols = list(sc_ast.referenced_columns)
+                if not self.executor.explain_sql(sc_norm).ok:
+                    continue
+                sc_exec = self.executor.execute_sql(sc_norm)
+                if sc_exec.ok:
+                    voted_pool.append(
+                        {
+                            "idx": cand_idx,
+                            "sql": sc_norm,
+                            "ok": True,
+                            "rows": sc_exec.rows,
+                            "columns": sc_exec.columns,
+                            "ref_cols": sc_ref_cols,
+                            "exec_res": sc_exec,
+                        }
+                    )
+            if len(voted_pool) > 1:
+                winner = select_candidate_by_execution_voting(voted_pool)
+                final_sql = winner["sql"]
+                ref_cols = winner["ref_cols"]
+                prefetched_exec = winner["exec_res"]
+                repair_trace.append(
+                    {
+                        "attempt": repairs_used,
+                        "stage": "self_consistency_vote",
+                        "ok": True,
+                        "pool_size": len(voted_pool),
+                        "winner_idx": winner["idx"],
+                        "sql": final_sql,
+                    }
+                )
+
         # Stage 7: Execute read-only when valid (or when AST guard disabled in B0-B3 baseline)
         cols: list[str] = []
         rows: list[dict[str, Any]] = []
@@ -394,7 +698,7 @@ class Text2SQLPipeline:
             (not cfg.use_ast_guard) or (ast_valid and err_cat is None)
         )
         if can_execute:
-            exec_res = self.executor.execute_sql(final_sql)
+            exec_res = prefetched_exec if prefetched_exec is not None else self.executor.execute_sql(final_sql)
             if exec_res.ok:
                 cols = exec_res.columns
                 rows = exec_res.rows
