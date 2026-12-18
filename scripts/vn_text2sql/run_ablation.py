@@ -194,15 +194,24 @@ def run_llm_ablation(
         cfg = get_ablation_config(cfg_name)
         print(f"[ablation] Running {model} | config={cfg.name} | n={len(eval_examples)} ...", file=sys.stderr, flush=True)
         preds = {}
+        pred_sql_by_q: dict[str, str] = {}
         for i, ex in enumerate(eval_examples, start=1):
+            prev_sql: str | None = None
+            if ex.history_questions:
+                prev_q = str(ex.history_questions[-1]).strip()
+                if prev_q:
+                    prev_sql = pred_sql_by_q.get(prev_q)
             res = pipeline.run(
                 ex.question_vi,
                 question_id=ex.question_id,
                 history_questions=ex.history_questions,
+                previous_sql=prev_sql,
                 execute=True,
                 config=cfg,
             )
             preds[ex.question_id] = res.to_prediction_record()
+            if res.sql and not res.error_category:
+                pred_sql_by_q[ex.question_vi.strip()] = res.sql
             if i % 10 == 0 or i == len(eval_examples):
                 print(f"  [{cfg.name}] progress {i}/{len(eval_examples)}", file=sys.stderr, flush=True)
 
@@ -220,11 +229,11 @@ def run_llm_ablation(
     # Pairwise statistical tests against the first baseline configuration
     pairwise: dict[str, Any] = {}
     if len(configs) >= 2:
-        base_name = configs[0].upper()
+        base_name = get_ablation_config(configs[0]).name
         base_cases = config_reports[base_name]["per_case"]
         base_flags = [bool(c["passed"]) for c in base_cases]
         for other_name in configs[1:]:
-            other_key = other_name.upper()
+            other_key = get_ablation_config(other_name).name
             other_cases = config_reports[other_key]["per_case"]
             other_flags = [bool(c["passed"]) for c in other_cases]
             pairwise[f"{base_name}_vs_{other_key}"] = {

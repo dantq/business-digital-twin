@@ -141,7 +141,12 @@ def synthesize_concise_plan(gold_sql: str, dialect: str) -> str:
     return f"1) bảng tối thiểu: {', '.join(tbls[:5])}; 2) thao tác: {op_txt}; 3) chiếu {n_proj} cột."
 
 
-def _synthesize_buggy_variants(gold_sql: str, question_vi: str, catalog: SchemaCatalog) -> list[tuple[str, str, str]]:
+def _synthesize_buggy_variants(
+    gold_sql: str,
+    question_vi: str,
+    catalog: SchemaCatalog,
+    fk_graph: ForeignKeyGraph | None = None,
+) -> list[tuple[str, str, str]]:
     """Create realistic validator-checked (buggy_sql, err_cat, err_msg) pairs for Self-Repair SFT."""
     candidates: list[str] = []
 
@@ -158,7 +163,7 @@ def _synthesize_buggy_variants(gold_sql: str, question_vi: str, catalog: SchemaC
             gold_sql[: m_month_rng.start()] + f"{col_ref} = DATE '{first_d}'" + gold_sql[m_month_rng.end() :]
         )
 
-    # 2. Multi-hop FK shortcut errors seen in 7B errors (e.g., finance.payables.supplier_id, invoice_items.invoice_date)
+    # 2. Multi-hop FK shortcut errors seen in 7B/3B errors
     if "finance.payables" in gold_sql and "procurement.goods_receipts" in gold_sql:
         candidates.append(
             "SELECT s.name AS supplier, SUM(fp.outstanding) AS ap_outstanding "
@@ -188,7 +193,37 @@ def _synthesize_buggy_variants(gold_sql: str, question_vi: str, catalog: SchemaC
     if "inventory.lots" in gold_sql and "quantity > 0" in gold_sql:
         candidates.append(gold_sql.replace("quantity > 0 AND ", "").replace("l.quantity > 0 AND ", "").replace("quantity > 0", "expires_on >= DATE '2026-12-16'"))
 
-    # 5. Unqualified/wrong column & star projection fallbacks
+    # 5. Uncast DATE_TRUNC returning TIMESTAMPTZ instead of DATE
+    uncast_trunc = re.sub(r"(DATE_TRUNC\([^)]+\))::date\b", r"\1", gold_sql, count=1, flags=re.IGNORECASE)
+    if uncast_trunc != gold_sql:
+        candidates.append(uncast_trunc)
+    uncast_trunc2 = re.sub(r"CAST\((DATE_TRUNC\([^)]+\))\s+AS\s+DATE\)", r"\1", gold_sql, count=1, flags=re.IGNORECASE)
+    if uncast_trunc2 != gold_sql:
+        candidates.append(uncast_trunc2)
+
+    # 6. Event-table .event_id join typo instead of .id = e.id
+    bad_ev = re.sub(
+        r"(JOIN\s+simulation\.events\s+\w+\s+ON\s+\w+\.id\s*=\s*\w+\.)id\b",
+        r"\1event_id",
+        gold_sql,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    if bad_ev != gold_sql:
+        candidates.append(bad_ev)
+
+    # 7. Incomplete composite FK on sales.returns <-> sales.invoice_items
+    if "sales.returns" in gold_sql and "sales.invoice_items" in gold_sql:
+        bad_comp = re.sub(r"\s+AND\s+\w+\.line_no\s*=\s*\w+\.line_no", "", gold_sql, count=1, flags=re.IGNORECASE)
+        if bad_comp != gold_sql:
+            candidates.append(bad_comp)
+
+    # 8. Unfiltered CTE ranking leak
+    bad_rank = re.sub(r"\s+WHERE\s+rn\s*(?:<=|=)\s*\d+", "", gold_sql, count=1, flags=re.IGNORECASE)
+    if bad_rank != gold_sql:
+        candidates.append(bad_rank)
+
+    # 9. Unqualified/wrong column & star projection fallbacks
     if "FROM " in gold_sql and "SELECT *" not in gold_sql:
         candidates.append(re.sub(r"^SELECT\s+.+?\s+FROM\s+", "SELECT * FROM ", gold_sql, count=1, flags=re.IGNORECASE | re.DOTALL))
 
@@ -203,7 +238,7 @@ def _synthesize_buggy_variants(gold_sql: str, question_vi: str, catalog: SchemaC
         if not ast_res.valid:
             verified.append((buggy, ast_res.error_category or "ast_error", ast_res.error_message or "AST validation failed"))
             continue
-        sem_res = validate_sql_semantics(ast_res.normalized_sql or buggy, question_vi, catalog)
+        sem_res = validate_sql_semantics(ast_res.normalized_sql or buggy, question_vi, catalog, fk_graph=fk_graph)
         if not sem_res.valid:
             verified.append((ast_res.normalized_sql or buggy, sem_res.error_category or "semantic_ast", sem_res.error_message or "Semantic mismatch"))
     return verified
@@ -241,6 +276,7 @@ def build_mixed_qlora_datasets(
         by_q: dict[str, Any],
         top_k: int,
         use_few_shots: bool,
+        force_decomposed_plan: bool | None = None,
     ) -> tuple[list[dict[str, str]], dict[str, str], Any]:
         prev_pair: tuple[str, str] | None = None
         ret_query = ex.question_vi
@@ -255,6 +291,7 @@ def build_mixed_qlora_datasets(
 
         ret = pg_ret.retrieve(ret_query, top_k=top_k, use_fk_graph=True, use_glossary=True, use_value_linking=True)
         comp = estimate_query_complexity(ex.question_vi, linked_tables=ret.tables)
+        use_plan = comp.use_decomposed_plan if force_decomposed_plan is None else bool(force_decomposed_plan)
 
         fshots = []
         if use_few_shots and prev_pair is None:
@@ -271,7 +308,7 @@ def build_mixed_qlora_datasets(
             use_few_shots=bool(fshots),
             use_annotations=True,
             minimal_join_rules=True,
-            use_decomposed_plan=comp.use_decomposed_plan,
+            use_decomposed_plan=use_plan,
         )
         msgs = pg_pb.build_generation_messages(
             ex.question_vi if prev_pair is not None else ret_query,
@@ -282,7 +319,7 @@ def build_mixed_qlora_datasets(
         )
         target_obj: dict[str, str] = (
             {"plan": synthesize_concise_plan(ex.gold_sql, "postgres"), "sql": ex.gold_sql}
-            if comp.use_decomposed_plan
+            if use_plan
             else {"sql": ex.gold_sql}
         )
         return msgs, target_obj, prev_pair
@@ -294,9 +331,17 @@ def build_mixed_qlora_datasets(
             if ex.expected_action == "execute_sql" and ex.gold_sql
         ]
         by_q = {ex.question_vi.strip(): ex for ex in examples}
-        rows_out: list[dict[str, Any]] = []
+        rows_pass1: list[dict[str, Any]] = []
         fs_candidates: list[Any] = []
         repair_pool: list[dict[str, Any]] = []
+        hard_categories = {
+            "temporal_queries",
+            "subquery_cte_window",
+            "aggregation_having",
+            "vietnamese_business_rules",
+            "multi_table_join",
+            "multiturn_dialogue",
+        }
 
         for ex in examples:
             assert ex.question_id not in test_qids
@@ -306,14 +351,17 @@ def build_mixed_qlora_datasets(
                 by_q=by_q,
                 top_k=schema_top_k,
                 use_few_shots=False,
+                force_decomposed_plan=None,
             )
             full_msgs = list(msgs) + [{"role": "assistant", "content": json.dumps(target_obj, ensure_ascii=False)}]
             # Keep every SFT example safely under 2048 tokens (~6200 Vietnamese chars)
             if sum(len(m["content"]) for m in full_msgs) > 6100 and schema_top_k > 6:
-                msgs, target_obj, prev_pair = _build_retail_msgs(ex, by_q=by_q, top_k=6, use_few_shots=False)
+                msgs, target_obj, prev_pair = _build_retail_msgs(
+                    ex, by_q=by_q, top_k=6, use_few_shots=False, force_decomposed_plan=None
+                )
                 full_msgs = list(msgs) + [{"role": "assistant", "content": json.dumps(target_obj, ensure_ascii=False)}]
 
-            rows_out.append(
+            rows_pass1.append(
                 {
                     "question_id": ex.question_id,
                     "source": "vn_retailsql_multiturn" if prev_pair is not None else "vn_retailsql",
@@ -328,13 +376,14 @@ def build_mixed_qlora_datasets(
                     fs_candidates.append(ex)
                 if include_repair_aug:
                     for b_idx, (buggy_sql, err_cat, err_msg) in enumerate(
-                        _synthesize_buggy_variants(ex.gold_sql, ex.question_vi, pg_catalog)
+                        _synthesize_buggy_variants(ex.gold_sql, ex.question_vi, pg_catalog, fk_graph=pg_fk)
                     ):
                         base_rep_msgs, rep_target, _ = _build_retail_msgs(
                             ex,
                             by_q=by_q,
                             top_k=min(7, schema_top_k),
                             use_few_shots=False,
+                            force_decomposed_plan=False,
                         )
                         rep_msgs = pg_pb.build_repair_messages(base_rep_msgs, buggy_sql, err_cat, err_msg)
                         rep_msgs.append({"role": "assistant", "content": json.dumps({"sql": ex.gold_sql}, ensure_ascii=False)})
@@ -350,19 +399,76 @@ def build_mixed_qlora_datasets(
                                 }
                             )
 
-        if with_augmentations and fewshot_mix_ratio > 0 and fs_candidates:
+        if not with_augmentations:
+            return rows_pass1
+
+        all_rows = list(rows_pass1)
+        if retail_repeat >= 2:
+            for ex in examples:
+                msgs2, target2, prev_pair2 = _build_retail_msgs(
+                    ex,
+                    by_q=by_q,
+                    top_k=min(7, schema_top_k),
+                    use_few_shots=False,
+                    force_decomposed_plan=False,
+                )
+                full_msgs2 = list(msgs2) + [{"role": "assistant", "content": json.dumps(target2, ensure_ascii=False)}]
+                if sum(len(m["content"]) for m in full_msgs2) > 6100:
+                    msgs2, target2, prev_pair2 = _build_retail_msgs(
+                        ex, by_q=by_q, top_k=6, use_few_shots=False, force_decomposed_plan=False
+                    )
+                    full_msgs2 = list(msgs2) + [{"role": "assistant", "content": json.dumps(target2, ensure_ascii=False)}]
+                all_rows.append(
+                    {
+                        "question_id": f"{ex.question_id}_R1",
+                        "source": "vn_retailsql_multiturn" if prev_pair2 is not None else "vn_retailsql",
+                        "db_id": "twin",
+                        "difficulty": ex.difficulty,
+                        "split": split_name,
+                        "messages": full_msgs2,
+                    }
+                )
+
+        if retail_repeat >= 3:
+            for rep_i in range(2, retail_repeat):
+                for h_idx, ex in enumerate(examples):
+                    if ex.category not in hard_categories and not (ex.history_questions):
+                        continue
+                    force_mode = (h_idx % 2 == 0)
+                    msgs_h, target_h, prev_h = _build_retail_msgs(
+                        ex,
+                        by_q=by_q,
+                        top_k=min(7, schema_top_k),
+                        use_few_shots=False,
+                        force_decomposed_plan=force_mode,
+                    )
+                    full_h = list(msgs_h) + [{"role": "assistant", "content": json.dumps(target_h, ensure_ascii=False)}]
+                    if sum(len(m["content"]) for m in full_h) <= 6100:
+                        all_rows.append(
+                            {
+                                "question_id": f"{ex.question_id}_R{rep_i}",
+                                "source": "vn_retailsql_multiturn" if prev_h is not None else "vn_retailsql",
+                                "db_id": "twin",
+                                "difficulty": ex.difficulty,
+                                "split": split_name,
+                                "messages": full_h,
+                            }
+                        )
+
+        if fewshot_mix_ratio > 0 and fs_candidates:
             n_fs = min(len(fs_candidates), max(1, int(round(len(fs_candidates) * fewshot_mix_ratio))))
             rng.shuffle(fs_candidates)
-            for ex in fs_candidates[:n_fs]:
+            for fs_i, ex in enumerate(fs_candidates[:n_fs]):
                 msgs_fs, target_fs, _ = _build_retail_msgs(
                     ex,
                     by_q=by_q,
                     top_k=min(6, schema_top_k),
                     use_few_shots=True,
+                    force_decomposed_plan=(fs_i % 2 == 0),
                 )
                 full_fs = list(msgs_fs) + [{"role": "assistant", "content": json.dumps(target_fs, ensure_ascii=False)}]
                 if sum(len(m["content"]) for m in full_fs) <= 6100:
-                    rows_out.append(
+                    all_rows.append(
                         {
                             "question_id": f"{ex.question_id}_FS",
                             "source": "vn_retailsql_fs",
@@ -373,11 +479,10 @@ def build_mixed_qlora_datasets(
                         }
                     )
 
-        base_repeated = rows_out * max(1, retail_repeat) if with_augmentations else rows_out
-        if with_augmentations and repair_pool:
+        if repair_pool:
             rng.shuffle(repair_pool)
-            base_repeated = base_repeated + repair_pool[: max(0, int(max_repair_samples))]
-        return base_repeated
+            all_rows = all_rows + repair_pool[: max(0, int(max_repair_samples))]
+        return all_rows
 
     retail_train = _format_retail("train", with_augmentations=True)
     retail_val = _format_retail("val", with_augmentations=False)

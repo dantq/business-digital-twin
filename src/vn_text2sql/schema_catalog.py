@@ -52,9 +52,12 @@ TABLE_ANNOTATIONS: dict[str, str] = {
     "inventory.balances": "Tồn kho hiện hành theo kho và sản phẩm; tồn khả dụng = quantity - reserved.",
     "inventory.lots": "Chi tiết lô tồn kho FEFO theo ngày nhập (received_at) và hạn dùng (expires_on).",
     "master.stores": (
-        "10 cửa hàng: 1=Q.1 Bến Nghé, 2=Q.3 Võ Thị Sáu, 3=Q.5 Chợ Lớn, 4=Q.7 Phú Mỹ Hưng, "
-        "5=Bình Thạnh Hàng Xanh, 6=Phú Nhuận Phan Xích Long, 7=Tân Bình Cộng Hòa, "
-        "8=Gò Vấp Quang Trung, 9=Thủ Đức Thảo Điền, 10=Q.10 Ba Tháng Hai."
+        "10 cửa hàng (lọc bằng s.id hoặc tên đầy đủ / ILIKE): "
+        "1='Cửa hàng Q.1 — Bến Nghé', 2='Cửa hàng Q.3 — Võ Thị Sáu', 3='Cửa hàng Q.5 — Chợ Lớn', "
+        "4='Cửa hàng Q.7 — Phú Mỹ Hưng', 5='Cửa hàng Bình Thạnh — Hàng Xanh', "
+        "6='Cửa hàng Phú Nhuận — Phan Xích Long', 7='Cửa hàng Tân Bình — Cộng Hòa', "
+        "8='Cửa hàng Gò Vấp — Quang Trung', 9='Cửa hàng TP. Thủ Đức — Thảo Điền', "
+        "10='Cửa hàng Q.10 — Ba Tháng Hai'."
     ),
     "master.categories": (
         "6 ngành hàng: 1=Lương thực & Ngũ cốc, 2=Thực phẩm khô & Đóng hộp, 3=Đồ uống & Trà cà phê, "
@@ -64,9 +67,9 @@ TABLE_ANNOTATIONS: dict[str, str] = {
     "master.product_policies": "Đơn vị bán, bội số đặt hàng (purchase_multiple) và hạn sử dụng (shelf_life_days).",
     "hr.employees": "Danh sách nhân viên theo cửa hàng và chức danh (đã ẩn thông tin lương).",
     "sales.orders": "Đơn hàng; cần nối simulation.events e ON e.id = orders.id để lọc ngày occurred_at.",
-    "sales.invoices": "Hóa đơn bán nối order_id -> sales.orders.id và id -> simulation.events.id.",
+    "sales.invoices": "Hóa đơn bán nối order_id -> sales.orders.id và id -> simulation.events.id (KHÔNG có cột occurred_at trên invoices; lấy e.occurred_at từ simulation.events).",
     "sales.invoice_items": "Chi tiết dòng hóa đơn (không có order_id, nối qua invoice_id).",
-    "sales.returns": "Hàng trả lại nối theo cặp (invoice_id, line_no) với invoice_items và id -> simulation.events.id.",
+    "sales.returns": "Hàng trả lại nối theo cặp (invoice_id, line_no) với invoice_items và id -> simulation.events.id (KHÔNG có cột occurred_at trên returns/invoices; bắt buộc JOIN simulation.events e ON e.id = r.id để lọc e.occurred_at).",
     "sales.lost_demand": "Nhu cầu mất do hết hàng tại quầy (requested > available).",
     "sales.customer_loyalty": "Xếp hạng thành viên, tổng chi tiêu, số lượt mua, điểm tích lũy (đã ẩn phone).",
     "simulation.events": "Bảng mốc thời gian occurred_at (+07) dùng chung cho sales.*, finance.*, procurement.*, inventory.adjustments.",
@@ -212,15 +215,17 @@ class SchemaCatalog:
     @classmethod
     def from_dict(cls, raw: dict[str, Any]) -> "SchemaCatalog":
         tables: dict[str, TableSpec] = {}
+        is_twin = raw.get("db_name") == "twin"
         for k, tbl_raw in raw["tables"].items():
             cols = [ColumnSpec(**c) for c in tbl_raw.get("columns", [])]
+            desc = (TABLE_ANNOTATIONS.get(k) or tbl_raw.get("description", "")) if is_twin else tbl_raw.get("description", "")
             tables[k] = TableSpec(
                 name=tbl_raw["name"],
                 schema=tbl_raw.get("schema", ""),
                 short_name=tbl_raw.get("short_name", k.split(".")[-1]),
                 table_type=tbl_raw.get("table_type", "BASE TABLE"),
                 est_rows=int(tbl_raw.get("est_rows", 0)),
-                description=tbl_raw.get("description", ""),
+                description=desc,
                 columns=cols,
             )
         return cls(

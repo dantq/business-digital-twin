@@ -200,3 +200,77 @@ def test_qlora_jsonl_leak_free_and_valid_notebook() -> None:
     nb = json.loads(NOTEBOOK_PATH.read_text(encoding="utf-8"))
     assert nb["nbformat"] == 4
     assert len(nb["cells"]) >= 5
+
+
+def test_b5_triggers_stage6b2_sanity_and_returns_referenced_tables() -> None:
+    from vn_text2sql.config import METADATA_DIR
+    from vn_text2sql.executor import ReadOnlyExecutor
+    from vn_text2sql.fk_graph import ForeignKeyGraph
+    from vn_text2sql.glossary import BusinessGlossary
+    from vn_text2sql.pipeline import Text2SQLPipeline, get_ablation_config
+    from vn_text2sql.schema_catalog import SchemaCatalog
+
+    cat = SchemaCatalog.from_json(METADATA_DIR / "schema_catalog.json")
+    fk = ForeignKeyGraph.from_json(METADATA_DIR / "fk_graph.json")
+    gl = BusinessGlossary.from_json(METADATA_DIR / "business_glossary.json")
+    ex = ReadOnlyExecutor()
+
+    unaggregated_dup = (
+        "SELECT s.name AS store, d.net_sales "
+        "FROM dashboard_cache.daily_retail d "
+        "JOIN master.stores s ON s.id = d.store_id "
+        "WHERE d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01' LIMIT 10"
+    )
+    good_grouped = (
+        "SELECT s.name AS store, SUM(d.net_sales) AS net_sales "
+        "FROM dashboard_cache.daily_retail d "
+        "JOIN master.stores s ON s.id = d.store_id "
+        "WHERE d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01' "
+        "GROUP BY s.id, s.name ORDER BY net_sales DESC LIMIT 5"
+    )
+    mock = MockLLMClient(
+        [json.dumps({"sql": unaggregated_dup}), json.dumps({"sql": good_grouped})],
+        model_name="mock-b5-sanity",
+    )
+    pipe = Text2SQLPipeline(cat, fk, gl, mock, ex)
+    res = pipe.run(
+        "Doanh thu thuần theo từng cửa hàng trong tháng 10/2026",
+        config=get_ablation_config("B5"),
+        execute=True,
+    )
+    assert res.ast_valid is True
+    assert res.sanity_valid is True
+    assert res.repair_attempts >= 1
+    assert any(t.get("stage") == "execution_sanity_repair" and t.get("ok") is True for t in res.repair_trace)
+    assert set(res.referenced_tables) == {"dashboard_cache.daily_retail", "master.stores"}
+    assert len(res.linked_tables) >= len(res.referenced_tables)
+
+
+def test_choose_preferred_ollama_model_fallback() -> None:
+    from vn_text2sql.service import choose_preferred_ollama_model
+
+    assert choose_preferred_ollama_model(["qwen2.5:1.5b"], "eos-copilot:latest") == "qwen2.5:1.5b"
+    assert choose_preferred_ollama_model(["qwen2.5:1.5b", "qwen2.5-coder:7b"], "eos-copilot:latest") == "qwen2.5-coder:7b"
+    assert choose_preferred_ollama_model(["qwen2.5:1.5b", "qwen2.5-coder:7b"], "qwen2.5:1.5b") == "qwen2.5:1.5b"
+    assert choose_preferred_ollama_model([], "custom-model") == "custom-model"
+
+
+def test_eval_summary_curated_3tier_multispider_1000_and_qlora_v2(web_client: TestClient) -> None:
+    ev = web_client.get("/api/eval/summary")
+    assert ev.status_code == 200
+    data = ev.json()
+    reports = data["llm_ablation_reports"]
+    models = {r.get("model") for r in reports}
+    assert "eos-copilot:latest" not in models
+
+    subtable_vals = [
+        cfg.get("sql_metrics", {}).get("subtable_ex_pct")
+        for r in reports
+        for cfg_name, cfg in (r.get("configs") or {}).items()
+        if cfg_name == "B6_mixed_v2_fs"
+    ]
+    assert 62.12 in subtable_vals
+    assert data["multispider_1000_report"]["n_examples"] == 1000
+    assert data["qlora_v2_summary"]["train"]["total"] >= 1684
+    assert len(data["sample_test_questions"]) == 32
+

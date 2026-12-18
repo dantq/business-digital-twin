@@ -48,6 +48,7 @@ class ChatRequest(BaseModel):
 class SqlRunRequest(BaseModel):
     sql: str = Field(..., min_length=1, max_length=6000)
     enforce_limit: bool = True
+    question: str | None = Field(default=None, max_length=1000)
 
 
 def create_app(
@@ -115,7 +116,11 @@ def create_app(
     @app.post("/api/sql/run")
     def post_sql_run(req: SqlRunRequest) -> dict[str, Any]:
         try:
-            return service.run_sql(sql=req.sql, enforce_limit=req.enforce_limit)
+            return service.run_sql(
+                sql=req.sql,
+                enforce_limit=req.enforce_limit,
+                question=req.question,
+            )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

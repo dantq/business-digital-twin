@@ -21,9 +21,12 @@ import gc
 import hashlib
 import inspect
 import json
+import shutil
 import subprocess
 import sys
+import tarfile
 import time
+import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -83,6 +86,198 @@ def _zip_directory(src_dir: Path, zip_path: Path) -> str:
     return hashlib.sha256(zip_path.read_bytes()).hexdigest()
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while True:
+            chunk = fh.read(4 * 1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def export_merged_gguf(
+    base_model_id: str,
+    adapter_dir: Path,
+    out_dir: Path,
+    quant_type: str,
+    model_tag: str,
+) -> dict[str, Any]:
+    """Merge saved LoRA adapter into CPU fp16 weights, convert via llama.cpp, and export GGUF + Modelfile."""
+    work_tmp = Path("/tmp/vn_retailsql_gguf_tmp")
+    shutil.rmtree(work_tmp, ignore_errors=True)
+    work_tmp.mkdir(parents=True, exist_ok=True)
+    merged_dir = work_tmp / "merged_hf"
+    f16_gguf = work_tmp / f"vn_retailsql_qwen25_coder_{model_tag}_f16.gguf"
+    llama_dir = Path("/tmp/llama_cpp")
+    q_upper = quant_type.upper()
+    target_gguf = out_dir / f"vn_retailsql_qwen25_coder_{model_tag}_{quant_type.lower()}.gguf"
+
+    try:
+        # 1. CPU float16 merge to prevent 4-bit NF4 dequantization loss
+        print(f"[GGUF] Merging {base_model_id} + {adapter_dir} in float16 on CPU...", flush=True)
+        try:
+            base_cpu = AutoModelForCausalLM.from_pretrained(
+                base_model_id,
+                dtype=torch.float16,
+                device_map="cpu",
+                low_cpu_mem_usage=True,
+            )
+        except TypeError:
+            base_cpu = AutoModelForCausalLM.from_pretrained(
+                base_model_id,
+                torch_dtype=torch.float16,
+                device_map="cpu",
+                low_cpu_mem_usage=True,
+            )
+        peft_cpu = PeftModel.from_pretrained(base_cpu, str(adapter_dir), device_map="cpu")
+        merged = peft_cpu.merge_and_unload()
+        merged.save_pretrained(str(merged_dir), safe_serialization=True)
+        tok_cpu = AutoTokenizer.from_pretrained(base_model_id)
+        tok_cpu.save_pretrained(str(merged_dir))
+        del merged, peft_cpu, base_cpu, tok_cpu
+        gc.collect()
+
+        # 2. Ensure llama.cpp repository & Python converter dependencies
+        if not (llama_dir / "convert_hf_to_gguf.py").exists():
+            shutil.rmtree(llama_dir, ignore_errors=True)
+            subprocess.run(
+                ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp.git", str(llama_dir)],
+                check=True,
+            )
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "sentencepiece", "pyyaml", "gguf"],
+            check=False,
+        )
+
+        conv_env = os.environ.copy()
+        gguf_py = str(llama_dir / "gguf-py")
+        conv_env["PYTHONPATH"] = gguf_py + (os.pathsep + conv_env["PYTHONPATH"] if conv_env.get("PYTHONPATH") else "")
+
+        if quant_type.lower() == "f16":
+            subprocess.run(
+                [sys.executable, str(llama_dir / "convert_hf_to_gguf.py"), str(merged_dir), "--outfile", str(target_gguf), "--outtype", "f16"],
+                env=conv_env,
+                check=True,
+            )
+        else:
+            subprocess.run(
+                [sys.executable, str(llama_dir / "convert_hf_to_gguf.py"), str(merged_dir), "--outfile", str(f16_gguf), "--outtype", "f16"],
+                env=conv_env,
+                check=True,
+            )
+            quant_ok = False
+            if quant_type.lower() == "q4_k_m":
+                # Strategy A: Download prebuilt Linux x64 llama.cpp release archive
+                try:
+                    req = urllib.request.Request(
+                        "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest",
+                        headers={"User-Agent": "vn-retailsql-exporter"},
+                    )
+                    rel = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8"))
+                    asset_url = ""
+                    asset_name = ""
+                    for a in rel.get("assets") or []:
+                        nm = str(a.get("name") or "").lower()
+                        if "ubuntu" in nm and ("x64" in nm or "x86_64" in nm) and (nm.endswith(".zip") or nm.endswith(".tar.gz") or nm.endswith(".tgz")):
+                            asset_url = str(a.get("browser_download_url") or "")
+                            asset_name = nm
+                            break
+                    if asset_url:
+                        dl_dir = work_tmp / "prebuilt"
+                        dl_dir.mkdir(parents=True, exist_ok=True)
+                        arc_path = dl_dir / Path(asset_name).name
+                        print(f"[GGUF] Strategy A: downloading {asset_url} ...", flush=True)
+                        urllib.request.urlretrieve(asset_url, str(arc_path))
+                        if asset_name.endswith(".zip"):
+                            with zipfile.ZipFile(arc_path, "r") as zf:
+                                zf.extractall(dl_dir)
+                        else:
+                            with tarfile.open(arc_path, "r:*") as tf:
+                                tf.extractall(dl_dir)
+                        q_bins = list(dl_dir.rglob("llama-quantize"))
+                        if q_bins:
+                            q_bin = q_bins[0]
+                            q_bin.chmod(0o755)
+                            q_env = os.environ.copy()
+                            q_env["LD_LIBRARY_PATH"] = str(q_bin.parent) + (":" + q_env["LD_LIBRARY_PATH"] if q_env.get("LD_LIBRARY_PATH") else "")
+                            subprocess.run([str(q_bin), str(f16_gguf), str(target_gguf), "Q4_K_M"], env=q_env, check=True)
+                            quant_ok = target_gguf.exists() and target_gguf.stat().st_size > 500_000_000
+                except Exception as exc:
+                    print(f"[GGUF] Strategy A fallback triggered: {exc}", flush=True)
+
+                # Strategy B: Build static CPU llama-quantize via CMake
+                if not quant_ok:
+                    try:
+                        print("[GGUF] Strategy B: compiling static CPU llama-quantize ...", flush=True)
+                        bld_dir = llama_dir / "build"
+                        subprocess.run(
+                            [
+                                "cmake", "-S", str(llama_dir), "-B", str(bld_dir),
+                                "-DGGML_CUDA=OFF", "-DLLAMA_CURL=OFF", "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_BUILD_TYPE=Release",
+                            ],
+                            check=True,
+                        )
+                        subprocess.run(
+                            ["cmake", "--build", str(bld_dir), "--target", "llama-quantize", "-j", "4"],
+                            check=True,
+                        )
+                        q_bins = list(bld_dir.rglob("llama-quantize"))
+                        if q_bins:
+                            q_bins[0].chmod(0o755)
+                            subprocess.run([str(q_bins[0]), str(f16_gguf), str(target_gguf), "Q4_K_M"], check=True)
+                            quant_ok = target_gguf.exists() and target_gguf.stat().st_size > 500_000_000
+                    except Exception as exc:
+                        print(f"[GGUF] Strategy B fallback triggered: {exc}", flush=True)
+
+                # Strategy C: Fallback cleanly to direct Q8_0 GGUF via Python converter
+                if not quant_ok:
+                    print("[GGUF] Strategy C: exporting Q8_0 GGUF via convert_hf_to_gguf.py ...", flush=True)
+                    target_gguf = out_dir / f"vn_retailsql_qwen25_coder_{model_tag}_q8_0.gguf"
+                    q_upper = "Q8_0"
+                    subprocess.run(
+                        [sys.executable, str(llama_dir / "convert_hf_to_gguf.py"), str(merged_dir), "--outfile", str(target_gguf), "--outtype", "q8_0"],
+                        env=conv_env,
+                        check=True,
+                    )
+            else:
+                subprocess.run(
+                    [sys.executable, str(llama_dir / "convert_hf_to_gguf.py"), str(merged_dir), "--outfile", str(target_gguf), "--outtype", quant_type.lower()],
+                    env=conv_env,
+                    check=True,
+                )
+
+        assert target_gguf.exists() and target_gguf.stat().st_size > 500_000_000, f"Invalid GGUF output: {target_gguf}"
+        with target_gguf.open("rb") as fh:
+            assert fh.read(4) == b"GGUF", f"Missing GGUF magic header in {target_gguf}"
+
+        modelfile_path = out_dir / f"Modelfile.vn_retailsql_{model_tag}"
+        modelfile_txt = (
+            f"FROM ./{target_gguf.name}\n"
+            'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n"""\n'
+            "PARAMETER temperature 0\n"
+            "PARAMETER num_ctx 3072\n"
+            "PARAMETER num_gpu 99\n"
+            'PARAMETER stop "<|im_end|>"\n'
+            'PARAMETER stop "<|endoftext|>"\n'
+        )
+        modelfile_path.write_text(modelfile_txt, encoding="utf-8")
+        gguf_size = target_gguf.stat().st_size
+        gguf_sha = _sha256_file(target_gguf)
+        print(f"GGUF_EXPORT_READY {target_gguf} {gguf_size} SHA256={gguf_sha}", flush=True)
+        return {
+            "gguf_file": str(target_gguf),
+            "quantization": q_upper,
+            "size_bytes": gguf_size,
+            "sha256": gguf_sha,
+            "modelfile": str(modelfile_path),
+        }
+    finally:
+        shutil.rmtree(work_tmp, ignore_errors=True)
+        shutil.rmtree(llama_dir, ignore_errors=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Run VN-Text2SQL Tier 1+2+3 GPU evaluation & Mixed-Domain QLoRA v2.")
     ap.add_argument(
@@ -103,6 +298,24 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--eval-steps", type=int, default=35)
+    ap.add_argument(
+        "--lora-r",
+        type=int,
+        default=0,
+        help="LoRA rank (0 auto-selects r=32 for <=3B SLMs and r=16 for 7B+).",
+    )
+    ap.add_argument(
+        "--train-batch-size",
+        type=int,
+        default=0,
+        help="Per-device train batch size (0 auto-selects 2 for <=3B SLMs and 1 for 7B+).",
+    )
+    ap.add_argument(
+        "--export-gguf",
+        choices=["none", "q4_k_m", "q8_0", "f16"],
+        default="none",
+        help="Optional post-training CPU float16 LoRA merge + GGUF quantization export for local Ollama.",
+    )
     ap.add_argument(
         "--skip-stage1",
         action="store_true",
@@ -141,24 +354,42 @@ def main() -> None:
     compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
     gpu_name = torch.cuda.get_device_name(0)
     resolved_adapter = resolve_reused_adapter_dir(args.reuse_adapter_dir, out_dir=out_dir, project_root=ROOT)
+    if resolved_adapter is not None and (resolved_adapter / "adapter_config.json").exists():
+        acfg = json.loads((resolved_adapter / "adapter_config.json").read_text(encoding="utf-8"))
+        acfg_base = str(acfg.get("base_model_name_or_path") or "").strip().lower()
+        if acfg_base and acfg_base != args.base_model.strip().lower():
+            print(
+                f"IGNORING_MISMATCHED_ADAPTER -> {resolved_adapter} (base={acfg_base} != {args.base_model}); training fresh.",
+                flush=True,
+            )
+            resolved_adapter = None
     skip_msvi = bool(args.skip_msvi or args.msvi_mode == "skip" or (args.msvi_mode == "auto" and resolved_adapter is not None))
+    base_low = args.base_model.lower()
+    is_small_model = any(sz in base_low for sz in ("0.5b", "1.5b", "1.7b", "2b", "3b"))
+    model_tag = "3b" if "3b" in base_low else ("1.5b" if "1.5b" in base_low else "7b")
+    eff_lora_r = args.lora_r if args.lora_r > 0 else (32 if is_small_model else 16)
+    eff_lora_alpha = 2 * eff_lora_r
+    eff_train_bs = args.train_batch_size if args.train_batch_size > 0 else (2 if is_small_model else 1)
+    eff_grad_accum = max(1, 16 // eff_train_bs)
     print(
         f"GPU={gpu_name} (sm_{cap_major}{cap_minor}) | dtype={compute_dtype} | out_dir={out_dir} | "
-        f"reused_adapter={resolved_adapter} | skip_msvi={skip_msvi}",
+        f"model_tag={model_tag} | lora_r={eff_lora_r} | train_bs={eff_train_bs}x{eff_grad_accum} | "
+        f"reused_adapter={resolved_adapter} | skip_msvi={skip_msvi} | export_gguf={args.export_gguf}",
         flush=True,
     )
 
-    # Ensure MultiSpider-VI payload (dev_vi, tables_vi, train_vi, 20 SQLite DBs) is present
+    # Ensure MultiSpider-VI JSONs (for Mixed-Domain QLoRA v2 dataset) & 20 SQLite DBs (when MSVI eval runs) are present
     ms_dir = ROOT / "benchmarks" / "multispider_vi"
-    if not skip_msvi:
+    need_msvi_json = resolved_adapter is None or not skip_msvi
+    if need_msvi_json:
         n_dbs = len(list((ms_dir / "databases").glob("*/*.sqlite"))) if (ms_dir / "databases").exists() else 0
         if not (
             (ms_dir / "dev_vi.json").exists()
             and (ms_dir / "tables_vi.json").exists()
             and (ms_dir / "train_vi.json").exists()
-            and n_dbs >= 20
+            and (skip_msvi or n_dbs >= 20)
         ):
-            print("Downloading official MultiSpider-VI dataset + 20 SQLite DBs...", flush=True)
+            print("Downloading official MultiSpider-VI dataset...", flush=True)
             subprocess.run([sys.executable, str(ROOT / "scripts" / "vn_text2sql" / "download_multispider_vi.py")], cwd=str(ROOT), check=True)
 
     # Build leak-free Mixed-Domain QLoRA v2 dataset when training will run
@@ -539,7 +770,7 @@ def main() -> None:
         )
         return ev
 
-    def eval_retailsql_b5_plus(hf_model, label: str, use_few_shots: bool = True):
+    def eval_retailsql_b5_plus(hf_model, label: str, use_few_shots: bool = True, force_direct_sql: bool = False):
         """Evaluate VN-RetailSQL (78/78) cleanly in depth waves so multi-turn turns use predicted prior SQL."""
         t0 = time.monotonic()
         cfg = get_ablation_config("B5_PLUS")
@@ -584,7 +815,13 @@ def main() -> None:
                 ret = pg_ret.retrieve(
                     ret_query, top_k=cfg.schema_top_k, use_fk_graph=True, use_glossary=True, use_value_linking=True, use_cost_routing=True
                 )
-                comp = estimate_query_complexity(ex.question_vi, linked_tables=ret.tables, complex_k=args.sc_k, extra_complex_k=args.sc_k)
+                comp = estimate_query_complexity(
+                    ex.question_vi,
+                    linked_tables=ret.tables,
+                    complex_k=1 if force_direct_sql else args.sc_k,
+                    extra_complex_k=1 if force_direct_sql else args.sc_k,
+                )
+                use_plan = False if force_direct_sql else comp.use_decomposed_plan
                 fshots = pg_fs.retrieve(eff_q, top_k=cfg.few_shot_k) if (use_few_shots and prev_pair is None) else []
                 p_spec = PromptSpec(
                     use_schema_retrieval=True,
@@ -594,7 +831,7 @@ def main() -> None:
                     use_few_shots=bool(fshots),
                     use_annotations=True,
                     minimal_join_rules=True,
-                    use_decomposed_plan=comp.use_decomposed_plan,
+                    use_decomposed_plan=use_plan,
                 )
                 msgs = pg_pb.build_generation_messages(
                     ex.question_vi if prev_pair is not None else eff_q,
@@ -750,9 +987,9 @@ def main() -> None:
         )
         return ordered
 
-    # === STAGE 1: TIER 1 + TIER 2 (Base 7B with B5_plus) ===
-    msvi_out = out_dir / "eval_multispider_vi_100_tier123_7b.json"
-    retail_out = out_dir / "colab_preds_vn_retailsql_tier123_7b_test.json"
+    # === STAGE 1: TIER 1 + TIER 2 (Base model with B5_plus) ===
+    msvi_out = out_dir / f"eval_multispider_vi_100_tier123_{model_tag}.json"
+    retail_out = out_dir / f"colab_preds_vn_retailsql_tier123_{model_tag}_test.json"
     msvi_report = (
         json.loads(msvi_out.read_text(encoding="utf-8"))
         if msvi_out.exists()
@@ -796,7 +1033,7 @@ def main() -> None:
         print(f"CHECKPOINT_STAGE1_SAVED -> {msvi_out} & {retail_out}", flush=True)
 
     # === STAGE 2: TIER 3 MIXED-DOMAIN QLORA V2 + TIER 4 RELATIONAL/ACCOUNTING GUARD ===
-    adapter_dir = out_dir / "b6_mixed_adapter"
+    adapter_dir = out_dir / ("b6_mixed_adapter" if model_tag == "7b" else f"b6_{model_tag}_adapter")
     if resolved_adapter is not None:
         peft_model = PeftModel.from_pretrained(base_model, str(resolved_adapter))
         peft_model.eval()
@@ -839,8 +1076,8 @@ def main() -> None:
         base_model.enable_input_require_grads()
 
         lora_cfg = LoraConfig(
-            r=16,
-            lora_alpha=32,
+            r=eff_lora_r,
+            lora_alpha=eff_lora_alpha,
             lora_dropout=0.05,
             bias="none",
             task_type="CAUSAL_LM",
@@ -853,15 +1090,15 @@ def main() -> None:
         peft_model.print_trainable_parameters()
         print(f"VRAM before train: {torch.cuda.memory_allocated()/1024**3:.2f} GiB | train={len(train_ds)} | val={len(val_ds)}", flush=True)
 
-        est_total_steps = max(1, (len(train_ds) * max(1, int(args.epochs))) // 16)
+        est_total_steps = max(1, (len(train_ds) * max(1, int(args.epochs))) // (eff_train_bs * eff_grad_accum))
         tr_kwargs = dict(
-            output_dir=str(out_dir / "b6_mixed_v2_ckpt"),
+            output_dir=str(out_dir / f"b6_{model_tag}_v2_ckpt"),
             num_train_epochs=args.epochs,
-            per_device_train_batch_size=1,
+            per_device_train_batch_size=eff_train_bs,
             per_device_eval_batch_size=1,
             eval_accumulation_steps=1,
             prediction_loss_only=True,
-            gradient_accumulation_steps=16,
+            gradient_accumulation_steps=eff_grad_accum,
             learning_rate=args.lr,
             lr_scheduler_type="cosine",
             warmup_steps=max(1, int(round(0.08 * est_total_steps))),
@@ -929,10 +1166,17 @@ def main() -> None:
         peft_model.eval()
 
         retail_preds["training_metadata"] = {
+            "base_model": args.base_model,
+            "model_tag": model_tag,
             "method": (
-                f"Mixed-Domain QLoRA v2 (Completion-Only Loss, max_seq_len={args.max_seq_len}, "
+                f"Mixed-Domain QLoRA v3 (Dual-Mode Completion-Only Loss, r={eff_lora_r}, alpha={eff_lora_alpha}, "
+                f"bs={eff_train_bs}x{eff_grad_accum}, max_seq_len={args.max_seq_len}, "
                 f"retail_repeat={args.retail_repeat}, Repair+FS+ChatML, lr={args.lr}, {args.epochs} epochs, best eval_loss ckpt)"
             ),
+            "lora_r": eff_lora_r,
+            "lora_alpha": eff_lora_alpha,
+            "train_batch_size": eff_train_bs,
+            "grad_accum": eff_grad_accum,
             "gpu_name": gpu_name,
             "train_examples": n_tr_ex,
             "val_examples": n_va_ex,
@@ -943,10 +1187,14 @@ def main() -> None:
             "eval_metrics": eval_metrics_clean,
         }
 
-    # Evaluate B6_mixed v2 on MultiSpider-VI (unless skip_msvi) AND VN-RetailSQL (78 test) with Tier 4 Guards
+    # Evaluate B6_mixed v2 (direct B5 mode, CoT B5+ mode, and Few-Shot mode) on VN-RetailSQL (78 test) with Tier 4 Guards
     if not skip_msvi:
         msvi_report["configs"]["B6_mixed_v2_plus_zs"] = eval_msvi_b5_plus(peft_model, "B6_mixed_v2_plus_zs")
         _clear_cuda()
+    retail_preds["configs"]["B6_direct"] = eval_retailsql_b5_plus(
+        peft_model, "B6_direct", use_few_shots=False, force_direct_sql=True
+    )
+    _clear_cuda()
     retail_preds["configs"]["B6_mixed_v2"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_v2", use_few_shots=False)
     _clear_cuda()
     retail_preds["configs"]["B6_mixed_v2_fs"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_v2_fs", use_few_shots=True)
@@ -956,7 +1204,7 @@ def main() -> None:
         msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
     retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    zip_path = out_dir / "tier123_colab_outputs.zip"
+    zip_path = out_dir / ("tier123_colab_outputs.zip" if model_tag == "7b" else f"tier123_{model_tag}_outputs.zip")
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         if msvi_out.exists():
             zf.write(msvi_out, arcname=msvi_out.name)
@@ -964,10 +1212,28 @@ def main() -> None:
     sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     print(f"TIER123_ZIP_READY {zip_path} {zip_path.stat().st_size} SHA256={sha}", flush=True)
 
+    adapter_src = resolved_adapter if (resolved_adapter is not None and not adapter_dir.exists()) else adapter_dir
     if adapter_dir.exists():
-        adapter_zip = out_dir / "b6_mixed_adapter.zip"
+        adapter_zip = out_dir / ("b6_mixed_adapter.zip" if model_tag == "7b" else f"b6_{model_tag}_adapter.zip")
         adapter_sha = _zip_directory(adapter_dir, adapter_zip)
         print(f"ADAPTER_ZIP_READY {adapter_zip} {adapter_zip.stat().st_size} SHA256={adapter_sha}", flush=True)
+
+    if args.export_gguf != "none" and adapter_src.exists():
+        del peft_model, base_model
+        _clear_cuda()
+        gguf_info = export_merged_gguf(
+            args.base_model,
+            adapter_src,
+            out_dir,
+            args.export_gguf,
+            model_tag,
+        )
+        retail_preds.setdefault("training_metadata", {})["gguf_export"] = gguf_info
+        retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            if msvi_out.exists():
+                zf.write(msvi_out, arcname=msvi_out.name)
+            zf.write(retail_out, arcname=retail_out.name)
 
 
 if __name__ == "__main__":

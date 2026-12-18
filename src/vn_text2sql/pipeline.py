@@ -182,8 +182,12 @@ class PipelineResult:
     answer_vi: str = ""
     linked_tables: list[str] = field(default_factory=list)
     linked_columns: list[str] = field(default_factory=list)
+    referenced_tables: list[str] = field(default_factory=list)
     glossary_terms: list[str] = field(default_factory=list)
     value_hints: list[str] = field(default_factory=list)
+    semantic_valid: bool = True
+    sanity_valid: bool = True
+    sanity_warning: str | None = None
     prompt_chars: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -519,6 +523,10 @@ class Text2SQLPipeline:
         err_cat: str | None = None
         err_msg: str | None = None
         ref_cols: list[str] = []
+        ref_tables: list[str] = []
+        semantic_valid = False
+        sanity_valid = True
+        sanity_warning: str | None = None
 
         max_attempts = 1 + (cfg.max_repairs if cfg.use_explain_repair else 0)
         for attempt in range(max_attempts):
@@ -552,6 +560,7 @@ class Text2SQLPipeline:
                 candidate_sql = ast_res.normalized_sql or candidate_sql
                 ast_valid = True
                 ref_cols = list(ast_res.referenced_columns)
+                ref_tables = list(ast_res.referenced_tables)
 
             if cfg.use_explain_repair and self.executor is not None:
                 exp_res = self.executor.explain_sql(candidate_sql)
@@ -597,9 +606,17 @@ class Text2SQLPipeline:
                         if new_sql:
                             candidate_sql = new_sql
                         continue
+                    semantic_valid = False
                     final_sql = candidate_sql
                     break
 
+            if cfg.use_ast_guard and not cfg.use_explain_repair:
+                sem_res_no_rep = validate_sql_semantics(
+                    candidate_sql, question_vi, self.catalog, fk_graph=self.fk_graph
+                )
+                semantic_valid = bool(sem_res_no_rep.valid)
+            else:
+                semantic_valid = True
             err_cat = None
             err_msg = None
             final_sql = candidate_sql
@@ -630,12 +647,14 @@ class Text2SQLPipeline:
                     alt_ok = True
                     alt_norm = alt_sql
                     alt_cols: list[str] = ref_cols
+                    alt_tables: list[str] = ref_tables
                     if cfg.use_ast_guard:
                         alt_ast = validate_sql_ast(alt_sql, self.catalog, enforce_limit=cfg.enforce_limit)
                         alt_ok = alt_ast.valid
                         if alt_ok:
                             alt_norm = alt_ast.normalized_sql or alt_sql
                             alt_cols = list(alt_ast.referenced_columns)
+                            alt_tables = list(alt_ast.referenced_tables)
                     if alt_ok:
                         alt_exp = self.executor.explain_sql(alt_norm)
                         alt_ok = alt_exp.ok
@@ -653,9 +672,145 @@ class Text2SQLPipeline:
                         if alt_exec.ok and alt_exec.row_count > 0:
                             final_sql = alt_norm
                             ref_cols = alt_cols
+                            ref_tables = alt_tables
                             prefetched_exec = alt_exec
 
-            # Stage 6b.2: Post-Execution Sanity Oracle (1 bounded pass for non-empty result anomalies)
+        # Stage 6b.1: Asymmetric Zero-Shot Clean Rescue (triggered only when primary few-shot trajectory failed)
+        primary_empty_only = (
+            ast_valid
+            and err_cat is None
+            and semantic_valid
+            and execute
+            and prefetched_exec is not None
+            and prefetched_exec.ok
+            and prefetched_exec.row_count == 0
+        )
+        primary_failed = (
+            (not ast_valid)
+            or (err_cat is not None)
+            or (not semantic_valid)
+            or (execute and prefetched_exec is not None and (not prefetched_exec.ok or prefetched_exec.row_count == 0))
+        )
+        if (
+            cfg.use_ast_guard
+            and cfg.use_explain_repair
+            and cfg.use_few_shots
+            and cfg.use_schema_retrieval
+            and prev_turn_pair is None
+            and primary_failed
+        ):
+            zs_retrieval = self.retriever.retrieve(
+                effective_q,
+                top_k=min(7, cfg.schema_top_k),
+                use_fk_graph=cfg.use_fk_graph,
+                use_glossary=cfg.use_glossary,
+                use_value_linking=cfg.use_value_linking,
+                use_cost_routing=cfg.use_cost_routing,
+            )
+            zs_spec = PromptSpec(
+                use_schema_retrieval=cfg.use_schema_retrieval,
+                use_fk_graph=cfg.use_fk_graph,
+                use_glossary=cfg.use_glossary,
+                use_value_linking=cfg.use_value_linking,
+                use_few_shots=False,
+                use_annotations=cfg.use_annotations,
+                minimal_join_rules=cfg.use_minimal_join_rules,
+                use_decomposed_plan=eff_decomposed_plan,
+            )
+            zs_msgs = self.prompt_builder.build_generation_messages(
+                prompt_question,
+                spec=zs_spec,
+                retrieval=zs_retrieval,
+                few_shots=[],
+                evidence=evidence,
+                previous_turn=None,
+            )
+            zs_resp = active_llm.generate(zs_msgs, json_mode=True, temperature=0.0)
+            total_p_toks += zs_resp.prompt_tokens
+            total_c_toks += zs_resp.completion_tokens
+            zs_sql = extract_sql_from_llm_output(zs_resp.text)
+            zs_accepted = False
+            for zs_attempt in range(2):
+                if not zs_sql:
+                    break
+                z_ast = validate_sql_ast(zs_sql, self.catalog, enforce_limit=cfg.enforce_limit)
+                if not z_ast.valid:
+                    z_cat = z_ast.error_category or "ast_invalid"
+                    z_msg = z_ast.error_message or "AST validation failed"
+                else:
+                    zs_norm = z_ast.normalized_sql or zs_sql
+                    z_cat = None
+                    z_msg = None
+                    if self.executor is not None:
+                        z_exp = self.executor.explain_sql(zs_norm)
+                        if not z_exp.ok:
+                            z_cat = z_exp.error_category or "explain_error"
+                            z_msg = z_exp.error_message or "EXPLAIN failed"
+                    if z_cat is None:
+                        z_sem = validate_sql_semantics(
+                            zs_norm, question_vi, self.catalog, fk_graph=self.fk_graph
+                        )
+                        if not z_sem.valid:
+                            z_cat = z_sem.error_category or "semantic_ast_mismatch"
+                            z_msg = z_sem.error_message or "Truy vấn chưa khớp ngữ nghĩa câu hỏi."
+                    if z_cat is None:
+                        zs_exec = self.executor.execute_sql(zs_norm) if (execute and self.executor is not None) else None
+                        strictly_better = (
+                            (not primary_empty_only and (zs_exec is None or zs_exec.ok))
+                            or (primary_empty_only and zs_exec is not None and zs_exec.ok and zs_exec.row_count > 0)
+                        )
+                        if strictly_better:
+                            final_sql = zs_norm
+                            ast_valid = True
+                            semantic_valid = True
+                            err_cat = None
+                            err_msg = None
+                            ref_cols = list(z_ast.referenced_columns)
+                            ref_tables = list(z_ast.referenced_tables)
+                            if zs_exec is not None:
+                                prefetched_exec = zs_exec
+                            messages = zs_msgs
+                            zs_accepted = True
+                            repair_trace.append(
+                                {
+                                    "attempt": repairs_used,
+                                    "stage": "zero_shot_rescue",
+                                    "ok": True,
+                                    "rows_after": zs_exec.row_count if zs_exec is not None else None,
+                                    "sql": zs_norm,
+                                }
+                            )
+                        break
+                if zs_attempt == 0 and cfg.max_repairs > 0 and z_cat:
+                    repairs_used += 1
+                    z_rep_msgs = self.prompt_builder.build_repair_messages(zs_msgs, zs_sql, z_cat, z_msg or z_cat)
+                    z_rep = active_llm.generate(z_rep_msgs, json_mode=True, temperature=0.0)
+                    total_p_toks += z_rep.prompt_tokens
+                    total_c_toks += z_rep.completion_tokens
+                    zs_sql = extract_sql_from_llm_output(z_rep.text)
+                    continue
+                break
+            if not zs_accepted:
+                repair_trace.append(
+                    {
+                        "attempt": repairs_used,
+                        "stage": "zero_shot_rescue",
+                        "ok": False,
+                        "sql": zs_sql,
+                    }
+                )
+
+        # Stage 6b.2: Post-Execution Sanity Oracle (1 bounded pass for non-empty result anomalies)
+        if (
+            execute
+            and cfg.use_ast_guard
+            and cfg.use_explain_repair
+            and cfg.max_repairs > 0
+            and self.executor is not None
+            and final_sql
+            and ast_valid
+            and err_cat is None
+        ):
             if prefetched_exec is None:
                 prefetched_exec = self.executor.execute_sql(final_sql)
             if prefetched_exec.ok and prefetched_exec.row_count > 0:
@@ -669,6 +824,7 @@ class Text2SQLPipeline:
                 if not sanity_res.valid:
                     s_cat = sanity_res.error_category or "execution_sanity"
                     s_msg = sanity_res.error_message or "Result shape anomaly detected"
+                    sanity_fixed = False
                     repair_trace.append(
                         {
                             "attempt": repairs_used,
@@ -697,12 +853,14 @@ class Text2SQLPipeline:
                         alt_ok = True
                         alt_norm = alt_sql
                         alt_cols = ref_cols
+                        alt_tables = ref_tables
                         if cfg.use_ast_guard:
                             alt_ast = validate_sql_ast(alt_sql, self.catalog, enforce_limit=cfg.enforce_limit)
                             alt_ok = alt_ast.valid
                             if alt_ok:
                                 alt_norm = alt_ast.normalized_sql or alt_sql
                                 alt_cols = list(alt_ast.referenced_columns)
+                                alt_tables = list(alt_ast.referenced_tables)
                                 alt_ok = validate_sql_semantics(
                                     alt_norm, question_vi, self.catalog, fk_graph=self.fk_graph
                                 ).valid
@@ -733,18 +891,27 @@ class Text2SQLPipeline:
                             if alt_exec.ok and alt_exec.row_count > 0 and sanity_after:
                                 final_sql = alt_norm
                                 ref_cols = alt_cols
+                                ref_tables = alt_tables
                                 prefetched_exec = alt_exec
+                                sanity_fixed = True
+                    if not sanity_fixed:
+                        sanity_valid = False
+                        sanity_warning = s_msg
 
-        # Stage 6c: Execution-Guided Self-Consistency Voting (when K > 1 on complex queries)
+        # Stage 6c: Deterministic Dual-Prompt Execution Arbitration (DDPEA) + Bounded Voting (K > 1)
+        active_model_low = str(getattr(active_llm, "model_name", "") or "").lower()
+        is_small_slm = any(sz in active_model_low for sz in ("0.5b", "1.5b", "1.7b", "2b", "3b"))
         if (
             execute
             and eff_k > 1
             and self.executor is not None
             and final_sql
             and ((not cfg.use_ast_guard) or (ast_valid and err_cat is None))
+            and not (is_small_slm and prev_turn_pair is not None)
         ):
             if prefetched_exec is None:
                 prefetched_exec = self.executor.execute_sql(final_sql)
+            sig_0 = _canonical_result_signature(prefetched_exec.rows if prefetched_exec.ok else [])
             voted_pool: list[dict[str, Any]] = [
                 {
                     "idx": 0,
@@ -752,28 +919,61 @@ class Text2SQLPipeline:
                     "ok": bool(prefetched_exec.ok),
                     "rows": prefetched_exec.rows if prefetched_exec.ok else [],
                     "columns": prefetched_exec.columns if prefetched_exec.ok else [],
+                    "ref_tables": ref_tables,
                     "ref_cols": ref_cols,
                     "exec_res": prefetched_exec,
                 }
             ]
             for cand_idx in range(1, eff_k):
-                sc_resp = active_llm.generate(
-                    messages,
-                    json_mode=True,
-                    temperature=cfg.self_consistency_temp,
-                )
+                if cand_idx == 1 and cfg.use_few_shots and cfg.use_schema_retrieval and prev_turn_pair is None:
+                    ddpea_ret = self.retriever.retrieve(
+                        effective_q,
+                        top_k=min(7, cfg.schema_top_k),
+                        use_fk_graph=cfg.use_fk_graph,
+                        use_glossary=cfg.use_glossary,
+                        use_value_linking=cfg.use_value_linking,
+                        use_cost_routing=cfg.use_cost_routing,
+                    )
+                    ddpea_spec = PromptSpec(
+                        use_schema_retrieval=cfg.use_schema_retrieval,
+                        use_fk_graph=cfg.use_fk_graph,
+                        use_glossary=cfg.use_glossary,
+                        use_value_linking=cfg.use_value_linking,
+                        use_few_shots=False,
+                        use_annotations=cfg.use_annotations,
+                        minimal_join_rules=cfg.use_minimal_join_rules,
+                        use_decomposed_plan=False,
+                    )
+                    ddpea_msgs = self.prompt_builder.build_generation_messages(
+                        prompt_question,
+                        spec=ddpea_spec,
+                        retrieval=ddpea_ret,
+                        few_shots=[],
+                        evidence=evidence,
+                        previous_turn=None,
+                    )
+                    sc_resp = active_llm.generate(ddpea_msgs, json_mode=True, temperature=0.0)
+                else:
+                    sc_temp = 0.15 if is_small_slm else cfg.self_consistency_temp
+                    sc_resp = active_llm.generate(
+                        messages,
+                        json_mode=True,
+                        temperature=sc_temp,
+                    )
                 total_p_toks += sc_resp.prompt_tokens
                 total_c_toks += sc_resp.completion_tokens
                 sc_sql = extract_sql_from_llm_output(sc_resp.text)
                 if not sc_sql:
                     continue
                 sc_norm = sc_sql
+                sc_ref_tables = ref_tables
                 sc_ref_cols = ref_cols
                 if cfg.use_ast_guard:
                     sc_ast = validate_sql_ast(sc_sql, self.catalog, enforce_limit=cfg.enforce_limit)
                     if not sc_ast.valid:
                         continue
                     sc_norm = sc_ast.normalized_sql or sc_sql
+                    sc_ref_tables = list(sc_ast.referenced_tables)
                     sc_ref_cols = list(sc_ast.referenced_columns)
                     sc_sem = validate_sql_semantics(sc_norm, question_vi, self.catalog, fk_graph=self.fk_graph)
                     if not sc_sem.valid:
@@ -794,15 +994,27 @@ class Text2SQLPipeline:
                             "ok": True,
                             "rows": sc_exec.rows,
                             "columns": sc_exec.columns,
+                            "ref_tables": sc_ref_tables,
                             "ref_cols": sc_ref_cols,
                             "exec_res": sc_exec,
                         }
                     )
+                    if (
+                        cand_idx == 1
+                        and cfg.use_few_shots
+                        and prev_turn_pair is None
+                        and len(sig_0) > 0
+                        and _canonical_result_signature(sc_exec.rows) == sig_0
+                    ):
+                        break
             if len(voted_pool) > 1:
                 winner = select_candidate_by_execution_voting(voted_pool)
                 final_sql = winner["sql"]
+                ref_tables = winner.get("ref_tables", ref_tables)
                 ref_cols = winner["ref_cols"]
                 prefetched_exec = winner["exec_res"]
+                sanity_valid = True
+                sanity_warning = None
                 repair_trace.append(
                     {
                         "attempt": repairs_used,
@@ -846,8 +1058,12 @@ class Text2SQLPipeline:
             answer_vi=answer_vi,
             linked_tables=linked_tables,
             linked_columns=ref_cols,
+            referenced_tables=ref_tables,
             glossary_terms=glossary_terms,
             value_hints=value_hints,
+            semantic_valid=semantic_valid,
+            sanity_valid=sanity_valid,
+            sanity_warning=sanity_warning,
             prompt_chars=prompt_chars,
             prompt_tokens=total_p_toks,
             completion_tokens=total_c_toks,

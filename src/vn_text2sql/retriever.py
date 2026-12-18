@@ -401,9 +401,26 @@ _FEW_SHOT_DIM_SIGNALS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+_FEW_SHOT_STRUCT_SIGNALS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("top_n", ("top ", "cao nhat", "thap nhat", "lon nhat", "nho nhat", "it nhat", "nhieu nhat", "ban chay")),
+    ("ranking", ("xep hang", "rank", "thu hang")),
+    ("ratio_share", ("ty le", "ti le", "ty trong", "phan tram", "%")),
+    ("comparison", ("so sanh", "chenh lech", "tang truong", "thang truoc")),
+    ("avg_basket", ("trung binh", "binh quan", "gia tri don")),
+)
+
+
 def _extract_dim_signals(norm_text: str) -> set[str]:
     hits: set[str] = set()
     for tag, phrases in _FEW_SHOT_DIM_SIGNALS:
+        if any(p in norm_text for p in phrases):
+            hits.add(tag)
+    return hits
+
+
+def _extract_struct_signals(norm_text: str) -> set[str]:
+    hits: set[str] = set()
+    for tag, phrases in _FEW_SHOT_STRUCT_SIGNALS:
         if any(p in norm_text for p in phrases):
             hits.add(tag)
     return hits
@@ -419,6 +436,8 @@ class DynamicFewShotRetriever:
             for ex in self.examples
         ]
         self._doc_dims = [_extract_dim_signals(_canonicalize_retrieval_text(ex.question_vi)) for ex in self.examples]
+        self._doc_structs = [_extract_struct_signals(_canonicalize_retrieval_text(ex.question_vi)) for ex in self.examples]
+        self._doc_is_cte = [bool(re.search(r"^\s*with\b", ex.gold_sql or "", re.IGNORECASE)) for ex in self.examples]
         self._bm25 = _BM25Index([_tokenize_vi(d) for d in self.docs]) if self.docs else None
         self._vec = TfidfVectorizer(ngram_range=(1, 2), min_df=1) if self.docs else None
         self._mat = self._vec.fit_transform(self.docs) if (self._vec and self.docs) else None
@@ -428,18 +447,33 @@ class DynamicFewShotRetriever:
             return []
         q_norm = _canonicalize_retrieval_text(question_vi)
         q_dims = _extract_dim_signals(q_norm)
+        q_structs = _extract_struct_signals(q_norm)
+        is_simple_q = not q_structs and len(q_dims) <= 1
         bm25_raw = self._bm25.score_all(_tokenize_vi(q_norm))
         bm25_norm = bm25_raw / max(1e-9, float(np.max(bm25_raw))) if np.max(bm25_raw) > 0 else bm25_raw
         tfidf_sim = cosine_similarity(self._vec.transform([q_norm]), self._mat).ravel()
         combined = 0.50 * bm25_norm + 0.50 * tfidf_sim
 
-        if q_dims:
-            for i, d_dims in enumerate(self._doc_dims):
+        for i, d_dims in enumerate(self._doc_dims):
+            extra_dims = d_dims - q_dims
+            if q_dims:
                 shared = len(q_dims & d_dims)
                 if shared:
                     combined[i] += 0.30 * (shared / len(q_dims))
-                if "monthly_trend" in d_dims and "monthly_trend" not in q_dims:
-                    combined[i] -= 0.15
+                if extra_dims:
+                    combined[i] -= 0.14 * len(extra_dims)
+            elif extra_dims & {"store", "channel", "monthly_trend"}:
+                combined[i] -= 0.14 * len(extra_dims & {"store", "channel", "monthly_trend"})
+            if "monthly_trend" in d_dims and "monthly_trend" not in q_dims:
+                combined[i] -= 0.15
+
+            d_structs = self._doc_structs[i]
+            if q_structs:
+                shared_s = len(q_structs & d_structs)
+                if shared_s:
+                    combined[i] += 0.22 * (shared_s / len(q_structs))
+            elif self._doc_is_cte[i] and is_simple_q:
+                combined[i] -= 0.10
 
         ranked_idxs = np.argsort(-combined)
         limit = max(1, int(top_k))

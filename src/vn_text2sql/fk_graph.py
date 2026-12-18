@@ -286,6 +286,10 @@ class ForeignKeyGraph:
                 if edge.note:
                     line += f"  -- {edge.note}"
                 hints.append(line)
+        if "sales.returns" in selected and "sales.invoice_items" in selected:
+            hints.append(
+                "sales.returns.(invoice_id, line_no) = sales.invoice_items.(invoice_id, line_no)  -- Composite FK: luôn nối đủ CẢ invoice_id VÀ line_no"
+            )
         return "\n".join(hints)
 
     def summary(self) -> dict[str, object]:

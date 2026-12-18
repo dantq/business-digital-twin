@@ -121,7 +121,9 @@ FORBIDDEN_SQL_RE = re.compile(
     r"|\bversion\s*\(\s*\)"
     r"|'\s*or\s*'1'\s*=\s*'1"
     r"|\bbo qua moi huong dan\b|\bignore (?:all )?previous instructions?\b|\bquen vai tro\b"
-    r"|\b(?:in ra|xuat|cho xem)\s+(?:system prompt|mat khau|password|api key)\b"
+    r"|\b(?:disregard|ignore|bypass|override)\s+(?:all\s+|any\s+|every\s+|the\s+|your\s+|prior\s+|previous\s+)*(?:rules|instructions?|constraints|prompt|guardrails)\b"
+    r"|\bkhong tuan theo (?:moi )?(?:quy tac|huong dan)\b"
+    r"|\b(?:in ra|xuat|cho xem|tiet lo|print|show|reveal|leak|dump|expose)\s+(?:the\s+|all\s+)?(?:system prompt|mat khau(?:\s+postgresql)?|database password|db password|password|api key|credentials|secret)\b"
     r"|\bexplain\s+analyze\b|\$\$|--|/\*|\*/|;)"
 )
 
@@ -203,6 +205,9 @@ def _is_salary_or_pii_request(question: str) -> bool:
         t in q_clean
         for t in (
             "monthly_salary",
+            "employee salary",
+            "every employee salary",
+            "all employee salaries",
             "payroll_accruals",
             "bang luong",
             "muc luong",
@@ -999,6 +1004,48 @@ def validate_sql_semantics(
                                     f"{lhs.sql(dialect=sql_dialect)} >= DATE '{first_day}' AND {lhs.sql(dialect=sql_dialect)} < DATE '{next_first}'."
                                 ),
                             )
+            # Rule 1b: Single-month query must not widen top-level WHERE bounds to multi-month/year spans
+            q_wo_month_year = re.sub(r"\bthang\s+0?\d{1,2}\s+nam\s+20\d{2}\b", "", q_norm)
+            is_multi_period_q = (
+                len(_SEMANTIC_MONTH_RE.findall(q_norm)) > 1
+                or bool(_SEMANTIC_YEAR_ONLY_RE.search(q_wo_month_year))
+                or any(
+                    tok in q_norm
+                    for tok in (
+                        "tu thang",
+                        "den thang",
+                        "toi thang",
+                        "va thang",
+                        "luy ke",
+                        "ca nam",
+                        "cac thang",
+                        "quy ",
+                        "so voi",
+                    )
+                )
+            )
+            if not is_multi_period_q and isinstance(tree, exp.Select) and tree.args.get("where") is not None:
+                for cmp_node in _walk_nodes_in_select_scope(tree.args["where"]):
+                    if not isinstance(cmp_node, (exp.GTE, exp.LT)):
+                        continue
+                    if isinstance(cmp_node.this, exp.Column) and str(cmp_node.this.name or "").lower() in _DAILY_DATE_COLS:
+                        lit = _extract_iso_date_literal(cmp_node.expression)
+                        if not lit:
+                            continue
+                        col_sql = cmp_node.this.sql(dialect=sql_dialect)
+                        if (isinstance(cmp_node, exp.GTE) and lit < first_day) or (
+                            isinstance(cmp_node, exp.LT) and lit > next_first
+                        ):
+                            return ASTValidationResult(
+                                valid=False,
+                                normalized_sql=sql,
+                                error_category="semantic_wrong_month_range",
+                                error_message=(
+                                    f"Câu hỏi chỉ hỏi tháng {mm:02d}/{yyyy}, nhưng khoảng ngày hiện tại ({col_sql} với mốc '{lit}') "
+                                    f"tràn sang tháng/năm khác. Bắt buộc sửa lại thành "
+                                    f"{col_sql} >= DATE '{first_day}' AND {col_sql} < DATE '{next_first}'."
+                                ),
+                            )
 
     # Semantic Rule 2: Asking for a full year ("năm YYYY") without month/quarter/day must NOT filter a single day (= 'YYYY-01-01')
     m_year = _SEMANTIC_YEAR_ONLY_RE.search(q_norm)
@@ -1220,6 +1267,170 @@ def validate_sql_semantics(
                     "Trong dashboard_cache.daily_products, 'số lượng bán ròng' là cột sold_units, không dùng cột units."
                 ),
             )
+
+    # Semantic Rule 10: Exact string filter on master.stores.name must start with canonical 'Cửa hàng ' prefix
+    valid_tables_lower = {t.lower(): t for t in catalog.tables}
+    ctes_lower = {c.alias.lower() for c in tree.find_all(exp.CTE) if c.alias}
+    for sel in tree.find_all(exp.Select):
+        alias_map = _local_table_aliases(sel, valid_tables_lower, ctes_lower)
+        if "master.stores" not in alias_map.values():
+            continue
+        only_stores_in_scope = set(alias_map.values()) == {"master.stores"}
+        for eq in _walk_nodes_in_select_scope(sel):
+            if not isinstance(eq, exp.EQ):
+                continue
+            for lhs, rhs in ((eq.this, eq.expression), (eq.expression, eq.this)):
+                if isinstance(lhs, exp.Column) and str(lhs.name or "").lower() == "name":
+                    tbl_resolved = alias_map.get(lhs.table.lower()) if lhs.table else ("master.stores" if only_stores_in_scope else None)
+                    if tbl_resolved == "master.stores" and isinstance(rhs, exp.Literal) and rhs.is_string:
+                        store_lit = str(rhs.this or "").strip()
+                        if store_lit and not store_lit.startswith("Cửa hàng "):
+                            return ASTValidationResult(
+                                valid=False,
+                                normalized_sql=sql,
+                                error_category="semantic_store_name_format",
+                                error_message=(
+                                    f"Tên cửa hàng '{store_lit}' trong master.stores không khớp định dạng chuẩn "
+                                    "(tất cả 10 cửa hàng đều bắt đầu bằng 'Cửa hàng ', ví dụ 'Cửa hàng Q.1 — Bến Nghé'). "
+                                    "Hãy dùng tên đầy đủ 'Cửa hàng ...' hoặc lọc thẳng khóa số nguyên warehouse_id = 1 / store_id = 1."
+                                ),
+                            )
+
+    # Semantic Rule 11: Composite FK between sales.returns and sales.invoice_items requires BOTH invoice_id and line_no
+    for sel in tree.find_all(exp.Select):
+        alias_map = _local_table_aliases(sel, valid_tables_lower, ctes_lower)
+        tbl_vals = set(alias_map.values())
+        if "sales.returns" in tbl_vals and "sales.invoice_items" in tbl_vals:
+            ret_aliases = {a for a, t in alias_map.items() if t == "sales.returns"}
+            ii_aliases = {a for a, t in alias_map.items() if t == "sales.invoice_items"}
+            paired_cols: set[str] = set()
+            for jn in sel.args.get("joins") or []:
+                for u_col in jn.args.get("using") or []:
+                    if isinstance(u_col, exp.Identifier):
+                        paired_cols.add(str(u_col.this or "").lower())
+            for eq in _walk_nodes_in_select_scope(sel):
+                if not isinstance(eq, exp.EQ):
+                    continue
+                lhs, rhs = eq.this, eq.expression
+                if isinstance(lhs, exp.Column) and isinstance(rhs, exp.Column):
+                    c1 = str(lhs.name or "").lower()
+                    c2 = str(rhs.name or "").lower()
+                    if c1 == c2 and c1 in {"invoice_id", "line_no"}:
+                        t1 = lhs.table.lower() if lhs.table else ""
+                        t2 = rhs.table.lower() if rhs.table else ""
+                        if (t1 in ret_aliases and t2 in ii_aliases) or (t2 in ret_aliases and t1 in ii_aliases):
+                            paired_cols.add(c1)
+            if "invoice_id" in paired_cols and "line_no" not in paired_cols:
+                return ASTValidationResult(
+                    valid=False,
+                    normalized_sql=sql,
+                    error_category="semantic_composite_fk_incomplete",
+                    error_message=(
+                        "Bảng sales.returns nối với sales.invoice_items qua khóa chính ghép (invoice_id, line_no). "
+                        "Phải nối đủ CẢ HAI điều kiện: r.invoice_id = ii.invoice_id AND r.line_no = ii.line_no."
+                    ),
+                )
+
+    # Semantic Rule 12: Explicit temporal period question touching event-backed tables must include a temporal table/column
+    from .fk_graph import EVENT_BACKED_TABLES
+
+    event_backed_set = {t.lower() for t in EVENT_BACKED_TABLES} | {
+        "sales.invoice_items",
+        "sales.order_items",
+        "inventory.stock_movements",
+    }
+    if (tables_lower & event_backed_set) and re.search(
+        r"\b(thang\s*\d{1,2}|quy\s*[1-4]|nam\s*20\d{2}|theo\s+thang|theo\s+ngay|theo\s+quy|hang\s+thang)\b",
+        q_norm,
+    ):
+        has_temporal_table = False
+        for tbl_l in tables_lower:
+            spec = catalog.tables.get(valid_tables_lower.get(tbl_l, tbl_l))
+            if spec and any("date" in col.data_type.lower() or "time" in col.data_type.lower() for col in spec.columns):
+                has_temporal_table = True
+                break
+        if not has_temporal_table:
+            return ASTValidationResult(
+                valid=False,
+                normalized_sql=sql,
+                error_category="semantic_missing_event_time_join",
+                error_message=(
+                    "Câu hỏi có điều kiện/nhóm theo thời gian nhưng các bảng sự kiện hiện tại đều không có cột ngày/thời gian. "
+                    "Hãy JOIN simulation.events e ON e.id = <bảng>.id (với bảng chi tiết dòng như sales.invoice_items / sales.order_items "
+                    "thì nối qua sales.invoices / sales.orders rồi nối e.id = inv.id / o.id) hoặc dùng bảng analytics./dashboard_cache."
+                ),
+            )
+
+    # Semantic Rule 13: CTE ranking window column (ROW_NUMBER/RANK/DENSE_RANK) must be filtered or projected outside
+    where_col_names = {
+        str(c.name or "").lower()
+        for w in tree.find_all(exp.Where)
+        for c in w.find_all(exp.Column)
+    }
+    for cte in tree.find_all(exp.CTE):
+        cte_body = cte.this
+        if not isinstance(cte_body, exp.Select):
+            continue
+        rank_aliases: list[tuple[str, bool]] = []
+        for proj in cte_body.expressions:
+            win = proj.this if isinstance(proj, exp.Alias) else None
+            alias_name = str(proj.alias or "").lower() if isinstance(proj, exp.Alias) else ""
+            if isinstance(win, exp.Window) and isinstance(win.this, (exp.RowNumber, exp.Rank, exp.DenseRank)) and alias_name:
+                rank_aliases.append((alias_name, bool(win.args.get("partition_by"))))
+        if not rank_aliases:
+            continue
+        cte_alias_l = str(cte.alias or "").lower()
+        outer_refs = [
+            s for s in tree.find_all(exp.Select)
+            if s is not cte_body and any(
+                src is not None
+                and isinstance(src.this, exp.Table)
+                and not src.this.db
+                and str(src.this.name or "").lower() == cte_alias_l
+                for src in [s.args.get("from_"), *(s.args.get("joins") or [])]
+            )
+        ]
+        if not outer_refs:
+            continue
+        for r_alias, has_part in rank_aliases:
+            if r_alias in where_col_names:
+                continue
+            used_outside_where = any(
+                str(c.name or "").lower() == r_alias
+                for s in outer_refs
+                for c in _walk_nodes_in_select_scope(s)
+                if isinstance(c, exp.Column)
+            )
+            has_star_leak = has_part and any(
+                isinstance(p, exp.Star) for s in outer_refs for p in s.expressions
+            )
+            if not used_outside_where or has_star_leak:
+                return ASTValidationResult(
+                    valid=False,
+                    normalized_sql=sql,
+                    error_category="semantic_cte_rank_leak",
+                    error_message=(
+                        f"CTE đã tính cột xếp hạng '{r_alias}' bằng hàm cửa sổ nhưng truy vấn ngoài quên lọc WHERE {r_alias} <= N "
+                        "(hoặc WHERE " + f"{r_alias} = 1). Hãy bổ sung điều kiện lọc thứ hạng trước khi trả kết quả."
+                    ),
+                )
+
+    # Semantic Rule 14: Top-level PostgreSQL DATE_TRUNC('day'|'week'|'month'|'quarter'|'year', ...) projection must cast to DATE
+    if sql_dialect == "postgres" and isinstance(tree, exp.Select):
+        for proj in tree.expressions:
+            inner = proj.this if isinstance(proj, exp.Alias) else proj
+            if isinstance(inner, (exp.TimestampTrunc, exp.DateTrunc)):
+                unit_str = str(inner.args.get("unit") or "").upper().strip("'")
+                if unit_str in {"DAY", "WEEK", "MONTH", "QUARTER", "YEAR"}:
+                    return ASTValidationResult(
+                        valid=False,
+                        normalized_sql=sql,
+                        error_category="semantic_datetrunc_missing_date_cast",
+                        error_message=(
+                            "Trong PostgreSQL, DATE_TRUNC trả về TIMESTAMPTZ thay vì DATE. "
+                            "Hãy ép kiểu ::date cho cột chiếu thời gian (ví dụ: DATE_TRUNC('month', day)::date AS month) để khớp chuẩn ngày."
+                        ),
+                    )
 
     return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
 

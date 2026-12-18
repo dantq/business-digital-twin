@@ -78,6 +78,13 @@ class PromptBuilder:
                     "- Chỉ dùng DISTINCT khi câu hỏi yêu cầu giá trị khác nhau/duy nhất hoặc khi phép JOIN làm trùng bản ghi.",
                 ]
             )
+            if self.catalog.dialect == "postgres":
+                system_parts.extend(
+                    [
+                        "- Khi nhóm hoặc chiếu cột ngày/tuần/tháng/quý/năm bằng DATE_TRUNC trên PostgreSQL, luôn ép kiểu ::date (ví dụ: DATE_TRUNC('month', day)::date AS month); nếu lấy từ simulation.events.occurred_at thì đổi múi giờ trước: (e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date hoặc DATE_TRUNC('month', e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date.",
+                        "- Các bảng sự kiện (sales.orders, sales.invoices, sales.returns, sales.deliveries, finance.expenses, procurement.purchase_orders, procurement.goods_receipts, inventory.adjustments) nối với simulation.events e qua khóa <bảng>.id = e.id (không có cột event_id).",
+                    ]
+                )
         if self.catalog.as_of:
             system_parts.append(
                 f"Ngày chốt dữ liệu tham chiếu: {self.catalog.as_of[:10]} (múi giờ Asia/Ho_Chi_Minh +07)."
@@ -107,6 +114,10 @@ class PromptBuilder:
         messages: list[dict[str, str]] = [{"role": "system", "content": "\n".join(system_parts)}]
 
         if spec.use_few_shots and few_shots and previous_turn is None:
+            messages[0]["content"] += (
+                "\n- Các ví dụ hội thoại dưới đây CHỈ minh họa cấu trúc SQL; KHÔNG sao chép nguyên xi giá trị lọc "
+                "(như store_id, channel, ngày tháng) nếu câu hỏi hiện tại không yêu cầu."
+            )
             for ex in few_shots:
                 if ex.gold_sql:
                     messages.append({"role": "user", "content": ex.question_vi})

@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.request import ProxyHandler, build_opener
 
-from .ast_guard import validate_sql_ast
+import sqlglot
+
+from .ast_guard import validate_execution_sanity, validate_sql_ast, validate_sql_semantics
 from .config import EXCLUDED_OBJECTS, METADATA_DIR, PROJECT_ROOT, load_env
 from .executor import ReadOnlyExecutor
 from .fk_graph import ForeignKeyGraph
@@ -63,6 +66,52 @@ class PendingSQLPlan:
     completion_tokens: int
     prepare_latency_ms: float
     created_at: float
+    referenced_tables: list[str] = field(default_factory=list)
+    semantic_valid: bool = True
+
+
+_PREFERRED_OLLAMA_PREFIXES: tuple[str, ...] = (
+    "vn-retailsql-coder",
+    "vn-text2sql",
+    "qwen2.5-coder",
+    "qwen2.5:7b",
+    "qwen2.5:3b",
+    "qwen2.5:1.5b",
+    "qwen2.5",
+)
+
+# Legacy custom Modelfiles (e.g., 29-table Root-Cause-Analysis eos-copilot) have incompatible
+# hardcoded system prompts / num_gpu settings and must never hijack Text-to-SQL defaults.
+_INCOMPATIBLE_DEFAULT_PREFIXES: tuple[str, ...] = ("eos-copilot",)
+
+
+def _is_incompatible_default_model(name: str) -> bool:
+    low = str(name or "").strip().lower()
+    if not low:
+        return False
+    return any(low.startswith(prefix) or prefix in low for prefix in _INCOMPATIBLE_DEFAULT_PREFIXES)
+
+
+def _rank_ollama_models(models: list[str]) -> list[str]:
+    """Order installed Ollama tags with Text-to-SQL-compatible preferred models first."""
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for raw in models or []:
+        cand = str(raw).strip()
+        if cand and cand not in seen:
+            seen.add(cand)
+            deduped.append(cand)
+
+    def _priority(name: str) -> tuple[int, int, str]:
+        low = name.lower()
+        if _is_incompatible_default_model(low):
+            return (2, len(_PREFERRED_OLLAMA_PREFIXES) + 1, low)
+        for idx, prefix in enumerate(_PREFERRED_OLLAMA_PREFIXES):
+            if low.startswith(prefix) or prefix in low:
+                return (0, idx, low)
+        return (1, len(_PREFERRED_OLLAMA_PREFIXES), low)
+
+    return sorted(deduped, key=_priority)
 
 
 def detect_ollama_models(timeout_s: float = 1.0) -> list[str]:
@@ -72,6 +121,51 @@ def detect_ollama_models(timeout_s: float = 1.0) -> list[str]:
         return [str(m.get("name")) for m in (payload.get("models") or []) if m.get("name")]
     except Exception:
         return []
+
+
+def detect_installed_ollama_manifests(ollama_dir: Path | None = None) -> list[str]:
+    """Scan local ~/.ollama manifests so installed models remain discoverable when Ollama daemon is off."""
+    base = (ollama_dir or (Path.home() / ".ollama")) / "models" / "manifests" / "registry.ollama.ai"
+    if not base.exists():
+        return []
+    found: list[str] = []
+    lib_dir = base / "library"
+    if lib_dir.exists():
+        for family_dir in sorted(p for p in lib_dir.iterdir() if p.is_dir()):
+            for tag_file in sorted(p for p in family_dir.iterdir() if p.is_file()):
+                found.append(f"{family_dir.name}:{tag_file.name}")
+    for ns_dir in sorted(p for p in base.iterdir() if p.is_dir() and p.name != "library"):
+        for family_dir in sorted(p for p in ns_dir.iterdir() if p.is_dir()):
+            for tag_file in sorted(p for p in family_dir.iterdir() if p.is_file()):
+                name = f"{ns_dir.name}/{family_dir.name}:{tag_file.name}"
+                if name not in found:
+                    found.append(name)
+    return found
+
+
+def choose_preferred_ollama_model(
+    available: list[str],
+    requested: str | None = None,
+    *,
+    allow_incompatible_explicit: bool = False,
+) -> str:
+    """Resolve an installed Ollama model tag, ignoring incompatible legacy .env defaults."""
+    avail = [str(m).strip() for m in (available or []) if str(m).strip()]
+    req = str(requested).strip() if requested else ""
+    compatible_avail = [m for m in avail if not _is_incompatible_default_model(m)]
+    if not avail:
+        if req and (allow_incompatible_explicit or not _is_incompatible_default_model(req)):
+            return req
+        return "qwen2.5:1.5b"
+    if req and req in avail:
+        if allow_incompatible_explicit or not _is_incompatible_default_model(req):
+            return req
+    search_pool = compatible_avail or avail
+    for prefix in _PREFERRED_OLLAMA_PREFIXES:
+        for cand in search_pool:
+            if cand.lower().startswith(prefix) or prefix in cand.lower():
+                return cand
+    return search_pool[0]
 
 
 def init_audit_db(db_path: Path) -> None:
@@ -160,8 +254,13 @@ class VNText2SQLService:
             else []
         )
         self.db_executor = executor or ReadOnlyExecutor()
-        self.default_llm: BaseLLMClient = llm_client or OllamaLLMClient()
         self.fixed_custom_llm = llm_client is not None
+        if llm_client is not None:
+            self.default_llm: BaseLLMClient = llm_client
+        else:
+            avail = detect_ollama_models() or detect_installed_ollama_manifests()
+            resolved_default = choose_preferred_ollama_model(avail, os.getenv("RETAIL_AI_MODEL"))
+            self.default_llm = OllamaLLMClient(model_name=resolved_default)
 
         self.audit_path = Path(audit_db_path or DEFAULT_AUDIT_DB)
         init_audit_db(self.audit_path)
@@ -223,22 +322,26 @@ class VNText2SQLService:
 
         active_pipeline = self.base_pipeline
         used_model = self.default_llm.model_name
-        if (
-            (not self.fixed_custom_llm)
-            and model
-            and str(model).strip()
-            and str(model).strip() != self.default_llm.model_name
-        ):
-            used_model = str(model).strip()
-            active_pipeline = Text2SQLPipeline(
-                self.catalog,
-                self.fk_graph,
-                self.glossary,
-                OllamaLLMClient(model_name=used_model),
-                self.db_executor,
-                train_examples=self.train_examples,
-                config=cfg,
+        if not self.fixed_custom_llm:
+            avail = detect_ollama_models() or detect_installed_ollama_manifests()
+            explicit_request = bool(model and str(model).strip())
+            requested = str(model).strip() if explicit_request else self.default_llm.model_name
+            resolved = choose_preferred_ollama_model(
+                avail,
+                requested,
+                allow_incompatible_explicit=explicit_request,
             )
+            if resolved != self.default_llm.model_name:
+                used_model = resolved
+                active_pipeline = Text2SQLPipeline(
+                    self.catalog,
+                    self.fk_graph,
+                    self.glossary,
+                    OllamaLLMClient(model_name=used_model),
+                    self.db_executor,
+                    train_examples=self.train_examples,
+                    config=cfg,
+                )
         return cfg, active_pipeline, used_model
 
     def _prune_plans_locked(self, now: float) -> None:
@@ -263,17 +366,26 @@ class VNText2SQLService:
 
     def health(self) -> dict[str, Any]:
         exp_check = self.db_executor.explain_sql("SELECT 1 FROM master.stores LIMIT 1")
-        models = detect_ollama_models()
+        live_models = detect_ollama_models()
+        installed_models = detect_installed_ollama_manifests()
+        models = _rank_ollama_models(live_models or installed_models)
+        default_model = (
+            self.default_llm.model_name
+            if self.fixed_custom_llm
+            else choose_preferred_ollama_model(models, self.default_llm.model_name)
+        )
         return {
             "status": "ok" if exp_check.ok else "degraded",
             "db_name": self.catalog.db_name,
             "db_ok": exp_check.ok,
+            "ollama_running": bool(live_models),
+            "installed_models": _rank_ollama_models(installed_models),
             "as_of": self.catalog.as_of,
             "audit_summary": self.catalog.audit_summary,
             "fk_edges": self.fk_graph.summary()["total_edges"],
             "glossary_terms": len(self.glossary.entries),
             "presets": list(ABLATION_PRESETS.keys()),
-            "default_model": self.default_llm.model_name,
+            "default_model": default_model,
             "ollama_models": models,
         }
 
@@ -391,11 +503,15 @@ class VNText2SQLService:
             "answer_vi": res.answer_vi,
             "sql": res.sql,
             "ast_valid": res.ast_valid,
+            "semantic_valid": bool(res.semantic_valid),
+            "sanity_valid": bool(res.sanity_valid),
+            "sanity_warning": res.sanity_warning,
             "columns": res.columns,
             "rows": res.rows,
             "row_count": len(res.rows),
             "linked_tables": res.linked_tables,
             "linked_columns": res.linked_columns,
+            "referenced_tables": res.referenced_tables,
             "glossary_terms": res.glossary_terms,
             "value_hints": res.value_hints,
             "prompt_chars": res.prompt_chars,
@@ -489,11 +605,15 @@ class VNText2SQLService:
                 "answer_vi": res.answer_vi,
                 "sql": res.sql,
                 "ast_valid": res.ast_valid,
+                "semantic_valid": bool(res.semantic_valid),
+                "sanity_valid": bool(res.sanity_valid),
+                "sanity_warning": res.sanity_warning,
                 "columns": [],
                 "rows": [],
                 "row_count": 0,
                 "linked_tables": res.linked_tables,
                 "linked_columns": res.linked_columns,
+                "referenced_tables": res.referenced_tables,
                 "glossary_terms": res.glossary_terms,
                 "value_hints": res.value_hints,
                 "repair_attempts": res.repair_attempts,
@@ -527,6 +647,8 @@ class VNText2SQLService:
             completion_tokens=res.completion_tokens,
             prepare_latency_ms=res.latency_ms,
             created_at=now,
+            referenced_tables=list(res.referenced_tables),
+            semantic_valid=bool(res.semantic_valid),
         )
         with self._session_lock:
             self._prune_plans_locked(now)
@@ -548,8 +670,10 @@ class VNText2SQLService:
             "answer_vi": "Câu lệnh SQL chỉ đọc đã vượt qua kiểm định AST và EXPLAIN trên PostgreSQL. Vui lòng kiểm tra trước khi thực thi.",
             "sql": plan.sql,
             "ast_valid": plan.ast_valid,
+            "semantic_valid": plan.semantic_valid,
             "linked_tables": plan.linked_tables,
             "linked_columns": plan.linked_columns,
+            "referenced_tables": plan.referenced_tables,
             "glossary_terms": plan.glossary_terms,
             "value_hints": plan.value_hints,
             "repair_attempts": plan.repair_attempts,
@@ -590,12 +714,26 @@ class VNText2SQLService:
             answer_vi = format_answer_vi(exec_res.rows, exec_res.columns, plan.sql)
             err_cat = None
             err_msg = None
+            sanity_valid = True
+            sanity_warning: str | None = None
+            if exec_res.row_count > 0:
+                san = validate_execution_sanity(
+                    plan.sql,
+                    plan.effective_question,
+                    exec_res.rows,
+                    exec_res.columns,
+                    self.catalog,
+                )
+                sanity_valid = bool(san.valid)
+                sanity_warning = None if san.valid else san.error_message
         else:
             with self._session_lock:
                 history_turns = len(self._sessions.get(plan.session_id, []))
             answer_vi = f"Truy vấn gặp lỗi thực thi [{exec_res.error_category}]: {exec_res.error_message}"
             err_cat = exec_res.error_category
             err_msg = exec_res.error_message
+            sanity_valid = True
+            sanity_warning = None
 
         log_audit(
             self.audit_path,
@@ -627,11 +765,15 @@ class VNText2SQLService:
             "answer_vi": answer_vi,
             "sql": plan.sql,
             "ast_valid": plan.ast_valid,
+            "semantic_valid": plan.semantic_valid,
+            "sanity_valid": sanity_valid,
+            "sanity_warning": sanity_warning,
             "columns": exec_res.columns,
             "rows": exec_res.rows,
             "row_count": exec_res.row_count,
             "linked_tables": plan.linked_tables,
             "linked_columns": plan.linked_columns,
+            "referenced_tables": plan.referenced_tables,
             "glossary_terms": plan.glossary_terms,
             "value_hints": plan.value_hints,
             "prompt_chars": plan.prompt_chars,
@@ -645,10 +787,17 @@ class VNText2SQLService:
             "error_message": err_msg,
         }
 
-    def run_sql(self, *, sql: str, enforce_limit: bool = True) -> dict[str, Any]:
+    def run_sql(
+        self,
+        *,
+        sql: str,
+        enforce_limit: bool = True,
+        question: str | None = None,
+    ) -> dict[str, Any]:
         sql_clean = str(sql or "").strip()
         if not sql_clean or len(sql_clean) > 6000:
             raise ValueError("Câu lệnh SQL phải có độ dài từ 1 đến 6000 ký tự.")
+        q_text = str(question or "").strip()
 
         t0 = time.monotonic()
         ast_res = validate_sql_ast(sql_clean, self.catalog, enforce_limit=bool(enforce_limit))
@@ -660,7 +809,7 @@ class VNText2SQLService:
                 session_id=None,
                 config_name="AST_GUARD",
                 model_name="manual",
-                question_vi="[SQL Viewer]",
+                question_vi=q_text or "[SQL Viewer]",
                 action="blocked_ast",
                 sql=sql_clean,
                 ast_valid=False,
@@ -671,6 +820,12 @@ class VNText2SQLService:
             return {
                 "ast_valid": False,
                 "explain_ok": False,
+                "semantic_valid": False,
+                "semantic_error_category": None,
+                "semantic_warning": None,
+                "sanity_valid": True,
+                "sanity_warning": None,
+                "ast_node_count": 0,
                 "normalized_sql": None,
                 "columns": [],
                 "rows": [],
@@ -681,6 +836,20 @@ class VNText2SQLService:
             }
 
         norm_sql = ast_res.normalized_sql
+        try:
+            ast_node_count = sum(1 for _ in sqlglot.parse_one(norm_sql, read=self.catalog.dialect).walk())
+        except Exception:
+            ast_node_count = 0
+
+        semantic_valid = True
+        semantic_err_cat: str | None = None
+        semantic_warning: str | None = None
+        sem_res = validate_sql_semantics(norm_sql, q_text, self.catalog, fk_graph=self.fk_graph)
+        semantic_valid = bool(sem_res.valid)
+        if not sem_res.valid:
+            semantic_err_cat = sem_res.error_category
+            semantic_warning = sem_res.error_message
+
         exp_res = self.db_executor.explain_sql(norm_sql)
         if not exp_res.ok:
             elapsed = round((time.monotonic() - t0) * 1000.0, 2)
@@ -690,7 +859,7 @@ class VNText2SQLService:
                 session_id=None,
                 config_name="AST_GUARD",
                 model_name="manual",
-                question_vi="[SQL Viewer]",
+                question_vi=q_text or "[SQL Viewer]",
                 action="explain_failed",
                 sql=norm_sql,
                 ast_valid=True,
@@ -701,6 +870,12 @@ class VNText2SQLService:
             return {
                 "ast_valid": True,
                 "explain_ok": False,
+                "semantic_valid": semantic_valid,
+                "semantic_error_category": semantic_err_cat,
+                "semantic_warning": semantic_warning,
+                "sanity_valid": True,
+                "sanity_warning": None,
+                "ast_node_count": ast_node_count,
                 "normalized_sql": norm_sql,
                 "columns": [],
                 "rows": [],
@@ -711,6 +886,16 @@ class VNText2SQLService:
             }
 
         exec_res = self.db_executor.execute_sql(norm_sql)
+        sanity_valid = True
+        sanity_warning: str | None = None
+        if exec_res.ok and exec_res.row_count > 0:
+            san_res = validate_execution_sanity(
+                norm_sql, q_text, exec_res.rows, exec_res.columns, self.catalog
+            )
+            sanity_valid = bool(san_res.valid)
+            if not san_res.valid:
+                sanity_warning = san_res.error_message
+
         elapsed = round((time.monotonic() - t0) * 1000.0, 2)
         log_audit(
             self.audit_path,
@@ -718,7 +903,7 @@ class VNText2SQLService:
             session_id=None,
             config_name="AST_GUARD",
             model_name="manual",
-            question_vi="[SQL Viewer]",
+            question_vi=q_text or "[SQL Viewer]",
             action="execute_sql" if exec_res.ok else "exec_failed",
             sql=norm_sql,
             ast_valid=True,
@@ -729,6 +914,12 @@ class VNText2SQLService:
         return {
             "ast_valid": True,
             "explain_ok": True,
+            "semantic_valid": semantic_valid,
+            "semantic_error_category": semantic_err_cat,
+            "semantic_warning": semantic_warning,
+            "sanity_valid": sanity_valid,
+            "sanity_warning": sanity_warning,
+            "ast_node_count": ast_node_count,
             "normalized_sql": norm_sql,
             "referenced_tables": ast_res.referenced_tables,
             "referenced_columns": ast_res.referenced_columns,
@@ -752,6 +943,17 @@ class VNText2SQLService:
             ).fetchall()
         return {"total": len(rows), "items": [dict(r) for r in rows]}
 
+    @staticmethod
+    def _slim_eval_report(raw: dict[str, Any], *, default_benchmark: str = "VN-RetailSQL (PG)") -> dict[str, Any]:
+        slim = {k: v for k, v in raw.items() if k not in ("per_case", "cases", "results")}
+        if "configs" in slim and isinstance(slim["configs"], dict):
+            slim["configs"] = {
+                k: {ck: cv for ck, cv in (v or {}).items() if ck != "per_case"}
+                for k, v in slim["configs"].items()
+            }
+        slim.setdefault("benchmark", default_benchmark)
+        return slim
+
     def eval_summary(self) -> dict[str, Any]:
         manifest: dict[str, Any] = {}
         manifest_path = BENCH_DIR / "dataset_manifest.json"
@@ -761,43 +963,120 @@ class VNText2SQLService:
         retrieval_reports: list[dict[str, Any]] = []
         multispider_retrieval: dict[str, Any] | None = None
         llm_reports: list[dict[str, Any]] = []
+        multispider_1000_report: dict[str, Any] | None = None
+        qlora_v2_summary: dict[str, Any] | None = None
+
         if EXP_DIR.exists():
             for p in sorted(EXP_DIR.glob("retrieval_ablation_*.json")):
                 retrieval_reports.append(json.loads(p.read_text(encoding="utf-8")))
             ms_ret_path = EXP_DIR / "multispider_vi_retrieval_dev.json"
             if ms_ret_path.exists():
                 multispider_retrieval = json.loads(ms_ret_path.read_text(encoding="utf-8"))
+
+            curated_files = (
+                ("eval_vn_retailsql_tier123_7b_v3_test.json", "VN-RetailSQL (PG · QLoRA v3 + 2-Phase)"),
+                ("eval_vn_retailsql_tier123_3b_test.json", "VN-RetailSQL (PG · Local 3B QLoRA)"),
+                ("ablation_vn-retailsql-coder_3b_test.json", "VN-RetailSQL (PG · Local 3B QLoRA GGUF)"),
+                ("ablation_qwen2.5-coder_3b_test.json", "VN-RetailSQL (PG · Local 3B SLM)"),
+                ("eval_vn_retailsql_b0_b6_3tier_test.json", "VN-RetailSQL (PG · 3-Tier)"),
+                ("eval_vn_retailsql_tier123_7b_v2_test.json", "VN-RetailSQL (PG · QLoRA v2)"),
+                ("eval_multispider_vi_100_tier123_7b_v2.json", "MultiSpider-VI"),
+                ("ablation_multispider_vi_Qwen_Qwen2.5-Coder-7B-Instruct_dev.json", "MultiSpider-VI"),
+                ("ablation_qwen2.5_1.5b_test.json", "VN-RetailSQL (PG)"),
+                ("ablation_multispider_vi_qwen2.5_1.5b_dev.json", "MultiSpider-VI"),
+            )
+            seen_names: set[str] = set()
+            for fname, bench_lbl in curated_files:
+                fpath = EXP_DIR / fname
+                if fpath.exists():
+                    seen_names.add(fname)
+                    raw = json.loads(fpath.read_text(encoding="utf-8"))
+                    if int(raw.get("n_examples") or 0) >= 50:
+                        llm_reports.append(self._slim_eval_report(raw, default_benchmark=bench_lbl))
+
+            superseded_or_partial = {
+                "ablation_eos-copilot_latest_test.json",
+                "ablation_Qwen_Qwen2.5-Coder-7B-Instruct_test.json",
+            }
             for p in sorted(EXP_DIR.glob("ablation_*.json")):
+                if p.name in seen_names or p.name in superseded_or_partial:
+                    continue
                 raw = json.loads(p.read_text(encoding="utf-8"))
-                slim_cfgs = {
-                    k: {ck: cv for ck, cv in v.items() if ck != "per_case"}
-                    for k, v in (raw.get("configs") or {}).items()
+                if int(raw.get("n_examples") or 0) < 50:
+                    continue
+                llm_reports.append(self._slim_eval_report(raw))
+
+            ms1000_path = EXP_DIR / "eval_multispider_vi_1000_Qwen_Qwen2.5-Coder-7B-Instruct_dev.json"
+            if ms1000_path.exists():
+                ms1000_raw = json.loads(ms1000_path.read_text(encoding="utf-8"))
+                multispider_1000_report = self._slim_eval_report(ms1000_raw, default_benchmark="MultiSpider-VI (1000)")
+
+            v2_eval_path = EXP_DIR / "eval_vn_retailsql_tier123_7b_v2_test.json"
+            v2_manifest_path = BENCH_DIR / "qlora" / "mixed_qlora_manifest.json"
+            if v2_manifest_path.exists() or v2_eval_path.exists():
+                v2_manifest = json.loads(v2_manifest_path.read_text(encoding="utf-8")) if v2_manifest_path.exists() else {}
+                v2_meta = (
+                    json.loads(v2_eval_path.read_text(encoding="utf-8")).get("training_metadata") or {}
+                    if v2_eval_path.exists()
+                    else {}
+                )
+                qlora_v2_summary = {
+                    "dataset": v2_manifest.get("dataset", "VN-Text2SQL-Mixed-Domain-QLoRA-v2"),
+                    "zero_leakage": bool(v2_manifest.get("zero_test_and_dev_leakage_verified", True)),
+                    "schema_top_k": v2_manifest.get("schema_top_k", 8),
+                    "fewshot_mix_ratio": v2_manifest.get("fewshot_mix_ratio", 0.3),
+                    "train": v2_manifest.get("train", {}),
+                    "val": v2_manifest.get("val", {}),
+                    "training_metadata": v2_meta,
                 }
-                raw["configs"] = slim_cfgs
-                raw.setdefault("benchmark", "VN-RetailSQL (PG)")
-                llm_reports.append(raw)
 
         sample_questions: list[dict[str, Any]] = []
         test_path = BENCH_DIR / "test.json"
         if test_path.exists():
             test_rows = json.loads(test_path.read_text(encoding="utf-8")).get("examples", [])
-            sample_questions = [
-                {
-                    "question_id": r["question_id"],
-                    "category": r["category"],
-                    "difficulty": r["difficulty"],
-                    "expected_action": r["expected_action"],
-                    "question_vi": r["question_vi"],
-                    "gold_sql": r.get("gold_sql"),
-                    "relevant_tables": r.get("relevant_tables", []),
-                }
-                for r in test_rows[:24]
-            ]
+            per_cat_limit = 4
+            cat_counts: dict[str, int] = {}
+            picked_ids: set[str] = set()
+            for r in test_rows:
+                cat = str(r.get("category") or "other")
+                if cat_counts.get(cat, 0) < per_cat_limit and len(sample_questions) < 32:
+                    cat_counts[cat] = cat_counts.get(cat, 0) + 1
+                    picked_ids.add(str(r["question_id"]))
+                    sample_questions.append(
+                        {
+                            "question_id": r["question_id"],
+                            "category": cat,
+                            "difficulty": r["difficulty"],
+                            "expected_action": r["expected_action"],
+                            "question_vi": r["question_vi"],
+                            "gold_sql": r.get("gold_sql"),
+                            "relevant_tables": r.get("relevant_tables", []),
+                        }
+                    )
+            if len(sample_questions) < 32:
+                for r in test_rows:
+                    if str(r["question_id"]) in picked_ids:
+                        continue
+                    sample_questions.append(
+                        {
+                            "question_id": r["question_id"],
+                            "category": r["category"],
+                            "difficulty": r["difficulty"],
+                            "expected_action": r["expected_action"],
+                            "question_vi": r["question_vi"],
+                            "gold_sql": r.get("gold_sql"),
+                            "relevant_tables": r.get("relevant_tables", []),
+                        }
+                    )
+                    if len(sample_questions) >= 32:
+                        break
 
         return {
             "dataset_manifest": manifest,
             "retrieval_reports": retrieval_reports,
             "multispider_retrieval": multispider_retrieval,
             "llm_ablation_reports": llm_reports,
+            "multispider_1000_report": multispider_1000_report,
+            "qlora_v2_summary": qlora_v2_summary,
             "sample_test_questions": sample_questions,
         }

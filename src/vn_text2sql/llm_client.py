@@ -48,7 +48,7 @@ class OllamaLLMClient:
         model_name: str | None = None,
         *,
         base_url: str = "http://127.0.0.1:11434",
-        num_ctx: int = 4096,
+        num_ctx: int | None = None,
         num_predict: int = 512,
         num_gpu: int | None = None,
         temperature: float = 0.0,
@@ -56,13 +56,14 @@ class OllamaLLMClient:
     ) -> None:
         self.model_name = model_name or os.getenv("RETAIL_AI_MODEL") or "qwen2.5:1.5b"
         self.base_url = base_url.rstrip("/")
-        self.num_ctx = int(num_ctx)
+        low_m = self.model_name.lower()
+        is_small = any(sz in low_m for sz in ("0.5b", "1.5b", "1.7b", "2b", "3b"))
+        self.num_ctx = int(num_ctx) if num_ctx is not None else (3072 if is_small else 4096)
         self.num_predict = int(num_predict)
         if num_gpu is not None:
             self.num_gpu = int(num_gpu)
         else:
-            low_m = self.model_name.lower()
-            self.num_gpu = 99 if any(sz in low_m for sz in ("0.5b", "1.5b", "1.7b", "2b", "3b")) else 18
+            self.num_gpu = 99 if is_small else 18
         self.temperature = float(temperature)
         self.timeout_s = float(timeout_s)
 
