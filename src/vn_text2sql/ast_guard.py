@@ -6,6 +6,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
+from typing import TYPE_CHECKING
 
 import sqlglot
 from sqlglot import exp
@@ -15,6 +16,9 @@ from sqlglot.tokens import TokenType
 from .config import FORBIDDEN_COLUMNS, MAX_AST_NODES, MAX_ROWS
 from .glossary import normalize_vi
 from .schema_catalog import SchemaCatalog
+
+if TYPE_CHECKING:
+    from .fk_graph import ForeignKeyGraph
 
 ALLOWED_FUNCTIONS: frozenset[str] = frozenset(
     {
@@ -486,6 +490,309 @@ _SEMANTIC_EXACT_DAY_RE = re.compile(
 )
 _SEMANTIC_YEAR_ONLY_RE = re.compile(r"\bnam\s+(20\d{2})\b")
 
+_PG_TYPE_FAMILIES: dict[str, str] = {
+    "integer": "numeric",
+    "bigint": "numeric",
+    "smallint": "numeric",
+    "int": "numeric",
+    "numeric": "numeric",
+    "decimal": "numeric",
+    "real": "numeric",
+    "double precision": "numeric",
+    "text": "text",
+    "character varying": "text",
+    "varchar": "text",
+    "character": "text",
+    "date": "datetime",
+    "timestamp": "datetime",
+    "timestamp with time zone": "datetime",
+    "timestamptz": "datetime",
+    "boolean": "boolean",
+}
+
+_EXACT_COL_DOMAINS: dict[tuple[str, str], str] = {
+    ("master.stores", "id"): "store_or_warehouse",
+    ("inventory.warehouses", "id"): "store_or_warehouse",
+    ("master.products", "id"): "product",
+    ("master.categories", "id"): "category",
+    ("master.suppliers", "id"): "supplier",
+    ("master.customers", "id"): "customer",
+    ("analytics.customer_activity", "id"): "customer",
+    ("hr.employees", "id"): "employee",
+    ("accounting.assets", "id"): "asset",
+    ("accounting.asset_details", "id"): "asset",
+    ("accounting.accounts", "code"): "account",
+    ("accounting.balance_cache", "account_code"): "account",
+    ("dashboard_cache.daily_account_activity", "account_code"): "account",
+    ("sales.orders", "id"): "order",
+    ("sales.invoices", "id"): "sales_invoice",
+    ("finance.receivables", "id"): "sales_invoice",
+    ("sales.invoice_items", "invoice_id"): "sales_invoice",
+    ("sales.returns", "invoice_id"): "sales_invoice",
+    ("finance.receipts", "invoice_id"): "sales_invoice",
+    ("finance.writeoffs", "invoice_id"): "sales_invoice",
+    ("sales.returns", "id"): "return_doc",
+    ("finance.refund_payables", "id"): "return_doc",
+    ("procurement.purchase_orders", "id"): "purchase_order",
+    ("procurement.goods_receipts", "id"): "procurement_receipt_or_ap",
+    ("finance.payables", "id"): "procurement_receipt_or_ap",
+    ("procurement.supplier_invoices", "id"): "procurement_receipt_or_ap",
+    ("finance.supplier_payments", "invoice_id"): "procurement_receipt_or_ap",
+    ("finance.expenses", "id"): "expense",
+    ("finance.expense_payables", "id"): "expense",
+    ("simulation.events", "id"): "event",
+}
+
+_SUFFIX_DOMAINS: dict[str, str] = {
+    "store_id": "store_or_warehouse",
+    "warehouse_id": "store_or_warehouse",
+    "product_id": "product",
+    "category_id": "category",
+    "supplier_id": "supplier",
+    "customer_id": "customer",
+    "employee_id": "employee",
+    "asset_id": "asset",
+    "account_code": "account",
+    "order_id": "order",
+    "purchase_id": "purchase_order",
+    "expense_id": "expense",
+}
+
+_EVENT_ID_TABLES: frozenset[str] = frozenset(
+    {
+        "sales.orders",
+        "sales.invoices",
+        "sales.returns",
+        "sales.deliveries",
+        "finance.expenses",
+        "finance.expense_payments",
+        "finance.receipts",
+        "finance.settlements",
+        "finance.writeoffs",
+        "finance.supplier_payments",
+        "finance.refunds",
+        "finance.tax_settlements",
+        "finance.loan_movements",
+        "finance.interest_accruals",
+        "finance.interest_payments",
+        "procurement.purchase_orders",
+        "procurement.goods_receipts",
+        "procurement.supplier_invoices",
+        "inventory.adjustments",
+    }
+)
+
+_HUB_DIMENSION_TABLES: frozenset[str] = frozenset(
+    {"master.stores", "master.products", "master.categories", "master.suppliers", "master.customers", "inventory.warehouses"}
+)
+
+_INDEPENDENT_GRAIN_TABLES: frozenset[str] = frozenset(
+    {
+        "sales.orders",
+        "sales.order_items",
+        "sales.invoices",
+        "sales.invoice_items",
+        "sales.returns",
+        "sales.lost_demand",
+        "inventory.balances",
+        "inventory.lots",
+        "inventory.adjustments",
+        "procurement.purchase_orders",
+        "procurement.goods_receipts",
+        "finance.expenses",
+        "finance.payables",
+        "dashboard_cache.daily_retail",
+        "dashboard_cache.daily_products",
+        "dashboard_cache.daily_cash",
+    }
+)
+
+
+def _pg_type_family(data_type: str | None) -> str:
+    dt = str(data_type or "").strip().lower()
+    return _PG_TYPE_FAMILIES.get(dt, dt)
+
+
+def _column_entity_domain(table_name: str, col_name: str) -> str | None:
+    key = (table_name.lower(), col_name.lower())
+    if key in _EXACT_COL_DOMAINS:
+        return _EXACT_COL_DOMAINS[key]
+    return _SUFFIX_DOMAINS.get(col_name.lower())
+
+
+def _format_fk_path_hint(
+    t1: str,
+    t2: str,
+    fk_graph: "ForeignKeyGraph | None",
+) -> str:
+    if fk_graph is None:
+        return ""
+    path = fk_graph.shortest_join_path(t1, t2)
+    if not path:
+        return ""
+    steps = " -> ".join(f"{e.src_table}.{e.src_col} = {e.dst_table}.{e.dst_col}" for e in path)
+    return f" Đường nối khóa ngoại hợp lệ là: {steps}."
+
+
+def _local_table_aliases(sel: exp.Select, valid_tables_lower: dict[str, str], ctes_lower: set[str]) -> dict[str, str]:
+    alias_map: dict[str, str] = {}
+    sources: list[exp.Expression | None] = [sel.args.get("from_")]
+    sources.extend(sel.args.get("joins") or [])
+    for src in sources:
+        if src is None:
+            continue
+        tbl_node = src.this
+        if isinstance(tbl_node, exp.Table) and not tbl_node.db and tbl_node.name.lower() in ctes_lower:
+            continue
+        if isinstance(tbl_node, exp.Table):
+            full_name = _extract_table_name(tbl_node)
+            canon = valid_tables_lower.get(full_name.lower())
+            if canon:
+                alias = (tbl_node.alias or tbl_node.name).lower()
+                alias_map[alias] = canon
+                alias_map[canon.lower()] = canon
+    return alias_map
+
+
+def _walk_eq_in_select_scope(node: exp.Expression) -> list[exp.EQ]:
+    """Collect EQ nodes inside `node` without crossing into nested SELECT subqueries."""
+    out: list[exp.EQ] = []
+    stack: list[exp.Expression] = [node]
+    while stack:
+        cur = stack.pop()
+        if isinstance(cur, (exp.Select, exp.Subquery)):
+            continue
+        if isinstance(cur, exp.EQ):
+            out.append(cur)
+        stack.extend(cur.iter_expressions())
+    return out
+
+
+def _check_join_typing_and_domains(
+    tree: exp.Expression,
+    sql: str,
+    catalog: SchemaCatalog,
+    fk_graph: "ForeignKeyGraph | None",
+) -> ASTValidationResult | None:
+    valid_tables_lower = {t.lower(): t for t in catalog.tables}
+    ctes_lower = {c.alias.lower() for c in tree.find_all(exp.CTE) if c.alias}
+    col_lookup: dict[str, dict[str, Any]] = {
+        t: {c.name.lower(): c for c in spec.columns}
+        for t, spec in catalog.tables.items()
+    }
+
+    for sel in tree.find_all(exp.Select):
+        alias_map = _local_table_aliases(sel, valid_tables_lower, ctes_lower)
+        if len(set(alias_map.values())) < 2:
+            continue
+        clauses: list[exp.Expression] = []
+        for j in sel.args.get("joins") or []:
+            if j.args.get("on") is not None:
+                clauses.append(j.args["on"])
+        if sel.args.get("where") is not None:
+            clauses.append(sel.args["where"])
+
+        for clause in clauses:
+            for eq in _walk_eq_in_select_scope(clause):
+                lhs, rhs = eq.this, eq.expression
+                if not (isinstance(lhs, exp.Column) and isinstance(rhs, exp.Column)):
+                    continue
+                if not lhs.table or not rhs.table:
+                    continue
+                t1 = alias_map.get(lhs.table.lower())
+                t2 = alias_map.get(rhs.table.lower())
+                if not t1 or not t2 or t1 == t2:
+                    continue
+                c1 = col_lookup.get(t1, {}).get(lhs.name.lower())
+                c2 = col_lookup.get(t2, {}).get(rhs.name.lower())
+                if c1 is None or c2 is None:
+                    continue
+
+                fam1 = _pg_type_family(c1.data_type)
+                fam2 = _pg_type_family(c2.data_type)
+                if fam1 and fam2 and fam1 != fam2:
+                    path_hint = _format_fk_path_hint(t1, t2, fk_graph)
+                    return ASTValidationResult(
+                        valid=False,
+                        normalized_sql=sql,
+                        error_category="semantic_invalid_join_key",
+                        error_message=(
+                            f"Điều kiện JOIN sai kiểu dữ liệu: {t1}.{c1.name} ({c1.data_type}) "
+                            f"không thể nối với {t2}.{c2.name} ({c2.data_type}).{path_hint}"
+                        ),
+                    )
+
+                dom1 = _column_entity_domain(t1, c1.name)
+                dom2 = _column_entity_domain(t2, c2.name)
+                if dom1 and dom2 and dom1 != dom2:
+                    is_event_join = (
+                        (dom1 == "event" and c2.name.lower() == "id" and t2 in _EVENT_ID_TABLES)
+                        or (dom2 == "event" and c1.name.lower() == "id" and t1 in _EVENT_ID_TABLES)
+                    )
+                    if not is_event_join:
+                        path_hint = _format_fk_path_hint(t1, t2, fk_graph)
+                        return ASTValidationResult(
+                            valid=False,
+                            normalized_sql=sql,
+                            error_category="semantic_entity_join_mismatch",
+                            error_message=(
+                                f"Phép JOIN sai bản thể khóa: {t1}.{c1.name} (thực thể '{dom1}') "
+                                f"không thể nối trực tiếp với {t2}.{c2.name} (thực thể '{dom2}').{path_hint}"
+                            ),
+                        )
+    return None
+
+
+def _check_fanout_chasm_trap(
+    tree: exp.Expression,
+    sql: str,
+    catalog: SchemaCatalog,
+    fk_graph: "ForeignKeyGraph | None",
+) -> ASTValidationResult | None:
+    if fk_graph is None:
+        return None
+    valid_tables_lower = {t.lower(): t for t in catalog.tables}
+    ctes_lower = {c.alias.lower() for c in tree.find_all(exp.CTE) if c.alias}
+
+    for sel in tree.find_all(exp.Select):
+        alias_map = _local_table_aliases(sel, valid_tables_lower, ctes_lower)
+        fact_tables = sorted({t for t in alias_map.values() if t in _INDEPENDENT_GRAIN_TABLES})
+        if len(fact_tables) < 2:
+            continue
+
+        # Collect tables whose columns are summed/averaged directly in this Select (outside nested Selects)
+        agg_tables: set[str] = set()
+        stack = list(sel.iter_expressions())
+        while stack:
+            cur = stack.pop()
+            if isinstance(cur, (exp.Select, exp.Subquery)):
+                continue
+            if isinstance(cur, (exp.Sum, exp.Avg)):
+                for col in cur.find_all(exp.Column):
+                    if col.table and col.table.lower() in alias_map:
+                        tbl = alias_map[col.table.lower()]
+                        if tbl in _INDEPENDENT_GRAIN_TABLES:
+                            agg_tables.add(tbl)
+                continue
+            stack.extend(cur.iter_expressions())
+
+        agg_list = sorted(agg_tables)
+        for idx, t1 in enumerate(agg_list):
+            for t2 in agg_list[idx + 1 :]:
+                path = fk_graph.shortest_join_path(t1, t2)
+                if len(path) >= 2 and any(e.dst_table in _HUB_DIMENSION_TABLES or e.src_table in _HUB_DIMENSION_TABLES for e in path[:-1]):
+                    return ASTValidationResult(
+                        valid=False,
+                        normalized_sql=sql,
+                        error_category="semantic_fanout_trap",
+                        error_message=(
+                            f"Bẫy nhân bản dòng (chasm trap): đang JOIN trực tiếp hai bảng chi tiết độc lập "
+                            f"{t1} và {t2} trước khi SUM/AVG. Hãy tách thành 2 CTE tổng hợp riêng "
+                            f"(WITH cte1 AS (... GROUP BY ...), cte2 AS (... GROUP BY ...)) rồi mới JOIN hai CTE."
+                        ),
+                    )
+    return None
+
 
 def _extract_iso_date_literal(node: exp.Expression) -> str | None:
     """Return 'YYYY-MM-DD' if AST node is a date literal or CAST('YYYY-MM-DD' AS DATE)."""
@@ -504,8 +811,9 @@ def validate_sql_semantics(
     catalog: SchemaCatalog,
     *,
     dialect: str | None = None,
+    fk_graph: "ForeignKeyGraph | None" = None,
 ) -> ASTValidationResult:
-    """Check high-precision semantic alignment between Vietnamese question intent and SQLGlot AST."""
+    """Check relational join typing, chasm-trap fan-out, and high-precision accounting/temporal invariants."""
     sql_dialect = dialect or catalog.dialect or "postgres"
     if sql_dialect != "postgres":
         return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
@@ -514,6 +822,14 @@ def validate_sql_semantics(
         tree = sqlglot.parse_one(sql.strip().rstrip(";"), read=sql_dialect)
     except sqlglot.errors.SqlglotError:
         return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+    join_res = _check_join_typing_and_domains(tree, sql, catalog, fk_graph)
+    if join_res is not None:
+        return join_res
+
+    fanout_res = _check_fanout_chasm_trap(tree, sql, catalog, fk_graph)
+    if fanout_res is not None:
+        return fanout_res
 
     q_norm = normalize_vi(question_vi)
     tables_lower = {_extract_table_name(t).lower() for t in tree.find_all(exp.Table)}
@@ -645,7 +961,7 @@ def validate_sql_semantics(
                     ),
                 )
             # Also reject strictly-past expiry cutoffs (e.g., expires_on < '2026-10-31' or < as_of_day) for upcoming expiry alerts
-            if not any(p in q_norm for p in ("da het han", "qua han")):
+            if not any(p in q_norm for p in ("da het han", "qua han", "het han qua", "da qua han")):
                 has_past_expiry_only = False
                 for cmp_node in (*tree.find_all(exp.LT), *tree.find_all(exp.LTE)):
                     if isinstance(cmp_node.this, exp.Column) and str(cmp_node.this.name or "").lower() == "expires_on":
@@ -665,22 +981,105 @@ def validate_sql_semantics(
                         ),
                     )
 
-    # Semantic Rule 5: Asking for gross profit (VND) without "biên" / "%" must not return only margin %
-    if any(p in q_norm for p in ("loi nhuan gop", "lai gop")) and not any(
-        p in q_norm for p in ("bien", "ty suat", "ty le", "%", "phan tram")
-    ):
-        select_aliases = {str(sel.alias or "").lower() for sel in tree.expressions if isinstance(tree, exp.Select)}
-        has_margin_only = any("margin" in a or "pct" in a for a in select_aliases) and not any(
-            "gross_profit" in a or "lai_gop" in a or "profit" in a for a in select_aliases
-        )
-        if has_margin_only:
+    # Semantic Rule 5: Explicit Gross Profit ("lợi nhuận gộp" / "lãi gộp" outside "biên ...") must project net_sales - cogs
+    q_wo_margin = re.sub(r"\bbien\s+(?:loi nhuan gop|lai gop)\b", "", q_norm)
+    if re.search(r"\b(?:loi nhuan gop|lai gop)\b", q_wo_margin) and isinstance(tree, exp.Select):
+        has_gp_proj = False
+        for proj in tree.expressions:
+            inner = proj.this if isinstance(proj, exp.Alias) else proj
+            if not isinstance(inner, (exp.Div, exp.Round)) and any(isinstance(s, exp.Sub) for s in inner.walk()):
+                has_gp_proj = True
+                break
+        if not has_gp_proj:
             return ASTValidationResult(
                 valid=False,
                 normalized_sql=sql,
                 error_category="semantic_margin_instead_of_profit",
                 error_message=(
-                    "Câu hỏi yêu cầu Lợi nhuận gộp (VND), không phải chỉ biên lợi nhuận (%). "
-                    "Hãy tính SUM(d.net_sales - d.cogs) AS gross_profit và sắp xếp ORDER BY gross_profit DESC."
+                    "Câu hỏi yêu cầu Lợi nhuận gộp / Lãi gộp (VND), không phải chỉ doanh thu hay biên lợi nhuận (%). "
+                    "Hãy chiếu rõ biểu thức SUM(net_sales - cogs) AS gross_profit trong SELECT."
+                ),
+            )
+
+    # Semantic Rule 6: "tồn kho khả dụng" on inventory.balances must compute (quantity - reserved)
+    if any(p in q_norm for p in ("ton kho kha dung", "ton kha dung")) and "inventory.balances" in tables_lower:
+        has_avail_sub = any(
+            isinstance(sub.this, exp.Column)
+            and isinstance(sub.expression, exp.Column)
+            and str(sub.this.name or "").lower() == "quantity"
+            and str(sub.expression.name or "").lower() == "reserved"
+            for sub in tree.find_all(exp.Sub)
+        )
+        if not has_avail_sub:
+            return ASTValidationResult(
+                valid=False,
+                normalized_sql=sql,
+                error_category="semantic_available_qty_formula",
+                error_message=(
+                    "Trong inventory.balances, 'tồn kho khả dụng' bắt buộc phải tính bằng SUM(b.quantity - b.reserved) AS available_qty "
+                    "và sắp xếp theo available_qty DESC, không trả về b.quantity hay b.value thô."
+                ),
+            )
+
+    # Semantic Rule 7: Pure quarterly rollup ("từng quý" / "theo quý") uses integer EXTRACT(QUARTER FROM ...)
+    if (
+        any(p in q_norm for p in ("tung quy", "theo quy", "moi quy"))
+        and "thang" not in q_norm
+        and not _SEMANTIC_EXACT_DAY_RE.search(q_norm)
+    ):
+        has_quarter_trunc = any(
+            isinstance(dt, (exp.DateTrunc, exp.TimestampTrunc))
+            and "QUARTER" in str(dt.unit or dt.this or "").upper()
+            for dt in tree.find_all((exp.DateTrunc, exp.TimestampTrunc))
+        )
+        has_extract_q = any(
+            "QUARTER" in str(ex.this or "").upper() for ex in tree.find_all(exp.Extract)
+        )
+        if has_quarter_trunc and not has_extract_q:
+            return ASTValidationResult(
+                valid=False,
+                normalized_sql=sql,
+                error_category="semantic_quarter_extract",
+                error_message=(
+                    "Khi thống kê theo từng quý dạng số nguyên (1, 2, 3, 4), dùng EXTRACT(QUARTER FROM day)::int AS quarter "
+                    "và GROUP BY EXTRACT(QUARTER FROM day) ORDER BY quarter thay vì DATE_TRUNC('QUARTER', day)."
+                ),
+            )
+
+    # Semantic Rule 8: Past-expired stock ("đã hết hạn" / "hết hạn quá ngày") must filter expires_on < cutoff, not >=
+    if (
+        any(p in q_norm for p in ("da het han", "het han qua ngay", "qua han su dung"))
+        and not any(p in q_norm for p in ("sap het han", "can han", "trong vong"))
+        and ("inventory.lots" in tables_lower or "lots" in tables_lower)
+    ):
+        has_lt_exp = any(
+            isinstance(n.this, exp.Column) and str(n.this.name or "").lower() == "expires_on"
+            for n in (*tree.find_all(exp.LT), *tree.find_all(exp.LTE))
+        )
+        has_gte_exp = any(
+            isinstance(n.this, exp.Column) and str(n.this.name or "").lower() == "expires_on"
+            for n in (*tree.find_all(exp.GT), *tree.find_all(exp.GTE))
+        )
+        if has_gte_exp and not has_lt_exp:
+            return ASTValidationResult(
+                valid=False,
+                normalized_sql=sql,
+                error_category="semantic_expired_direction",
+                error_message=(
+                    "Câu hỏi tìm hàng ĐÃ hết hạn quá ngày mốc, không phải sắp hết hạn. "
+                    "Hãy sửa điều kiện thành l.quantity > 0 AND l.expires_on < DATE '...'."
+                ),
+            )
+
+    # Semantic Rule 9: "số lượng bán ròng" / "sản lượng bán ròng" on daily_products must use sold_units, not units
+    if any(p in q_norm for p in ("ban rong",)) and "dashboard_cache.daily_products" in tables_lower:
+        if "units" in cols_lower and "sold_units" not in cols_lower:
+            return ASTValidationResult(
+                valid=False,
+                normalized_sql=sql,
+                error_category="semantic_net_units_col",
+                error_message=(
+                    "Trong dashboard_cache.daily_products, 'số lượng bán ròng' là cột sold_units, không dùng cột units."
                 ),
             )
 

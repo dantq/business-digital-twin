@@ -6,6 +6,10 @@ can be unit-tested deterministically on CPU as well as run directly on Kaggle/Co
 
 from __future__ import annotations
 
+import shutil
+import zipfile
+from collections import Counter
+from pathlib import Path
 from typing import Any, Callable, Protocol
 
 
@@ -106,3 +110,91 @@ def summarize_masked_dataset(records: list[dict[str, Any]]) -> dict[str, Any]:
         "supervised_tokens_max": max(sup_toks),
         "supervised_ratio_pct": round(sum(sup_toks) * 100.0 / total_all, 2),
     }
+
+
+def _extract_adapter_zip(zip_path: Path, dest_dir: Path) -> Path | None:
+    if not zip_path.exists():
+        return None
+    if dest_dir.exists():
+        shutil.rmtree(dest_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        zf.extractall(dest_dir)
+    if (dest_dir / "adapter_config.json").exists():
+        return dest_dir
+    for cfg in dest_dir.rglob("adapter_config.json"):
+        return cfg.parent
+    return None
+
+
+def resolve_reused_adapter_dir(
+    requested: str,
+    *,
+    out_dir: Path,
+    project_root: Path,
+    kaggle_input_dir: Path = Path("/kaggle/input"),
+) -> Path | None:
+    """Locate or extract a pre-trained LoRA adapter dir (`auto` checks out_dir, repo, and Kaggle inputs)."""
+    req = str(requested or "").strip()
+    if not req:
+        return None
+
+    extract_dest = out_dir / "_reused_adapter"
+    if req.lower() != "auto":
+        cand = Path(req)
+        if cand.is_dir() and (cand / "adapter_config.json").exists():
+            return cand
+        if cand.is_file() and cand.suffix.lower() == ".zip":
+            return _extract_adapter_zip(cand, extract_dest)
+        return None
+
+    direct_candidates = [
+        out_dir / "b6_mixed_adapter",
+        project_root / "experiments" / "vn_retailsql" / "b6_mixed_v2_adapter",
+        project_root / "experiments" / "vn_retailsql" / "b6_mixed_adapter",
+    ]
+    for cand in direct_candidates:
+        if (cand / "adapter_config.json").exists():
+            return cand
+
+    for zip_cand in (
+        out_dir / "b6_mixed_adapter.zip",
+        project_root / "b6_mixed_adapter.zip",
+    ):
+        extracted = _extract_adapter_zip(zip_cand, extract_dest)
+        if extracted is not None:
+            return extracted
+
+    if kaggle_input_dir.exists():
+        for cfg in sorted(kaggle_input_dir.rglob("adapter_config.json")):
+            if "checkpoint-" not in str(cfg):
+                return cfg.parent
+        for zpath in sorted(kaggle_input_dir.rglob("b6_mixed_adapter.zip")):
+            extracted = _extract_adapter_zip(zpath, extract_dest)
+            if extracted is not None:
+                return extracted
+    return None
+
+
+def select_ast_consensus_candidate(candidates: list[dict[str, Any]]) -> dict[str, Any]:
+    """Select consensus candidate among AST+Semantic-valid SQL generations (prefers greedy on ties unless consensus >= 2)."""
+    if not candidates:
+        raise ValueError("Candidate list must not be empty.")
+    valid_cands = [c for c in candidates if c.get("valid")]
+    if not valid_cands:
+        return candidates[0]
+
+    def _sig(c: dict[str, Any]) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        tbls = tuple(sorted(str(x).lower() for x in (c.get("ref_tables") or [])))
+        cols = tuple(sorted(str(x).lower() for x in (c.get("ref_cols") or [])))
+        return (tbls, cols)
+
+    counts = Counter(_sig(c) for c in valid_cands)
+    best_sig, best_freq = max(
+        counts.items(),
+        key=lambda kv: (kv[1], min(int(c.get("idx", 999)) for c in valid_cands if _sig(c) == kv[0]) * -1),
+    )
+    if best_freq >= 2:
+        matching = [c for c in valid_cands if _sig(c) == best_sig]
+        return min(matching, key=lambda c: int(c.get("idx", 999)))
+    return min(valid_cands, key=lambda c: int(c.get("idx", 999)))

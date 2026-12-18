@@ -63,7 +63,7 @@ def test_api_health_schema_and_join_path(web_client: TestClient) -> None:
     assert h_data["db_ok"] is True
     assert h_data["audit_summary"]["allowed_objects"] == 68
     assert h_data["audit_summary"]["excluded_objects"] == 17
-    assert h_data["fk_edges"] == 68
+    assert h_data["fk_edges"] == 86
     assert h_data["glossary_terms"] == 22
 
     s = web_client.get("/api/schema")

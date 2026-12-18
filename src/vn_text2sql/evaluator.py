@@ -188,17 +188,57 @@ def _rows_equal(row_a: tuple[Any, ...], row_b: tuple[Any, ...], float_tol: float
     return all(_cells_equal(a, b, float_tol=float_tol) for a, b in zip(row_a, row_b))
 
 
+def _cell_sort_token(val: Any) -> str:
+    nv = _norm_cell(val)
+    if nv is None:
+        return "0:"
+    if isinstance(nv, float):
+        return f"1:{round(nv, 4):.4f}"
+    return f"2:{nv}"
+
+
 def _row_sort_key(row: dict[str, Any]) -> tuple[str, ...]:
-    parts: list[str] = []
-    for val in row.values():
-        nv = _norm_cell(val)
-        if nv is None:
-            parts.append("0:")
-        elif isinstance(nv, float):
-            parts.append(f"1:{round(nv, 4):.4f}")
-        else:
-            parts.append(f"2:{nv}")
-    return tuple(parts)
+    return tuple(_cell_sort_token(val) for val in row.values())
+
+
+def _find_column_permutation(
+    pred_tuples: list[tuple[Any, ...]],
+    gold_tuples: list[tuple[Any, ...]],
+    *,
+    ordered: bool,
+) -> list[int] | None:
+    """Return column index permutation mapping `pred_tuples` columns to `gold_tuples` if signatures match."""
+    width = len(pred_tuples[0]) if pred_tuples else 0
+    if width <= 1 or width > 10:
+        return None
+    if ordered:
+        pred_sigs = [tuple(_cell_sort_token(r[j]) for r in pred_tuples) for j in range(width)]
+        gold_sigs = [tuple(_cell_sort_token(r[j]) for r in gold_tuples) for j in range(width)]
+    else:
+        pred_sigs = [tuple(sorted(_cell_sort_token(r[j]) for r in pred_tuples)) for j in range(width)]
+        gold_sigs = [tuple(sorted(_cell_sort_token(r[j]) for r in gold_tuples)) for j in range(width)]
+
+    if sorted(pred_sigs) != sorted(gold_sigs):
+        return None
+
+    used = [False] * width
+    chosen: list[int] = []
+
+    def _bt(gold_pos: int) -> bool:
+        if gold_pos == width:
+            return True
+        g_sig = gold_sigs[gold_pos]
+        for pred_idx in range(width):
+            if not used[pred_idx] and pred_sigs[pred_idx] == g_sig:
+                used[pred_idx] = True
+                chosen.append(pred_idx)
+                if _bt(gold_pos + 1):
+                    return True
+                chosen.pop()
+                used[pred_idx] = False
+        return False
+
+    return chosen if _bt(0) else None
 
 
 def compute_execution_match(
@@ -207,12 +247,32 @@ def compute_execution_match(
     *,
     ordered: bool = False,
     float_tol: float = 1e-4,
+    column_order_invariant: bool = False,
 ) -> bool:
     """Compare query result tables independent of column alias names."""
     if len(pred_rows) != len(gold_rows):
         return False
     if not pred_rows and not gold_rows:
         return True
+
+    if column_order_invariant:
+        if compute_execution_match(pred_rows, gold_rows, ordered=ordered, float_tol=float_tol, column_order_invariant=False):
+            return True
+        pred_tuples_raw = [tuple(r.values()) for r in pred_rows]
+        gold_tuples_raw = [tuple(r.values()) for r in gold_rows]
+        if len(pred_tuples_raw[0]) != len(gold_tuples_raw[0]):
+            return False
+        perm = _find_column_permutation(pred_tuples_raw, gold_tuples_raw, ordered=ordered)
+        if perm is None:
+            return False
+        reordered = [{f"c{i}": tup[idx] for i, idx in enumerate(perm)} for tup in pred_tuples_raw]
+        return compute_execution_match(
+            reordered,
+            gold_rows,
+            ordered=ordered,
+            float_tol=float_tol,
+            column_order_invariant=False,
+        )
 
     if ordered:
         pred_tuples = [tuple(r.values()) for r in pred_rows]
@@ -400,6 +460,7 @@ def evaluate_predictions(
     sql_total = 0
     em_hits = 0
     ex_hits = 0
+    col_order_ex_hits = 0
     valid_sql_hits = 0
     table_f1s: list[float] = []
     col_f1s: list[float] = []
@@ -540,6 +601,7 @@ def evaluate_predictions(
         sql_col_f1s.append(sql_col_f1)
 
         ex_ok = False
+        col_order_ex_ok = False
         exec_err = ast_res.error_category if not valid_sql else None
         if valid_sql and ast_res.normalized_sql and ex.gold_sql:
             if ex.question_id not in gold_cache:
@@ -547,10 +609,17 @@ def evaluate_predictions(
                 gold_cache[ex.question_id] = g_res.rows if g_res.ok else []
             p_res = ex_executor.execute_sql(ast_res.normalized_sql)
             if p_res.ok:
+                is_ord = _gold_requires_order(ex.gold_sql, dialect=sql_dialect)
                 ex_ok = compute_execution_match(
                     p_res.rows,
                     gold_cache[ex.question_id],
-                    ordered=_gold_requires_order(ex.gold_sql, dialect=sql_dialect),
+                    ordered=is_ord,
+                )
+                col_order_ex_ok = ex_ok or compute_execution_match(
+                    p_res.rows,
+                    gold_cache[ex.question_id],
+                    ordered=is_ord,
+                    column_order_invariant=True,
                 )
                 if not ex_ok:
                     error_taxonomy["wrong_result"] += 1
@@ -560,6 +629,8 @@ def evaluate_predictions(
 
         if ex_ok:
             ex_hits += 1
+        if col_order_ex_ok:
+            col_order_ex_hits += 1
 
         per_case.append(
             {
@@ -573,6 +644,7 @@ def evaluate_predictions(
                 "valid_sql": valid_sql,
                 "em_ok": em_ok,
                 "ex_ok": ex_ok,
+                "col_order_invariant_ex_ok": col_order_ex_ok,
                 "passed": ex_ok,
                 "table_f1": tbl_f1,
                 "column_f1": col_f1,
@@ -610,6 +682,7 @@ def evaluate_predictions(
         "sql_metrics": {
             "sql_total": sql_total,
             "execution_accuracy_pct": round((ex_hits / max(1, sql_total)) * 100.0, 2),
+            "column_order_invariant_ex_pct": round((col_order_ex_hits / max(1, sql_total)) * 100.0, 2),
             "ex_wilson_ci95": wilson_ci_95(ex_hits, sql_total),
             "ex_cluster_bootstrap": cluster_bootstrap_ci(sql_records, metric_key="ex_ok"),
             "exact_match_pct": round((em_hits / max(1, sql_total)) * 100.0, 2),

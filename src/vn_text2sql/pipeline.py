@@ -578,7 +578,7 @@ class Text2SQLPipeline:
                 repair_trace.append({"attempt": attempt, "stage": "explain", "ok": True, "sql": candidate_sql})
 
             if cfg.use_ast_guard and cfg.use_explain_repair:
-                sem_res = validate_sql_semantics(candidate_sql, question_vi, self.catalog)
+                sem_res = validate_sql_semantics(candidate_sql, question_vi, self.catalog, fk_graph=self.fk_graph)
                 if not sem_res.valid:
                     err_cat = sem_res.error_category or "semantic_ast_mismatch"
                     err_msg = sem_res.error_message or "Truy vấn chưa khớp ngữ nghĩa câu hỏi."
@@ -695,6 +695,9 @@ class Text2SQLPipeline:
                         continue
                     sc_norm = sc_ast.normalized_sql or sc_sql
                     sc_ref_cols = list(sc_ast.referenced_columns)
+                    sc_sem = validate_sql_semantics(sc_norm, question_vi, self.catalog, fk_graph=self.fk_graph)
+                    if not sc_sem.valid:
+                        continue
                 if not self.executor.explain_sql(sc_norm).ok:
                     continue
                 sc_exec = self.executor.execute_sql(sc_norm)

@@ -454,6 +454,161 @@ def test_qlora_v2_scripts_compile_and_notebook_parity() -> None:
         "--schema-top-k",
         "--eval-steps",
         "--skip-stage1",
+        "--reuse-adapter-dir",
+        "--msvi-mode",
+        "--eval-only-adapter",
     ):
         assert flag in gpu_src, f"Notebook flag missing in run_tier123_gpu.py: {flag}"
+
+
+def test_tier4_entity_join_fanout_and_accounting_guards() -> None:
+    from vn_text2sql.ast_guard import validate_sql_ast, validate_sql_semantics
+    from vn_text2sql.config import METADATA_DIR
+    from vn_text2sql.fk_graph import ForeignKeyGraph
+    from vn_text2sql.public_benchmarks import load_vn_retailsql
+    from vn_text2sql.schema_catalog import SchemaCatalog
+
+    cat = SchemaCatalog.from_json(METADATA_DIR / "schema_catalog.json")
+    fk = ForeignKeyGraph.from_json(METADATA_DIR / "fk_graph.json")
+
+    # 1. Zero false positives on all 66 test gold SQLs
+    test_ex = [
+        ex
+        for ex in load_vn_retailsql(ROOT / "benchmarks" / "vn_retailsql" / "test.json")
+        if ex.expected_action == "execute_sql" and ex.gold_sql
+    ]
+    for ex in test_ex:
+        ar = validate_sql_ast(ex.gold_sql or "", cat, enforce_limit=False)
+        assert ar.valid, f"Gold AST invalid for {ex.question_id}: {ar.error_message}"
+        sr = validate_sql_semantics(ar.normalized_sql or ex.gold_sql or "", ex.question_vi, cat, fk_graph=fk)
+        assert sr.valid, f"Gold semantic FP on {ex.question_id}: [{sr.error_category}] {sr.error_message}"
+
+    # 2. Invalid join type + entity domain mismatch with shortest FK hint
+    r_type = validate_sql_semantics(
+        "SELECT sup.name, SUM(fp.outstanding) FROM master.suppliers sup JOIN finance.payables fp ON fp.id = sup.id GROUP BY sup.id, sup.name",
+        "Công nợ nhà cung cấp",
+        cat,
+        fk_graph=fk,
+    )
+    assert not r_type.valid and r_type.error_category == "semantic_invalid_join_key"
+    assert "procurement.goods_receipts" in (r_type.error_message or "")
+
+    r_ent = validate_sql_semantics(
+        "SELECT s.name, COUNT(*) FROM sales.returns r JOIN sales.invoices i ON i.id = r.id JOIN sales.orders o ON o.id = i.order_id JOIN master.stores s ON s.id = o.store_id GROUP BY s.name",
+        "Trả hàng theo cửa hàng",
+        cat,
+        fk_graph=fk,
+    )
+    assert not r_ent.valid and r_ent.error_category == "semantic_entity_join_mismatch"
+    assert "sales.returns.invoice_id" in (r_ent.error_message or "") and "sales.invoices.id" in (r_ent.error_message or "")
+
+    # Event-time FK join must still be allowed
+    r_evt = validate_sql_semantics(
+        "SELECT SUM(r.net) FROM sales.returns r JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-10-01'",
+        "Giá trị trả hàng tháng 10/2026",
+        cat,
+        fk_graph=fk,
+    )
+    assert r_evt.valid
+
+    # 3. Chasm-trap fan-out blocked vs CTE-aggregated version accepted
+    r_fan = validate_sql_semantics(
+        "SELECT p.name, SUM(d.requested), SUM(b.quantity - b.reserved) FROM sales.lost_demand d JOIN master.products p ON p.id = d.product_id JOIN inventory.balances b ON b.product_id = p.id GROUP BY p.id, p.name",
+        "Đối chiếu thiếu hàng và tồn kho khả dụng",
+        cat,
+        fk_graph=fk,
+    )
+    assert not r_fan.valid and r_fan.error_category == "semantic_fanout_trap"
+
+    r_cte = validate_sql_semantics(
+        "WITH ld AS (SELECT product_id, SUM(requested - available) AS s FROM sales.lost_demand GROUP BY product_id), inv AS (SELECT product_id, SUM(quantity - reserved) AS a FROM inventory.balances GROUP BY product_id) SELECT p.name, ld.s, inv.a FROM ld JOIN master.products p ON p.id = ld.product_id LEFT JOIN inv ON inv.product_id = ld.product_id",
+        "Đối chiếu thiếu hàng và tồn kho khả dụng",
+        cat,
+        fk_graph=fk,
+    )
+    assert r_cte.valid
+
+    # 4. Accounting & temporal invariants
+    assert validate_sql_semantics(
+        "SELECT p.name, b.quantity, b.value FROM inventory.balances b JOIN master.products p ON p.id = b.product_id WHERE b.warehouse_id = 1",
+        "Top 5 sản phẩm có tồn kho khả dụng cao nhất tại Q.1",
+        cat,
+        fk_graph=fk,
+    ).error_category == "semantic_available_qty_formula"
+
+    assert validate_sql_semantics(
+        "SELECT DATE_TRUNC('QUARTER', day)::date AS q, SUM(net_sales) FROM dashboard_cache.daily_retail GROUP BY 1",
+        "Doanh thu thuần từng quý năm 2026",
+        cat,
+        fk_graph=fk,
+    ).error_category == "semantic_quarter_extract"
+
+    assert validate_sql_semantics(
+        "SELECT s.name, SUM(l.quantity) FROM inventory.lots l JOIN master.stores s ON s.id = l.warehouse_id WHERE l.quantity > 0 AND l.expires_on >= DATE '2026-12-16' GROUP BY s.name",
+        "Hàng đã hết hạn quá ngày 16/12/2026 nhưng còn tồn",
+        cat,
+        fk_graph=fk,
+    ).error_category == "semantic_expired_direction"
+
+    assert validate_sql_semantics(
+        "SELECT c.name, SUM(dp.net_sales) AS net_sales, SUM(dp.units) AS qty FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id JOIN master.categories c ON c.id = p.category_id GROUP BY c.id, c.name",
+        "Doanh thu thuần và số lượng bán ròng theo ngành hàng",
+        cat,
+        fk_graph=fk,
+    ).error_category == "semantic_net_units_col"
+
+    assert validate_sql_semantics(
+        "SELECT c.name, SUM(dp.net_sales) AS ns, ROUND(SUM(dp.net_sales - dp.cogs) * 100.0 / NULLIF(SUM(dp.net_sales), 0), 2) AS margin_pct FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id JOIN master.categories c ON c.id = p.category_id GROUP BY c.id, c.name",
+        "Lãi gộp và biên lãi gộp (%) của nhóm Gia vị",
+        cat,
+        fk_graph=fk,
+    ).error_category == "semantic_margin_instead_of_profit"
+
+
+def test_column_order_invariant_ex_and_adapter_reuse_helpers(tmp_path: Path) -> None:
+    import zipfile
+    from vn_text2sql.evaluator import compute_execution_match
+    from vn_text2sql.qlora_utils import resolve_reused_adapter_dir, select_ast_consensus_candidate
+
+    # Column-order invariance matches swapped columns cleanly without accepting extra cols or wrong numbers
+    gold = [{"category": "A", "units": 10, "sales": 500.0}, {"category": "B", "units": 5, "sales": 200.0}]
+    swapped = [{"category": "B", "sales": 200.0, "units": 5}, {"category": "A", "sales": 500.0, "units": 10}]
+    extra_col = [{"id": 1, "category": "A", "units": 10, "sales": 500.0}, {"id": 2, "category": "B", "units": 5, "sales": 200.0}]
+    wrong_val = [{"category": "B", "sales": 200.0, "units": 999}, {"category": "A", "sales": 500.0, "units": 10}]
+
+    assert compute_execution_match(swapped, gold, ordered=False, column_order_invariant=False) is False
+    assert compute_execution_match(swapped, gold, ordered=False, column_order_invariant=True) is True
+    assert compute_execution_match(extra_col, gold, ordered=False, column_order_invariant=True) is False
+    assert compute_execution_match(wrong_val, gold, ordered=False, column_order_invariant=True) is False
+
+    # Adapter auto-discovery picks nested adapter zip cleanly and ignores checkpoint-* dirs
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    k_in = tmp_path / "kaggle_input"
+    ckpt = k_in / "b6_mixed_v2_ckpt" / "checkpoint-105"
+    ckpt.mkdir(parents=True)
+    (ckpt / "adapter_config.json").write_text("{}", encoding="utf-8")
+
+    zpath = tmp_path / "src_adapter.zip"
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.writestr("adapter_config.json", '{"peft_type": "LORA"}')
+    zip_holder = k_in / "ds1"
+    zip_holder.mkdir(parents=True)
+    (zip_holder / "b6_mixed_adapter.zip").write_bytes(zpath.read_bytes())
+
+    resolved = resolve_reused_adapter_dir("auto", out_dir=out_dir, project_root=proj, kaggle_input_dir=k_in)
+    assert resolved is not None and (resolved / "adapter_config.json").exists()
+    assert "checkpoint-" not in str(resolved)
+
+    # AST consensus picks minority-vs-majority (>=2 matching valid schemas)
+    cands = [
+        {"idx": 0, "valid": True, "sql": "SELECT bad", "ref_tables": ["a"], "ref_cols": ["x"]},
+        {"idx": 1, "valid": True, "sql": "SELECT good1", "ref_tables": ["b"], "ref_cols": ["y"]},
+        {"idx": 2, "valid": True, "sql": "SELECT good2", "ref_tables": ["b"], "ref_cols": ["y"]},
+    ]
+    assert select_ast_consensus_candidate(cands)["sql"] == "SELECT good1"
+    assert select_ast_consensus_candidate([cands[0], cands[1]])["sql"] == "SELECT bad"
+
 

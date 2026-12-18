@@ -66,7 +66,12 @@ from vn_text2sql.evaluator import PredictionRecord, evaluate_predictions  # noqa
 from vn_text2sql.intent_analyzer import analyze_question, is_contextual_followup  # noqa: E402
 from vn_text2sql.llm_client import extract_sql_from_llm_output  # noqa: E402
 from vn_text2sql.prompt_builder import PromptBuilder, PromptSpec  # noqa: E402
-from vn_text2sql.qlora_utils import encode_completion_only_example, summarize_masked_dataset  # noqa: E402
+from vn_text2sql.qlora_utils import (  # noqa: E402
+    encode_completion_only_example,
+    resolve_reused_adapter_dir,
+    select_ast_consensus_candidate,
+    summarize_masked_dataset,
+)
 from vn_text2sql.retriever import DynamicFewShotRetriever, HybridSchemaRetriever  # noqa: E402
 
 
@@ -104,10 +109,26 @@ def main() -> None:
         help="Reuse existing Stage 1 JSONs in out-dir and jump straight to Stage 2 QLoRA v2.",
     )
     ap.add_argument(
+        "--skip-msvi",
+        action="store_true",
+        help="Skip MultiSpider-VI evaluation passes when doing fast VN-RetailSQL Tier 4 guard evaluation.",
+    )
+    ap.add_argument(
+        "--msvi-mode",
+        choices=["auto", "always", "skip"],
+        default="auto",
+        help="'auto' evaluates MSVI when training runs and skips redundant SQLite eval when reusing a saved adapter.",
+    )
+    ap.add_argument(
+        "--eval-only-adapter",
+        action="store_true",
+        help="Skip Stage 1 base evaluation and train only if no reusable adapter is found.",
+    )
+    ap.add_argument(
         "--reuse-adapter-dir",
         type=str,
         default="",
-        help="Optional saved LoRA adapter dir to evaluate directly without re-training.",
+        help="Optional saved LoRA adapter dir, .zip, or 'auto' to evaluate directly without re-training.",
     )
     args = ap.parse_args()
 
@@ -119,54 +140,64 @@ def main() -> None:
     use_bf16 = cap_major >= 8
     compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
     gpu_name = torch.cuda.get_device_name(0)
-    print(f"GPU={gpu_name} (sm_{cap_major}{cap_minor}) | dtype={compute_dtype} | out_dir={out_dir}", flush=True)
+    resolved_adapter = resolve_reused_adapter_dir(args.reuse_adapter_dir, out_dir=out_dir, project_root=ROOT)
+    skip_msvi = bool(args.skip_msvi or args.msvi_mode == "skip" or (args.msvi_mode == "auto" and resolved_adapter is not None))
+    print(
+        f"GPU={gpu_name} (sm_{cap_major}{cap_minor}) | dtype={compute_dtype} | out_dir={out_dir} | "
+        f"reused_adapter={resolved_adapter} | skip_msvi={skip_msvi}",
+        flush=True,
+    )
 
     # Ensure MultiSpider-VI payload (dev_vi, tables_vi, train_vi, 20 SQLite DBs) is present
     ms_dir = ROOT / "benchmarks" / "multispider_vi"
-    n_dbs = len(list((ms_dir / "databases").glob("*/*.sqlite"))) if (ms_dir / "databases").exists() else 0
-    if not (
-        (ms_dir / "dev_vi.json").exists()
-        and (ms_dir / "tables_vi.json").exists()
-        and (ms_dir / "train_vi.json").exists()
-        and n_dbs >= 20
-    ):
-        print("Downloading official MultiSpider-VI dataset + 20 SQLite DBs...", flush=True)
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "vn_text2sql" / "download_multispider_vi.py")], cwd=str(ROOT), check=True)
+    if not skip_msvi:
+        n_dbs = len(list((ms_dir / "databases").glob("*/*.sqlite"))) if (ms_dir / "databases").exists() else 0
+        if not (
+            (ms_dir / "dev_vi.json").exists()
+            and (ms_dir / "tables_vi.json").exists()
+            and (ms_dir / "train_vi.json").exists()
+            and n_dbs >= 20
+        ):
+            print("Downloading official MultiSpider-VI dataset + 20 SQLite DBs...", flush=True)
+            subprocess.run([sys.executable, str(ROOT / "scripts" / "vn_text2sql" / "download_multispider_vi.py")], cwd=str(ROOT), check=True)
 
-    # Build leak-free Mixed-Domain QLoRA v2 dataset
-    print(
-        f"Building Mixed-Domain QLoRA v2 dataset (retail_repeat={args.retail_repeat}, max_msvi_train={args.max_msvi_train}, "
-        f"schema_top_k={args.schema_top_k}, fs_mix={args.fewshot_mix_ratio}, repair={args.max_repair_samples})...",
-        flush=True,
-    )
-    subprocess.run(
-        [
-            sys.executable,
-            str(ROOT / "scripts" / "vn_text2sql" / "build_mixed_qlora_dataset.py"),
-            "--max-msvi-train",
-            str(args.max_msvi_train),
-            "--retail-repeat",
-            str(args.retail_repeat),
-            "--schema-top-k",
-            str(args.schema_top_k),
-            "--fewshot-mix-ratio",
-            str(args.fewshot_mix_ratio),
-            "--max-repair-samples",
-            str(args.max_repair_samples),
-        ],
-        cwd=str(ROOT),
-        check=True,
-    )
+    # Build leak-free Mixed-Domain QLoRA v2 dataset when training will run
+    if resolved_adapter is None:
+        print(
+            f"Building Mixed-Domain QLoRA v2 dataset (retail_repeat={args.retail_repeat}, max_msvi_train={args.max_msvi_train}, "
+            f"schema_top_k={args.schema_top_k}, fs_mix={args.fewshot_mix_ratio}, repair={args.max_repair_samples})...",
+            flush=True,
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "vn_text2sql" / "build_mixed_qlora_dataset.py"),
+                "--max-msvi-train",
+                str(args.max_msvi_train),
+                "--retail-repeat",
+                str(args.retail_repeat),
+                "--schema-top-k",
+                str(args.schema_top_k),
+                "--fewshot-mix-ratio",
+                str(args.fewshot_mix_ratio),
+                "--max-repair-samples",
+                str(args.max_repair_samples),
+            ],
+            cwd=str(ROOT),
+            check=True,
+        )
 
-    # Load MultiSpider-VI & VN-RetailSQL
-    ms_bundle = load_multispider_vi_bundle(ms_dir, sample_values_per_col=12)
-    ms_examples = select_stratified_multispider(ms_bundle["examples"], limit=args.msvi_limit)
-    ms_catalogs = ms_bundle["catalogs"]
-    ms_fk = ms_bundle["fk_graphs"]
-    ms_exec = ms_bundle["executors"]
-    empty_gl = BusinessGlossary([])
-    ms_rets = {d: HybridSchemaRetriever(ms_catalogs[d], ms_fk[d], empty_gl) for d in ms_catalogs}
-    ms_pbs = {d: PromptBuilder(ms_catalogs[d], empty_gl) for d in ms_catalogs}
+    if not skip_msvi:
+        ms_bundle = load_multispider_vi_bundle(ms_dir, sample_values_per_col=12)
+        ms_examples = select_stratified_multispider(ms_bundle["examples"], limit=args.msvi_limit)
+        ms_catalogs = ms_bundle["catalogs"]
+        ms_fk = ms_bundle["fk_graphs"]
+        ms_exec = ms_bundle["executors"]
+        empty_gl = BusinessGlossary([])
+        ms_rets = {d: HybridSchemaRetriever(ms_catalogs[d], ms_fk[d], empty_gl) for d in ms_catalogs}
+        ms_pbs = {d: PromptBuilder(ms_catalogs[d], empty_gl) for d in ms_catalogs}
+    else:
+        ms_examples, ms_catalogs, ms_fk, ms_exec, ms_rets, ms_pbs = [], {}, {}, {}, {}, {}
 
     pg_cat = SchemaCatalog.from_json(ROOT / "src" / "vn_text2sql" / "metadata" / "schema_catalog.json")
     pg_fk = ForeignKeyGraph.from_json(ROOT / "src" / "vn_text2sql" / "metadata" / "fk_graph.json")
@@ -553,7 +584,7 @@ def main() -> None:
                 ret = pg_ret.retrieve(
                     ret_query, top_k=cfg.schema_top_k, use_fk_graph=True, use_glossary=True, use_value_linking=True, use_cost_routing=True
                 )
-                comp = estimate_query_complexity(ex.question_vi, linked_tables=ret.tables)
+                comp = estimate_query_complexity(ex.question_vi, linked_tables=ret.tables, complex_k=args.sc_k, extra_complex_k=args.sc_k)
                 fshots = pg_fs.retrieve(eff_q, top_k=cfg.few_shot_k) if (use_few_shots and prev_pair is None) else []
                 p_spec = PromptSpec(
                     use_schema_retrieval=True,
@@ -572,7 +603,7 @@ def main() -> None:
                     few_shots=fshots,
                     previous_turn=prev_pair,
                 )
-                gen_items.append({"ex": ex, "msgs": msgs, "linked_tables": list(ret.tables)})
+                gen_items.append({"ex": ex, "msgs": msgs, "linked_tables": list(ret.tables), "comp": comp})
 
             outs = batched_generate(hf_model, [it["msgs"] for it in gen_items], temperature=0.0)
             states = [
@@ -580,12 +611,14 @@ def main() -> None:
                     "ex": it["ex"],
                     "msgs": it["msgs"],
                     "linked_tables": it["linked_tables"],
+                    "comp": it["comp"],
                     "sql": extract_sql_from_llm_output(o["text"]),
                     "p_tok": o["prompt_tokens"],
                     "c_tok": o["completion_tokens"],
                     "lat": o["latency_ms"],
                     "repairs": 0,
                     "ok": False,
+                    "ref_tables": [],
                     "ref_cols": [],
                     "err_msg": None,
                 }
@@ -606,7 +639,7 @@ def main() -> None:
                             )
                         continue
                     nsql = ar.normalized_sql or st["sql"]
-                    sr = validate_sql_semantics(nsql, st["ex"].question_vi, pg_cat)
+                    sr = validate_sql_semantics(nsql, st["ex"].question_vi, pg_cat, fk_graph=pg_fk)
                     if not sr.valid:
                         st["err_msg"] = sr.error_message
                         if rnd < 2:
@@ -616,6 +649,7 @@ def main() -> None:
                         continue
                     st["sql"] = nsql
                     st["ok"] = True
+                    st["ref_tables"] = list(ar.referenced_tables)
                     st["ref_cols"] = list(ar.referenced_columns)
                     st["err_msg"] = None
                 if not to_rep:
@@ -629,6 +663,60 @@ def main() -> None:
                     ns = extract_sql_from_llm_output(ro["text"])
                     if ns:
                         st["sql"] = ns
+
+            # AST + Semantic Self-Consistency Consensus on complex VN-RetailSQL queries
+            vote_reqs = [
+                (st, c_idx)
+                for st in states
+                if st["ok"] and st["comp"].self_consistency_k > 1
+                for c_idx in range(1, st["comp"].self_consistency_k)
+            ]
+            if vote_reqs:
+                vouts = batched_generate(hf_model, [st["msgs"] for st, _ in vote_reqs], temperature=0.4)
+                pools = {
+                    st["ex"].question_id: [
+                        {
+                            "idx": 0,
+                            "sql": st["sql"],
+                            "valid": True,
+                            "ref_tables": st["ref_tables"],
+                            "ref_cols": st["ref_cols"],
+                        }
+                    ]
+                    for st in states
+                    if st["ok"] and st["comp"].self_consistency_k > 1
+                }
+                for (st, c_idx), vo in zip(vote_reqs, vouts):
+                    st["p_tok"] += vo["prompt_tokens"]
+                    st["c_tok"] += vo["completion_tokens"]
+                    st["lat"] = round(st["lat"] + vo["latency_ms"], 2)
+                    sc_sql = extract_sql_from_llm_output(vo["text"])
+                    if not sc_sql:
+                        continue
+                    ar = validate_sql_ast(sc_sql, pg_cat, enforce_limit=False)
+                    if not ar.valid:
+                        continue
+                    nsql = ar.normalized_sql or sc_sql
+                    sr = validate_sql_semantics(nsql, st["ex"].question_vi, pg_cat, fk_graph=pg_fk)
+                    if not sr.valid:
+                        continue
+                    pools.setdefault(st["ex"].question_id, []).append(
+                        {
+                            "idx": c_idx,
+                            "sql": nsql,
+                            "valid": True,
+                            "ref_tables": list(ar.referenced_tables),
+                            "ref_cols": list(ar.referenced_columns),
+                        }
+                    )
+                for st in states:
+                    pool = pools.get(st["ex"].question_id)
+                    if pool and len(pool) > 1:
+                        win = select_ast_consensus_candidate(pool)
+                        if win["idx"] != 0:
+                            st["sql"] = win["sql"]
+                            st["ref_tables"] = win["ref_tables"]
+                            st["ref_cols"] = win["ref_cols"]
 
             for st in states:
                 if st["sql"]:
@@ -665,16 +753,10 @@ def main() -> None:
     # === STAGE 1: TIER 1 + TIER 2 (Base 7B with B5_plus) ===
     msvi_out = out_dir / "eval_multispider_vi_100_tier123_7b.json"
     retail_out = out_dir / "colab_preds_vn_retailsql_tier123_7b_test.json"
-    if args.skip_stage1 and msvi_out.exists() and retail_out.exists():
-        msvi_report = json.loads(msvi_out.read_text(encoding="utf-8"))
-        retail_preds = json.loads(retail_out.read_text(encoding="utf-8"))
-        print(
-            f"SKIP_STAGE1_REUSED -> existing Stage 1 configs: msvi={list(msvi_report.get('configs', {}).keys())}, "
-            f"retail={list(retail_preds.get('configs', {}).keys())}",
-            flush=True,
-        )
-    else:
-        msvi_report = {
+    msvi_report = (
+        json.loads(msvi_out.read_text(encoding="utf-8"))
+        if msvi_out.exists()
+        else {
             "benchmark": "MultiSpider-VI",
             "split": "dev_vi_stratified_100",
             "model": args.base_model,
@@ -682,7 +764,11 @@ def main() -> None:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "configs": {},
         }
-        retail_preds = {
+    )
+    retail_preds = (
+        json.loads(retail_out.read_text(encoding="utf-8"))
+        if retail_out.exists()
+        else {
             "model": args.base_model,
             "gpu_name": gpu_name,
             "split": "test",
@@ -690,20 +776,32 @@ def main() -> None:
             "training_metadata": {},
             "configs": {},
         }
-        msvi_report["configs"]["B5_plus_zs"] = eval_msvi_b5_plus(base_model, "B5_plus_zs")
-        msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
-        _clear_cuda()
+    )
+    if args.skip_stage1 and msvi_out.exists() and retail_out.exists():
+        print(
+            f"SKIP_STAGE1_REUSED -> existing Stage 1 configs: msvi={list(msvi_report.get('configs', {}).keys())}, "
+            f"retail={list(retail_preds.get('configs', {}).keys())}",
+            flush=True,
+        )
+    elif args.eval_only_adapter and resolved_adapter is not None:
+        print(f"EVAL_ONLY_ADAPTER -> skipping Stage 1 base evaluation (adapter={resolved_adapter})", flush=True)
+    else:
+        if not skip_msvi:
+            msvi_report["configs"]["B5_plus_zs"] = eval_msvi_b5_plus(base_model, "B5_plus_zs")
+            msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
+            _clear_cuda()
         retail_preds["configs"]["B5_plus"] = eval_retailsql_b5_plus(base_model, "B5_plus", use_few_shots=True)
         retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
         _clear_cuda()
         print(f"CHECKPOINT_STAGE1_SAVED -> {msvi_out} & {retail_out}", flush=True)
 
-    # === STAGE 2: TIER 3 MIXED-DOMAIN QLORA V2 (Assistant Completion-Only Loss + Best Val Checkpoint) ===
+    # === STAGE 2: TIER 3 MIXED-DOMAIN QLORA V2 + TIER 4 RELATIONAL/ACCOUNTING GUARD ===
     adapter_dir = out_dir / "b6_mixed_adapter"
-    if args.reuse_adapter_dir and Path(args.reuse_adapter_dir).exists():
-        peft_model = PeftModel.from_pretrained(base_model, args.reuse_adapter_dir)
+    if resolved_adapter is not None:
+        peft_model = PeftModel.from_pretrained(base_model, str(resolved_adapter))
         peft_model.eval()
-        print(f"REUSED_ADAPTER -> {args.reuse_adapter_dir}", flush=True)
+        retail_preds.setdefault("training_metadata", {})["reused_adapter_dir"] = str(resolved_adapter)
+        print(f"REUSED_ADAPTER -> {resolved_adapter}", flush=True)
     else:
         raw_train = load_dataset(
             "json", data_files=str(ROOT / "benchmarks" / "vn_retailsql" / "qlora" / "train_mixed_qlora.jsonl"), split="train"
@@ -845,20 +943,23 @@ def main() -> None:
             "eval_metrics": eval_metrics_clean,
         }
 
-    # Evaluate B6_mixed v2 on BOTH MultiSpider-VI (100 unseen SQLite) AND VN-RetailSQL (78 test)
-    msvi_report["configs"]["B6_mixed_v2_plus_zs"] = eval_msvi_b5_plus(peft_model, "B6_mixed_v2_plus_zs")
-    _clear_cuda()
+    # Evaluate B6_mixed v2 on MultiSpider-VI (unless skip_msvi) AND VN-RetailSQL (78 test) with Tier 4 Guards
+    if not skip_msvi:
+        msvi_report["configs"]["B6_mixed_v2_plus_zs"] = eval_msvi_b5_plus(peft_model, "B6_mixed_v2_plus_zs")
+        _clear_cuda()
     retail_preds["configs"]["B6_mixed_v2"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_v2", use_few_shots=False)
     _clear_cuda()
     retail_preds["configs"]["B6_mixed_v2_fs"] = eval_retailsql_b5_plus(peft_model, "B6_mixed_v2_fs", use_few_shots=True)
     _clear_cuda()
 
-    msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
+    if not skip_msvi:
+        msvi_out.write_text(json.dumps(msvi_report, ensure_ascii=False, indent=2), encoding="utf-8")
     retail_out.write_text(json.dumps(retail_preds, ensure_ascii=False, indent=2), encoding="utf-8")
 
     zip_path = out_dir / "tier123_colab_outputs.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.write(msvi_out, arcname=msvi_out.name)
+        if msvi_out.exists():
+            zf.write(msvi_out, arcname=msvi_out.name)
         zf.write(retail_out, arcname=retail_out.name)
     sha = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     print(f"TIER123_ZIP_READY {zip_path} {zip_path.stat().st_size} SHA256={sha}", flush=True)
