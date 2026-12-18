@@ -204,3 +204,35 @@ class PromptBuilder:
             }
         )
         return repair_msgs
+
+    def build_execution_sanity_repair_messages(
+        self,
+        original_messages: list[dict[str, str]],
+        suspect_sql: str,
+        error_category: str,
+        error_message: str,
+        *,
+        row_count: int,
+        columns: list[str],
+    ) -> list[dict[str, str]]:
+        """Append post-execution statistical/cardinality anomaly feedback for 1-pass repair."""
+        repair_msgs = list(original_messages)
+        repair_msgs.append(
+            {
+                "role": "assistant",
+                "content": json.dumps({"sql": suspect_sql}, ensure_ascii=False),
+            }
+        )
+        cols_fmt = ", ".join(columns) if columns else "(không rõ)"
+        repair_msgs.append(
+            {
+                "role": "user",
+                "content": (
+                    f"Truy vấn SQL vừa thực thi ra {row_count} dòng (cột: {cols_fmt}) nhưng bị bộ hậu kiểm kết quả gắn cờ [{error_category}]: "
+                    f"{error_message}\n"
+                    "Hãy sửa lại cấu trúc GROUP BY / tổng hợp / điều kiện lọc để bảng kết quả khớp đúng bản chất câu hỏi. "
+                    'Trả về duy nhất JSON {"sql": "..."}.'
+                ),
+            }
+        )
+        return repair_msgs

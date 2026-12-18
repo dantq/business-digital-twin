@@ -10,7 +10,7 @@ from typing import Any
 import sqlglot
 from sqlglot import exp
 
-from .ast_guard import validate_sql_ast, validate_sql_semantics
+from .ast_guard import validate_execution_sanity, validate_sql_ast, validate_sql_semantics
 from .config import FORBIDDEN_COLUMNS
 from .evaluator import BenchmarkExample, PredictionRecord
 from .fk_graph import ForeignKeyGraph
@@ -655,6 +655,86 @@ class Text2SQLPipeline:
                             ref_cols = alt_cols
                             prefetched_exec = alt_exec
 
+            # Stage 6b.2: Post-Execution Sanity Oracle (1 bounded pass for non-empty result anomalies)
+            if prefetched_exec is None:
+                prefetched_exec = self.executor.execute_sql(final_sql)
+            if prefetched_exec.ok and prefetched_exec.row_count > 0:
+                sanity_res = validate_execution_sanity(
+                    final_sql,
+                    question_vi,
+                    prefetched_exec.rows,
+                    prefetched_exec.columns,
+                    self.catalog,
+                )
+                if not sanity_res.valid:
+                    s_cat = sanity_res.error_category or "execution_sanity"
+                    s_msg = sanity_res.error_message or "Result shape anomaly detected"
+                    repair_trace.append(
+                        {
+                            "attempt": repairs_used,
+                            "stage": "execution_sanity_check",
+                            "ok": False,
+                            "error_category": s_cat,
+                            "error": s_msg,
+                            "row_count": prefetched_exec.row_count,
+                            "sql": final_sql,
+                        }
+                    )
+                    sanity_msgs = self.prompt_builder.build_execution_sanity_repair_messages(
+                        messages,
+                        final_sql,
+                        s_cat,
+                        s_msg,
+                        row_count=prefetched_exec.row_count,
+                        columns=prefetched_exec.columns,
+                    )
+                    repairs_used += 1
+                    san_resp = active_llm.generate(sanity_msgs, json_mode=True, temperature=0.0)
+                    total_p_toks += san_resp.prompt_tokens
+                    total_c_toks += san_resp.completion_tokens
+                    alt_sql = extract_sql_from_llm_output(san_resp.text)
+                    if alt_sql and alt_sql != final_sql:
+                        alt_ok = True
+                        alt_norm = alt_sql
+                        alt_cols = ref_cols
+                        if cfg.use_ast_guard:
+                            alt_ast = validate_sql_ast(alt_sql, self.catalog, enforce_limit=cfg.enforce_limit)
+                            alt_ok = alt_ast.valid
+                            if alt_ok:
+                                alt_norm = alt_ast.normalized_sql or alt_sql
+                                alt_cols = list(alt_ast.referenced_columns)
+                                alt_ok = validate_sql_semantics(
+                                    alt_norm, question_vi, self.catalog, fk_graph=self.fk_graph
+                                ).valid
+                        if alt_ok:
+                            alt_ok = self.executor.explain_sql(alt_norm).ok
+                        if alt_ok:
+                            alt_exec = self.executor.execute_sql(alt_norm)
+                            sanity_after = (
+                                validate_execution_sanity(
+                                    alt_norm,
+                                    question_vi,
+                                    alt_exec.rows,
+                                    alt_exec.columns,
+                                    self.catalog,
+                                ).valid
+                                if (alt_exec.ok and alt_exec.row_count > 0)
+                                else False
+                            )
+                            repair_trace.append(
+                                {
+                                    "attempt": repairs_used,
+                                    "stage": "execution_sanity_repair",
+                                    "ok": sanity_after,
+                                    "rows_after": alt_exec.row_count if alt_exec.ok else 0,
+                                    "sql": alt_norm,
+                                }
+                            )
+                            if alt_exec.ok and alt_exec.row_count > 0 and sanity_after:
+                                final_sql = alt_norm
+                                ref_cols = alt_cols
+                                prefetched_exec = alt_exec
+
         # Stage 6c: Execution-Guided Self-Consistency Voting (when K > 1 on complex queries)
         if (
             execute
@@ -702,6 +782,11 @@ class Text2SQLPipeline:
                     continue
                 sc_exec = self.executor.execute_sql(sc_norm)
                 if sc_exec.ok:
+                    if cfg.use_ast_guard and sc_exec.row_count > 0:
+                        if not validate_execution_sanity(
+                            sc_norm, question_vi, sc_exec.rows, sc_exec.columns, self.catalog
+                        ).valid:
+                            continue
                     voted_pool.append(
                         {
                             "idx": cand_idx,

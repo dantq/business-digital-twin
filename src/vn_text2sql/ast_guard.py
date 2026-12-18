@@ -6,7 +6,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import sqlglot
 from sqlglot import exp
@@ -794,6 +794,140 @@ def _check_fanout_chasm_trap(
     return None
 
 
+_SPARSE_SUBSET_TABLES: frozenset[str] = frozenset(
+    {
+        "sales.returns",
+        "sales.lost_demand",
+        "inventory.adjustments",
+        "finance.writeoffs",
+        "finance.refunds",
+    }
+)
+_PARENT_DENOM_TABLES: frozenset[str] = frozenset(
+    {
+        "sales.invoices",
+        "sales.invoice_items",
+        "sales.orders",
+        "sales.order_items",
+        "dashboard_cache.daily_retail",
+        "dashboard_cache.daily_products",
+        "analytics.retail_daily",
+    }
+)
+_ENTITY_DIM_TABLES: frozenset[str] = frozenset(
+    {
+        "master.products",
+        "master.stores",
+        "master.categories",
+        "master.suppliers",
+        "master.customers",
+        "hr.employees",
+        "accounting.assets",
+        "inventory.warehouses",
+    }
+)
+_DETAIL_GRAIN_HINTS: tuple[str, ...] = (
+    "day",
+    "month",
+    "quarter",
+    "year",
+    "date",
+    "occurred_at",
+    "expires_on",
+    "received_at",
+    "due_at",
+    "expected_at",
+    "channel",
+    "order_id",
+    "invoice_id",
+    "purchase_id",
+    "line_no",
+    "reason",
+    "component",
+    "period",
+    "restock",
+    "activity",
+    "account_code",
+)
+
+
+def _walk_nodes_in_select_scope(node: exp.Expression) -> list[exp.Expression]:
+    """Walk AST nodes inside `node` without descending into nested SELECT/Subquery scopes."""
+    out: list[exp.Expression] = []
+    stack: list[exp.Expression] = [node]
+    while stack:
+        cur = stack.pop()
+        out.append(cur)
+        if cur is not node and isinstance(cur, (exp.Select, exp.Subquery)):
+            continue
+        stack.extend(cur.iter_expressions())
+    return out
+
+
+def _check_ratio_denominator_attrition(
+    tree: exp.Expression,
+    sql: str,
+    catalog: SchemaCatalog,
+) -> ASTValidationResult | None:
+    """Detect INNER JOIN between sparse exception tables and parent denominator tables in a ratio."""
+    valid_tables_lower = {t.lower(): t for t in catalog.tables}
+    ctes_lower = {c.alias.lower() for c in tree.find_all(exp.CTE) if c.alias}
+
+    for sel in tree.find_all(exp.Select):
+        alias_map = _local_table_aliases(sel, valid_tables_lower, ctes_lower)
+        tbl_set = set(alias_map.values())
+        if not (tbl_set & _SPARSE_SUBSET_TABLES) or not (tbl_set & _PARENT_DENOM_TABLES):
+            continue
+
+        joins = sel.args.get("joins") or []
+        from_node = sel.args.get("from_")
+        from_tbl = None
+        if from_node is not None and isinstance(from_node.this, exp.Table) and from_node.this.db:
+            from_tbl = valid_tables_lower.get(_extract_table_name(from_node.this).lower())
+
+        has_outer_preserving_parent = any(
+            str(j.side or "").upper() in {"LEFT", "FULL", "RIGHT"} for j in joins
+        )
+        sparse_inner_joined = (
+            (from_tbl in _SPARSE_SUBSET_TABLES and not has_outer_preserving_parent)
+            or any(
+                isinstance(j.this, exp.Table)
+                and j.this.db
+                and valid_tables_lower.get(_extract_table_name(j.this).lower()) in _SPARSE_SUBSET_TABLES
+                and str(j.side or "").upper() not in {"LEFT", "FULL", "RIGHT"}
+                for j in joins
+            )
+        )
+        if not sparse_inner_joined:
+            continue
+
+        for node in _walk_nodes_in_select_scope(sel):
+            if not isinstance(node, exp.Div):
+                continue
+            num_tbls = {
+                alias_map.get(c.table.lower())
+                for c in node.this.find_all(exp.Column)
+                if c.table
+            } - {None}
+            den_tbls = {
+                alias_map.get(c.table.lower())
+                for c in node.expression.find_all(exp.Column)
+                if c.table
+            } - {None}
+            if (num_tbls & _SPARSE_SUBSET_TABLES) and (den_tbls & _PARENT_DENOM_TABLES):
+                return ASTValidationResult(
+                    valid=False,
+                    normalized_sql=sql,
+                    error_category="semantic_ratio_denominator_attrition",
+                    error_message=(
+                        "Bẫy co hẹp mẫu số khi tính tỷ lệ: đang INNER JOIN trực tiếp bảng sự kiện con với bảng mẫu số, "
+                        "làm loại bỏ các bản ghi không phát sinh sự kiện khỏi mẫu số. "
+                        "Hãy tách 2 CTE tổng hợp riêng (WITH num AS (...), den AS (...)) rồi nối FROM den LEFT JOIN num."
+                    ),
+                )
+    return None
+
+
 def _extract_iso_date_literal(node: exp.Expression) -> str | None:
     """Return 'YYYY-MM-DD' if AST node is a date literal or CAST('YYYY-MM-DD' AS DATE)."""
     if isinstance(node, exp.Cast):
@@ -830,6 +964,10 @@ def validate_sql_semantics(
     fanout_res = _check_fanout_chasm_trap(tree, sql, catalog, fk_graph)
     if fanout_res is not None:
         return fanout_res
+
+    ratio_res = _check_ratio_denominator_attrition(tree, sql, catalog)
+    if ratio_res is not None:
+        return ratio_res
 
     q_norm = normalize_vi(question_vi)
     tables_lower = {_extract_table_name(t).lower() for t in tree.find_all(exp.Table)}
@@ -1082,5 +1220,93 @@ def validate_sql_semantics(
                     "Trong dashboard_cache.daily_products, 'số lượng bán ròng' là cột sold_units, không dùng cột units."
                 ),
             )
+
+    return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+
+def validate_execution_sanity(
+    sql: str,
+    question_vi: str,
+    rows: list[dict[str, Any]],
+    columns: list[str],
+    catalog: SchemaCatalog,
+    *,
+    dialect: str | None = None,
+) -> ASTValidationResult:
+    """Post-execution statistical sanity oracle catching degenerate counts and unaggregated duplicate entities."""
+    sql_dialect = dialect or catalog.dialect or "postgres"
+    if sql_dialect != "postgres" or not rows or not columns:
+        return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+    try:
+        tree = sqlglot.parse_one(sql.strip().rstrip(";"), read=sql_dialect)
+    except sqlglot.errors.SqlglotError:
+        return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+    if not isinstance(tree, exp.Select):
+        return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)
+
+    qn = normalize_vi(question_vi)
+
+    # Check 2c: Pure whole-system scalar count question grouped into multiple rows
+    if (
+        len(rows) > 1
+        and tree.args.get("group") is not None
+        and any(p in qn for p in ("kinh doanh bao nhieu", "hien co bao nhieu", "co tong cong bao nhieu"))
+        and not any(p in qn for p in ("theo ", "tung ", "moi ", "nhung ", "top ", "liet ke", "danh sach"))
+    ):
+        return ASTValidationResult(
+            valid=False,
+            normalized_sql=sql,
+            error_category="execution_scalar_count_grouped",
+            error_message=(
+                f"Câu hỏi đếm tổng thể một giá trị vô hướng duy nhất, nhưng truy vấn có GROUP BY tạo ra {len(rows)} dòng. "
+                "Hãy bỏ GROUP BY và chỉ trả về đúng 1 dòng SELECT COUNT(*) AS ... ."
+            ),
+        )
+
+    # Check 2a: Degenerate uniform count == 1 across >= 3 grouped rows (grouped by unique name/id)
+    if tree.args.get("group") is not None and len(rows) >= 3:
+        for idx, proj in enumerate(tree.expressions):
+            if idx >= len(columns):
+                break
+            inner = proj.this if isinstance(proj, exp.Alias) else proj
+            if isinstance(inner, exp.Count) and not any(isinstance(n, (exp.Filter, exp.Case)) for n in inner.walk()):
+                col_name = columns[idx]
+                if all(r.get(col_name) == 1 for r in rows):
+                    return ASTValidationResult(
+                        valid=False,
+                        normalized_sql=sql,
+                        error_category="execution_degenerate_count",
+                        error_message=(
+                            f"Kết quả đếm suy biến: cột '{col_name}' trả về toàn giá trị 1 trên cả {len(rows)} dòng "
+                            "do GROUP BY theo cột khóa/tên duy nhất. Nếu hỏi tổng số lượng, hãy bỏ GROUP BY."
+                        ),
+                    )
+
+    # Check 2b: Unaggregated duplicate entity rows when joining dimension + fact tables without detail grain
+    ref_tbls = {_extract_table_name(t).lower() for t in tree.find_all(exp.Table) if t.db}
+    if (
+        len(rows) >= 2
+        and tree.args.get("group") is None
+        and tree.args.get("with_") is None
+        and not tree.args.get("distinct")
+        and len(ref_tbls) >= 2
+        and (ref_tbls & _ENTITY_DIM_TABLES)
+        and not any(any(hint in c.lower() for hint in _DETAIL_GRAIN_HINTS) for c in columns)
+    ):
+        text_cols = [c for c in columns if any(isinstance(r.get(c), str) for r in rows[:10])]
+        if text_cols:
+            n_distinct = len({tuple(r.get(c) for c in text_cols) for r in rows})
+            if n_distinct < len(rows):
+                return ASTValidationResult(
+                    valid=False,
+                    normalized_sql=sql,
+                    error_category="execution_unaggregated_duplicate_entities",
+                    error_message=(
+                        f"Bất thường lực lượng thực thể: kết quả trả về {len(rows)} dòng nhưng chỉ có "
+                        f"{n_distinct} thực thể duy nhất ({', '.join(text_cols)}) do thiếu GROUP BY tổng hợp trước khi lọc."
+                    ),
+                )
 
     return ASTValidationResult(valid=True, normalized_sql=sql, error_category=None, error_message=None)

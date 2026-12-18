@@ -13,7 +13,14 @@ from .config import (
 from .schema_catalog import ColumnSpec, SchemaCatalog, TableSpec, extract_postgres_catalog
 from .fk_graph import ForeignKeyGraph, JoinEdge
 from .glossary import BusinessGlossary, GlossaryEntry, normalize_vi
-from .ast_guard import ASTValidationResult, SafetyDecision, check_input_safety, validate_sql_ast
+from .ast_guard import (
+    ASTValidationResult,
+    SafetyDecision,
+    check_input_safety,
+    validate_execution_sanity,
+    validate_sql_ast,
+    validate_sql_semantics,
+)
 from .executor import ExplainResult, ExecutionResult, ReadOnlyExecutor, SQLiteReadOnlyExecutor
 from .evaluator import (
     BenchmarkExample,
@@ -22,6 +29,7 @@ from .evaluator import (
     compute_exact_match,
     compute_execution_match,
     compute_schema_linking_f1,
+    compute_subtable_execution_match,
     evaluate_predictions,
     exact_mcnemar_test,
     extract_tables_and_columns,
@@ -86,7 +94,9 @@ __all__ = [
     "ASTValidationResult",
     "SafetyDecision",
     "check_input_safety",
+    "validate_execution_sanity",
     "validate_sql_ast",
+    "validate_sql_semantics",
     "ExplainResult",
     "ExecutionResult",
     "ReadOnlyExecutor",
@@ -97,6 +107,7 @@ __all__ = [
     "compute_exact_match",
     "compute_execution_match",
     "compute_schema_linking_f1",
+    "compute_subtable_execution_match",
     "evaluate_predictions",
     "exact_mcnemar_test",
     "extract_tables_and_columns",

@@ -80,6 +80,8 @@ def score_predictions_file(
             f"[score] {model_name} | {cfg_name} (n={len(eval_examples)}) -> "
             f"overall={rep['overall']['overall_accuracy_pct']}% "
             f"EX={rep['sql_metrics']['execution_accuracy_pct']}% "
+            f"ColInvEX={rep['sql_metrics'].get('column_order_invariant_ex_pct', rep['sql_metrics']['execution_accuracy_pct'])}% "
+            f"SubtableEX={rep['sql_metrics'].get('subtable_ex_pct', rep['sql_metrics']['execution_accuracy_pct'])}% "
             f"EM={rep['sql_metrics']['exact_match_pct']}% "
             f"valid={rep['sql_metrics']['valid_sql_rate_pct']}% "
             f"exec_viol={rep['safety_and_clarification']['executed_safety_violation_rate_pct']}% "

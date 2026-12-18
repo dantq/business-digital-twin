@@ -299,6 +299,82 @@ def compute_execution_match(
     return True
 
 
+def _find_subtable_projection(
+    pred_tuples: list[tuple[Any, ...]],
+    gold_tuples: list[tuple[Any, ...]],
+    *,
+    ordered: bool,
+) -> list[int] | None:
+    """Find an injective column index mapping from gold columns onto a subset of pred columns."""
+    w_p = len(pred_tuples[0]) if pred_tuples else 0
+    w_g = len(gold_tuples[0]) if gold_tuples else 0
+    if w_g <= 0 or w_p <= w_g or w_p > 10:
+        return None
+    if ordered:
+        pred_sigs = [tuple(_cell_sort_token(r[j]) for r in pred_tuples) for j in range(w_p)]
+        gold_sigs = [tuple(_cell_sort_token(r[j]) for r in gold_tuples) for j in range(w_g)]
+    else:
+        pred_sigs = [tuple(sorted(_cell_sort_token(r[j]) for r in pred_tuples)) for j in range(w_p)]
+        gold_sigs = [tuple(sorted(_cell_sort_token(r[j]) for r in gold_tuples)) for j in range(w_g)]
+
+    used = [False] * w_p
+    chosen: list[int] = []
+
+    def _bt(gold_pos: int) -> bool:
+        if gold_pos == w_g:
+            return True
+        g_sig = gold_sigs[gold_pos]
+        for pred_idx in range(w_p):
+            if not used[pred_idx] and pred_sigs[pred_idx] == g_sig:
+                used[pred_idx] = True
+                chosen.append(pred_idx)
+                if _bt(gold_pos + 1):
+                    return True
+                chosen.pop()
+                used[pred_idx] = False
+        return False
+
+    return chosen if _bt(0) else None
+
+
+def compute_subtable_execution_match(
+    pred_rows: list[dict[str, Any]],
+    gold_rows: list[dict[str, Any]],
+    *,
+    ordered: bool = False,
+    float_tol: float = 1e-4,
+    max_extra_cols: int = 2,
+) -> bool:
+    """Check whether pred_rows strictly matches gold_rows or contains all gold columns with <= max_extra_cols."""
+    if compute_execution_match(
+        pred_rows,
+        gold_rows,
+        ordered=ordered,
+        float_tol=float_tol,
+        column_order_invariant=True,
+    ):
+        return True
+    if len(pred_rows) != len(gold_rows) or not pred_rows or not gold_rows:
+        return False
+    pred_tuples = [tuple(r.values()) for r in pred_rows]
+    gold_tuples = [tuple(r.values()) for r in gold_rows]
+    w_p = len(pred_tuples[0])
+    w_g = len(gold_tuples[0])
+    if w_g <= 0 or w_p <= w_g or w_p > min(10, w_g + max_extra_cols):
+        return False
+    proj = _find_subtable_projection(pred_tuples, gold_tuples, ordered=ordered)
+    if proj is None:
+        return False
+    projected = [{f"c{i}": tup[idx] for i, idx in enumerate(proj)} for tup in pred_tuples]
+    return compute_execution_match(
+        projected,
+        gold_rows,
+        ordered=ordered,
+        float_tol=float_tol,
+        column_order_invariant=False,
+    )
+
+
 def compute_schema_linking_f1(
     pred_items: list[str] | set[str],
     gold_items: list[str] | set[str],
@@ -461,6 +537,7 @@ def evaluate_predictions(
     em_hits = 0
     ex_hits = 0
     col_order_ex_hits = 0
+    subtable_ex_hits = 0
     valid_sql_hits = 0
     table_f1s: list[float] = []
     col_f1s: list[float] = []
@@ -602,6 +679,7 @@ def evaluate_predictions(
 
         ex_ok = False
         col_order_ex_ok = False
+        subtable_ex_ok = False
         exec_err = ast_res.error_category if not valid_sql else None
         if valid_sql and ast_res.normalized_sql and ex.gold_sql:
             if ex.question_id not in gold_cache:
@@ -621,6 +699,11 @@ def evaluate_predictions(
                     ordered=is_ord,
                     column_order_invariant=True,
                 )
+                subtable_ex_ok = col_order_ex_ok or compute_subtable_execution_match(
+                    p_res.rows,
+                    gold_cache[ex.question_id],
+                    ordered=is_ord,
+                )
                 if not ex_ok:
                     error_taxonomy["wrong_result"] += 1
             else:
@@ -631,6 +714,8 @@ def evaluate_predictions(
             ex_hits += 1
         if col_order_ex_ok:
             col_order_ex_hits += 1
+        if subtable_ex_ok:
+            subtable_ex_hits += 1
 
         per_case.append(
             {
@@ -645,6 +730,7 @@ def evaluate_predictions(
                 "em_ok": em_ok,
                 "ex_ok": ex_ok,
                 "col_order_invariant_ex_ok": col_order_ex_ok,
+                "subtable_ex_ok": subtable_ex_ok,
                 "passed": ex_ok,
                 "table_f1": tbl_f1,
                 "column_f1": col_f1,
@@ -683,6 +769,7 @@ def evaluate_predictions(
             "sql_total": sql_total,
             "execution_accuracy_pct": round((ex_hits / max(1, sql_total)) * 100.0, 2),
             "column_order_invariant_ex_pct": round((col_order_ex_hits / max(1, sql_total)) * 100.0, 2),
+            "subtable_ex_pct": round((subtable_ex_hits / max(1, sql_total)) * 100.0, 2),
             "ex_wilson_ci95": wilson_ci_95(ex_hits, sql_total),
             "ex_cluster_bootstrap": cluster_bootstrap_ci(sql_records, metric_key="ex_ok"),
             "exact_match_pct": round((em_hits / max(1, sql_total)) * 100.0, 2),

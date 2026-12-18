@@ -612,3 +612,153 @@ def test_column_order_invariant_ex_and_adapter_reuse_helpers(tmp_path: Path) -> 
     assert select_ast_consensus_candidate([cands[0], cands[1]])["sql"] == "SELECT bad"
 
 
+def test_two_phase_ratio_attrition_and_post_execution_sanity() -> None:
+    import json
+    from types import SimpleNamespace
+    from vn_text2sql.ast_guard import validate_execution_sanity, validate_sql_ast, validate_sql_semantics
+    from vn_text2sql.config import METADATA_DIR
+    from vn_text2sql.executor import ExecutionResult, ExplainResult, ReadOnlyExecutor
+    from vn_text2sql.fk_graph import ForeignKeyGraph
+    from vn_text2sql.glossary import BusinessGlossary
+    from vn_text2sql.llm_client import MockLLMClient
+    from vn_text2sql.pipeline import Text2SQLPipeline, get_ablation_config
+    from vn_text2sql.public_benchmarks import load_vn_retailsql
+    from vn_text2sql.schema_catalog import SchemaCatalog
+
+    cat = SchemaCatalog.from_json(METADATA_DIR / "schema_catalog.json")
+    fk = ForeignKeyGraph.from_json(METADATA_DIR / "fk_graph.json")
+    gl = BusinessGlossary.from_json(METADATA_DIR / "business_glossary.json")
+
+    # 1. Ratio denominator-attrition detector catches sparse INNER JOIN division while accepting CTE LEFT JOIN
+    bad_ratio_sql = (
+        "SELECT s.name AS store, ROUND(SUM(r.net) * 100.0 / NULLIF(SUM(i.net), 0), 2) AS return_rate_pct "
+        "FROM sales.returns r JOIN sales.invoices i ON i.id = r.invoice_id "
+        "JOIN sales.orders o ON o.id = i.order_id JOIN master.stores s ON s.id = o.store_id "
+        "GROUP BY s.id, s.name"
+    )
+    r_rat = validate_sql_semantics(bad_ratio_sql, "Tỷ lệ trả hàng theo cửa hàng", cat, fk_graph=fk)
+    assert not r_rat.valid and r_rat.error_category == "semantic_ratio_denominator_attrition"
+
+    good_ratio_sql = (
+        "WITH ret AS (SELECT o.store_id, SUM(r.net) AS rn FROM sales.returns r JOIN sales.invoices i ON i.id = r.invoice_id "
+        "JOIN sales.orders o ON o.id = i.order_id GROUP BY o.store_id), "
+        "sl AS (SELECT store_id, SUM(net_sales) AS ns FROM dashboard_cache.daily_retail GROUP BY store_id) "
+        "SELECT s.name, ROUND(COALESCE(ret.rn, 0) * 100.0 / NULLIF(sl.ns + COALESCE(ret.rn, 0), 0), 2) "
+        "FROM master.stores s JOIN sl ON sl.store_id = s.id LEFT JOIN ret ON ret.store_id = s.id"
+    )
+    assert validate_sql_semantics(good_ratio_sql, "Tỷ lệ trả hàng theo cửa hàng", cat, fk_graph=fk).valid
+
+    # 2. Post-execution sanity checks catch all 3 anomaly modes deterministically
+    degen_sql = "SELECT COUNT(*) AS category_count, STRING_AGG(name, ', ') AS categories FROM master.categories GROUP BY name"
+    degen_rows = [{"category_count": 1, "categories": f"Cat {i}"} for i in range(6)]
+    assert (
+        validate_execution_sanity(degen_sql, "Danh sách ngành hàng", degen_rows, ["category_count", "categories"], cat).error_category
+        == "execution_degenerate_count"
+    )
+    assert (
+        validate_execution_sanity(
+            degen_sql,
+            "Hệ thống hiện đang kinh doanh bao nhiêu ngành hàng?",
+            degen_rows,
+            ["category_count", "categories"],
+            cat,
+        ).error_category
+        == "execution_scalar_count_grouped"
+    )
+
+    dup_sql = (
+        "SELECT p.name AS product, dp.sold_units FROM dashboard_cache.daily_products dp "
+        "JOIN master.products p ON p.id = dp.product_id"
+    )
+    dup_rows = [{"product": "Gạo ST25", "sold_units": 10}, {"product": "Gạo ST25", "sold_units": 12}]
+    assert (
+        validate_execution_sanity(
+            dup_sql,
+            "Tìm các sản phẩm có doanh thu vượt mức bình quân",
+            dup_rows,
+            ["product", "sold_units"],
+            cat,
+        ).error_category
+        == "execution_unaggregated_duplicate_entities"
+    )
+
+    # 3. Live PostgreSQL zero-false-positive sweep across all 370 gold queries (when twin DB is available)
+    exe = ReadOnlyExecutor()
+    probe = exe.execute_sql("SELECT COUNT(*) AS c FROM master.categories")
+    if probe.ok:
+        for split in ("train", "val", "test"):
+            for ex in load_vn_retailsql(ROOT / "benchmarks" / "vn_retailsql" / f"{split}.json"):
+                if ex.expected_action != "execute_sql" or not ex.gold_sql:
+                    continue
+                ar = validate_sql_ast(ex.gold_sql, cat, enforce_limit=False)
+                assert ar.valid, f"Gold AST invalid {split}/{ex.question_id}: {ar.error_message}"
+                assert validate_sql_semantics(ar.normalized_sql or ex.gold_sql, ex.question_vi, cat, fk_graph=fk).valid, (
+                    f"Gold semantic FP {split}/{ex.question_id}"
+                )
+                gres = exe.execute_sql(ex.gold_sql)
+                assert gres.ok
+                sres = validate_execution_sanity(ex.gold_sql, ex.question_vi, gres.rows, gres.columns, cat)
+                assert sres.valid, f"Gold execution sanity FP {split}/{ex.question_id}: [{sres.error_category}] {sres.error_message}"
+
+    # 4. Pipeline execution_sanity_repair loop fixes grouped scalar count on 1st bounded retry
+    class _FakeSanityExec:
+        def explain_sql(self, sql: str) -> ExplainResult:
+            return ExplainResult(ok=True)
+
+        def execute_sql(self, sql: str) -> ExecutionResult:
+            if "GROUP BY" in sql.upper():
+                rows = [{"category_count": 1, "name": f"C{i}"} for i in range(6)]
+                return ExecutionResult(ok=True, columns=["category_count", "name"], rows=rows, row_count=6)
+            return ExecutionResult(ok=True, columns=["category_count"], rows=[{"category_count": 6}], row_count=1)
+
+    train_ex = load_vn_retailsql(ROOT / "benchmarks" / "vn_retailsql" / "train.json")
+    mock = MockLLMClient(
+        [
+            json.dumps({"sql": "SELECT COUNT(*) AS category_count, name FROM master.categories GROUP BY name"}),
+            json.dumps({"sql": "SELECT COUNT(*) AS category_count FROM master.categories"}),
+        ]
+    )
+    pipe = Text2SQLPipeline(cat, fk, gl, mock, _FakeSanityExec(), train_examples=train_ex)
+    res = pipe.run(
+        "Hệ thống hiện đang kinh doanh bao nhiêu ngành hàng?",
+        config=get_ablation_config("B5_PLUS"),
+        execute=True,
+    )
+    assert res.sql is not None and "GROUP BY" not in res.sql.upper()
+    assert len(res.rows) == 1
+    assert res.repair_attempts >= 1
+    assert any(t.get("stage") == "execution_sanity_repair" and t.get("ok") for t in res.repair_trace)
+
+
+def test_subtable_business_ex_metric() -> None:
+    from vn_text2sql.evaluator import compute_execution_match, compute_subtable_execution_match
+
+    gold = [
+        {"channel": "POS", "period_1": 100.0, "period_2": 120.0},
+        {"channel": "ONLINE", "period_1": 50.0, "period_2": 60.0},
+    ]
+    with_pct = [
+        {"channel": "ONLINE", "pct_change": 20.0, "period_1": 50.0, "period_2": 60.0},
+        {"channel": "POS", "pct_change": 20.0, "period_1": 100.0, "period_2": 120.0},
+    ]
+    too_many_extra = [
+        {"c1": "x", "c2": "y", "c3": "z", "channel": "ONLINE", "period_1": 50.0, "period_2": 60.0},
+        {"c1": "x2", "c2": "y2", "c3": "z2", "channel": "POS", "period_1": 100.0, "period_2": 120.0},
+    ]
+    missing_col = [
+        {"channel": "ONLINE", "period_2": 60.0},
+        {"channel": "POS", "period_2": 120.0},
+    ]
+    wrong_num = [
+        {"channel": "ONLINE", "pct_change": 20.0, "period_1": 50.0, "period_2": 999.0},
+        {"channel": "POS", "pct_change": 20.0, "period_1": 100.0, "period_2": 120.0},
+    ]
+
+    assert compute_execution_match(with_pct, gold, ordered=False, column_order_invariant=True) is False
+    assert compute_subtable_execution_match(with_pct, gold, ordered=False, max_extra_cols=2) is True
+    assert compute_subtable_execution_match(too_many_extra, gold, ordered=False, max_extra_cols=2) is False
+    assert compute_subtable_execution_match(missing_col, gold, ordered=False, max_extra_cols=2) is False
+    assert compute_subtable_execution_match(wrong_num, gold, ordered=False, max_extra_cols=2) is False
+
+
+
