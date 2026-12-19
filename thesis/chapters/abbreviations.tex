@@ -5,11 +5,12 @@
 
 \subsection*{1. Các chữ viết tắt}
 \vspace{-6pt}
-{\fontsize{8.7pt}{10.4pt}\selectfont
+{\fontsize{8.8pt}{10.4pt}\selectfont
+\renewcommand{\theHtable}{abbrev.1}
 \setlength{\LTpre}{0pt}
 \setlength{\LTpost}{1pt}
 \renewcommand{\arraystretch}{0.90}
-\begin{longtable}{@{}L{2.15cm}L{5.55cm}L{7.30cm}@{}}
+\begin{longtable}{@{}L{2.55cm}L{5.35cm}L{7.10cm}@{}}
 \toprule
 \textbf{Viết tắt} & \textbf{Tiếng Anh / Nguyên gốc} & \textbf{Diễn giải tiếng Việt} \\
 \midrule
@@ -20,110 +21,84 @@
 \endhead
 \bottomrule
 \endfoot
-ACI & Adaptive Conformal Inference & Suy diễn Conformal thích nghi (cập nhật trực tuyến mức rủi ro theo sai số trượt) \\
 AI & Artificial Intelligence & Trí tuệ nhân tạo \\
+AOV & Average Order Value & Giá trị đơn hàng trung bình \\
+AP & Accounts Payable & Khoản phải trả nhà cung cấp \\
 API & Application Programming Interface & Giao diện lập trình ứng dụng \\
-AST & Abstract Syntax Tree & Cây cú pháp trừu tượng (kiểm định hình thức cấu trúc truy vấn SQL) \\
-B2B & Business-to-Business & Giao dịch bán sỉ giữa doanh nghiệp với doanh nghiệp \\
-BG/NBD & Beta-Geometric / Negative Binomial Distribution & Mô hình xác suất dự báo tần suất mua lặp và xác suất còn hoạt động \\
-BH-FDR & Benjamini--Hochberg False Discovery Rate & Thủ tục Benjamini--Hochberg kiểm soát tỷ lệ phát hiện sai khi kiểm định bội \\
-BM25 & Best Matching 25 & Mô hình xếp hạng xác suất truy xuất văn bản theo tần suất từ khóa \\
-CCC & Cash Conversion Cycle & Chu kỳ chuyển đổi tiền mặt (\(\mathrm{DIO}+\mathrm{DSO}-\mathrm{DPO}\)) \\
-CLV & Customer Lifetime Value & Giá trị vòng đời khách hàng kỳ vọng (trong hệ thống, \(\mathrm{CLV}_{90\text{d}}\) chỉ chi tiêu gộp kỳ vọng ngắn hạn \(90\) ngày) \\
-CPU & Central Processing Unit & Bộ xử lý trung tâm \\
-CQR & Conformalized Quantile Regression & Hồi quy phân vị Conformal (xây dựng khoảng dự báo phân phối tự do) \\
+AR & Accounts Receivable & Khoản phải thu khách hàng \\
+AST & Abstract Syntax Tree & Cây cú pháp trừu tượng phân tích câu lệnh SQL \\
+B2B & Business-to-Business & Kênh bán sỉ doanh nghiệp \\
+BM25 & Best Matching 25 & Hàm chấm điểm truy xuất từ khóa theo tần suất bão hòa \\
+COGS & Cost of Goods Sold & Giá vốn hàng bán \\
+ColInvEX & Column-Order Invariant EX & Độ chính xác thực thi bất biến hoán vị cột \\
+CoT & Chain-of-Thought & Lập luận từng bước trước khi sinh mã SQL \\
+CSDL & Cơ sở dữ liệu & Hệ thống lưu trữ và truy vấn dữ liệu có cấu trúc \\
+CSP & Content Security Policy & Chính sách bảo mật nội dung trên trình duyệt \\
 CSRF & Cross-Site Request Forgery & Tấn công giả mạo yêu cầu liên trang \\
-CSV & Comma-Separated Values & Định dạng tệp dữ liệu bảng phân tách bằng dấu phẩy \\
-CVaR & Conditional Value at Risk & Giá trị rủi ro có điều kiện (trung bình nhóm kịch bản đuôi bất lợi nhất) \\
-DIO & Days Inventory Outstanding & Số ngày lưu kho bình quân \\
-DM & Diebold--Mariano (test) & Kiểm định Diebold--Mariano so sánh độ chính xác hai chuỗi dự báo \\
-DOM & Document Object Model & Mô hình đối tượng tài liệu trên trình duyệt Web \\
-DPO & Days Payable Outstanding & Số ngày phải trả nhà cung cấp bình quân \\
-DQN & Deep Q-Network & Mạng học tăng cường sâu dùng làm mốc tham chiếu đặt hàng \\
-DSO & Days Sales Outstanding & Số ngày thu hồi khoản phải thu bình quân \\
-EBITDA & Earnings Before Interest, Taxes, Depreciation and Amortization & Lợi nhuận vận hành trước lãi vay, thuế và khấu hao \\
-EBT & Earnings Before Taxes & Lợi nhuận trước thuế thu nhập doanh nghiệp \\
-ETS & Error, Trend, Seasonal & Họ mô hình làm trơn hàm mũ theo sai số, xu hướng và mùa vụ \\
-FDR & False Discovery Rate & Tỷ lệ phát hiện sai trong kiểm định giả thuyết bội \\
-FEFO & First-Expired, First-Out & Xuất trước hàng có hạn dùng gần nhất \\
-GBDT & Gradient Boosted Decision Trees & Cây quyết định tăng cường độ dốc \\
-GRU & Gated Recurrent Unit & Mạng nơ-ron hồi quy có cổng rút gọn \\
-HTTP & Hypertext Transfer Protocol & Giao thức truyền tải siêu văn bản \\
-IDF & Inverse Document Frequency & Nghịch đảo tần suất tài liệu \\
-JSON & JavaScript Object Notation & Định dạng trao đổi dữ liệu có cấu trúc \\
+CTE & Common Table Expression & Biểu thức bảng tạm (\texttt{WITH ... AS}) trong SQL \\
+DDL / DML & Data Definition / Manipulation Language & Nhóm lệnh định nghĩa hoặc làm thay đổi dữ liệu \\
+DDPEA & Deterministic Dual-Prompt Execution Arbitration & Trọng tài thực thi song tuyến tất định \\
+EBT & Earnings Before Taxes & Lợi nhuận trước thuế \\
+EM & Exact Match & Khớp chính xác cấu trúc AST chuẩn hóa \\
+EX & Execution Accuracy & Độ chính xác thực thi so với tập kết quả chuẩn \\
+FEFO & First-Expired, First-Out & Quy tắc xuất trước lô có hạn sử dụng gần nhất \\
+FK & Foreign Key & Khóa ngoại liên kết giữa các bảng CSDL \\
+GGUF & GPT-Generated Unified Format & Định dạng tệp mô hình lượng tử hóa cho suy luận cục bộ \\
+GPU & Graphics Processing Unit & Bộ xử lý đồ họa \\
+HTTP / JSON & Hypertext Transfer Protocol / JSON & Giao thức web và định dạng trao đổi dữ liệu có cấu trúc \\
+KTC & Confidence Interval & Khoảng tin cậy thống kê (mức \(95\%\)) \\
 LLM & Large Language Model & Mô hình ngôn ngữ lớn \\
-LRU & Least Recently Used & Chính sách thay thế bộ đệm mục ít sử dụng gần nhất \\
-MAD & Median Absolute Deviation & Độ lệch tuyệt đối trung vị \\
-MAE & Mean Absolute Error & Sai số tuyệt đối trung bình \\
-MLE & Maximum Likelihood Estimation & Ước lượng hợp lý cực đại \\
-MPIW & Mean Prediction Interval Width & Độ rộng khoảng dự báo trung bình \\
-MRR & Mean Reciprocal Rank & Trung bình nghịch đảo thứ hạng kết quả truy xuất đúng \\
-MVCC & Multi-Version Concurrency Control & Kiểm soát đồng thời đa phiên bản (đọc trên ảnh chụp dữ liệu nhất quán) \\
-NĐ-CP & Nghị định -- Chính phủ & Nghị định của Chính phủ nước CHXHCN Việt Nam \\
-OWASP & Open Worldwide Application Security Project & Dự án mở quốc tế về an toàn ứng dụng Web \\
-PII & Personally Identifiable Information & Thông tin định danh cá nhân \\
-POS & Point of Sale & Điểm bán hàng tại quầy \\
-RAG & Retrieval-Augmented Generation & Truy xuất tăng cường tri thức từ tài liệu quy trình nội bộ \\
-RMSE & Root Mean Squared Error & Căn bậc hai sai số bình phương trung bình \\
-SBA & Syntetos--Boylan Approximation & Xấp xỉ khử chệch Syntetos--Boylan cho nhu cầu gián đoạn \\
-SHA-256 & Secure Hash Algorithm 256-bit & Hàm băm mật mã 256 bit dùng niêm phong tập kiểm tra độc lập \\
-SLM & Small Language Model & Mô hình ngôn ngữ nhỏ vận hành cục bộ \\
-sMAPE & Symmetric Mean Absolute Percentage Error & Sai số phần trăm tuyệt đối trung bình đối xứng \\
-SQL & Structured Query Language & Ngôn ngữ truy vấn có cấu trúc \\
+LoRA & Low-Rank Adaptation & Kỹ thuật tinh chỉnh thích nghi hạng thấp \\
+NF4 & 4-bit NormalFloat & Định dạng số thực chuẩn hóa \(4\) bit trong QLoRA \\
+NLP & Natural Language Processing & Xử lý ngôn ngữ tự nhiên \\
+OOS & Out of Stock & Tình trạng hết hàng dẫn đến cầu bị mất \\
+OWASP & Open Web App Security Project & Dự án mở về chuẩn bảo mật ứng dụng web \\
+PII & Personally Identifiable Information & Thông tin định danh cá nhân nhạy cảm \\
+POS & Point of Sale & Kênh bán lẻ trực tiếp tại cửa hàng \\
+QLoRA & Quantized Low-Rank Adaptation & Tinh chỉnh hạng thấp trên trọng số lượng tử \(4\) bit \\
+RAG & Retrieval-Augmented Generation & Sinh đáp án tăng cường bởi truy xuất tri thức \\
+RBAC & Role-Based Access Control & Kiểm soát truy cập dựa trên vai trò \\
+RQ & Research Question & Câu hỏi nghiên cứu khoa học \\
+SFT & Supervised Fine-Tuning & Tinh chỉnh có giám sát theo cặp nhắc lệnh -- SQL \\
+SLM & Small Language Model & Mô hình ngôn ngữ cỡ nhỏ (\(1{,}5\text{B--}3\text{B}\)) \\
+SQL & Structured Query Language & Ngôn ngữ truy vấn dữ liệu có cấu trúc \\
 SQLi & SQL Injection & Tấn công chèn mã SQL trái phép \\
-SVG & Scalable Vector Graphics & Đồ họa vector có khả năng co giãn \\
-UCI & University of California, Irvine & Kho dữ liệu học máy chuẩn của Đại học California tại Irvine \\
-VND & Vietnamese Dong & Đồng Việt Nam \\
-WAPE & Weighted Absolute Percentage Error & Sai số phần trăm tuyệt đối có trọng số sản lượng \\
-WCAG & Web Content Accessibility Guidelines & Hướng dẫn khả năng tiếp cận nội dung Web của W3C \\
-XGBoost & Extreme Gradient Boosting & Thuật toán tăng cường độ dốc cực đại trên cây quyết định \\
+SubtableEX & Subtable Execution Match & Khớp tập con cột kết quả thực thi chuẩn \\
+TF-IDF & Term Frequency--Inverse Document Frequency & Trọng số tần suất từ -- nghịch đảo tần suất văn bản \\
+UI / UX & User Interface / Experience & Giao diện và trải nghiệm người dùng \\
+VRAM & Video RAM & Bộ nhớ chuyên dụng trên thẻ đồ họa GPU \\
 \end{longtable}
 \addtocounter{table}{-1}
 }
 
 \subsection*{2. Các ký hiệu toán học chính}
 \vspace{-6pt}
-{\fontsize{8.7pt}{10.4pt}\selectfont
+{\fontsize{8.8pt}{10.4pt}\selectfont
+\renewcommand{\theHtable}{abbrev.2}
 \setlength{\LTpre}{0pt}
 \setlength{\LTpost}{1pt}
 \renewcommand{\arraystretch}{0.90}
-\begin{longtable}{@{}L{3.5cm}L{11.5cm}@{}}
+\begin{longtable}{@{}L{2.55cm}L{12.45cm}@{}}
 \toprule
-\textbf{Ký hiệu} & \textbf{Ý nghĩa toán học trong khóa luận} \\
+\textbf{Ký hiệu} & \textbf{Ý nghĩa và miền giá trị} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Ký hiệu} & \textbf{Ý nghĩa toán học trong khóa luận} \\
+\textbf{Ký hiệu} & \textbf{Ý nghĩa và miền giá trị} \\
 \midrule
 \endhead
 \bottomrule
 \endfoot
-\(y_t,\; \hat{y}_t,\; \varepsilon\) & Giá trị thực tế, dự báo điểm tại thời điểm \(t\) và hằng số ổn định số học (\(10^{-9}\)) \\
-\(\ell_t,\; b_t,\; s_t\) & Trạng thái mức, độ dốc xu hướng và mùa vụ chu kỳ \(m\) của ETS/Holt--Winters \\
-\(\alpha_{\text{s}}, \beta^*, \gamma_{\text{s}}, \phi\) & Các hệ số làm trơn mức, xu hướng, mùa vụ và hệ số giảm dần xu hướng \\
-\(\hat{z}_t,\; \hat{p}_t\) & Quy mô nhu cầu dương và giãn cách ngày mua ước lượng trong Croston--SBA \\
-\(L_{i,t},\; I_{i,t}^{\text{stockout}}\) & Thang đo trượt chỉ sử dụng dữ liệu quá khứ \(28\) ngày và chỉ báo hết hàng của chuỗi \(i\) tại ngày \(t\) \\
-\(h_{i,t}^{\text{oos}},\; \hat{D}_{i,t}\) & Số giờ hết hàng trong khung \(16\) giờ mở cửa và nhu cầu sau khử kiểm duyệt \\
-\(p_{\text{Tw}},\; \eta_{\text{ens}}\) & Tham số phương sai phân phối Tweedie và số mũ trọng số tổ hợp thích nghi (\(=2\)) \\
-\(E_{i,t},\; Q_{1-\alpha_{\text{cov}},w}\) & Điểm không phù hợp chuẩn hóa và phân vị hiệu chuẩn hữu hạn mẫu tuần tầm xa \(w\) \\
-\(\delta_w^{-},\; \delta_w^{+},\; \mathrm{err}_t\) & Bán kính phần dư có dấu tuần \(w\) và chỉ báo trượt bao phủ tại bước \(t\) \\
-\(\alpha_{\text{cov}},\; \alpha_t,\; \gamma_{\text{ACI}}\) & Mức rủi ro mục tiêu (\(0{,}10\)), mức thích nghi tại bước \(t\) và bước học ACI (\(0{,}05\)) \\
-\(p_{\text{late}},\; \Delta L_0,\; \sigma_L\) & Xác suất giao trễ, độ trễ chuẩn (\(3{,}0\) ngày) và độ lệch chuẩn thời gian giao hàng \\
-\(H_{\max},\; H_{\text{eff}},\; m_{\text{pack}}\) & Trần chân trời FEFO (\(\le 65\%\) hạn dùng), chân trời hiệu dụng và bội số kiện nhập \\
-\(q^*,\; c_u,\; c_o\) & Phân vị tới hạn, chi phí thiếu hàng và chi phí dư thừa/hủy hàng đơn vị \\
-\(S_{\text{NV}},\; S_{\text{cap}},\; Q_t\) & Mức tồn Newsvendor, mức tồn sau trần FEFO và lượng đặt hàng làm tròn theo kiện \\
-\(I_t^{\text{avail}},\; W_t^{\text{exp}},\; I_t^{\text{on-order}}\) & Tồn khả dụng, lượng sắp hết hạn khấu trừ và lượng hàng đang trên đường về \\
-\(p_{\text{sell}},\; c_{\text{unit}},\; L_{\text{shelf}}\) & Giá bán đơn vị, giá vốn đơn vị và vòng đời hạn sử dụng (ngày) của sản phẩm \\
-\(F_{\text{van}},\; \delta_{\text{md}},\; \eta_{\text{sell}}\) & Phí xe bảo ôn (\(180.000\,\text{VND}\)/chuyến), mức chiết khấu và tỷ lệ tiêu thụ tại chỗ \\
-\(r_{\text{NB}}, \alpha_{\text{NB}}, a, b,\; \lambda_{\text{pen}}\) & Bốn tham số BG/NBD và hệ số phạt điều chuẩn \(L_2\) (\(0{,}01\)) trong ước lượng MLE \\
-\(p_{\text{GG}}, q_{\text{GG}}, \gamma_{\text{GG}}\) & Bộ ba tham số của mô hình giá trị đơn hàng Gamma--Gamma \\
-\(P(\text{alive}),\; \mathbb{E}[Y(t^*)]\) & Xác suất khách hàng còn hoạt động tại thời điểm \(T\) và kỳ vọng số đơn trong \(t^*\) ngày \\
-\({}_2F_1(\cdot),\; \Phi(\cdot)\) & Hàm siêu bội Gauss và hàm phân phối tích lũy chuẩn tắc \\
-\(\tilde{y}_d,\; \hat{\sigma}_d,\; q_{\text{FDR}}\) & Trung vị theo thứ \(d\), độ phân tán sàn MAD và ngưỡng kiểm soát FDR (\(0{,}05\)) \\
-\(\bar{R}_{90},\; \bar{C}_{90},\; z_{AB}\) & Doanh thu/giá vốn bình quân \(90\) ngày và thống kê \(z\) Siêu bội cặp \((A, B)\) \\
-\(\gamma_{\text{head}},\; \omega_{\text{meta}},\; \rho_{\text{src}}\) & Trọng số tiêu đề, siêu dữ liệu và hệ số phạt trang mục lục trong xếp hạng BM25 \\
-\(\mathcal{Q}_t,\; \Psi(\cdot),\; \mathcal{V}(T_{\text{AST}})\) & Khung ngữ nghĩa \(5\) thành phần, toán tử chuyển tiếp hội thoại và hàm kiểm định AST \\
-\(\mathcal{A}_{\text{fn}},\; \mathcal{A}_{\text{tbl}}\) & Danh sách trắng \(19\) hàm SQL thuần túy và \(25\) bảng/khung nhìn nghiệp vụ \\
+\(q,\, t,\, \mathcal{S}\) & Câu hỏi tiếng Việt đầu vào, bảng ứng viên và lược đồ cơ sở dữ liệu mục tiêu \\
+\(S(q, t)\) & Điểm xếp hạng lai giữa câu hỏi \(q\) và bảng \(t\) từ BM25, TF-IDF và miền nghiệp vụ \\
+\(B_{\mathrm{glossary}},\, B_{\mathrm{value}},\, P_{\mathrm{cost}}\) & Điểm thưởng từ điển nghiệp vụ, liên kết giá trị và phạt chi phí khung nhìn nặng \\
+\(G = (\mathcal{V}, \mathcal{E})\) & Đồ thị khóa ngoại gồm tập bảng \(\mathcal{V}\) và \(86\) cạnh quan hệ \(\mathcal{E}\) \\
+\(\hat{y},\, y^{*}\) & Câu lệnh SQL dự đoán của mô hình và câu lệnh SQL chuẩn thực thi \\
+\(\mathrm{Ex}(y,\, \mathcal{D})\) & Tập bản ghi kết quả khi thực thi câu SQL \(y\) trên cơ sở dữ liệu \(\mathcal{D}\) \\
+\(W_{0},\, A,\, B,\, r\) & Trọng số gốc đóng băng và hai ma trận hạng thấp \(r\) trong thích nghi LoRA \\
+\(\mathcal{L}_{\mathrm{SFT}}\) & Hàm mất mát cross-entropy có mặt nạ chỉ tính trên phần sinh câu trả lời SQL \\
+\(h,\, \mathrm{OR}\) & Kích thước hiệu ứng Cohen's \(h\) và tỷ số chênh các cặp bất đồng McNemar \\
+\(p_{50},\, p_{95}\) & Trung vị (phân vị \(50\%\)) và độ trễ đuôi (phân vị \(95\%\)) tính bằng mili-giây \\
 \end{longtable}
 \addtocounter{table}{-1}
 }

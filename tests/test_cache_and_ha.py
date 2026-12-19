@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
 from retail_app.cache import CircuitBreaker, ShardedLRUCache, Singleflight
-from retail_app.forecast_models import conformal_spread, evaluate, forecast, score
+from retail_app.forecast_models import evaluate, forecast, quantile_interval_offsets, score, winkler_score
 from retail_app.sql_chat import (
     clear_session, describe_sql_plan, execute_sql_plan, extended_sql,
     fallback_sql, get_session_history, period, record_session_turn,
@@ -90,17 +90,20 @@ class CacheAndHATests(unittest.TestCase):
         cb.record_success()
         self.assertEqual(cb.state, 'CLOSED')
 
-    def test_holt_winters_and_conformal_metrics(self):
+    def test_ml_dl_forecast_and_pinball_quantile_metrics(self):
         history = [(date(2025, 1, 1) + timedelta(days=i), float(100 + (i % 7) * 10)) for i in range(200)]
-        preds = forecast(history, [date(2025, 1, 1) + timedelta(days=200 + k) for k in range(7)], 'holt_winters_damped')
+        preds = forecast(history, [date(2025, 1, 1) + timedelta(days=200 + k) for k in range(7)], 'lgbm_l1')
         expected = [float(100 + ((200 + k) % 7) * 10) for k in range(7)]
         for p, e in zip(preds, expected):
-            self.assertAlmostEqual(p, e, places=3)
+            self.assertAlmostEqual(p, e, delta=6.0)
         metrics = score([100, 200], [90, 210])
         self.assertIn('smape', metrics)
         self.assertIn('bias_pct', metrics)
         self.assertAlmostEqual(metrics['bias_pct'], 0.0)
-        self.assertEqual(conformal_spread([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], alpha=0.1), 10)
+        lo_off, hi_off = quantile_interval_offsets([-10.0, -5.0, 0.0, 5.0, 10.0])
+        self.assertGreater(lo_off, 0.0)
+        self.assertGreater(hi_off, 0.0)
+        self.assertGreater(winkler_score([10.0], [8.0], [12.0], alpha=0.10), 0.0)
         ev = evaluate(history)
         self.assertEqual(ev['metrics']['status'], 'evaluated')
 

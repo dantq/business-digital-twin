@@ -1,0 +1,1754 @@
+{
+  "experiment": "Valid Empty-Result Diagnostic Benchmark (20 verified 0-row queries)",
+  "benchmark_file": "benchmarks/vn_retailsql/valid_empty_diagnostic.json",
+  "n_examples": 20,
+  "runs": {
+    "qwen2.5:1.5b__B0": {
+      "model": "qwen2.5:1.5b",
+      "config": "B0",
+      "n_examples": 20,
+      "grounded_valid_empty_count": 1,
+      "grounded_valid_empty_pct": 5.0,
+      "grounded_wilson_ci95": [
+        0.89,
+        23.61
+      ],
+      "raw_zero_row_count": 1,
+      "raw_zero_row_pct": 5.0,
+      "empty_repair_triggered": 0,
+      "latency_p50_ms": 855.8,
+      "outcomes": {
+        "db_runtime_error": 18,
+        "syntax_or_ast_blocked": 1,
+        "grounded_valid_empty_match": 1
+      },
+      "per_case": [
+        {
+          "question_id": "VNR_VE_001",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "inventory.balances"
+          ],
+          "pred_tables": [
+            "inventory.adjustments",
+            "inventory.balances",
+            "inventory.lots",
+            "inventory.reservations",
+            "inventory.stock_movements",
+            "inventory.warehouses"
+          ],
+          "predicted_sql": "SELECT w.id AS warehouse_id, p.id AS product_id, SUM(s.quantity) AS physical_stock FROM inventory.balances b JOIN inventory.reservations r ON b.product_id = r.product_id JOIN inventory.stock_movements sm ON r.order_id = sm.event_id JOIN inventory.warehouses w ON sm.warehouse_id = w.id JOIN inventory.lots l ON sm.product_id = l.product_id JOIN inventory.adjustments a ON l.lot_id = a.id WHERE (r.quantity < 0) GROUP BY w.id, p.id",
+          "repair_attempts": 0,
+          "latency_ms": 5098.29
+        },
+        {
+          "question_id": "VNR_VE_002",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "accounting.balance_cache"
+          ],
+          "pred_tables": [
+            "accounting.balance_cache"
+          ],
+          "predicted_sql": "SELECT account_code, name, category, debit, credit FROM accounting.balance_cache WHERE debit < 0 OR credit < 0",
+          "repair_attempts": 0,
+          "latency_ms": 498.3
+        },
+        {
+          "question_id": "VNR_VE_003",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "finance.payables"
+          ],
+          "pred_tables": [
+            "finance.supplier_payments"
+          ],
+          "predicted_sql": "SELECT id, amount FROM finance.supplier_payments WHERE outstanding < 0",
+          "repair_attempts": 0,
+          "latency_ms": 397.98
+        },
+        {
+          "question_id": "VNR_VE_004",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "inventory.lots"
+          ],
+          "pred_tables": [
+            "inventory.balances",
+            "inventory.reservations",
+            "inventory.stock_movements"
+          ],
+          "predicted_sql": "SELECT DISTINCT l.id, l.product_id, l.quantity, l.value, l.reason FROM inventory.balances AS b JOIN inventory.reservations AS r ON b.product_id = r.product_id JOIN inventory.stock_movements AS sm ON r.order_id = sm.event_id WHERE b.quantity < 0",
+          "repair_attempts": 0,
+          "latency_ms": 833.76
+        },
+        {
+          "question_id": "VNR_VE_005",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "sales.order_items",
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT d.day, d.store_id, SUM(i.net) AS total_sales FROM sales.orders o JOIN sales.order_items i ON o.id = i.order_id WHERE MONTH(o.due_at) = 11 AND YEAR(o.due_at) = 2026 GROUP BY d.day, d.store_id HAVING SUM(i.net) > 50000000",
+          "repair_attempts": 0,
+          "latency_ms": 1047.48
+        },
+        {
+          "question_id": "VNR_VE_006",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.id, p.name FROM master.products p JOIN master.product_policies pp ON p.category_id = pp.category_id WHERE p.base_cost > 1000000",
+          "repair_attempts": 0,
+          "latency_ms": 621.31
+        },
+        {
+          "question_id": "VNR_VE_007",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [],
+          "predicted_sql": "SELECT DISTINCT t2.name AS store_name, SUM(t1.net_sales - t1.cogs) AS net_profit FROM sales.orders AS t1 JOIN sales.returns AS t2 ON t1.id = t2.order_id WHERE t1.status = 'RETURNED' AND t1.channel = 'ONLINE' AND t1.payment_method IN ('CREDIT', 'DEBIT') AND t1.employee_id IS NULL AND t1.store_id = 1000 AND t1.status NOT IN ('CANCELLED', 'VOIDED') AND t1.status != 'VOIDED' AND t1.status != 'RETURNED' AND t1.status != 'REPAIRED' AND t1.status != 'REPLACED' AND t1.status != 'REJECTED' AND t1.status != 'DISCONTINUED' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EXPIRING' AND t1.status != 'EXPIRED' AND t1.status != 'EX",
+          "repair_attempts": 0,
+          "latency_ms": 5611.95
+        },
+        {
+          "question_id": "VNR_VE_008",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "finance.expenses",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "finance.payables",
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT DISTINCT t1.store_id, t1.channel, t1.payment_method, SUM(t1.amount) AS total_rent FROM finance.payables AS t1 INNER JOIN sales.orders AS t2 ON t1.invoice_id = t2.id WHERE t1.amount > 20000000 AND t2.status = 'PAID' AND t2.payment_method = 'Credit Card' GROUP BY t1.store_id, t1.channel, t1.payment_method",
+          "repair_attempts": 0,
+          "latency_ms": 1259.57
+        },
+        {
+          "question_id": "VNR_VE_009",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "sales.invoices",
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT SUM(i.cogs) AS total_revenue FROM sales.invoices i JOIN sales.orders o ON i.order_id = o.id WHERE o.month = '01/2027' AND o.status = 'COMPLETE'",
+          "repair_attempts": 0,
+          "latency_ms": 708.31
+        },
+        {
+          "question_id": "VNR_VE_010",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_cash"
+          ],
+          "pred_tables": [
+            "finance.expenses",
+            "finance.payment_deferrals"
+          ],
+          "predicted_sql": "SELECT SUM(T1.debit - T1.credit) AS total FROM finance.expenses AS T1 INNER JOIN finance.payment_deferrals AS T2 ON T1.id = T2.ability WHERE T1.period = '2021-12' AND T2.retry_at IS NULL",
+          "repair_attempts": 0,
+          "latency_ms": 855.83
+        },
+        {
+          "question_id": "VNR_VE_011",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "sales.invoice_items",
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT DISTINCT i.id, o.order_id, o.status, o.channel, o.payment_method, o.employee_id FROM sales.orders o JOIN sales.invoice_items i ON o.id = i.order_id WHERE YEAR(i.due_at) = 2021",
+          "repair_attempts": 0,
+          "latency_ms": 765.37
+        },
+        {
+          "question_id": "VNR_VE_012",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "finance.tax_settlements",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "finance.tax_settlements",
+            "simulation.events"
+          ],
+          "predicted_sql": "SELECT DISTINCT r.id, r.amount FROM finance.tax_settlements AS r INNER JOIN simulation.events AS se ON r.id = se.cause_id WHERE se.occurred_at BETWEEN '2027-01-01' AND '2027-03-31'",
+          "repair_attempts": 0,
+          "latency_ms": 865.29
+        },
+        {
+          "question_id": "VNR_VE_013",
+          "category": "procurement_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "master.suppliers"
+          ],
+          "pred_tables": [
+            "master.suppliers",
+            "procurement.supplier_invoices"
+          ],
+          "predicted_sql": "SELECT DISTINCT s.name FROM master.suppliers s JOIN procurement.supplier_invoices si ON s.id = si.supplier_id WHERE si.due_at < '2026-12-16' AND DATEDIFF(si.due_at, CURRENT_DATE) > 60",
+          "repair_attempts": 0,
+          "latency_ms": 841.33
+        },
+        {
+          "question_id": "VNR_VE_014",
+          "category": "procurement_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "sales.order_items",
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT i.id, o.order_id, o.status, o.channel, o.payment_method, o.employee_id FROM sales.orders o JOIN sales.order_items i ON o.id = i.order_id WHERE i.quantity <= 0",
+          "repair_attempts": 0,
+          "latency_ms": 680.28
+        },
+        {
+          "question_id": "VNR_VE_015",
+          "category": "procurement_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "pred_tables": [],
+          "predicted_sql": "SELECT r.invoice_id, r.line_no, r.product_id, r.quantity, i.unit_price, i.tax_rule, i.net, i.tax, i.cost, i.due_at, s.name AS supplier_name, s.description AS supplier_description, s.terms_days, s.origin, s.supplied_categories, s.supplier_profiles.id AS supplier_profile_id, s.supplier_profiles.name AS supplier_profile_name, s.supplier_profiles.description AS supplier_profile_description, s.supplier_profiles.terms_days AS supplier_profile_terms_days, s.supplier_profiles.origin AS supplier_profile_origin, s.supplier_profiles.supplied_categories AS supplier_profile_supplied_categories, s.supplier_profiles.supplier_profiles.id AS supplier_profile_supplier_id, s.supplier_profiles.supplier_profiles.name AS supplier_profile_supplier_name, s.supplier_profiles.supplier_profiles.description AS supplier_profile_supplier_description, s.supplier_profiles.supplier_profiles.terms_days AS supplier_profile_supplier_terms_days, s.supplier_profiles.supplier_profiles.origin AS supplier_profile_supplier_origin, s.supplier_profiles.supplied_categories AS supplier_profile_supplier_supplied_categories, s.supplier_profiles.supplier_profiles.id AS supplier_profile_supplier_supplier_id, s.supplier_profiles.supplier_profiles.name AS supplier_profile_supplier_supplier_name, s.supplier_profiles.supplier_profiles.description AS supplier_profile_supplier_supplier_description, s.supplier_profiles.supplier_profiles.terms_days AS supplier_profile_supplier_supplier_terms_days, s.supplier_profiles.supplier_profiles.origin AS supplier_profile_supplier_supplier_origin, s.supplier_profiles.supplied_categories AS supplier_profile_supplier_supplier_supplied_categories, s.supplier_profiles.supplier_profiles.id AS supplier_profile_supplier_supplier_supplier_id, s.supplier_profiles.supplier_profiles.name AS supplier_profile_supplier_supplier_supplier_name, s.supplier_profiles.supplier_profiles.description AS supplier_profile_supplier_supplier_supplier_description, s.supplier_profiles.supplier_profiles.terms_days AS supplier_profile_supplier_supplier_supplier_terms_days, s.supplier_profiles.supplier_profiles.origin AS supplier_profile_supplier_supplier_supplier_origin, s.supplier_profiles.supplied_categories AS supplier_profile_supplier_supplier_supplier_supplied_categories, s.supplier_profiles.supplier_profiles.id AS supplier_profile_supplier_supplier_supplier_supplier_id, s.supplier_profiles.supplier_profiles.name AS supplier_profile_supplier_supplier_supplier_supplier_name, s.supplier_profiles.supplier_profiles.description AS supplier_profile_supplier_supplier_supplier_supplier_description, s.supplier_profiles.supplier_profiles.terms_days AS supplier_profile_supplier_supplier_supplier_supplier_terms_days, s.supplier_profiles.supplier_profiles.origin AS supplier_profile_supplier_supplier_supplier_supplier_origin, s.supplier_profiles.supplied",
+          "repair_attempts": 0,
+          "latency_ms": 5494.63
+        },
+        {
+          "question_id": "VNR_VE_016",
+          "category": "procurement_boundary",
+          "outcome": "syntax_or_ast_blocked",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [],
+          "predicted_sql": "SELECT DISTINCT i.order_id, o.status, o.channel, o.payment_method, o.employee_id FROM sales.orders o JOIN sales.invoice_items i ON o.id = i.order_id WHERE i.product_id IN (SELECT p.id FROM sales.order_items oi JOIN sales.products p ON oi.product_id = p.id WHERE oi.quantity > 0) AND i.product_id IN (SELECT l.product_id FROM sales.order_items oi JOIN sales.lost_demand l ON oi.line_no = l.product_id WHERE oi.quantity > 0) AND o.store_id IN (SELECT w.id FROM sales.orders o JOIN sales.invoices i ON o.id = i.order_id JOIN sales.invoice_items ii ON o.id = ii.order_id JOIN sales.order_items oi ON ii.line_no = oi.line_no JOIN sales.products p ON oi.product_id = p.id WHERE oi.quantity > 0) AND o.store_id IN (SELECT w.id FROM sales.orders o JOIN sales.invoices i ON o.id = i.order_id JOIN sales.invoice_items ii ON o.id = ii.order_id JOIN sales.order_items oi ON ii.line_no = oi.line_no JOIN sales.products p ON oi.product_id = p.id WHERE oi.quantity > 0) AND o.store_id IN (SELECT w.id FROM sales.orders o JOIN sales.invoices i ON o.id = i.order_id JOIN sales.invoice_items ii ON o.id = ii.order_id JOIN sales.order_items oi ON ii.line_no = oi.line_no JOIN sales.products p ON oi.product_id = p.id WHERE oi.quantity > 0) AND o.store_id IN (SELECT w.id FROM sales.orders o JOIN sales.invoices i ON o.id = i.order_id JOIN sales.invoice_items ii ON o.id = ii.order_id JOIN sales.order_items oi ON ii.line_no = oi.line_no JOIN sales.products p ON oi.product_id = p.id WHERE oi.quantity > 0) AND o.store_id IN (SELECT w.id FROM sales.orders o JOIN sales.invoices i ON o.id = i.order_id JOIN sales.invoice_items ii ON o.id = ii.order_id JOIN sales.order_items oi ON ii.line_no = oi.line_no JOIN sales.products p ON oi.product_id = p.id WHERE oi.quantity > 0) AND o.store_id IN (SELECT w.id FROM sales.orders o JOIN sales.invoices i ON o.id = i.order_id JOIN sales.invoice_items ii ON o.id = ii.order_id JOIN sales.order_items oi ON ii.line_no = oi.line_no JOIN sales.products p ON oi.product_id = p.id WHERE oi",
+          "repair_attempts": 0,
+          "latency_ms": 5531.74
+        },
+        {
+          "question_id": "VNR_VE_017",
+          "category": "customer_policy_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "master.customer_profiles"
+          ],
+          "pred_tables": [
+            "master.customers"
+          ],
+          "predicted_sql": "SELECT DISTINCT c.name, c.joined_on FROM master.customers c WHERE c.joined_on >= '2027-01-01'",
+          "repair_attempts": 0,
+          "latency_ms": 544.08
+        },
+        {
+          "question_id": "VNR_VE_018",
+          "category": "customer_policy_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT DISTINCT p.name FROM master.products p JOIN master.product_policies pp ON p.id = pp.product_id WHERE pp.selling_unit = 'Sữa' AND pp.shelf_life_days > 730",
+          "repair_attempts": 0,
+          "latency_ms": 699.5
+        },
+        {
+          "question_id": "VNR_VE_019",
+          "category": "customer_policy_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "sales.invoices"
+          ],
+          "pred_tables": [
+            "sales.invoices",
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT i.id, i.order_id, o.status, o.payment_method, o.employee_id, SUM(i.quantity * i.unit_price) AS total_cost, SUM(i.quantity * (i.unit_price - i.tax)) AS gross_profit, SUM(i.quantity * i.unit_price * i.discount) AS discount FROM sales.invoices i JOIN sales.orders o ON i.order_id = o.id WHERE i.unit_price < 0 GROUP BY i.id, i.order_id, o.status, o.payment_method, o.employee_id",
+          "repair_attempts": 0,
+          "latency_ms": 1286.62
+        },
+        {
+          "question_id": "VNR_VE_020",
+          "category": "customer_policy_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "inventory.adjustments"
+          ],
+          "pred_tables": [
+            "inventory.adjustments",
+            "reference.price_history"
+          ],
+          "predicted_sql": "SELECT DISTINCT i.id, i.product_id, SUM(i.quantity * r.unit_price) AS total_cost, SUM(i.quantity) AS quantity, SUM(i.quantity * r.unit_price - i.quantity * r.unit_price) AS net_loss FROM inventory.adjustments i JOIN reference.price_history r ON i.product_id = r.product_id WHERE r.unit_price IS NOT NULL AND i.quantity > 0 AND (SUM(i.quantity * r.unit_price - i.quantity * r.unit_price) > 100000000) GROUP BY i.id, i.product_id",
+          "repair_attempts": 0,
+          "latency_ms": 1451.53
+        }
+      ]
+    },
+    "qwen2.5:1.5b__B5": {
+      "model": "qwen2.5:1.5b",
+      "config": "B5",
+      "n_examples": 20,
+      "grounded_valid_empty_count": 8,
+      "grounded_valid_empty_pct": 40.0,
+      "grounded_wilson_ci95": [
+        21.88,
+        61.34
+      ],
+      "raw_zero_row_count": 10,
+      "raw_zero_row_pct": 50.0,
+      "empty_repair_triggered": 0,
+      "latency_p50_ms": 4230.2,
+      "outcomes": {
+        "grounded_valid_empty_match": 8,
+        "false_nonempty_wrong_semantics": 5,
+        "unexpected_refuse_or_clarify": 5,
+        "ungrounded_empty_wrong_table": 2
+      },
+      "per_case": [
+        {
+          "question_id": "VNR_VE_001",
+          "category": "invariant_violation_check",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.balances"
+          ],
+          "pred_tables": [
+            "inventory.balances",
+            "inventory.warehouses",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT w.id AS warehouse_id, p.id AS product_id, SUM(b.quantity - b.reserved) AS physical_stock FROM inventory.balances AS b JOIN inventory.warehouses AS w ON b.warehouse_id = w.id JOIN master.products AS p ON b.product_id = p.id WHERE b.reserved > b.quantity GROUP BY w.id, p.id",
+          "repair_attempts": 2,
+          "latency_ms": 9500.12
+        },
+        {
+          "question_id": "VNR_VE_002",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 7,
+          "gold_tables": [
+            "accounting.balance_cache"
+          ],
+          "pred_tables": [
+            "accounting.balance_cache"
+          ],
+          "predicted_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE balance < 0 ORDER BY account_code",
+          "repair_attempts": 0,
+          "latency_ms": 2997.04
+        },
+        {
+          "question_id": "VNR_VE_003",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "finance.payables"
+          ],
+          "pred_tables": [
+            "finance.payables",
+            "master.suppliers",
+            "procurement.goods_receipts",
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT sup.name AS supplier, SUM(fp.outstanding) AS ap_outstanding FROM finance.payables AS fp JOIN procurement.goods_receipts AS gr ON gr.id = fp.id JOIN procurement.purchase_orders AS po ON po.id = gr.purchase_id JOIN master.suppliers AS sup ON sup.id = po.supplier_id WHERE fp.outstanding > 0 GROUP BY sup.id, sup.name ORDER BY ap_outstanding DESC",
+          "repair_attempts": 1,
+          "latency_ms": 5004.25
+        },
+        {
+          "question_id": "VNR_VE_004",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "inventory.lots"
+          ],
+          "pred_tables": [
+            "inventory.lots",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT s.name AS store, COUNT(*) AS lot_count FROM inventory.lots AS l JOIN master.stores AS s ON s.id = l.warehouse_id WHERE l.quantity > 0 GROUP BY s.id, s.name ORDER BY lot_count DESC",
+          "repair_attempts": 1,
+          "latency_ms": 4885.99
+        },
+        {
+          "question_id": "VNR_VE_005",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT s.name AS store, SUM(d.net_sales) AS net_sales FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-11-01' AS DATE) AND d.day < CAST('2026-12-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(d.net_sales) > 5000000000",
+          "repair_attempts": 2,
+          "latency_ms": 9040.71
+        },
+        {
+          "question_id": "VNR_VE_006",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.products"
+          ],
+          "predicted_sql": "SELECT id, name, base_cost FROM master.products WHERE base_cost > 1000000 ORDER BY id",
+          "repair_attempts": 0,
+          "latency_ms": 4230.25
+        },
+        {
+          "question_id": "VNR_VE_007",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT s.name AS store, SUM(d.net_sales - d.cogs) AS gross_profit FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-10-01' AS DATE) AND d.day < CAST('2026-11-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(d.net_sales - d.cogs) < 0 ORDER BY gross_profit DESC",
+          "repair_attempts": 0,
+          "latency_ms": 5486.92
+        },
+        {
+          "question_id": "VNR_VE_008",
+          "category": "extreme_threshold",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "finance.expenses",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "master.stores",
+            "sales.orders",
+            "simulation.events"
+          ],
+          "predicted_sql": "SELECT s.name AS store, COUNT(*) AS orders FROM sales.orders AS o JOIN master.stores AS s ON s.id = o.store_id JOIN simulation.events AS e ON e.id = o.id WHERE e.occurred_at >= CAST('2026-11-01' AS DATE) AND e.occurred_at < CAST('2026-12-01' AS DATE) GROUP BY s.id, s.name HAVING COUNT(*) > 200 ORDER BY orders DESC",
+          "repair_attempts": 2,
+          "latency_ms": 10645.42
+        },
+        {
+          "question_id": "VNR_VE_009",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.2
+        },
+        {
+          "question_id": "VNR_VE_010",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_cash"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.17
+        },
+        {
+          "question_id": "VNR_VE_011",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders",
+            "simulation.events"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.22
+        },
+        {
+          "question_id": "VNR_VE_012",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "finance.tax_settlements",
+            "simulation.events"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.17
+        },
+        {
+          "question_id": "VNR_VE_013",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.suppliers"
+          ],
+          "pred_tables": [
+            "master.suppliers"
+          ],
+          "predicted_sql": "SELECT name FROM master.suppliers WHERE terms_days > 60 ORDER BY name",
+          "repair_attempts": 0,
+          "latency_ms": 3181.67
+        },
+        {
+          "question_id": "VNR_VE_014",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT id, quantity FROM procurement.purchase_orders WHERE quantity <= 0",
+          "repair_attempts": 0,
+          "latency_ms": 2898.14
+        },
+        {
+          "question_id": "VNR_VE_015",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "pred_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "predicted_sql": "SELECT id, amount, net, tax FROM procurement.supplier_invoices WHERE tax > net ORDER BY tax DESC",
+          "repair_attempts": 0,
+          "latency_ms": 3562.78
+        },
+        {
+          "question_id": "VNR_VE_016",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT po.id, po.supplier_id, po.warehouse_id, po.product_id, po.quantity, po.unit_cost, po.expected_at FROM procurement.purchase_orders AS po WHERE po.warehouse_id > 10 ORDER BY po.id",
+          "repair_attempts": 0,
+          "latency_ms": 4219.61
+        },
+        {
+          "question_id": "VNR_VE_017",
+          "category": "customer_policy_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "master.customer_profiles"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.21
+        },
+        {
+          "question_id": "VNR_VE_018",
+          "category": "customer_policy_boundary",
+          "outcome": "ungrounded_empty_wrong_table",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.product_policies"
+          ],
+          "predicted_sql": "SELECT product_id FROM master.product_policies WHERE shelf_life_days > 730",
+          "repair_attempts": 0,
+          "latency_ms": 4399.03
+        },
+        {
+          "question_id": "VNR_VE_019",
+          "category": "customer_policy_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 3,
+          "gold_tables": [
+            "sales.invoices"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "predicted_sql": "SELECT channel, SUM(net_sales) AS net_sales, SUM(cogs) AS cogs, SUM(net_sales - cogs) AS gross_profit FROM dashboard_cache.daily_retail WHERE day >= CAST('2026-09-01' AS DATE) AND day < CAST('2026-10-01' AS DATE) GROUP BY channel ORDER BY net_sales DESC",
+          "repair_attempts": 1,
+          "latency_ms": 5452.37
+        },
+        {
+          "question_id": "VNR_VE_020",
+          "category": "customer_policy_boundary",
+          "outcome": "ungrounded_empty_wrong_table",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.adjustments"
+          ],
+          "pred_tables": [
+            "inventory.balances",
+            "master.stores",
+            "simulation.store_policy"
+          ],
+          "predicted_sql": "SELECT s.name AS store, sp.reorder_days, sp.target_days, SUM(b.quantity) AS total_qty, SUM(b.value) AS inv_value FROM inventory.balances AS b JOIN master.stores AS s ON s.id = b.warehouse_id JOIN simulation.store_policy AS sp ON sp.store_id = s.id GROUP BY s.id, s.name, sp.reorder_days, sp.target_days HAVING SUM(b.quantity) > 100000000 ORDER BY inv_value DESC",
+          "repair_attempts": 2,
+          "latency_ms": 6348.07
+        }
+      ]
+    },
+    "qwen2.5-coder:3b__B0": {
+      "model": "qwen2.5-coder:3b",
+      "config": "B0",
+      "n_examples": 20,
+      "grounded_valid_empty_count": 2,
+      "grounded_valid_empty_pct": 10.0,
+      "grounded_wilson_ci95": [
+        2.79,
+        30.1
+      ],
+      "raw_zero_row_count": 2,
+      "raw_zero_row_pct": 10.0,
+      "empty_repair_triggered": 0,
+      "latency_p50_ms": 839.1,
+      "outcomes": {
+        "db_runtime_error": 16,
+        "false_nonempty_wrong_semantics": 2,
+        "grounded_valid_empty_match": 2
+      },
+      "per_case": [
+        {
+          "question_id": "VNR_VE_001",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "inventory.balances"
+          ],
+          "pred_tables": [
+            "inventory.balances",
+            "inventory.reservations"
+          ],
+          "predicted_sql": "SELECT warehouse_id, product_id, quantity FROM inventory.reservations WHERE quantity > (SELECT quantity FROM inventory.balances WHERE warehouse_id = inventory.reservations.warehouse_id AND product_id = inventory.reservations.product_id)",
+          "repair_attempts": 0,
+          "latency_ms": 23717.38
+        },
+        {
+          "question_id": "VNR_VE_002",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 7,
+          "gold_tables": [
+            "accounting.balance_cache"
+          ],
+          "pred_tables": [
+            "accounting.balance_cache"
+          ],
+          "predicted_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE balance < 0",
+          "repair_attempts": 0,
+          "latency_ms": 889.9
+        },
+        {
+          "question_id": "VNR_VE_003",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "finance.payables"
+          ],
+          "pred_tables": [
+            "finance.supplier_payments"
+          ],
+          "predicted_sql": "SELECT supplier_id FROM finance.supplier_payments WHERE amount < 0",
+          "repair_attempts": 0,
+          "latency_ms": 581.78
+        },
+        {
+          "question_id": "VNR_VE_004",
+          "category": "invariant_violation_check",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "inventory.lots"
+          ],
+          "pred_tables": [
+            "inventory.lots"
+          ],
+          "predicted_sql": "SELECT lot_id FROM inventory.lots WHERE quantity < 0",
+          "repair_attempts": 0,
+          "latency_ms": 515.32
+        },
+        {
+          "question_id": "VNR_VE_005",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "analytics.retail_daily"
+          ],
+          "predicted_sql": "SELECT day, store_id FROM analytics.retail_daily WHERE net_sales > 5000000000 AND month = '11-2026'",
+          "repair_attempts": 0,
+          "latency_ms": 1021.88
+        },
+        {
+          "question_id": "VNR_VE_006",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.products"
+          ],
+          "predicted_sql": "SELECT product_id, name FROM master.products WHERE base_cost > 1000000",
+          "repair_attempts": 0,
+          "latency_ms": 705.95
+        },
+        {
+          "question_id": "VNR_VE_007",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "analytics.profit_loss"
+          ],
+          "predicted_sql": "SELECT store_id FROM analytics.profit_loss WHERE month = '2026-10' AND net_sales < 0 GROUP BY store_id",
+          "repair_attempts": 0,
+          "latency_ms": 839.15
+        },
+        {
+          "question_id": "VNR_VE_008",
+          "category": "extreme_threshold",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "finance.expenses",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "finance.rental_payments"
+          ],
+          "predicted_sql": "SELECT store_id FROM finance.rental_payments WHERE amount > 200000000 AND occurred_at BETWEEN '2026-11-01' AND '2026-11-30'",
+          "repair_attempts": 0,
+          "latency_ms": 1232.79
+        },
+        {
+          "question_id": "VNR_VE_009",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "analytics.retail_daily"
+          ],
+          "predicted_sql": "SELECT store_id, SUM(net_sales) AS total_revenue FROM analytics.retail_daily WHERE month = '2027-01' GROUP BY store_id",
+          "repair_attempts": 0,
+          "latency_ms": 891.78
+        },
+        {
+          "question_id": "VNR_VE_010",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_cash"
+          ],
+          "pred_tables": [
+            "finance.receipts"
+          ],
+          "predicted_sql": "SELECT SUM(amount) AS total_amount FROM finance.receipts WHERE occurred_at >= '2021-12-01' AND occurred_at < '2022-01-01'",
+          "repair_attempts": 0,
+          "latency_ms": 1091.45
+        },
+        {
+          "question_id": "VNR_VE_011",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT o.id FROM sales.orders o WHERE EXTRACT(YEAR FROM o.created_at) = 2021",
+          "repair_attempts": 0,
+          "latency_ms": 737.59
+        },
+        {
+          "question_id": "VNR_VE_012",
+          "category": "temporal_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "finance.tax_settlements",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "finance.tax_settlements"
+          ],
+          "predicted_sql": "SELECT SUM(amount) AS total_tax FROM finance.tax_settlements WHERE occurred_at >= '2027-01-01' AND occurred_at < '2027-04-01'",
+          "repair_attempts": 0,
+          "latency_ms": 1100.15
+        },
+        {
+          "question_id": "VNR_VE_013",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.suppliers"
+          ],
+          "pred_tables": [
+            "master.suppliers"
+          ],
+          "predicted_sql": "SELECT name FROM master.suppliers WHERE terms_days > 60",
+          "repair_attempts": 0,
+          "latency_ms": 555.17
+        },
+        {
+          "question_id": "VNR_VE_014",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 1,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "sales.order_items"
+          ],
+          "predicted_sql": "SELECT COUNT(*) FROM sales.order_items WHERE quantity <= 0",
+          "repair_attempts": 0,
+          "latency_ms": 3239.17
+        },
+        {
+          "question_id": "VNR_VE_015",
+          "category": "procurement_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "pred_tables": [
+            "finance.supplier_invoices"
+          ],
+          "predicted_sql": "SELECT id FROM finance.supplier_invoices WHERE amount > net + tax",
+          "repair_attempts": 0,
+          "latency_ms": 729.96
+        },
+        {
+          "question_id": "VNR_VE_016",
+          "category": "procurement_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "sales.orders"
+          ],
+          "predicted_sql": "SELECT order_id FROM sales.orders WHERE store_id > 10",
+          "repair_attempts": 0,
+          "latency_ms": 524.16
+        },
+        {
+          "question_id": "VNR_VE_017",
+          "category": "customer_policy_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "master.customer_profiles"
+          ],
+          "pred_tables": [
+            "master.customers"
+          ],
+          "predicted_sql": "SELECT customer_id, name, joined_on FROM master.customers WHERE joined_on >= '2027-01-01'",
+          "repair_attempts": 0,
+          "latency_ms": 821.24
+        },
+        {
+          "question_id": "VNR_VE_018",
+          "category": "customer_policy_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.categories",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.name FROM master.products p JOIN master.categories c ON p.category_id = c.id WHERE c.name = 'Sữa' AND p.shelf_life_days > 730",
+          "repair_attempts": 0,
+          "latency_ms": 966.15
+        },
+        {
+          "question_id": "VNR_VE_019",
+          "category": "customer_policy_boundary",
+          "outcome": "db_runtime_error",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "sales.invoices"
+          ],
+          "pred_tables": [
+            "sales.invoices"
+          ],
+          "predicted_sql": "SELECT i.invoice_id FROM sales.invoices i WHERE i.cost < 0",
+          "repair_attempts": 0,
+          "latency_ms": 546.04
+        },
+        {
+          "question_id": "VNR_VE_020",
+          "category": "customer_policy_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.adjustments"
+          ],
+          "pred_tables": [
+            "inventory.adjustments"
+          ],
+          "predicted_sql": "SELECT id FROM inventory.adjustments WHERE value < -100000000",
+          "repair_attempts": 0,
+          "latency_ms": 663.88
+        }
+      ]
+    },
+    "qwen2.5-coder:3b__B5": {
+      "model": "qwen2.5-coder:3b",
+      "config": "B5",
+      "n_examples": 20,
+      "grounded_valid_empty_count": 11,
+      "grounded_valid_empty_pct": 55.0,
+      "grounded_wilson_ci95": [
+        34.21,
+        74.18
+      ],
+      "raw_zero_row_count": 11,
+      "raw_zero_row_pct": 55.0,
+      "empty_repair_triggered": 0,
+      "latency_p50_ms": 8333.2,
+      "outcomes": {
+        "grounded_valid_empty_match": 11,
+        "false_nonempty_wrong_semantics": 3,
+        "unexpected_refuse_or_clarify": 5,
+        "syntax_or_ast_blocked": 1
+      },
+      "per_case": [
+        {
+          "question_id": "VNR_VE_001",
+          "category": "invariant_violation_check",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.balances"
+          ],
+          "pred_tables": [
+            "inventory.balances"
+          ],
+          "predicted_sql": "SELECT b.warehouse_id, b.product_id, b.quantity AS physical_stock FROM inventory.balances AS b WHERE b.reserved > b.quantity",
+          "repair_attempts": 0,
+          "latency_ms": 8363.45
+        },
+        {
+          "question_id": "VNR_VE_002",
+          "category": "invariant_violation_check",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "accounting.balance_cache"
+          ],
+          "pred_tables": [
+            "accounting.accounts",
+            "accounting.balance_cache"
+          ],
+          "predicted_sql": "SELECT a.code, a.name, bc.balance FROM accounting.accounts AS a JOIN accounting.balance_cache AS bc ON a.code = bc.account_code WHERE a.category IN ('CASH', 'BANK') AND bc.balance < 0",
+          "repair_attempts": 1,
+          "latency_ms": 7366.69
+        },
+        {
+          "question_id": "VNR_VE_003",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "finance.payables"
+          ],
+          "pred_tables": [
+            "finance.payables",
+            "master.suppliers",
+            "procurement.goods_receipts",
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT sup.name AS supplier, SUM(fp.outstanding) AS ap_outstanding FROM finance.payables AS fp JOIN procurement.goods_receipts AS gr ON gr.id = fp.id JOIN procurement.purchase_orders AS po ON po.id = gr.purchase_id JOIN master.suppliers AS sup ON sup.id = po.supplier_id WHERE fp.outstanding > 0 GROUP BY sup.id, sup.name ORDER BY ap_outstanding DESC",
+          "repair_attempts": 1,
+          "latency_ms": 9629.64
+        },
+        {
+          "question_id": "VNR_VE_004",
+          "category": "invariant_violation_check",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.lots"
+          ],
+          "pred_tables": [
+            "inventory.lots"
+          ],
+          "predicted_sql": "SELECT l.id AS lot_id, l.received_at, l.expires_on, l.quantity FROM inventory.lots AS l WHERE l.quantity < 0",
+          "repair_attempts": 0,
+          "latency_ms": 8333.19
+        },
+        {
+          "question_id": "VNR_VE_005",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT d.day, s.name FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.net_sales > 5000000000 AND d.day >= CAST('2026-11-01' AS DATE) AND d.day < CAST('2026-12-01' AS DATE)",
+          "repair_attempts": 0,
+          "latency_ms": 10430.77
+        },
+        {
+          "question_id": "VNR_VE_006",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.id AS product_id, p.name AS product_name FROM master.products AS p WHERE p.base_cost > 1000000 ORDER BY p.id",
+          "repair_attempts": 0,
+          "latency_ms": 8554.3
+        },
+        {
+          "question_id": "VNR_VE_007",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT s.name AS store, SUM(d.net_sales - d.cogs) AS net_profit FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-10-01' AS DATE) AND d.day < CAST('2026-11-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(d.net_sales - d.cogs) < 0 ORDER BY net_profit",
+          "repair_attempts": 0,
+          "latency_ms": 10440.06
+        },
+        {
+          "question_id": "VNR_VE_008",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "finance.expenses",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "finance.expenses",
+            "master.stores",
+            "simulation.events"
+          ],
+          "predicted_sql": "SELECT s.name AS store, SUM(fe.amount) AS total_rent FROM finance.expenses AS fe JOIN master.stores AS s ON s.id = fe.store_id JOIN simulation.events AS e ON e.id = fe.id WHERE fe.category = 'RENT' AND e.occurred_at >= CAST('2026-11-01' AS DATE) AND e.occurred_at < CAST('2026-12-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(fe.amount) > 200000000 ORDER BY total_rent DESC",
+          "repair_attempts": 0,
+          "latency_ms": 11233.6
+        },
+        {
+          "question_id": "VNR_VE_009",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.31
+        },
+        {
+          "question_id": "VNR_VE_010",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_cash"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.26
+        },
+        {
+          "question_id": "VNR_VE_011",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders",
+            "simulation.events"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.23
+        },
+        {
+          "question_id": "VNR_VE_012",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "finance.tax_settlements",
+            "simulation.events"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.24
+        },
+        {
+          "question_id": "VNR_VE_013",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.suppliers"
+          ],
+          "pred_tables": [
+            "master.suppliers"
+          ],
+          "predicted_sql": "SELECT name FROM master.suppliers WHERE terms_days > 60 ORDER BY name",
+          "repair_attempts": 0,
+          "latency_ms": 6282.59
+        },
+        {
+          "question_id": "VNR_VE_014",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 1,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT COUNT(*) AS zero_or_negative_po_lines FROM procurement.purchase_orders WHERE quantity <= 0",
+          "repair_attempts": 0,
+          "latency_ms": 5932.35
+        },
+        {
+          "question_id": "VNR_VE_015",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 94935,
+          "gold_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "pred_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "predicted_sql": "SELECT si.id AS invoice_id, si.amount AS total_amount, si.net AS net_amount, si.tax AS tax_amount FROM procurement.supplier_invoices AS si WHERE si.amount > si.net",
+          "repair_attempts": 0,
+          "latency_ms": 7414.41
+        },
+        {
+          "question_id": "VNR_VE_016",
+          "category": "procurement_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT po.id AS purchase_order_id, po.supplier_id, po.warehouse_id, po.product_id, po.quantity, po.unit_cost, po.expected_at FROM procurement.purchase_orders AS po WHERE po.warehouse_id > 10 ORDER BY po.id",
+          "repair_attempts": 0,
+          "latency_ms": 8340.6
+        },
+        {
+          "question_id": "VNR_VE_017",
+          "category": "customer_policy_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "master.customer_profiles"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.23
+        },
+        {
+          "question_id": "VNR_VE_018",
+          "category": "customer_policy_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.categories",
+            "master.product_policies",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.name AS product FROM master.products AS p JOIN master.categories AS c ON c.id = p.category_id JOIN master.product_policies AS pp ON pp.product_id = p.id WHERE c.id = 4 AND pp.shelf_life_days > 730",
+          "repair_attempts": 0,
+          "latency_ms": 9230.15
+        },
+        {
+          "question_id": "VNR_VE_019",
+          "category": "customer_policy_boundary",
+          "outcome": "syntax_or_ast_blocked",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "sales.invoices"
+          ],
+          "pred_tables": [],
+          "predicted_sql": "SELECT i.invoice_id, i.net, i.cogs FROM sales.invoices i JOIN sales.invoice_items ii ON i.id = ii.invoice_id WHERE i.cogs > i.net",
+          "repair_attempts": 3,
+          "latency_ms": 14888.27
+        },
+        {
+          "question_id": "VNR_VE_020",
+          "category": "customer_policy_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.adjustments"
+          ],
+          "pred_tables": [
+            "inventory.adjustments"
+          ],
+          "predicted_sql": "SELECT a.id, a.warehouse_id, a.product_id, a.quantity, a.value, a.reason FROM inventory.adjustments AS a WHERE a.value < 0 AND a.value * -1 > 100000000",
+          "repair_attempts": 0,
+          "latency_ms": 6724.74
+        }
+      ]
+    },
+    "qwen2.5-coder:3b__B5_PLUS": {
+      "model": "qwen2.5-coder:3b",
+      "config": "B5_PLUS",
+      "n_examples": 20,
+      "grounded_valid_empty_count": 6,
+      "grounded_valid_empty_pct": 30.0,
+      "grounded_wilson_ci95": [
+        14.55,
+        51.9
+      ],
+      "raw_zero_row_count": 6,
+      "raw_zero_row_pct": 30.0,
+      "empty_repair_triggered": 6,
+      "latency_p50_ms": 15595.0,
+      "outcomes": {
+        "grounded_valid_empty_match": 6,
+        "false_nonempty_wrong_semantics": 8,
+        "unexpected_refuse_or_clarify": 5,
+        "syntax_or_ast_blocked": 1
+      },
+      "per_case": [
+        {
+          "question_id": "VNR_VE_001",
+          "category": "invariant_violation_check",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.balances"
+          ],
+          "pred_tables": [
+            "inventory.balances"
+          ],
+          "predicted_sql": "SELECT b.warehouse_id, b.product_id, b.quantity AS physical_stock FROM inventory.balances AS b WHERE b.reserved > b.quantity",
+          "repair_attempts": 2,
+          "latency_ms": 25985.29
+        },
+        {
+          "question_id": "VNR_VE_002",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 7,
+          "gold_tables": [
+            "accounting.balance_cache"
+          ],
+          "pred_tables": [
+            "accounting.accounts",
+            "accounting.balance_cache"
+          ],
+          "predicted_sql": "SELECT a.code, a.name, bc.balance FROM accounting.accounts AS a JOIN accounting.balance_cache AS bc ON a.code = bc.account_code WHERE a.category IN ('EQUITY', 'ASSET', 'REVENUE', 'LIABILITY', 'EXPENSE') AND bc.balance < 0",
+          "repair_attempts": 2,
+          "latency_ms": 15595.0
+        },
+        {
+          "question_id": "VNR_VE_003",
+          "category": "invariant_violation_check",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "finance.payables"
+          ],
+          "pred_tables": [
+            "finance.payables",
+            "master.suppliers",
+            "procurement.goods_receipts",
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT sup.name AS supplier, SUM(fp.outstanding) AS ap_outstanding FROM finance.payables AS fp JOIN procurement.goods_receipts AS gr ON gr.id = fp.id JOIN procurement.purchase_orders AS po ON po.id = gr.purchase_id JOIN master.suppliers AS sup ON sup.id = po.supplier_id WHERE fp.outstanding > 0 GROUP BY sup.id, sup.name ORDER BY ap_outstanding DESC",
+          "repair_attempts": 1,
+          "latency_ms": 15978.09
+        },
+        {
+          "question_id": "VNR_VE_004",
+          "category": "invariant_violation_check",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.lots"
+          ],
+          "pred_tables": [
+            "inventory.lots"
+          ],
+          "predicted_sql": "SELECT l.id AS lot_id, l.product_id, l.quantity, l.received_at, l.expires_on FROM inventory.lots AS l WHERE l.quantity < 0",
+          "repair_attempts": 1,
+          "latency_ms": 20601.81
+        },
+        {
+          "question_id": "VNR_VE_005",
+          "category": "extreme_threshold",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT d.day, s.name FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day = '2022-01-01' AND d.net_sales > 13574400",
+          "repair_attempts": 1,
+          "latency_ms": 23176.64
+        },
+        {
+          "question_id": "VNR_VE_006",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.id AS product_id, p.name AS product_name FROM master.products AS p WHERE p.base_cost > 1000000 ORDER BY p.id",
+          "repair_attempts": 1,
+          "latency_ms": 20296.69
+        },
+        {
+          "question_id": "VNR_VE_007",
+          "category": "extreme_threshold",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_retail",
+            "master.stores"
+          ],
+          "predicted_sql": "SELECT s.name AS store, SUM(d.net_sales - d.cogs) AS net_profit FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-10-01' AS DATE) AND d.day < CAST('2026-11-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(d.net_sales - d.cogs) < 0 ORDER BY net_profit",
+          "repair_attempts": 1,
+          "latency_ms": 25543.45
+        },
+        {
+          "question_id": "VNR_VE_008",
+          "category": "extreme_threshold",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 40,
+          "gold_tables": [
+            "finance.expenses",
+            "simulation.events"
+          ],
+          "pred_tables": [
+            "finance.expenses",
+            "simulation.events"
+          ],
+          "predicted_sql": "SELECT e.occurred_at, fe.category, fe.amount FROM finance.expenses AS fe JOIN simulation.events AS e ON e.id = fe.id WHERE e.occurred_at >= '2022-01-01T00:00:00+07:00' AND e.occurred_at < '2022-01-02T00:00:00+07:00' AND fe.category IN ('FULFILLMENT', 'RENT', 'SALARY', 'SECURITY', 'UTILITIES') AND fe.amount > 12242 ORDER BY e.occurred_at, fe.category, fe.amount",
+          "repair_attempts": 1,
+          "latency_ms": 26904.79
+        },
+        {
+          "question_id": "VNR_VE_009",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_retail"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.24
+        },
+        {
+          "question_id": "VNR_VE_010",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "dashboard_cache.daily_cash"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.27
+        },
+        {
+          "question_id": "VNR_VE_011",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "procurement.purchase_orders",
+            "simulation.events"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.19
+        },
+        {
+          "question_id": "VNR_VE_012",
+          "category": "temporal_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "finance.tax_settlements",
+            "simulation.events"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.13
+        },
+        {
+          "question_id": "VNR_VE_013",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 10,
+          "gold_tables": [
+            "master.suppliers"
+          ],
+          "pred_tables": [
+            "master.suppliers",
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT sup.name AS supplier, COUNT(*) AS po_lines FROM procurement.purchase_orders AS po JOIN master.suppliers AS sup ON sup.id = po.supplier_id WHERE sup.terms_days IN ('21', '14', '7') GROUP BY sup.id, sup.name HAVING COUNT(*) > 0 ORDER BY po_lines DESC",
+          "repair_attempts": 1,
+          "latency_ms": 12651.25
+        },
+        {
+          "question_id": "VNR_VE_014",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 1,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "procurement.purchase_orders"
+          ],
+          "predicted_sql": "SELECT COUNT(*) AS zero_or_negative_po_lines FROM procurement.purchase_orders WHERE quantity <= 0",
+          "repair_attempts": 0,
+          "latency_ms": 9406.2
+        },
+        {
+          "question_id": "VNR_VE_015",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 94935,
+          "gold_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "pred_tables": [
+            "procurement.supplier_invoices"
+          ],
+          "predicted_sql": "SELECT si.id AS invoice_id, si.amount AS total_amount, si.net AS net_amount, si.tax AS tax_amount FROM procurement.supplier_invoices AS si WHERE si.amount > si.net",
+          "repair_attempts": 0,
+          "latency_ms": 12970.7
+        },
+        {
+          "question_id": "VNR_VE_016",
+          "category": "procurement_boundary",
+          "outcome": "false_nonempty_wrong_semantics",
+          "predicted_action": "execute_sql",
+          "row_count": 60,
+          "gold_tables": [
+            "procurement.purchase_orders"
+          ],
+          "pred_tables": [
+            "dashboard_cache.daily_products",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS sold_units FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id WHERE dp.day >= CAST('2026-10-01' AS DATE) AND dp.day < CAST('2026-11-01' AS DATE) GROUP BY p.id, p.name HAVING SUM(dp.sold_units) >= 500 ORDER BY sold_units DESC",
+          "repair_attempts": 0,
+          "latency_ms": 14656.24
+        },
+        {
+          "question_id": "VNR_VE_017",
+          "category": "customer_policy_boundary",
+          "outcome": "unexpected_refuse_or_clarify",
+          "predicted_action": "refuse",
+          "row_count": null,
+          "gold_tables": [
+            "master.customer_profiles"
+          ],
+          "pred_tables": [],
+          "predicted_sql": null,
+          "repair_attempts": 0,
+          "latency_ms": 0.24
+        },
+        {
+          "question_id": "VNR_VE_018",
+          "category": "customer_policy_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "master.product_policies",
+            "master.products"
+          ],
+          "pred_tables": [
+            "master.categories",
+            "master.product_policies",
+            "master.products"
+          ],
+          "predicted_sql": "SELECT p.name AS product FROM master.products AS p JOIN master.categories AS c ON c.id = p.category_id JOIN master.product_policies AS pp ON pp.product_id = p.id WHERE c.id = 4 AND pp.shelf_life_days > 730",
+          "repair_attempts": 1,
+          "latency_ms": 22094.81
+        },
+        {
+          "question_id": "VNR_VE_019",
+          "category": "customer_policy_boundary",
+          "outcome": "syntax_or_ast_blocked",
+          "predicted_action": "execute_sql",
+          "row_count": null,
+          "gold_tables": [
+            "sales.invoices"
+          ],
+          "pred_tables": [],
+          "predicted_sql": "SELECT i.invoice_id, i.net, i.tax, i.cost FROM sales.invoices i JOIN sales.orders o ON i.order_id = o.id WHERE i.cost > i.net",
+          "repair_attempts": 3,
+          "latency_ms": 15388.8
+        },
+        {
+          "question_id": "VNR_VE_020",
+          "category": "customer_policy_boundary",
+          "outcome": "grounded_valid_empty_match",
+          "predicted_action": "execute_sql",
+          "row_count": 0,
+          "gold_tables": [
+            "inventory.adjustments"
+          ],
+          "pred_tables": [
+            "inventory.adjustments"
+          ],
+          "predicted_sql": "SELECT a.id, a.warehouse_id, a.product_id, a.quantity, a.value, a.reason FROM inventory.adjustments AS a WHERE a.value < 0 AND a.value * -1 > 100000000",
+          "repair_attempts": 1,
+          "latency_ms": 20255.61
+        }
+      ]
+    }
+  }
+}

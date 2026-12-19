@@ -268,7 +268,10 @@ def _extract_date_range_info(raw_q: str, stamp_date: date) -> dict[str, Any] | N
 
     s, e, _lbl = parsed
     q_norm_c = _canonicalize_relative_time(q_clean)
-    if re.search(r'(?:tu|trong khoang|giai doan)\s+\d{4}-\d{2}-\d{2}\s+den\s+\d{4}-\d{2}-\d{2}', q_norm_c):
+    if re.search(
+        r'(?:tu|trong khoang|giai doan)\s+(?:\d{4}-\d{2}-\d{2}\s+den\s+\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{4})?\s+den\s+(?:ngay\s+)?\d{1,2}[/-]\d{1,2}[/-]\d{4}|thang\s+\d{1,2}(?:[/\s-]+(?:nam\s+)?\d{4})?\s+den\s+(?:het\s+)?thang\s+\d{1,2})',
+        q_norm_c,
+    ):
         e_inc = date.fromordinal(e.toordinal() - 1)
         return {'start': s.isoformat(), 'end_exclusive': e.isoformat(), 'text': f'từ {s} đến {e_inc}', 'kind': 'range'}
     if re.search(r'\bthang\s+\d{1,2}\b', q_norm_c) or 'thang truoc' in q_norm_c or 'thang nay' in q_norm_c:
@@ -458,6 +461,8 @@ def compile_state_to_canonical_question(state: dict[str, Any]) -> str:
             parts.append(f'kênh {channel}')
     if filters.get('product_name'):
         parts.append(f"sản phẩm {filters['product_name']}")
+    if filters.get('category_name'):
+        parts.append(f"nhóm hàng {filters['category_name']}")
     if filters.get('order_status'):
         status_vi = {'CANCELLED': 'đã hủy', 'DELIVERED': 'thành công', 'LOST': 'bị mất do thiếu hàng'}.get(filters['order_status'], '')
         if status_vi:
@@ -492,16 +497,22 @@ def compile_state_to_canonical_question(state: dict[str, Any]) -> str:
 
 def _detect_reset_targets(q: str) -> dict[str, bool]:
     """Identify explicit constraint-removal phrases ('Bỏ kênh Online', 'Bỏ lọc cửa hàng', 'Toàn chuỗi')."""
-    targets = {'channel': False, 'branch': False, 'top_k': False, 'comparison': False, 'secondary_metrics': False}
+    targets = {'channel': False, 'branch': False, 'category': False, 'top_k': False, 'comparison': False, 'secondary_metrics': False}
     if any(p in q for p in (
         'bo kenh', 'bo loc kenh', 'khong loc kenh', 'xoa loc kenh', 'tat ca kenh', 'tat ca cac kenh', 'ca 3 kenh', 'toan bo kenh',
     )) or re.search(r'\bbo\s+(?:loc\s+)?kenh\s+(?:pos|online|b2b)\b', q):
         targets['channel'] = True
     if any(p in q for p in (
-        'bo cua hang', 'bo chi nhanh', 'bo loc cua hang', 'bo loc chi nhanh', 'khong loc cua hang', 'toan chuoi', 'ca chuoi',
+        'bo cua hang', 'bo chi nhanh', 'bo loc cua hang', 'bo loc chi nhanh', 'khong loc cua hang', 'khong loc chi nhanh',
+        'toan chuoi', 'ca chuoi', 'toan he thong', 'mo rong ra toan', 'mo rong toan',
+        'thay vi chi cua hang', 'thay vi chi chi nhanh', 'khong chi cua hang',
         'toan bo cac cua hang', 'ca 10 cua hang',
     )):
         targets['branch'] = True
+    if any(p in q for p in (
+        'bo nhom hang', 'bo loc nhom', 'bo danh muc', 'tat ca nhom hang', 'tat ca nganh hang', 'tat ca danh muc', 'ca 6 nhom', 'ca 6 nganh',
+    )):
+        targets['category'] = True
     if any(p in q for p in ('bo top', 'bo gioi han top', 'khong gioi han top', 'tat ca khong gioi han')):
         targets['top_k'] = True
     if any(p in q for p in ('bo so sanh', 'khong so sanh', 'chi xem mot ky', 'chi xem ky nay')):
@@ -874,17 +885,24 @@ def resolve_turn_with_state(
             used_ctx=False,
         )
 
-    # Pronoun detection with strict word boundaries (never match 'cửa hàng doanh thu'!)
-    has_store_pronoun = bool(re.search(r'\b(?:cua hang do|cua hang nay|chi nhanh do|chi nhanh nay)\b', q))
+    # Pronoun detection with strict word boundaries & plural-vs-singular disambiguation
+    # Plural ("các chi nhánh đó" / "những cửa hàng đó") retains GROUP BY store instead of narrowing to top-1!
+    has_plural_store_pronoun = bool(re.search(r'\b(?:cac|nhung|tat ca)\s+(?:cua hang|chi nhanh|kho)\s+(?:do|nay)\b', q))
+    has_store_pronoun = (
+        not has_plural_store_pronoun
+        and bool(re.search(r'\b(?:cua hang do|cua hang nay|chi nhanh do|chi nhanh nay|kho do|kho nay)\b', q))
+    )
     has_prod_pronoun = bool(re.search(r'\b(?:san pham nay|san pham do|mat hang nay|mat hang do|loai nay|cua no)\b', q))
+    has_cat_pronoun = bool(re.search(r'\b(?:nhom hang nay|nhom hang do|nhom nay|nhom do|nganh hang nay|nganh hang do|danh muc nay|danh muc do)\b', q))
     has_cond_pronoun = bool(re.search(r'\b(?:cung dieu kien do|dieu kien do|giu cac dieu kien cu|cac dieu kien cu|giu nguyen dieu kien)\b', q))
 
     # Bridge cues indicating conversational continuation
     followup_bridge_starts = (
         'con ', 'the ', 'vay ', 'rieng ', 'chi lay ', 'chi xem ', 'chi tinh ', 'chi loc ',
-        'tach theo ', 'chia theo ', 'chia them ', 'nhom theo ', 'loc theo ', 'lay top ', 'lay ',
+        'tach theo ', 'chia theo ', 'chia them ', 'nhom theo ', 'loc theo ', 'loc rieng ', 'lay top ', 'lay ',
         'chuyen sang ', 'doi sang ', 'thay ', 'bo sung ', 'them ', 'quay lai ', 'tro lai ',
         'bo ', 'khong loc ', 'so voi ', 'doi chieu voi ', 'xep theo ', 'sap xep theo ',
+        'di sau vao ', 'rut gon ', 'mo rong ', 'trong nhom ',
         'khong,', 'khong ', 'y toi la ', 'cung dieu kien', 'giu cac dieu kien',
     )
     starts_with_bridge = any(q.startswith(p) for p in followup_bridge_starts)
@@ -893,11 +911,13 @@ def resolve_turn_with_state(
         or 'thi sao' in q
         or has_cond_pronoun
         or has_store_pronoun
+        or has_plural_store_pronoun
         or has_prod_pronoun
+        or has_cat_pronoun
         or any(p in q for p in (
             'chuyen sang ', 'doi sang ', 'quay lai ', 'tro lai ', 'bo sung ',
-            'chia theo ', 'chia them ', 'tach theo ', 'nhom theo ', 'loc theo ',
-            'chi lay ', 'chi xem ', 'chi tinh ', 'rieng ', 'lay top ',
+            'chia theo ', 'chia them ', 'tach theo ', 'nhom theo ', 'loc theo ', 'loc rieng ',
+            'chi lay ', 'chi xem ', 'chi tinh ', 'rieng ', 'lay top ', 'rut gon ', 'mo rong ', 'di sau vao ',
             'xep theo ', 'bo kenh ', 'bo loc ', 'so voi ', 'doi chieu ',
         ))
     )
@@ -929,7 +949,7 @@ def resolve_turn_with_state(
                 missing_slot='branch',
                 used_ctx=False,
             )
-        q_for_parse = re.sub(r'(?i)(?:cửa hàng đó|cua hang do|cửa hàng này|cua hang nay|chi nhánh đó|chi nhanh do|chi nhánh này|chi nhanh nay)', f"cửa hàng {resolved_pronoun_store[0]}", q_for_parse)
+        q_for_parse = re.sub(r'(?i)(?:cửa hàng đó|cua hang do|cửa hàng này|cua hang nay|chi nhánh đó|chi nhanh do|chi nhánh này|chi nhanh nay|kho đó|kho do|kho này|kho nay)', f"cửa hàng {resolved_pronoun_store[0]}", q_for_parse)
 
     if has_prod_pronoun:
         prev_prod_name = (prev_state.get('filters') or {}).get('product_name') or ''
@@ -965,20 +985,36 @@ def resolve_turn_with_state(
     if _is_liquidity_intent(q_parsed_norm) and 'liquidity' not in cur_metrics:
         cur_metrics.append('liquidity')
 
-    reset_targets = _detect_reset_targets(q_parsed_norm)
+    reset_targets = (
+        _detect_reset_targets(q_parsed_norm)
+        if has_active_state
+        else {'channel': False, 'branch': False, 'category': False, 'top_k': False, 'comparison': False, 'secondary_metrics': False}
+    )
     q_for_entity_extract = q_parsed_norm
     if reset_targets['channel']:
         q_for_entity_extract = re.sub(r'\bbo\s+(?:loc\s+)?kenh(?:\s+(?:pos|online|b2b))*\b', ' ', q_for_entity_extract)
     if reset_targets['branch']:
-        q_for_entity_extract = re.sub(r'\bbo\s+(?:loc\s+)?(?:cua hang|chi nhanh)(?:\s+\d+)?\b', ' ', q_for_entity_extract)
+        q_for_entity_extract = re.sub(r'\bbo\s+(?:loc\s+)?(?:cua hang|chi nhanh|kho)(?:\s+\d+)?\b', ' ', q_for_entity_extract)
+        q_for_entity_extract = re.sub(
+            r'\bthay\s+vi\s+(?:chi\s+)?(?:cua hang|chi nhanh|kho)\b.*?(?=\bxem\b|\btinh\b|\blay\b|\btop\b|\btrong\b|\bthang\b|\bquy\b|\bnam\b|$)',
+            ' ',
+            q_for_entity_extract,
+        )
+
+    from .semantic_planner import _resolve_category_from_text
+    cur_category = None if reset_targets['category'] else _resolve_category_from_text(q_parsed_norm, catalog)
+    if cur_category is None and has_cat_pronoun and not reset_targets['category']:
+        pf = prev_state.get('filters') or {}
+        if pf.get('category_id') is not None and pf.get('category_name'):
+            cur_category = (int(pf['category_id']), str(pf['category_name']))
 
     cur_channels = _channel_intent(q_for_entity_extract)
     cur_top = _top_n_limit(q_parsed_norm)
     cur_sort = _ranking_direction(q_parsed_norm)
     cur_store = resolved_pronoun_store
-    if cur_store is None and not reset_targets['branch']:
+    if cur_store is None and not reset_targets['branch'] and not has_plural_store_pronoun:
         # Remove pronoun phrases temporarily when resolving store
-        q_st_probe = re.sub(r'\b(?:cua hang|chi nhanh)\s+(?:do|nay)\b', '', q_for_entity_extract)
+        q_st_probe = re.sub(r'\b(?:cac|nhung|tat ca)?\s*(?:cua hang|chi nhanh|kho)\s+(?:do|nay)\b', '', q_for_entity_extract)
         # Validate explicit invalid store (e.g. store 99 or Đà Nẵng) immediately
         cur_store = _resolve_store_from_text(q_st_probe, catalog=catalog)
 
@@ -992,12 +1028,12 @@ def resolve_turn_with_state(
         if not any(p in q_parsed_norm for p in ('san pham nao', 'nhung san pham', 'dau la san pham')):
             cur_products = _resolve_products_from_text(q_for_parse, catalog=catalog)
 
-    # Grouping dimension in current utterance
+    # Grouping dimension in current utterance (use q_for_entity_extract so stripped reset clauses like "thay vi chi cua hang" don't trigger store grouping)
     cur_group: str | None = None
-    has_store_grp = _store_group_intent(q_parsed_norm) and cur_store is None
-    has_chan_grp = _channel_group_intent(q_parsed_norm) and not cur_channels
+    has_store_grp = _store_group_intent(q_for_entity_extract) and cur_store is None
+    has_chan_grp = _channel_group_intent(q_for_entity_extract) and not cur_channels
     # Also handle explicit "Chia theo tất cả các kênh" even if previous channel was ONLINE
-    if _channel_group_intent(q_parsed_norm) and not cur_channels:
+    if _channel_group_intent(q_for_entity_extract) and not cur_channels:
         has_chan_grp = True
     if has_store_grp and has_chan_grp:
         cur_group = 'store_channel'
@@ -1006,9 +1042,11 @@ def resolve_turn_with_state(
     elif has_chan_grp:
         cur_group = 'channel'
     elif 'san pham' in q_parsed_norm or 'mat hang' in q_parsed_norm:
-        if any(t in q_parsed_norm for t in ('theo san pham', 'tung san pham', 'moi san pham', 'ban chay', 'ban cham', 'san pham dau tien', 'san pham nao')) or cur_top is not None or not cur_products:
+        if any(t in q_parsed_norm for t in ('theo san pham', 'tung san pham', 'moi san pham', 'ban chay', 'ban cham', 'san pham dau tien', 'san pham nao', 'mat hang nao')) or cur_top is not None or not cur_products:
             if not cur_products:
                 cur_group = 'product'
+    elif cur_category is None and any(t in q_parsed_norm for t in ('theo nhom hang', 'tung nhom hang', 'nhom hang', 'theo nganh hang', 'tung nganh hang', 'nganh hang', 'theo danh muc', 'tung danh muc')):
+        cur_group = 'category'
     elif _day_group_intent(q_parsed_norm):
         cur_group = 'day'
     elif _month_group_intent(q_parsed_norm):
@@ -1101,8 +1139,7 @@ def resolve_turn_with_state(
     # ------------------------------------------------------------------
     # Gate 5: Strict Anti-Bleeding Standalone Check
     # ------------------------------------------------------------------
-    reset_targets = _detect_reset_targets(q_parsed_norm)
-    has_explicit_reset = any(reset_targets.values())
+    has_explicit_reset = has_active_state and any(reset_targets.values())
     has_standalone_metric_and_scope = (
         bool(cur_metrics)
         and (bool(cur_date_range) or has_two_periods or cur_store is not None or bool(cur_channels) or cur_group is not None)
@@ -1129,6 +1166,8 @@ def resolve_turn_with_state(
             nxt['date_range'] = cur_date_range
             nxt['branch'] = {'store_id': int(cur_store[0]), 'store_name': str(cur_store[1])} if cur_store else None
             nxt['channel'] = next(iter(cur_channels)) if len(cur_channels) == 1 else (sorted(cur_channels) if cur_channels else None)
+            if cur_category is not None:
+                nxt['filters'] = dict(nxt.get('filters') or {}, category_id=int(cur_category[0]), category_name=str(cur_category[1]))
             nxt['group_by'] = cur_group
             nxt['top_k'] = cur_top
             nxt['sort_by'] = cur_sort
@@ -1168,6 +1207,8 @@ def resolve_turn_with_state(
         nxt['channel'] = next(iter(cur_channels)) if len(cur_channels) == 1 else (sorted(cur_channels) if cur_channels else None)
         if cur_products:
             nxt['filters'] = {'product_id': cur_products[0][0], 'product_name': cur_products[0][1]}
+        if cur_category is not None:
+            nxt['filters'] = dict(nxt.get('filters') or {}, category_id=int(cur_category[0]), category_name=str(cur_category[1]))
         nxt['group_by'] = cur_group
         nxt['top_k'] = cur_top
         nxt['sort_by'] = cur_sort
@@ -1221,7 +1262,7 @@ def resolve_turn_with_state(
         )
 
     # Specialized active domain follow-up delegation (e.g., nested_entity, cashflow, comparison pairs)
-    if prev_state.get('domain_kind') == 'specialized' and not m_op and not cur_channels and not has_explicit_reset and not rel_cmp_mode:
+    if prev_state.get('domain_kind') == 'specialized' and not m_op and not cur_channels and not has_explicit_reset and not rel_cmp_mode and not cur_category and not has_cat_pronoun and not has_plural_store_pronoun and not cur_top:
         prev_slots = sess.get('last_slots') or {}
         legacy_hit = _legacy_specialized_followup(q_for_parse, prev_state.get('raw_last_question') or prev_slots.get('last_question', ''), prev_slots, history, catalog or {})
         if legacy_hit is not None:
@@ -1229,6 +1270,10 @@ def resolve_turn_with_state(
             nxt = copy.deepcopy(prev_state)
             nxt['state_version'] = int(prev_state.get('state_version') or 0) + 1
             nxt['raw_last_question'] = eff
+            if cur_store is not None:
+                nxt['branch'] = {'store_id': int(cur_store[0]), 'store_name': str(cur_store[1])}
+            if cur_date_range is not None:
+                nxt['date_range'] = cur_date_range
             return {
                 'confidence': 'CONFIDENT',
                 'op_type': 'UPDATE',
@@ -1356,10 +1401,22 @@ def resolve_turn_with_state(
         if any(p in q_parsed_norm for p in ('toan bo cac cua hang', 'ca 10 cua hang')) and not cur_group:
             nxt['group_by'] = 'store'
         op_kinds.append('RESET')
+    if reset_targets['category']:
+        nf = dict(nxt.get('filters') or {})
+        nf.pop('category_id', None)
+        nf.pop('category_name', None)
+        nxt['filters'] = nf
+        cleared_fields.append('category')
+        op_kinds.append('RESET')
     if reset_targets['top_k']:
         nxt['top_k'] = None
         cleared_fields.append('top_k')
         op_kinds.append('RESET')
+
+    if has_plural_store_pronoun and cur_group is None:
+        nxt['group_by'] = 'store'
+        nxt['branch'] = None
+        op_kinds.append('UPDATE')
 
     # 6D. Explicit Grouping / Dimension changes
     if cur_group is not None:
@@ -1422,6 +1479,15 @@ def resolve_turn_with_state(
         if nxt.get('group_by') == 'product':
             nxt['group_by'] = None
             nxt['top_k'] = None
+        op_kinds.append('UPDATE')
+
+    if cur_category is not None:
+        nxt['filters'] = dict(nxt.get('filters') or {}, category_id=int(cur_category[0]), category_name=str(cur_category[1]))
+        if cur_group is None and nxt.get('group_by') == 'category':
+            if any(t in q_parsed_norm for t in ('san pham', 'mat hang')) or cur_top is not None:
+                nxt['group_by'] = 'product'
+            else:
+                nxt['group_by'] = None
         op_kinds.append('UPDATE')
 
     # 6F. Top-K & Sort refinement
@@ -1529,8 +1595,9 @@ def is_sql_state_continuation(question: str, session: dict[str, Any] | None) -> 
     sql_delta_cues = (
         'chuyen sang ', 'doi sang ', 'thay ', 'bo sung ', 'quay lai ', 'tro lai ',
         'chi lay ', 'chi xem ', 'chi tinh ', 'rieng ', 'bo kenh ', 'bo loc ',
-        'chia theo ', 'nhom theo ', 'tach theo ', 'lay top ', 'xep theo ',
-        'con thang ', 'con quy ', 'con nam ', 'so voi ', 'cung dieu kien',
+        'chia theo ', 'nhom theo ', 'tach theo ', 'lay top ', 'xep theo ', 'loc rieng ',
+        'rut gon ', 'mo rong ', 'di sau vao ', 'nhom hang nay', 'kho do', 'cac chi nhanh do',
+        'con thang ', 'con trong ', 'con quy ', 'con nam ', 'so voi ', 'cung dieu kien',
     )
     return any(t in q for t in sql_delta_cues) or q.endswith('thi sao') or q.endswith('thi sao?')
 

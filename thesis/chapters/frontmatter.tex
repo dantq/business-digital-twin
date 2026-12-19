@@ -1,4 +1,5 @@
 % ==================== MẪU 1: BÌA CỨNG NGOÀI CÙNG (CÓ GÁY BÌA) ====================
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
@@ -25,11 +26,11 @@
       \rule{4.8cm}{0.6pt}\\[0.55cm]
       \includegraphics[height=3.0cm]{figures/huet_logo.png}\\[1.05cm]
       {\fontsize{14pt}{20pt}\selectfont\bfseries TRỊNH QUỐC DÂN}\\[1.30cm]
-      {\fontsize{21.5pt}{28pt}\selectfont\bfseries
-        XÂY DỰNG NGUYÊN MẪU BẢN SAO SỐ\\
-        TRONG BÁN LẺ: DỰ BÁO NHU CẦU,\\
-        QUẢN LÝ TỒN KHO VÀ TRỢ LÝ AI}\\[1.55cm]
-      {\fontsize{24pt}{31pt}\selectfont\bfseries
+      {\fontsize{13.8pt}{19.5pt}\selectfont\bfseries
+        XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT\\
+        CHO DỮ LIỆU BÁN LẺ ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN,\\
+        RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[1.35cm]
+      {\fontsize{20pt}{26.5pt}\selectfont\bfseries
         KHÓA LUẬN TỐT NGHIỆP\\
         KHOA HỌC DỮ LIỆU\\
         VÀ TRÍ TUỆ NHÂN TẠO}%
@@ -64,12 +65,12 @@
 
 {\fontsize{14pt}{20pt}\selectfont\bfseries TRỊNH QUỐC DÂN -- 22E1020014}\\[1.15cm]
 
-\parbox{15.4cm}{\centering\fontsize{21pt}{27.5pt}\selectfont\bfseries
-XÂY DỰNG NGUYÊN MẪU BẢN SAO SỐ\\
-TRONG BÁN LẺ: DỰ BÁO NHU CẦU,\\
-QUẢN LÝ TỒN KHO VÀ TRỢ LÝ AI}\\[1.30cm]
+\parbox{15.6cm}{\centering\fontsize{14.2pt}{20pt}\selectfont\bfseries
+XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT\\
+CHO DỮ LIỆU BÁN LẺ ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN,\\
+RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[1.15cm]
 
-\parbox{15.4cm}{\centering\fontsize{20pt}{26pt}\selectfont\bfseries
+\parbox{15.6cm}{\centering\fontsize{18pt}{24pt}\selectfont\bfseries
 KHÓA LUẬN TỐT NGHIỆP\\
 KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[1.35cm]
 
@@ -83,14 +84,15 @@ KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[1.35cm]
 
 % ==================== MẪU 3: LỜI CAM ĐOAN ====================
 \clearpage
+\hypersetup{pageanchor=true}
 \phantomsection
 \setcounter{page}{1}
 \addcontentsline{toc}{chapter}{LỜI CAM ĐOAN}
 \chapter*{Lời cam đoan}
 
-Tôi xin cam đoan đây là công trình nghiên cứu của riêng tôi và được sự hướng dẫn khoa học của TS. Nguyễn Thị Hà Phương tại Trường Kỹ thuật và Công nghệ -- Đại học Huế. Các nội dung nghiên cứu, thiết kế hệ thống và kết quả trình bày trong khóa luận tốt nghiệp này là trung thực và chưa từng được công bố dưới bất kỳ hình thức nào trước đây. Toàn bộ bảng số liệu phục vụ phân tích, đánh giá đều được trích xuất từ nhật ký thực thi mã nguồn và các tệp kết quả kiểm chứng thực tế; khóa luận phân tách rõ ràng giữa ba bộ dữ liệu công khai độc lập với tập dữ liệu doanh nghiệp bán lẻ mô phỏng chuẩn kế toán kép, đồng thời tuân thủ nghiêm ngặt quy tắc chống rò rỉ dữ liệu tương lai.
+Tôi xin cam đoan đây là công trình nghiên cứu của riêng tôi và được sự hướng dẫn khoa học của TS. Nguyễn Thị Hà Phương tại Trường Kỹ thuật và Công nghệ -- Đại học Huế. Các nội dung nghiên cứu, thiết kế kiến trúc bảy giai đoạn, mã nguồn hệ thống \texttt{VN-Text2SQL} và kết quả thực nghiệm trình bày trong khóa luận tốt nghiệp này là trung thực và chưa từng được công bố dưới bất kỳ hình thức nào trước đây. Toàn bộ số liệu đối chứng đều được trích xuất trực tiếp từ nhật ký thực thi và các tệp JSON/CSV kiểm chứng tương ứng; khóa luận tách bạch rõ tập huấn luyện/phát triển, tập regression \texttt{VN-RetailSQL}, tập giữ kín mới \texttt{holdout\_unseen} và bộ đa miền \texttt{MultiSpider-VI}, đồng thời áp dụng khóa toàn vẹn \texttt{SHA-256} chống rò rỉ dữ liệu.
 
-Ngoài ra, trong khóa luận còn sử dụng một số lý thuyết, phương pháp, bộ dữ liệu chuẩn đối sánh và nhận xét khoa học của các tác giả, tổ chức khác; toàn bộ đều đã được trích dẫn và chú thích nguồn gốc đầy đủ theo chuẩn IEEE trong phần Tài liệu tham khảo.
+Ngoài ra, trong khóa luận còn sử dụng một số lý thuyết nền tảng, mô hình ngôn ngữ nguồn mở, bộ dữ liệu đối sánh và kết quả nghiên cứu của các tác giả khác; toàn bộ đều đã được trích dẫn đầy đủ theo chuẩn IEEE trong phần Tài liệu tham khảo.
 
 Nếu phát hiện có bất kỳ sự gian lận nào, tôi xin hoàn toàn chịu trách nhiệm về nội dung khóa luận tốt nghiệp của mình. Trường Kỹ thuật và Công nghệ -- Đại học Huế không liên quan đến những vi phạm tác quyền, bản quyền do tôi gây ra trong quá trình thực hiện (nếu có).
 
@@ -109,13 +111,13 @@ Nếu phát hiện có bất kỳ sự gian lận nào, tôi xin hoàn toàn ch�
 \addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
 \chapter*{Lời cảm ơn}
 
-Trước tiên, em xin bày tỏ lòng biết ơn sâu sắc và sự kính trọng chân thành tới TS. Nguyễn Thị Hà Phương --- người đã tận tâm định hướng khoa học, kiên nhẫn đồng hành và đóng góp nhiều ý kiến phản biện sâu sắc xuyên suốt quá trình em nghiên cứu, thực nghiệm và hoàn thiện khóa luận này. Những yêu cầu chặt chẽ của Cô về kỷ luật chống rò rỉ dữ liệu theo thời gian, đối chứng công bằng trên các bộ dữ liệu công khai độc lập, định lượng bất định và an toàn cho trợ lý truy vấn dữ liệu là nền tảng giúp khóa luận được hoàn chỉnh hơn về mặt phương pháp luận.
+Trước tiên, em xin bày tỏ lòng biết ơn sâu sắc và sự kính trọng chân thành tới TS. Nguyễn Thị Hà Phương -- người đã tận tâm định hướng khoa học, kiên nhẫn đồng hành và đóng góp nhiều góp ý sâu sắc xuyên suốt quá trình em nghiên cứu, thiết kế và hoàn thiện khóa luận này. Những yêu cầu nghiêm ngặt của Cô về kỷ luật chống rò rỉ dữ liệu giữa tập huấn luyện và tập kiểm tra, phân tách chỉ số thực thi với tính hợp lệ cú pháp, định lượng kiểm định thống kê chính xác và an toàn chỉ đọc cho hệ thống Text-to-SQL là nền tảng giúp khóa luận đạt tính chặt chẽ cao về mặt phương pháp luận.
 
-Em xin gửi lời tri ân tới Ban Giám hiệu cùng toàn thể quý thầy cô Trường Kỹ thuật và Công nghệ -- Đại học Huế, đặc biệt là các thầy cô Bộ môn Khoa học Dữ liệu và Trí tuệ Nhân tạo, những người đã tận tình truyền đạt nền tảng tri thức về xác suất thống kê, học máy, tối ưu hóa, cơ sở dữ liệu và an toàn hệ thống thông tin trong suốt thời gian học tập tại trường.
+Em xin gửi lời tri ân tới Ban Giám hiệu cùng toàn thể quý thầy cô Trường Kỹ thuật và Công nghệ -- Đại học Huế, đặc biệt là các thầy cô Bộ môn Khoa học Dữ liệu và Trí tuệ Nhân tạo, những người đã truyền đạt nền tảng tri thức vững chắc về xử lý ngôn ngữ tự nhiên, học máy, cơ sở dữ liệu quan hệ, truy xuất thông tin và an toàn hệ thống thông tin trong suốt thời gian học tập tại trường.
 
-Em xin cảm ơn tập thể sinh viên lớp Khoa học Dữ liệu và Trí tuệ Nhân tạo khóa 3 đã luôn sẻ chia tài liệu, trao đổi học thuật và hỗ trợ kiểm thử giao diện qua nhiều tình huống vận hành khác nhau. Khóa luận cũng trân trọng ghi nhận đóng góp của cộng đồng nghiên cứu mở đã chia sẻ các bộ dữ liệu đối sánh và hệ sinh thái phần mềm nguồn mở tin cậy.
+Em xin cảm ơn tập thể sinh viên lớp Khoa học Dữ liệu và Trí tuệ Nhân tạo khóa 3 đã hỗ trợ đóng góp câu hỏi nghiệp vụ tự nhiên và kiểm thử giao diện trợ lý hỏi đáp trên nhiều tình huống đa lượt. Khóa luận cũng trân trọng ghi nhận đóng góp của cộng đồng nghiên cứu mở đã chia sẻ các bộ dữ liệu đối sánh và hệ sinh thái phần mềm nguồn mở tin cậy.
 
-Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và những người thân yêu đã luôn chở che, tin tưởng và động viên trong suốt chặng đường đại học. Dù đã cố gắng hoàn thiện ở mức cao nhất trong phạm vi thời gian cho phép, khóa luận khó tránh khỏi những thiếu sót nhất định; em rất mong nhận được ý kiến đóng góp quý báu của quý thầy cô trong Hội đồng đánh giá.
+Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và những người thân yêu đã luôn chở che, tin tưởng và động viên trong suốt chặng đường đại học. Dù đã nỗ lực hoàn thiện ở mức cao nhất trong điều kiện phần cứng hạn chế, khóa luận khó tránh khỏi những thiếu sót nhất định; em rất mong nhận được ý kiến đóng góp quý báu của quý thầy cô trong Hội đồng đánh giá.
 
 \vspace{0.3cm}
 \hfill
@@ -127,11 +129,11 @@ Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và n
 \end{minipage}
 \clearpage
 
-% ==================== MẪU 13: PHIẾU GIAO NHIỆM VỤ (BẢN MẪU TRẮNG THÔNG TIN) ====================
+% ==================== MẪU 13: PHIẾU GIAO NHIỆM VỤ ====================
 \phantomsection
 \addcontentsline{toc}{chapter}{PHIẾU GIAO NHIỆM VỤ}
 \thispagestyle{plain}
-{\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\fontsize{12.5pt}{18pt}\selectfont
+{\setlength{\parindent}{0pt}\setlength{\parskip}{5.5pt}\fontsize{12.5pt}{17.5pt}\selectfont
 \def\fdots{\leaders\hbox to 3.2pt{\hss.\hss}\hfill\kern0pt}%
 \vspace*{-0.95cm}
 \noindent
@@ -211,45 +213,41 @@ Chuyên ngành: \makebox[8.2cm]{\fdots}
 % ==================== MẪU 5: TÓM TẮT (KHÔNG QUÁ 01 TRANG) ====================
 \phantomsection
 \addcontentsline{toc}{chapter}{TÓM TẮT}
-{\setlength{\parskip}{1.0pt}
-\vspace*{-1.25cm}
+{\fontsize{11.5pt}{14.8pt}\selectfont\setlength{\parskip}{2.0pt}\emergencystretch 1.8em
+\vspace*{-0.95cm}
 \begin{center}
-{\fontsize{12.5pt}{15.5pt}\selectfont\bfseries XÂY DỰNG NGUYÊN MẪU BẢN SAO SỐ TRONG BÁN LẺ:\\DỰ BÁO NHU CẦU, QUẢN LÝ TỒN KHO VÀ TRỢ LÝ AI}\\[0.12cm]
-{\fontsize{13.5pt}{16.5pt}\selectfont\bfseries TÓM TẮT}
+{\fontsize{11.5pt}{14.0pt}\selectfont\bfseries XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT CHO DỮ LIỆU BÁN LẺ\\ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN, RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[0.04cm]
+{\fontsize{13.0pt}{14.8pt}\selectfont\bfseries TÓM TẮT}
 \end{center}
-\vspace{-0.05cm}
+\vspace{-0.12cm}
 
-Các hệ thống báo cáo bán lẻ truyền thống chủ yếu tổng hợp số liệu quá khứ, thiếu lượng hóa bất định nhu cầu, chưa đồng bộ hạn dùng thực phẩm tươi với lịch đặt hàng và thiếu công cụ hỏi đáp tiếng Việt có kiểm soát kế toán. Khóa luận thiết kế và đánh giá nguyên mẫu Bản sao Số bán lẻ trên cơ sở dữ liệu mô phỏng kế toán kép (\(10\) cửa hàng, \(60\) sản phẩm, \(20.000\) khách hàng, công bố rõ DGP), đối chiếu độc lập trên ba tập dữ liệu công khai (FreshRetailNet-50K, UCI Online Retail II, doanh số tháng Hoa Kỳ) kèm bản kê SHA-256.
+Khóa luận thiết kế và đánh giá nguyên mẫu hệ thống \texttt{VN-Text2SQL} bảy giai đoạn cho truy vấn dữ liệu bán lẻ tiếng Việt trên cơ sở dữ liệu mô phỏng kế toán kép PostgreSQL \(18.6\) (\texttt{twin}, \(20{,}18\,\text{GB}\), \(68\) đối tượng mở, \(311\) cột an toàn). Kiến trúc gồm ba trụ cột: (1) mô hình mã nguồn mở cỡ nhỏ (\texttt{1.5B}, \texttt{3B} chạy cục bộ trên GPU \(4\,\text{GB}\) VRAM và \texttt{7B} QLoRA trên Tesla T4), (2) \texttt{Hybrid Schema RAG} kết hợp BM25, TF-IDF, từ điển bán lẻ \(22\) thuật ngữ và mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại \(86\) cạnh, và (3) xác thực \texttt{SQLGlot AST} hai pha kèm \(14\) nhóm quy tắc ngữ nghĩa, tự sửa \texttt{EXPLAIN} và trả lời có chọn lọc (\textit{selective answering}).
 
-Về dự báo, hệ thống kết hợp chín mô hình thống kê, hồi quy Panel bù cầu hết hàng và khoảng Conformal. Trên FreshRetailNet-50K, che khuất giờ thực (\(1.504\) ngày) đạt WAPE \(3{,}04\%\text{--}8{,}25\%\) khi hết hàng \(2\text{--}6\) giờ; qua năm cửa sổ trượt (\(N = 1.750\)), mô hình lai Panel--ETS giữ WAPE thấp nhất \(11{,}85\%\) (Panel \(L_2\): \(12{,}88\%\)). Dưới tự tương quan và cú sốc chung giữa cửa hàng, CQR tách mẫu ổn định nhất theo tuần (\(88{,}74 \pm 4{,}29\%\)), còn NexCP (chọn \(\rho^*_{\text{pre}} = 0{,}95\) thuần trên ngày \(42\text{--}62\)) đạt bao phủ ngoài mẫu \(89{,}89\%\) (còn hàng \(91{,}93\%\)), tránh sụt giảm cửa sổ \texttt{W3} của bản huấn luyện lại (\(52{,}86\%\)).
+Về truy xuất lược đồ (\(\mathrm{RQ1}\)), cấu hình thuần từ vựng \texttt{R3/R4} ở \(k=8\) đạt Table Recall \(\mathbf{96{,}59\%}\) (\texttt{val}), \(\mathbf{97{,}73\%}\) (\texttt{test}) và \(\mathbf{98{,}75\%}\) (\texttt{holdout\_unseen}, phủ đủ \(\mathbf{97{,}50\%}\)), vượt BM25, TF-IDF, SVD/LSA và RRF; ở \(k=10\) rút gọn \(39{,}24\%\text{--}41{,}06\%\) độ dài lược đồ. Về an toàn và xác thực (\(\mathrm{RQ2}\)), lọc ý định kết hợp AST đưa vi phạm thực thi về \(\mathbf{0{,}00\%}\), còn phân quyền cột PostgreSQL (\texttt{retail\_chat\_reader}) chặn \(5/5\) cột nhạy cảm và \(15/17\) đối tượng loại trừ kể cả khi bỏ qua AST. Không báo nhầm trên \(410\) SQL chuẩn (ràng buộc phát triển) và \(0/60\) sau đóng băng; kiểm thử đột biến \(89\) SQL lỗi đo độ nhạy \(\mathbf{75{,}28\%}\) đúng luật (\(78{,}65\%\) luật bất kỳ, âm tính giả \(21{,}35\%\)). Với \texttt{3B B5}, bốn bản vá phát triển tăng \texttt{val} (\(40{,}58\% \to 53{,}62\%\) Strict EX, khám phá), giữ nguyên \texttt{test} (\(\mathbf{37{,}88\%}\) Strict EX, \(2\)--\(2\)), và nhích nhẹ trên \texttt{holdout\_unseen} (\(45{,}00\% \to \mathbf{47{,}50\%}\), \(2\)--\(1\), \(p = 1{,}0\)). Thí nghiệm loại từng thành phần (\textit{Leave-One-Out}) chỉ ra \texttt{Few-Shot} là yếu tố duy nhất giảm có ý nghĩa khi tháo bỏ (\(37{,}88\% \to 24{,}24\%\), \(p = 0{,}0352\)).
 
-Nối dự báo sang tồn kho khả hoại trên \(50\) chuỗi cầu thật FreshRetailNet-50K (hạn \(7\) ngày, \(R = 2\)), chuỗi Panel--ETS + CQR + FEFO nâng tỷ lệ phục vụ từ \(81{,}6\%\) lên \(91{,}8\%\) và giữ ưu thế lợi nhuận mô phỏng trên cầu thực qua cả tám kịch bản độ nhạy, gồm thang gốc \(1\times\) (\(+39{,}2\%\)), thuần kế toán \(g=0\) (\(+14{,}5\%\)) và biến thiên \(\pm 20\%\) (\(d_z = 1{,}58\text{--}1{,}87\)). Phân tầng chu kỳ FEFO theo điều kiện ngày nguyên \(H_{\max} - L_{\text{eff}} \ge 1\) cùng làm tròn kiện thích ứng khắc phục thiếu hàng cấu trúc trên hàng lạnh \(14\) ngày (\(50{,}06\% \to 93{,}21\%\)). Trên \(4.966\) khách thật UCI (\(183\) ngày), BG/NBD đạt \(\mathrm{AUC} = 0{,}8073\); chi tiêu gộp kỳ vọng cải thiện có ý nghĩa ở khách mua lặp \(x \ge 1\) (\(-39{,}64\) GBP, KTC \(95\%\): \([-83{,}76;\; -0{,}97]\)), song chưa vượt mốc đơn giản ở khách mua một lần (\(x = 0\)).
+Về thích nghi mô hình (\(\mathrm{RQ3}\)), \texttt{7B QLoRA v2} đa miền trên T4 đạt \(\mathbf{60{,}61\%}\) Strict EX (\(66{,}67\%\) Overall), mang tính \textbf{thăm dò} (\(p_{\mathrm{Holm}} = 0{,}1172\)). Trên tập giữ kín mới khác họ câu hỏi (\(\mathrm{RQ4}\), \(n=48\), \(40\) SQL), \texttt{3B B5} đạt \(\mathbf{47{,}50\%}\) Strict EX (\(52{,}08\%\) Overall); trả lời có chọn lọc giảm \(\mathrm{AURC}\) \(0{,}5250 \to 0{,}3611\). Kiểm định độ bền tiếng Việt (\texttt{B9}) cho thấy \texttt{R4} bất biến \(100\%\) khi bỏ dấu (\(98{,}75\%\)), nên mức tụt \(-15{,}0\) đ\% E2E (\(50\% \to 35\%\)) đến từ mô hình \texttt{3B}. Trên \texttt{MultiSpider-VI} (\(20\) CSDL SQLite), \texttt{7B} đạt \(\mathbf{77{,}00\%}\) EX (\(n=100\)) và \(\mathbf{65{,}30\%}\) EX (\(n=1.000\)). Nguyên mẫu web cổng \texttt{8765} vượt qua \(143/143\) ca kiểm thử tự động.
 
-Trên lớp trợ lý AI và máy chủ, trên các bộ chuẩn nội bộ do tác giả soạn, kiến trúc lai có AST và hậu kiểm ngữ nghĩa đạt \(180/180\) câu trong miền, từ chối \(35/35\) ngoài miền, chặn \(35/35\) tấn công và tăng từ \(39/40\) lên \(40/40\) lượt (\(8/8\) chuỗi) trên bộ khóa SHA-256 sau sửa \texttt{MT\_05}. Trên ma trận đối chứng \(5.000\) yêu cầu (\(0{,}0\%\) lỗi), \texttt{PgConnectionPool} cùng bộ đệm \texttt{/api/data} nâng thông lượng ở \(32\text{--}64\) luồng từ \(50{,}5\text{--}58{,}2\) lên \(90{,}1\text{--}95{,}3\) yêu cầu/giây và giảm \(p_{95}\) \(39{,}9\%\text{--}48{,}3\%\). Hạn chế chính là sổ cái nội bộ còn mô phỏng và chưa có chấm mù AI từ người dùng ngoài.
-
-\noindent\textbf{Từ khóa:} Bản sao số bán lẻ; dự báo nhu cầu; dự báo Conformal; tồn kho khả hoại FEFO; hành vi khách hàng; Text-to-SQL an toàn; cây cú pháp trừu tượng.}
+\noindent\textbf{Từ khóa:} Text-to-SQL tiếng Việt; RAG lược đồ; cầu nối BFS khóa ngoại; xác thực AST; trả lời có chọn lọc.}
 \clearpage
 
 % ==================== MẪU 5E: ABSTRACT (KHÔNG QUÁ 01 TRANG) ====================
 \begin{otherlanguage}{english}
 \phantomsection
 \addcontentsline{toc}{chapter}{ABSTRACT}
-{\setlength{\parskip}{1.0pt}
-\vspace*{-1.25cm}
+{\fontsize{11.5pt}{14.6pt}\selectfont\setlength{\parskip}{2.0pt}\emergencystretch 1.8em
+\vspace*{-0.92cm}
 \begin{center}
-{\fontsize{12pt}{15pt}\selectfont\bfseries BUILDING A DIGITAL TWIN PROTOTYPE IN RETAIL:\\DEMAND FORECASTING, INVENTORY MANAGEMENT, AND AN AI ASSISTANT}\\[0.10cm]
-{\fontsize{13.5pt}{16.5pt}\selectfont\bfseries ABSTRACT}
+{\fontsize{11.2pt}{13.6pt}\selectfont\bfseries BUILDING A VIETNAMESE TEXT-TO-SQL SYSTEM FOR RETAIL DATA\\USING LARGE LANGUAGE MODELS, SCHEMA RAG, AND AST VALIDATION}\\[0.04cm]
+{\fontsize{13.0pt}{14.5pt}\selectfont\bfseries ABSTRACT}
 \end{center}
-\vspace{-0.05cm}
+\vspace{-0.10cm}
 
-Conventional retail reporting summarizes past sales without quantifying demand uncertainty, aligning shelf lives with ordering cycles, or providing guarded Vietnamese analytics. This thesis builds and evaluates a Retail Digital Twin prototype on a double-entry simulated database (10 stores, 60 products, 20,000 customers; explicit DGP), validated alongside three public datasets (FreshRetailNet-50K, UCI Online Retail II, U.S.\ monthly retail sales) with SHA-256 manifests.
+This thesis designs and evaluates \texttt{VN-Text2SQL}, a seven-stage research prototype for Vietnamese retail querying over a simulated double-entry PostgreSQL \(18.6\) database (\texttt{twin}, \(20.18\,\text{GB}\), \(68\) allow-listed objects, \(311\) safe columns). It combines three pillars: (1) open-source small models (\texttt{1.5B}, \texttt{3B} locally on \(4\,\text{GB}\) VRAM; \texttt{7B} QLoRA on Tesla T4), (2) lexical \texttt{Hybrid Schema RAG} uniting BM25, TF-IDF, a \(22\)-term retail glossary, and pairwise BFS bridge expansion over an \(86\)-edge FK graph, and (3) two-phase \texttt{SQLGlot AST} validation with \(14\) semantic rule groups, bounded \texttt{EXPLAIN} repair, and selective answering.
 
-In forecasting, the pipeline combines nine statistical models, stockout-adjusted global panel regression, and Conformal intervals. On FreshRetailNet-50K, hourly re-censoring (\(1{,}504\) days) achieves \(3.04\%\text{--}8.25\%\) WAPE under 2--6h stockouts; across five rolling windows (\(N=1{,}750\)), hybrid Panel--ETS yields the lowest WAPE (\(11.85\%\) vs.\ \(12.88\%\) for Panel \(L_2\)). Under autocorrelation and cross-store shocks, strict split-CQR shows the lowest weekly variance (\(88.74 \pm 4.29\%\)), while NexCP (with \(\rho^*_{\text{pre}}=0.95\) chosen strictly on pre-test days 42--62) reaches \(89.89\%\) out-of-sample coverage (\(91.93\%\) in-stock) and avoids the \texttt{W3} refit collapse (\(52.86\%\)).
+For schema retrieval (\(\mathrm{RQ1}\)), lexical \texttt{R3/R4} at \(k=8\) achieves \textbf{96.59\%} (\texttt{val}), \textbf{97.73\%} (\texttt{test}), and \textbf{98.75\%} (\texttt{holdout\_unseen}, \textbf{97.50\%} full coverage) table recall, outperforming BM25, TF-IDF, dense SVD/LSA, and RRF; at \(k=10\), schema length drops \(39.24\%\text{--}41.06\%\). For safety and validation (\(\mathrm{RQ2}\)), intent screening plus AST lowers executed violations to \(\mathbf{0.00\%}\), while PostgreSQL column RBAC (\texttt{retail\_chat\_reader}) blocks \(5/5\) redacted columns and \(15/17\) excluded objects even when AST is bypassed. Zero false positives on \(410\) gold SQLs served as a development constraint (plus \(0/60\) post-freeze); mutation testing across \(89\) faulty SQLs measures \(\mathbf{75.28\%}\) exact-rule recall (\(78.65\%\) any rule, \(21.35\%\) FN). For local \texttt{3B B5}, four patches improved \texttt{val} (\(40.58\% \to 53.62\%\) Strict EX, exploratory), left \texttt{test} flat at \(\mathbf{37.88\%}\) (\(2\)--\(2\)), and shifted \texttt{holdout\_unseen} \(45.00\% \to \mathbf{47.50\%}\) (\(2\)--\(1\), \(p=1.0\)). Leave-one-out ablation identifies \texttt{Few-Shot} as the sole significant removal (\(37.88\% \to 24.24\%\), \(p=0.0352\)).
 
-Linking forecasts to perishable replenishment on \(50\) real FreshRetailNet-50K series (7-day shelf life, \(R=2\)), Panel--ETS + CQR + FEFO lifts fill rate from \(81.6\%\) to \(91.8\%\) and sustains simulated scenario profit gains across eight sensitivity checks, including \(1\times\) raw units (\(+39.2\%\)), zero-goodwill accounting (\(+14.5\%\)), and \(\pm 20\%\) parameter shifts (\(d_z=1.58\text{--}1.87\)). Integer-day FEFO auto-tiering (\(H_{\max} - L_{\text{eff}} \ge 1\)) with pack-aware rounding resolves structural stockouts on 14-day chilled SKUs (\(50.06\% \to 93.21\%\)). On \(4{,}966\) real UCI customers (183-day holdout), BG/NBD reaches \(0.8073\) ROC-AUC, and expected gross spend improves on repeat buyers \(x \ge 1\) (\(-39.64\) GBP, 95\% CI \([-83.76,\; -0.97]\)) while lagging simple baselines on one-time buyers (\(x=0\)).
+For adaptation (\(\mathrm{RQ3}\)), \texttt{7B QLoRA v2} reaches \(\mathbf{60.61\%}\) Strict EX (\(66.67\%\) Overall) on T4 as an \textbf{exploratory} result (\(p_{\mathrm{Holm}} = 0.1172\)). On \texttt{holdout\_unseen} (\(\mathrm{RQ4}\), \(n=48\), \(40\) SQL), \texttt{3B B5} attains \(\mathbf{47.50\%}\) Strict EX (\(52.08\%\) Overall); non-leaky selective answering lowers \(\mathrm{AURC}\) \(0.5250 \to 0.3611\). Robustness checks (\texttt{B9}) confirm \texttt{R4} is 100\% diacritic-invariant (\(98.75\%\)), isolating the \(-15.0\,\text{pp}\) E2E drop (\(50\% \to 35\%\)) to the \texttt{3B} LLM. On \texttt{MultiSpider-VI} (\(20\) SQLite DBs), \texttt{7B} achieves \(\mathbf{77.00\%}\) EX (\(n=100\)) and \(\mathbf{65.30\%}\) EX (\(n=1{,}000\)). All \(143/143\) tests pass on port \texttt{8765}.
 
-On author-written internal suites, the hybrid AI assistant with AST and semantic guards passes \(180/180\) in-scope queries, rejects \(35/35\) out-of-scope prompts, blocks \(35/35\) attacks, and rises from \(39/40\) to \(40/40\) turns (\(8/8\) chains) on the frozen SHA-256 suite after fixing \texttt{MT\_05}. Across 5,000-request A/B HTTP matrices (\(0.0\%\) errors), \texttt{PgConnectionPool} plus pre-encoded \texttt{/api/data} buffers raise 32--64-thread throughput from \(50.5\text{--}58.2\) to \(90.1\text{--}95.3\,\text{req/s}\) and cut \(p_{95}\) by \(39.9\%\text{--}48.3\%\). Main limitations remain the simulated internal ledger and the absence of external blind human AI grading.
-
-\noindent\textbf{Keywords:} retail digital twin; demand forecasting; conformal prediction; FEFO perishable inventory; customer lifetime value; safe Text-to-SQL; abstract syntax tree.}
+\noindent\textbf{Keywords:} Vietnamese Text-to-SQL; Schema RAG; BFS FK Bridge; AST Validation; Selective Answering.}
 \end{otherlanguage}
 \clearpage

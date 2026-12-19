@@ -115,8 +115,8 @@ _TOOL_COLUMN_LABELS = {
     'naive_wape_pct': 'WAPE cơ sở Naive (%)',
     'skill_gain_pct': 'Cải thiện so với Naive (%)',
     'bias_pct': 'Độ chệch Bias (%)',
-    'cqr_coverage_pct': 'Độ bao phủ CQR (%)',
-    'aci_coverage_pct': 'Độ bao phủ thích nghi ACI (%)',
+    'quantile_coverage_90_pct': 'Độ bao phủ phân vị 90% (%)',
+    'winkler_90': 'Điểm Winkler (90%)',
     'sla_status': 'Trạng thái SLA MLOps',
     'id': 'Mã khách',
     'segment': 'Phân khúc',
@@ -255,7 +255,7 @@ def _is_forecast_question(question):
     normalized = normalize(question)
     return any(term in normalized for term in (
         'du bao', 'du kien', 'sap toi', 'tuong lai', 'tuan toi', 'thang toi',
-        'can nhap', 'de xuat nhap', 'goi y nhap',
+        'can nhap', 'nen nhap', 'nhap them', 'nhap hang gi', 'de xuat nhap', 'goi y nhap',
     ))
 
 
@@ -750,7 +750,7 @@ def _answer_anomaly(question, data):
 
 def _forecast_kind(question):
     normalized = normalize(question)
-    if any(term in normalized for term in ('ton kho', 'can nhap', 'de xuat nhap', 'goi y nhap')):
+    if any(term in normalized for term in ('ton kho', 'can nhap', 'nen nhap', 'nhap them', 'nhap hang gi', 'de xuat nhap', 'goi y nhap')):
         return 'inventory'
     if any(term in normalized for term in ('tien', 'dong tien', 'thanh khoan', 'ngan sach')):
         return 'cash'
@@ -769,7 +769,7 @@ def _answer_forecast(question, data):
     normalized = normalize(question)
     if any(term in normalized for term in (
         'loi nhuan', 'gia von', 'don hang', 'so don', 'khach hang',
-        'nhan vien', 'nha cung cap', 'cong no',
+        'nhan vien', 'nha cung cap', 'cong no', 'thue', 'chi phi',
         'co phieu', 'chung khoan', 'gia vang', 'ty gia', 'bitcoin', 'bat dong san', 'thoi tiet',
     )):
         return _result(
@@ -805,9 +805,9 @@ def _answer_forecast(question, data):
         urgent_pos = [row for row in all_pos if str(row.get('po_priority') or '').startswith(('1.', '2.'))]
         total_po = sum(float(r.get('estimated_po_cost') or 0) for r in all_pos)
         urgent_po = sum(float(r.get('estimated_po_cost') or 0) for r in urgent_pos)
-        has_nv = any(r.get('policy_mode') == 'Newsvendor + Trần FEFO' for r in rows)
+        has_rl = any(r.get('policy_mode') in ('PPO-FEFO (Học tăng cường)', 'Newsvendor + Trần FEFO') for r in rows)
         store_scope_txt = f' tại {matched_store}' if matched_store else ' toàn chuỗi'
-        if has_nv:
+        if has_rl:
             po_txt = (
                 f' (cần chi ngay {format_money(round(urgent_po))} cho {len(urgent_pos)} dòng Khẩn cấp/Ưu tiên ≤ 7 ngày; '
                 f'tổng PO gồm cả lấp đầy định kỳ là {format_money(round(total_po))})'
@@ -815,8 +815,8 @@ def _answer_forecast(question, data):
             )
             unit_lbl = 'mặt hàng (SKU)' if matched_store else 'cặp SKU–cửa hàng'
             fallback = (
-                f'Có {_fmt_int_vi(len(all_pos))} {unit_lbl}{store_scope_txt} có gợi ý đặt hàng theo Newsvendor có trần hạn dùng FEFO '
-                f'(tối đa 65% vòng đời sản phẩm, đã trừ lượng tồn cận hạn không kịp bán){po_txt}; '
+                f'Có {_fmt_int_vi(len(all_pos))} {unit_lbl}{store_scope_txt} có gợi ý đặt hàng theo tác nhân Học tăng cường PPO-FEFO '
+                f'(trần tối đa 65% vòng đời sản phẩm, đã trừ lượng tồn cận hạn không kịp bán){po_txt}; '
                 f'bảng dưới hiển thị {len(rows)} dòng ưu tiên cao nhất.'
             )
         else:
@@ -885,7 +885,7 @@ def _answer_forecast(question, data):
         matched_store = _resolve_tool_store(question, {r.get('name') for r in ((data or {}).get('stores') or [])})
         if matched_store:
             return _result(
-                f'Mô hình chuỗi thời gian 28 ngày hiện dự báo ở cấp toàn chuỗi (10 cửa hàng) để giữ độ ổn định hiệu chuẩn CQR/ACI; '
+                f'Mô hình chuỗi thời gian 28 ngày hiện dự báo ở cấp toàn chuỗi (10 cửa hàng) để giữ độ ổn định khoảng phân vị Pinball 90%; '
                 f'nếu cần kế hoạch riêng cho {matched_store}, hãy hỏi "Đề xuất nhập hàng {matched_store}" hoặc xem doanh thu thực tế của {matched_store}.',
                 data,
                 'Dự báo cục bộ · Phạm vi toàn chuỗi',
@@ -908,7 +908,7 @@ def _answer_forecast(question, data):
         if matched_product or any(t in normalized for t in ('san pham', 'mat hang', 'tung sku', 'ma sku')):
             prod_label = f'"{matched_product}"' if matched_product else 'từng sản phẩm riêng lẻ'
             return _result(
-                f'Mô hình chuỗi thời gian 28 ngày hiện dự báo ở cấp toàn chuỗi (tổng 60 SKU trên 10 cửa hàng) để đảm bảo độ bao phủ CQR/ACI, '
+                f'Mô hình chuỗi thời gian 28 ngày hiện dự báo ở cấp toàn chuỗi (tổng 60 SKU trên 10 cửa hàng) để đảm bảo độ bao phủ phân vị 90%, '
                 f'chưa xuất dự báo doanh thu riêng cho {prod_label}. '
                 'Để lập kế hoạch theo từng SKU hãy xem "Đề xuất nhập hàng tồn kho" hoặc tra cứu doanh thu thực tế của sản phẩm.',
                 data,
@@ -962,7 +962,7 @@ def _answer_forecast(question, data):
             r0 = rows[0]
             d0 = _format_as_of_vi(r0.get('day'))
             band_txt = (
-                f' (khoảng tin cậy 90% CQR bất đối xứng: {format_money(r0.get("asymmetric_low", r0.get("low", 0)))} – {format_money(r0.get("asymmetric_high", r0.get("high", 0)))})'
+                f' (dải phân vị Pinball [q05, q95]: {format_money(r0.get("asymmetric_low", r0.get("low", 0)))} – {format_money(r0.get("asymmetric_high", r0.get("high", 0)))})'
                 if kind == 'sales' and r0.get('low') is not None else ''
             )
             fallback = (
@@ -1259,6 +1259,13 @@ def _answer_near_future_dates(question, data, kind, rows):
 
 def _is_expiry_rescue_question(question):
     normalized = normalize(question)
+    # Never hijack general store/warehouse inventory balance queries that only mention
+    # "điều chuyển" as operational rationale without expiry/near-expiry context.
+    if (
+        ('ton kho' in normalized or 'gia tri ton' in normalized)
+        and not any(t in normalized for t in ('can han', 'het han', 'can date', 'lo hang', 'xa hang', 'xa ton', 'fefo', 'khuyen mai can', 'giam gia can'))
+    ):
+        return False
     return any(term in normalized for term in (
         'luan chuyen', 'dieu chuyen', 'xa hang', 'xa ton', 'cuu hang can',
         'khuyen mai can', 'giam gia can', 'xu ly hang can', 'xu ly lo can',
@@ -1326,9 +1333,9 @@ def _answer_vip_clv(question, data):
     clv_sum = (data or {}).get('clv_summary') or {}
     if not vip_rows and not clv_sum:
         return _result(
-            'Snapshot hiện chưa có kết quả phân tích mô hình BG/NBD & CLV khách hàng.',
+            'Snapshot hiện chưa có kết quả phân tích mô hình LightGBM-CLV & rủi ro khách hàng.',
             data,
-            'Phân tích vòng đời khách hàng BG/NBD + Gamma–Gamma',
+            'Phân tích vòng đời khách hàng LightGBM-CLV',
             'decision_support',
             [],
         )
@@ -1348,7 +1355,7 @@ def _answer_vip_clv(question, data):
         if hot_cnt > 0 else ''
     )
     answer = (
-        f"Mô hình xác suất BG/NBD + Gamma–Gamma tại checkpoint {_format_as_of_vi(data.get('as_of'))} ước tính "
+        f"Mô hình LightGBM-CLV tại checkpoint {_format_as_of_vi(data.get('as_of'))} ước tính "
         f"tổng CLV 90 ngày toàn tệp đạt {format_money(round(clv_tot))}, phát hiện "
         f"{vip_fmt} khách VIP suy giảm xác suất còn mua P(alive) (tổng doanh thu rủi ro {format_money(round(risk_vnd))}){hot_note}. "
         "Danh sách ưu tiên nhóm Nóng (25–90 ngày) lên đầu để đội CSKH xử lý trước."
@@ -1360,7 +1367,7 @@ def _answer_vip_clv(question, data):
     return _result(
         answer,
         data,
-        'Mô hình BG/NBD + Gamma–Gamma · Radar giữ chân khách VIP',
+        'Mô hình LightGBM-CLV · Radar giữ chân khách VIP',
         'decision_support',
         rows,
         chart_rows=chart_rows,
@@ -1624,9 +1631,9 @@ def _answer_capabilities_guide(data):
         f"Xin chào! Tôi là Trợ lý Điều hành Bản sao Số Bán lẻ (mốc dữ liệu {_format_as_of_vi((data or {}).get('as_of'))}). "
         "Tôi hỗ trợ 6 nhóm phân tích chuẩn kế toán & vận trù học:\n"
         "• Kinh doanh & Lãi/Lỗ (Text-to-SQL): doanh thu thuần, lợi nhuận gộp, Store EBITDA, P&L theo tháng/chi nhánh/kênh, so sánh 2 kỳ & cùng kỳ năm ngoái, AOV.\n"
-        "• Dự báo định lượng bất định: doanh thu & sản lượng 28 ngày (CQR 90% & ACI), dòng tiền 13 tuần (3 kịch bản).\n"
-        "• Tồn kho chuỗi lạnh & Mua hàng: đặt hàng Newsvendor có trần FEFO 65%, gom PO theo nhà cung cấp (MOV & Credit Hold), cứu hàng cận hạn, giả lập What-If giao trễ.\n"
-        "• Khách hàng & Giỏ hàng: radar VIP Nóng rời bỏ (BG/NBD + Gamma–Gamma), công nợ phải thu, combo mua kèm (Siêu bội 2×2 + BH-FDR).\n"
+        "• Dự báo định lượng bất định: doanh thu & sản lượng 28 ngày bằng Học máy & Học sâu (LightGBM, XGBoost, PyTorch DLinear/GRU + Pinball Quantile 90%), dòng tiền 13 tuần (3 kịch bản).\n"
+        "• Tồn kho chuỗi lạnh & Mua hàng: đặt hàng Học tăng cường PPO-FEFO (trần 65% vòng đời), gom PO theo nhà cung cấp (MOV & Credit Hold), cứu hàng cận hạn.\n"
+        "• Khách hàng & Giỏ hàng: radar VIP Nóng rời bỏ (LightGBM-CLV + PyTorch ResNet CLV), công nợ phải thu, combo mua kèm (Siêu bội 2×2 + BH-FDR).\n"
         "• Kiểm soát CFO & MLOps: chu kỳ tiền mặt CCC, hao hụt kiểm kê, dò bất thường BH-FDR, giám sát SLA mô hình & tra cứu quy trình nội bộ.\n"
         "• Công thức đặt câu hỏi chuẩn: [Chỉ tiêu] + [Phân nhóm / Top N] + [Kênh / Cửa hàng] + [Khoảng thời gian] (ví dụ: \"Top 5 sản phẩm doanh thu tháng 10/2026 kênh Online\")."
     )
@@ -1827,14 +1834,14 @@ def _answer_data_catalog_overview(data):
         {'domain': '2. Danh mục, Giá & Hạn dùng', 'scope': f'6 ngành hàng · {prods_cnt} SKU · lịch sử giá & quy cách FEFO', 'example_query': 'Doanh thu theo danh mục sản phẩm tháng 10 năm 2026'},
         {'domain': '3. Bán hàng & Giờ cao điểm', 'scope': '4,15 triệu đơn POS / Online / B2B · chiết khấu · trả hàng · thiếu kệ', 'example_query': 'Doanh thu theo từng giờ trong ngày 10/10/2026'},
         {'domain': '4. Tồn kho FEFO & ABC', 'scope': 'Tồn khả dụng, đặt giữ, phân loại Pareto ABC, lô cận hạn & hao hụt', 'example_query': 'Phân tích ABC tồn kho hiện tại'},
-        {'domain': '5. Khách hàng & Điểm tích lũy', 'scope': '20.000 khách định danh (4 hạng loyalty, BG/NBD CLV, AR công nợ, đã ẩn SĐT)', 'example_query': 'Phân bố hạng thành viên khách hàng'},
+        {'domain': '5. Khách hàng & Điểm tích lũy', 'scope': '20.000 khách định danh (4 hạng loyalty, LightGBM/ResNet CLV, AR công nợ, đã ẩn SĐT)', 'example_query': 'Phân bố hạng thành viên khách hàng'},
         {'domain': '6. Nhà cung cấp & Mua hàng (PO)', 'scope': f'{sup_cnt} NCC · đơn mua PO · phiếu nhập kho · thanh toán & giao trễ', 'example_query': 'Danh sách nhà cung cấp và kỳ hạn thanh toán'},
         {'domain': '7. BCTC & Sổ cái Kế toán kép', 'scope': 'Bảng CĐKT, 24 tài khoản, P&L, Store EBITDA, Lưu chuyển tiền tệ, TSCĐ & Thuế', 'example_query': 'Bảng cân đối kế toán hiện tại thế nào?'},
-        {'domain': '8. Dự báo AI & Mô phỏng What-If', 'scope': 'Doanh thu/sản lượng 28 ngày (CQR/ACI), dòng tiền 13 tuần, gom PO & What-If', 'example_query': 'Dự báo doanh thu 7 ngày tới'},
+        {'domain': '8. Dự báo AI & Mô phỏng What-If', 'scope': 'Doanh thu/sản lượng 28 ngày (ML+DL & Pinball 90%), dòng tiền 13 tuần, PPO-FEFO & What-If', 'example_query': 'Dự báo doanh thu 7 ngày tới'},
     ]
     answer = (
         f"Bản sao Số Bán lẻ tại mốc {_format_as_of_vi((data or {}).get('as_of'))} đang kết nối trực tiếp toàn bộ 8 miền dữ liệu nghiệp vụ "
-        f"(chỉ đọc qua role retail_chat_reader; tự động chặn ghi/xóa và bảo vệ SĐT/lương cá nhân theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP):\n"
+        f"(chỉ đọc qua role retail_chat_reader; tự động chặn ghi/xóa và chặn truy vấn trực tiếp các trường nhạy cảm SĐT/lương cá nhân):\n"
         f"• Quy mô vận hành: {stores_cnt} cửa hàng, {prods_cnt} sản phẩm thuộc 6 danh mục, {sup_cnt} nhà cung cấp, 120 nhân viên và 20.000 khách hàng định danh.\n"
         "• Tài chính – Kế toán – Điều hành: Bảng cân đối kế toán, 24 tài khoản sổ cái, P&L & Store EBITDA, lưu chuyển tiền tệ, khấu hao TSCĐ, quyết toán thuế GTGT, phân tích ABC và doanh thu từng khung giờ.\n"
         "Bạn có thể hỏi tự nhiên bằng tiếng Việt hoặc bấm nhanh các câu mẫu dưới đây."
@@ -1988,6 +1995,9 @@ def _is_store_ebitda_question(question):
     has_store_ref = any(t in normalized for t in ('cua hang', 'chi nhanh'))
     if 'ebitda' in normalized:
         return True
+    # Prevent "trả lại cao nhất" / "hàng trả lại" from false-matching "lãi cao nhất"
+    if any(t in normalized for t in ('tra lai', 'tra hang', 'hoan tra')):
+        return False
     if has_store_ref and any(t in normalized for t in (
         'bi lo', 'dang lo', 'thua lo', 'hieu qua nhat', 'lam an hieu qua', 'lai cao nhat', 'lai thap nhat',
     )):
@@ -2111,7 +2121,7 @@ def _answer_model_health(question, data):
     return _result(
         answer,
         data,
-        'Giám sát MLOps · Độ bao phủ CQR/ACI & Bias Drift',
+        'Giám sát MLOps · Độ bao phủ Pinball 90% & Bias Drift',
         'decision_support',
         rows,
         chart_rows=chart_rows,

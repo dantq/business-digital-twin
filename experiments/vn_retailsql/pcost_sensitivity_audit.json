@@ -1,0 +1,435 @@
+{
+  "audit": "P_cost Routing Sensitivity & Live PostgreSQL View Latency",
+  "penalties": {
+    "analytics.retail_daily": -5.0,
+    "analytics.profit_loss": -4.0,
+    "analytics.liquidity": -4.0,
+    "analytics.balance_sheet": -4.0,
+    "analytics.cash_flow": -4.0,
+    "sales.customer_loyalty": -4.0,
+    "finance.receivables": -3.0
+  },
+  "gold_sqls_checked": 410,
+  "gold_sqls_using_penalized_views": 0,
+  "live_latencies": [
+    {
+      "table": "analytics.retail_daily",
+      "group": "penalized_view",
+      "p_cost": -5.0,
+      "ok": false,
+      "latency_ms": 15247.5,
+      "error_category": "timeout",
+      "error_message": "canceling statement due to statement timeout"
+    },
+    {
+      "table": "analytics.profit_loss",
+      "group": "penalized_view",
+      "p_cost": -4.0,
+      "ok": false,
+      "latency_ms": 15119.2,
+      "error_category": "timeout",
+      "error_message": "canceling statement due to statement timeout"
+    },
+    {
+      "table": "analytics.liquidity",
+      "group": "penalized_view",
+      "p_cost": -4.0,
+      "ok": true,
+      "latency_ms": 12369.3,
+      "error_category": null,
+      "error_message": null
+    },
+    {
+      "table": "analytics.balance_sheet",
+      "group": "penalized_view",
+      "p_cost": -4.0,
+      "ok": true,
+      "latency_ms": 14222.2,
+      "error_category": null,
+      "error_message": null
+    },
+    {
+      "table": "analytics.cash_flow",
+      "group": "penalized_view",
+      "p_cost": -4.0,
+      "ok": false,
+      "latency_ms": 15123.1,
+      "error_category": "timeout",
+      "error_message": "canceling statement due to statement timeout"
+    },
+    {
+      "table": "sales.customer_loyalty",
+      "group": "penalized_view",
+      "p_cost": -4.0,
+      "ok": false,
+      "latency_ms": 38.1,
+      "error_category": "permission_denied",
+      "error_message": "permission denied for view customer_loyalty"
+    },
+    {
+      "table": "finance.receivables",
+      "group": "penalized_view",
+      "p_cost": -3.0,
+      "ok": true,
+      "latency_ms": 46.7,
+      "error_category": null,
+      "error_message": null
+    },
+    {
+      "table": "dashboard_cache.daily_retail",
+      "group": "fast_cache",
+      "p_cost": 0.0,
+      "ok": true,
+      "latency_ms": 30.8,
+      "error_category": null,
+      "error_message": null
+    },
+    {
+      "table": "dashboard_cache.daily_cash",
+      "group": "fast_cache",
+      "p_cost": 0.0,
+      "ok": true,
+      "latency_ms": 132.9,
+      "error_category": null,
+      "error_message": null
+    },
+    {
+      "table": "accounting.balance_cache",
+      "group": "fast_cache",
+      "p_cost": 0.0,
+      "ok": true,
+      "latency_ms": 35.0,
+      "error_category": null,
+      "error_message": null
+    },
+    {
+      "table": "analytics.known_obligations",
+      "group": "fast_view",
+      "p_cost": 0.0,
+      "ok": true,
+      "latency_ms": 141.8,
+      "error_category": null,
+      "error_message": null
+    }
+  ],
+  "sensitivity": {
+    "val": [
+      {
+        "label": "lam=0.00, skip_slow=False",
+        "lambda": 0.0,
+        "skip_slow": false,
+        "n_sql": 69,
+        "table_recall": 0.9855,
+        "table_precision": 0.2016,
+        "table_f1": 0.3231,
+        "exact_table_coverage_pct": 97.1,
+        "slow_view_selected_count": 53,
+        "slow_view_selected_pct": 76.81
+      },
+      {
+        "label": "lam=0.10, skip_slow=False",
+        "lambda": 0.1,
+        "skip_slow": false,
+        "n_sql": 69,
+        "table_recall": 0.9819,
+        "table_precision": 0.1986,
+        "table_f1": 0.3185,
+        "exact_table_coverage_pct": 97.1,
+        "slow_view_selected_count": 42,
+        "slow_view_selected_pct": 60.87
+      },
+      {
+        "label": "lam=0.25, skip_slow=False",
+        "lambda": 0.25,
+        "skip_slow": false,
+        "n_sql": 69,
+        "table_recall": 0.9819,
+        "table_precision": 0.1986,
+        "table_f1": 0.3185,
+        "exact_table_coverage_pct": 97.1,
+        "slow_view_selected_count": 25,
+        "slow_view_selected_pct": 36.23
+      },
+      {
+        "label": "lam=0.50, skip_slow=False",
+        "lambda": 0.5,
+        "skip_slow": false,
+        "n_sql": 69,
+        "table_recall": 0.9819,
+        "table_precision": 0.1986,
+        "table_f1": 0.3185,
+        "exact_table_coverage_pct": 97.1,
+        "slow_view_selected_count": 10,
+        "slow_view_selected_pct": 14.49
+      },
+      {
+        "label": "lam=1.00, skip_slow=False",
+        "lambda": 1.0,
+        "skip_slow": false,
+        "n_sql": 69,
+        "table_recall": 0.9819,
+        "table_precision": 0.1986,
+        "table_f1": 0.3185,
+        "exact_table_coverage_pct": 97.1,
+        "slow_view_selected_count": 10,
+        "slow_view_selected_pct": 14.49
+      },
+      {
+        "label": "lam=1.00, skip_slow=True (prod)",
+        "lambda": 1.0,
+        "skip_slow": true,
+        "n_sql": 69,
+        "table_recall": 0.9819,
+        "table_precision": 0.1986,
+        "table_f1": 0.3185,
+        "exact_table_coverage_pct": 97.1,
+        "slow_view_selected_count": 0,
+        "slow_view_selected_pct": 0.0
+      }
+    ],
+    "test": [
+      {
+        "label": "lam=0.00, skip_slow=False",
+        "lambda": 0.0,
+        "skip_slow": false,
+        "n_sql": 66,
+        "table_recall": 0.9823,
+        "table_precision": 0.1909,
+        "table_f1": 0.3089,
+        "exact_table_coverage_pct": 96.97,
+        "slow_view_selected_count": 46,
+        "slow_view_selected_pct": 69.7
+      },
+      {
+        "label": "lam=0.10, skip_slow=False",
+        "lambda": 0.1,
+        "skip_slow": false,
+        "n_sql": 66,
+        "table_recall": 0.9823,
+        "table_precision": 0.1909,
+        "table_f1": 0.3089,
+        "exact_table_coverage_pct": 96.97,
+        "slow_view_selected_count": 42,
+        "slow_view_selected_pct": 63.64
+      },
+      {
+        "label": "lam=0.25, skip_slow=False",
+        "lambda": 0.25,
+        "skip_slow": false,
+        "n_sql": 66,
+        "table_recall": 0.9823,
+        "table_precision": 0.1911,
+        "table_f1": 0.3092,
+        "exact_table_coverage_pct": 96.97,
+        "slow_view_selected_count": 21,
+        "slow_view_selected_pct": 31.82
+      },
+      {
+        "label": "lam=0.50, skip_slow=False",
+        "lambda": 0.5,
+        "skip_slow": false,
+        "n_sql": 66,
+        "table_recall": 0.9823,
+        "table_precision": 0.1911,
+        "table_f1": 0.3092,
+        "exact_table_coverage_pct": 96.97,
+        "slow_view_selected_count": 9,
+        "slow_view_selected_pct": 13.64
+      },
+      {
+        "label": "lam=1.00, skip_slow=False",
+        "lambda": 1.0,
+        "skip_slow": false,
+        "n_sql": 66,
+        "table_recall": 0.9823,
+        "table_precision": 0.1911,
+        "table_f1": 0.3092,
+        "exact_table_coverage_pct": 96.97,
+        "slow_view_selected_count": 8,
+        "slow_view_selected_pct": 12.12
+      },
+      {
+        "label": "lam=1.00, skip_slow=True (prod)",
+        "lambda": 1.0,
+        "skip_slow": true,
+        "n_sql": 66,
+        "table_recall": 0.9823,
+        "table_precision": 0.1911,
+        "table_f1": 0.3092,
+        "exact_table_coverage_pct": 96.97,
+        "slow_view_selected_count": 0,
+        "slow_view_selected_pct": 0.0
+      }
+    ],
+    "holdout_unseen": [
+      {
+        "label": "lam=0.00, skip_slow=False",
+        "lambda": 0.0,
+        "skip_slow": false,
+        "n_sql": 40,
+        "table_recall": 0.9875,
+        "table_precision": 0.16,
+        "table_f1": 0.2694,
+        "exact_table_coverage_pct": 97.5,
+        "slow_view_selected_count": 26,
+        "slow_view_selected_pct": 65.0
+      },
+      {
+        "label": "lam=0.10, skip_slow=False",
+        "lambda": 0.1,
+        "skip_slow": false,
+        "n_sql": 40,
+        "table_recall": 0.9875,
+        "table_precision": 0.16,
+        "table_f1": 0.2694,
+        "exact_table_coverage_pct": 97.5,
+        "slow_view_selected_count": 23,
+        "slow_view_selected_pct": 57.5
+      },
+      {
+        "label": "lam=0.25, skip_slow=False",
+        "lambda": 0.25,
+        "skip_slow": false,
+        "n_sql": 40,
+        "table_recall": 0.9875,
+        "table_precision": 0.16,
+        "table_f1": 0.2694,
+        "exact_table_coverage_pct": 97.5,
+        "slow_view_selected_count": 10,
+        "slow_view_selected_pct": 25.0
+      },
+      {
+        "label": "lam=0.50, skip_slow=False",
+        "lambda": 0.5,
+        "skip_slow": false,
+        "n_sql": 40,
+        "table_recall": 0.9875,
+        "table_precision": 0.16,
+        "table_f1": 0.2694,
+        "exact_table_coverage_pct": 97.5,
+        "slow_view_selected_count": 5,
+        "slow_view_selected_pct": 12.5
+      },
+      {
+        "label": "lam=1.00, skip_slow=False",
+        "lambda": 1.0,
+        "skip_slow": false,
+        "n_sql": 40,
+        "table_recall": 0.9875,
+        "table_precision": 0.16,
+        "table_f1": 0.2694,
+        "exact_table_coverage_pct": 97.5,
+        "slow_view_selected_count": 4,
+        "slow_view_selected_pct": 10.0
+      },
+      {
+        "label": "lam=1.00, skip_slow=True (prod)",
+        "lambda": 1.0,
+        "skip_slow": true,
+        "n_sql": 40,
+        "table_recall": 0.9875,
+        "table_precision": 0.16,
+        "table_f1": 0.2694,
+        "exact_table_coverage_pct": 97.5,
+        "slow_view_selected_count": 0,
+        "slow_view_selected_pct": 0.0
+      }
+    ]
+  },
+  "financial_glossary_probes": [
+    {
+      "term_id": "loi_nhuan_truoc_thue",
+      "question_vi": "Lợi nhuận trước thuế theo tháng năm 2026 là bao nhiêu?",
+      "slow_views_when_off": [
+        "analytics.cash_flow",
+        "analytics.profit_loss"
+      ],
+      "slow_views_when_on": [],
+      "top3_when_off": [
+        "analytics.profit_loss",
+        "dashboard_cache.daily_retail",
+        "finance.tax_settlements"
+      ],
+      "top3_when_on": [
+        "dashboard_cache.daily_retail",
+        "finance.tax_settlements",
+        "reference.tax_rules"
+      ]
+    },
+    {
+      "term_id": "bang_can_doi",
+      "question_vi": "Bảng cân đối kế toán hiện tại gồm tài sản và nợ phải trả bao nhiêu?",
+      "slow_views_when_off": [
+        "analytics.balance_sheet"
+      ],
+      "slow_views_when_on": [],
+      "top3_when_off": [
+        "accounting.balance_cache",
+        "accounting.accounts",
+        "analytics.balance_sheet"
+      ],
+      "top3_when_on": [
+        "accounting.balance_cache",
+        "accounting.accounts",
+        "accounting.trial_balance"
+      ]
+    },
+    {
+      "term_id": "thanh_khoan",
+      "question_vi": "Tình hình thanh khoản tiền mặt, ngân hàng và dư nợ vay hiện tại là bao nhiêu?",
+      "slow_views_when_off": [
+        "analytics.liquidity",
+        "analytics.profit_loss"
+      ],
+      "slow_views_when_on": [],
+      "top3_when_off": [
+        "accounting.balance_cache",
+        "analytics.liquidity",
+        "accounting.accounts"
+      ],
+      "top3_when_on": [
+        "accounting.balance_cache",
+        "accounting.accounts",
+        "dashboard_cache.daily_cash"
+      ]
+    },
+    {
+      "term_id": "dong_tien",
+      "question_vi": "Dòng tiền thu chi ròng theo từng tháng năm 2026 là bao nhiêu?",
+      "slow_views_when_off": [
+        "analytics.cash_flow",
+        "analytics.profit_loss"
+      ],
+      "slow_views_when_on": [],
+      "top3_when_off": [
+        "dashboard_cache.daily_cash",
+        "analytics.cash_flow",
+        "analytics.profit_loss"
+      ],
+      "top3_when_on": [
+        "dashboard_cache.daily_cash",
+        "dashboard_cache.daily_retail",
+        "dashboard_cache.daily_products"
+      ]
+    },
+    {
+      "term_id": "cong_no_ar",
+      "question_vi": "Tổng công nợ phải thu khách hàng quá hạn là bao nhiêu?",
+      "slow_views_when_off": [
+        "finance.receivables",
+        "sales.customer_loyalty"
+      ],
+      "slow_views_when_on": [],
+      "top3_when_off": [
+        "accounting.balance_cache",
+        "analytics.known_obligations",
+        "analytics.customer_activity"
+      ],
+      "top3_when_on": [
+        "accounting.balance_cache",
+        "analytics.known_obligations",
+        "analytics.customer_activity"
+      ]
+    }
+  ]
+}

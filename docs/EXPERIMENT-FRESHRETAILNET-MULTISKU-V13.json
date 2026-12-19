@@ -1,0 +1,3205 @@
+{
+  "experiment": "V13 FreshRetailNet-50K Stratified Multi-SKU (300 Series, 5 Rolling Weeks) Forecast & Closed-Loop FEFO Inventory",
+  "generated_at": "2026-12-13T14:33:32.036182+00:00",
+  "runtime_seconds": 388.0,
+  "protocol": {
+    "selection_rule": "Strictly causal selection on days 1..62 before 5 rolling test weeks (days 63..97); <= 2 stores per product_id per tier",
+    "tiers": [
+      "high_regular_100",
+      "mid_regular_100",
+      "intermittent_sparse_100"
+    ],
+    "windows": "5 x 7-day rolling origins (origins at days 62, 69, 76, 83, 90; 10,500 total series-days)",
+    "inventory_common_random_numbers": true,
+    "simulated_economics_disclaimer": "FreshRetailNet-50K contains unit sales and stockout hours only; VND profits use explicit research cost parameters (unit_cost=18,000, unit_price=25,200/24,500, holding=20%/yr, g=0.5*c_unit, disposal=1.0*c_unit, scale=10x). Operational KPIs (unit fill rate, stockout day rate, lost & expired units) are reported prior to simulated VND."
+  },
+  "cohort_metadata": {
+    "high_regular_100": {
+      "n_series": 100,
+      "unique_products": 59,
+      "unique_stores": 58,
+      "unique_categories_l1": 16,
+      "unique_categories_l2": 25,
+      "mean_daily_units_pre62": 4.99,
+      "zero_sales_day_rate_pre62_pct": 1.58,
+      "stockout_day_rate_eval35_pct": 45.43
+    },
+    "mid_regular_100": {
+      "n_series": 100,
+      "unique_products": 77,
+      "unique_stores": 63,
+      "unique_categories_l1": 15,
+      "unique_categories_l2": 26,
+      "mean_daily_units_pre62": 1.85,
+      "zero_sales_day_rate_pre62_pct": 12.35,
+      "stockout_day_rate_eval35_pct": 33.09
+    },
+    "intermittent_sparse_100": {
+      "n_series": 47,
+      "unique_products": 29,
+      "unique_stores": 44,
+      "unique_categories_l1": 8,
+      "unique_categories_l2": 11,
+      "mean_daily_units_pre62": 0.52,
+      "zero_sales_day_rate_pre62_pct": 50.62,
+      "stockout_day_rate_eval35_pct": 44.44
+    },
+    "overall_300": {
+      "n_series": 247,
+      "unique_products": 124,
+      "unique_stores": 136,
+      "unique_categories_l1": 19,
+      "unique_categories_l2": 35,
+      "selection_cutoff": "2024-05-28",
+      "eval_span": "2024-05-29..2024-07-02",
+      "max_stores_per_product_per_tier": 2
+    }
+  },
+  "part_1_multisku_5window_forecast": {
+    "high_regular_100": {
+      "n_series": 100,
+      "n_total_obs": 3500,
+      "n_instock_obs": 1910,
+      "mean_actual_eval35": 5.313,
+      "cross_series_residual_corr_r_bar": 0.0759,
+      "all_days_5w": {
+        "seasonal_naive": {
+          "mae": 1.4901,
+          "rmse": 2.1604,
+          "wape_pct": 28.05,
+          "bias_pct": 0.69
+        },
+        "holt_winters_damped": {
+          "mae": 1.3029,
+          "rmse": 1.8549,
+          "wape_pct": 24.52,
+          "bias_pct": 0.39
+        },
+        "auto_ets_damped": {
+          "mae": 1.2875,
+          "rmse": 1.843,
+          "wape_pct": 24.23,
+          "bias_pct": 0.46
+        },
+        "croston_sba": {
+          "mae": 1.3733,
+          "rmse": 1.9353,
+          "wape_pct": 25.85,
+          "bias_pct": 7.29
+        },
+        "global_panel_l1": {
+          "mae": 1.2707,
+          "rmse": 1.813,
+          "wape_pct": 23.92,
+          "bias_pct": -1.42
+        },
+        "global_panel_l2": {
+          "mae": 1.3314,
+          "rmse": 1.9254,
+          "wape_pct": 25.06,
+          "bias_pct": -3.08
+        },
+        "global_panel_uncensored": {
+          "mae": 1.352,
+          "rmse": 1.9214,
+          "wape_pct": 25.45,
+          "bias_pct": -12.29
+        },
+        "hybrid_panel_auto_ets": {
+          "mae": 1.2463,
+          "rmse": 1.7765,
+          "wape_pct": 23.46,
+          "bias_pct": -0.57
+        }
+      },
+      "instock_days_5w": {
+        "seasonal_naive": {
+          "mae": 1.4128,
+          "rmse": 2.0373,
+          "wape_pct": 25.38,
+          "bias_pct": 4.27
+        },
+        "holt_winters_damped": {
+          "mae": 1.2008,
+          "rmse": 1.675,
+          "wape_pct": 21.57,
+          "bias_pct": 3.85
+        },
+        "auto_ets_damped": {
+          "mae": 1.1782,
+          "rmse": 1.6579,
+          "wape_pct": 21.16,
+          "bias_pct": 4.14
+        },
+        "croston_sba": {
+          "mae": 1.2611,
+          "rmse": 1.8024,
+          "wape_pct": 22.65,
+          "bias_pct": 10.07
+        },
+        "global_panel_l1": {
+          "mae": 1.1345,
+          "rmse": 1.5799,
+          "wape_pct": 20.38,
+          "bias_pct": 2.93
+        },
+        "global_panel_l2": {
+          "mae": 1.1772,
+          "rmse": 1.6448,
+          "wape_pct": 21.14,
+          "bias_pct": 1.43
+        },
+        "global_panel_uncensored": {
+          "mae": 1.1221,
+          "rmse": 1.5167,
+          "wape_pct": 20.16,
+          "bias_pct": -5.46
+        },
+        "hybrid_panel_auto_ets": {
+          "mae": 1.1251,
+          "rmse": 1.5615,
+          "wape_pct": 20.21,
+          "bias_pct": 3.47
+        }
+      },
+      "block_bootstrap_b3": {
+        "seasonal_naive": {
+          "wape_ci95": [
+            26.5,
+            29.6
+          ],
+          "diff_wape_ci95": [
+            3.51,
+            5.58
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "holt_winters_damped": {
+          "wape_ci95": [
+            23.12,
+            25.78
+          ],
+          "diff_wape_ci95": [
+            0.57,
+            1.58
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "auto_ets_damped": {
+          "wape_ci95": [
+            22.78,
+            25.57
+          ],
+          "diff_wape_ci95": [
+            0.34,
+            1.16
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "croston_sba": {
+          "wape_ci95": [
+            24.14,
+            27.76
+          ],
+          "diff_wape_ci95": [
+            1.26,
+            3.8
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_l1": {
+          "wape_ci95": [
+            22.31,
+            25.55
+          ],
+          "diff_wape_ci95": [
+            0.16,
+            0.78
+          ],
+          "diff_p_two_sided": 0.002
+        },
+        "global_panel_l2": {
+          "wape_ci95": [
+            23.15,
+            26.95
+          ],
+          "diff_wape_ci95": [
+            0.86,
+            2.33
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_uncensored": {
+          "wape_ci95": [
+            23.47,
+            27.13
+          ],
+          "diff_wape_ci95": [
+            0.82,
+            2.72
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "hybrid_panel_auto_ets": {
+          "wape_ci95": [
+            21.89,
+            24.96
+          ]
+        }
+      },
+      "block_bootstrap_b7": {
+        "seasonal_naive": {
+          "wape_ci95": [
+            27.3,
+            29.31
+          ],
+          "diff_wape_ci95": [
+            3.66,
+            5.35
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "holt_winters_damped": {
+          "wape_ci95": [
+            23.6,
+            25.74
+          ],
+          "diff_wape_ci95": [
+            0.57,
+            1.58
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "auto_ets_damped": {
+          "wape_ci95": [
+            23.32,
+            25.47
+          ],
+          "diff_wape_ci95": [
+            0.39,
+            1.22
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "croston_sba": {
+          "wape_ci95": [
+            24.66,
+            27.29
+          ],
+          "diff_wape_ci95": [
+            1.23,
+            3.42
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_l1": {
+          "wape_ci95": [
+            22.67,
+            25.44
+          ],
+          "diff_wape_ci95": [
+            0.12,
+            0.71
+          ],
+          "diff_p_two_sided": 0.006
+        },
+        "global_panel_l2": {
+          "wape_ci95": [
+            23.45,
+            27.03
+          ],
+          "diff_wape_ci95": [
+            0.69,
+            2.45
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_uncensored": {
+          "wape_ci95": [
+            23.83,
+            26.88
+          ],
+          "diff_wape_ci95": [
+            0.68,
+            2.56
+          ],
+          "diff_p_two_sided": 0.001
+        },
+        "hybrid_panel_auto_ets": {
+          "wape_ci95": [
+            22.32,
+            24.87
+          ]
+        }
+      },
+      "wilcoxon_holm_hybrid_vs_baselines_n100": {
+        "seasonal_naive": 0.0,
+        "global_panel_l2": 0.0,
+        "croston_sba": 0.0,
+        "holt_winters_damped": 5e-06,
+        "auto_ets_damped": 6.2e-05,
+        "global_panel_uncensored": 0.000165,
+        "global_panel_l1": 0.002187
+      },
+      "conformal_5w": {
+        "split_cqr_90": {
+          "mean_cov_pct": 88.74,
+          "sd_cov_pct": 1.53,
+          "mean_mpiw": 5.563,
+          "mpiw_pct_of_mean": 104.7,
+          "instock_cov_pct": 91.68
+        },
+        "nexcp_rho95_90": {
+          "mean_cov_pct": 89.63,
+          "sd_cov_pct": 2.2,
+          "mean_mpiw": 5.714,
+          "mpiw_pct_of_mean": 107.5,
+          "instock_cov_pct": 92.57
+        }
+      },
+      "windows": [
+        {
+          "window": "W1",
+          "eval_range": "2024-05-29..2024-06-04",
+          "n_obs": 700,
+          "n_instock": 422,
+          "hybrid_wape_all": 20.47,
+          "ets_wape_all": 21.38,
+          "croston_wape_all": 23.53,
+          "split_cqr_cov_pct": 86.57,
+          "split_cqr_mpiw": 4.996,
+          "nexcp_cov_pct": 86.57,
+          "nexcp_mpiw": 4.996
+        },
+        {
+          "window": "W2",
+          "eval_range": "2024-06-05..2024-06-11",
+          "n_obs": 700,
+          "n_instock": 383,
+          "hybrid_wape_all": 23.45,
+          "ets_wape_all": 25.02,
+          "croston_wape_all": 24.49,
+          "split_cqr_cov_pct": 88.0,
+          "split_cqr_mpiw": 5.566,
+          "nexcp_cov_pct": 91.0,
+          "nexcp_mpiw": 6.178
+        },
+        {
+          "window": "W3",
+          "eval_range": "2024-06-12..2024-06-18",
+          "n_obs": 700,
+          "n_instock": 354,
+          "hybrid_wape_all": 25.46,
+          "ets_wape_all": 25.2,
+          "croston_wape_all": 26.06,
+          "split_cqr_cov_pct": 90.57,
+          "split_cqr_mpiw": 5.66,
+          "nexcp_cov_pct": 91.14,
+          "nexcp_mpiw": 5.711
+        },
+        {
+          "window": "W4",
+          "eval_range": "2024-06-19..2024-06-25",
+          "n_obs": 700,
+          "n_instock": 374,
+          "hybrid_wape_all": 24.06,
+          "ets_wape_all": 25.41,
+          "croston_wape_all": 28.2,
+          "split_cqr_cov_pct": 89.0,
+          "split_cqr_mpiw": 5.537,
+          "nexcp_cov_pct": 91.43,
+          "nexcp_mpiw": 6.055
+        },
+        {
+          "window": "W5",
+          "eval_range": "2024-06-26..2024-07-02",
+          "n_obs": 700,
+          "n_instock": 377,
+          "hybrid_wape_all": 23.93,
+          "ets_wape_all": 24.17,
+          "croston_wape_all": 26.87,
+          "split_cqr_cov_pct": 89.57,
+          "split_cqr_mpiw": 6.056,
+          "nexcp_cov_pct": 88.0,
+          "nexcp_mpiw": 5.63
+        }
+      ]
+    },
+    "mid_regular_100": {
+      "n_series": 100,
+      "n_total_obs": 3500,
+      "n_instock_obs": 2342,
+      "mean_actual_eval35": 2.016,
+      "cross_series_residual_corr_r_bar": 0.0414,
+      "all_days_5w": {
+        "seasonal_naive": {
+          "mae": 0.8959,
+          "rmse": 1.3211,
+          "wape_pct": 44.43,
+          "bias_pct": 0.26
+        },
+        "holt_winters_damped": {
+          "mae": 0.7626,
+          "rmse": 1.0938,
+          "wape_pct": 37.82,
+          "bias_pct": -0.3
+        },
+        "auto_ets_damped": {
+          "mae": 0.7462,
+          "rmse": 1.0705,
+          "wape_pct": 37.01,
+          "bias_pct": -0.49
+        },
+        "croston_sba": {
+          "mae": 0.7593,
+          "rmse": 1.0751,
+          "wape_pct": 37.66,
+          "bias_pct": 5.48
+        },
+        "global_panel_l1": {
+          "mae": 0.7437,
+          "rmse": 1.0631,
+          "wape_pct": 36.88,
+          "bias_pct": -0.97
+        },
+        "global_panel_l2": {
+          "mae": 0.7553,
+          "rmse": 1.0647,
+          "wape_pct": 37.46,
+          "bias_pct": -2.6
+        },
+        "global_panel_uncensored": {
+          "mae": 0.7896,
+          "rmse": 1.112,
+          "wape_pct": 39.16,
+          "bias_pct": -14.97
+        },
+        "hybrid_panel_auto_ets": {
+          "mae": 0.7277,
+          "rmse": 1.0401,
+          "wape_pct": 36.09,
+          "bias_pct": -0.76
+        }
+      },
+      "instock_days_5w": {
+        "seasonal_naive": {
+          "mae": 0.8568,
+          "rmse": 1.2697,
+          "wape_pct": 39.42,
+          "bias_pct": 3.9
+        },
+        "holt_winters_damped": {
+          "mae": 0.7216,
+          "rmse": 1.0459,
+          "wape_pct": 33.2,
+          "bias_pct": 3.68
+        },
+        "auto_ets_damped": {
+          "mae": 0.6994,
+          "rmse": 1.0188,
+          "wape_pct": 32.18,
+          "bias_pct": 3.75
+        },
+        "croston_sba": {
+          "mae": 0.7052,
+          "rmse": 1.0338,
+          "wape_pct": 32.45,
+          "bias_pct": 10.43
+        },
+        "global_panel_l1": {
+          "mae": 0.6824,
+          "rmse": 0.995,
+          "wape_pct": 31.39,
+          "bias_pct": 5.3
+        },
+        "global_panel_l2": {
+          "mae": 0.6858,
+          "rmse": 0.9936,
+          "wape_pct": 31.55,
+          "bias_pct": 3.66
+        },
+        "global_panel_uncensored": {
+          "mae": 0.6607,
+          "rmse": 0.9417,
+          "wape_pct": 30.4,
+          "bias_pct": -5.01
+        },
+        "hybrid_panel_auto_ets": {
+          "mae": 0.6719,
+          "rmse": 0.9784,
+          "wape_pct": 30.91,
+          "bias_pct": 4.6
+        }
+      },
+      "block_bootstrap_b3": {
+        "seasonal_naive": {
+          "wape_ci95": [
+            42.58,
+            45.94
+          ],
+          "diff_wape_ci95": [
+            6.83,
+            9.81
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "holt_winters_damped": {
+          "wape_ci95": [
+            36.86,
+            38.3
+          ],
+          "diff_wape_ci95": [
+            1.0,
+            2.46
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "auto_ets_damped": {
+          "wape_ci95": [
+            35.94,
+            37.47
+          ],
+          "diff_wape_ci95": [
+            0.38,
+            1.34
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "croston_sba": {
+          "wape_ci95": [
+            36.3,
+            38.98
+          ],
+          "diff_wape_ci95": [
+            0.27,
+            2.9
+          ],
+          "diff_p_two_sided": 0.016
+        },
+        "global_panel_l1": {
+          "wape_ci95": [
+            35.38,
+            37.91
+          ],
+          "diff_wape_ci95": [
+            0.55,
+            1.1
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_l2": {
+          "wape_ci95": [
+            36.19,
+            38.42
+          ],
+          "diff_wape_ci95": [
+            1.13,
+            1.8
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_uncensored": {
+          "wape_ci95": [
+            37.62,
+            40.31
+          ],
+          "diff_wape_ci95": [
+            2.46,
+            3.71
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "hybrid_panel_auto_ets": {
+          "wape_ci95": [
+            34.74,
+            36.95
+          ]
+        }
+      },
+      "block_bootstrap_b7": {
+        "seasonal_naive": {
+          "wape_ci95": [
+            42.39,
+            46.22
+          ],
+          "diff_wape_ci95": [
+            6.29,
+            10.11
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "holt_winters_damped": {
+          "wape_ci95": [
+            37.19,
+            38.28
+          ],
+          "diff_wape_ci95": [
+            0.76,
+            2.53
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "auto_ets_damped": {
+          "wape_ci95": [
+            36.16,
+            37.5
+          ],
+          "diff_wape_ci95": [
+            0.23,
+            1.24
+          ],
+          "diff_p_two_sided": 0.001
+        },
+        "croston_sba": {
+          "wape_ci95": [
+            36.0,
+            39.13
+          ],
+          "diff_wape_ci95": [
+            -0.03,
+            2.56
+          ],
+          "diff_p_two_sided": 0.054
+        },
+        "global_panel_l1": {
+          "wape_ci95": [
+            35.75,
+            38.18
+          ],
+          "diff_wape_ci95": [
+            0.64,
+            1.14
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_l2": {
+          "wape_ci95": [
+            36.38,
+            38.61
+          ],
+          "diff_wape_ci95": [
+            1.19,
+            1.69
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_uncensored": {
+          "wape_ci95": [
+            37.74,
+            40.35
+          ],
+          "diff_wape_ci95": [
+            2.38,
+            3.64
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "hybrid_panel_auto_ets": {
+          "wape_ci95": [
+            35.04,
+            37.14
+          ]
+        }
+      },
+      "wilcoxon_holm_hybrid_vs_baselines_n100": {
+        "seasonal_naive": 0.0,
+        "holt_winters_damped": 0.0,
+        "auto_ets_damped": 3e-05,
+        "global_panel_l2": 0.00415,
+        "global_panel_l1": 0.009425,
+        "croston_sba": 0.009425,
+        "global_panel_uncensored": 0.015205
+      },
+      "conformal_5w": {
+        "split_cqr_90": {
+          "mean_cov_pct": 90.06,
+          "sd_cov_pct": 4.58,
+          "mean_mpiw": 3.228,
+          "mpiw_pct_of_mean": 160.1,
+          "instock_cov_pct": 92.14
+        },
+        "nexcp_rho95_90": {
+          "mean_cov_pct": 87.68,
+          "sd_cov_pct": 7.52,
+          "mean_mpiw": 3.134,
+          "mpiw_pct_of_mean": 155.4,
+          "instock_cov_pct": 90.35
+        }
+      },
+      "windows": [
+        {
+          "window": "W1",
+          "eval_range": "2024-05-29..2024-06-04",
+          "n_obs": 700,
+          "n_instock": 513,
+          "hybrid_wape_all": 34.57,
+          "ets_wape_all": 36.49,
+          "croston_wape_all": 36.15,
+          "split_cqr_cov_pct": 93.43,
+          "split_cqr_mpiw": 3.613,
+          "nexcp_cov_pct": 93.43,
+          "nexcp_mpiw": 3.613
+        },
+        {
+          "window": "W2",
+          "eval_range": "2024-06-05..2024-06-11",
+          "n_obs": 700,
+          "n_instock": 483,
+          "hybrid_wape_all": 36.5,
+          "ets_wape_all": 37.07,
+          "croston_wape_all": 35.07,
+          "split_cqr_cov_pct": 96.14,
+          "split_cqr_mpiw": 3.709,
+          "nexcp_cov_pct": 96.14,
+          "nexcp_mpiw": 3.709
+        },
+        {
+          "window": "W3",
+          "eval_range": "2024-06-12..2024-06-18",
+          "n_obs": 700,
+          "n_instock": 466,
+          "hybrid_wape_all": 34.88,
+          "ets_wape_all": 36.13,
+          "croston_wape_all": 36.97,
+          "split_cqr_cov_pct": 85.86,
+          "split_cqr_mpiw": 3.053,
+          "nexcp_cov_pct": 88.14,
+          "nexcp_mpiw": 3.237
+        },
+        {
+          "window": "W4",
+          "eval_range": "2024-06-19..2024-06-25",
+          "n_obs": 700,
+          "n_instock": 415,
+          "hybrid_wape_all": 37.24,
+          "ets_wape_all": 37.08,
+          "croston_wape_all": 39.75,
+          "split_cqr_cov_pct": 86.0,
+          "split_cqr_mpiw": 2.719,
+          "nexcp_cov_pct": 83.0,
+          "nexcp_mpiw": 2.664
+        },
+        {
+          "window": "W5",
+          "eval_range": "2024-06-26..2024-07-02",
+          "n_obs": 700,
+          "n_instock": 465,
+          "hybrid_wape_all": 37.16,
+          "ets_wape_all": 38.19,
+          "croston_wape_all": 40.08,
+          "split_cqr_cov_pct": 88.86,
+          "split_cqr_mpiw": 3.047,
+          "nexcp_cov_pct": 77.71,
+          "nexcp_mpiw": 2.446
+        }
+      ]
+    },
+    "intermittent_sparse_100": {
+      "n_series": 47,
+      "n_total_obs": 1645,
+      "n_instock_obs": 914,
+      "mean_actual_eval35": 0.83,
+      "cross_series_residual_corr_r_bar": 0.0368,
+      "all_days_5w": {
+        "seasonal_naive": {
+          "mae": 0.707,
+          "rmse": 1.0222,
+          "wape_pct": 85.16,
+          "bias_pct": 7.12
+        },
+        "holt_winters_damped": {
+          "mae": 0.5979,
+          "rmse": 0.834,
+          "wape_pct": 72.01,
+          "bias_pct": 3.16
+        },
+        "auto_ets_damped": {
+          "mae": 0.5925,
+          "rmse": 0.8263,
+          "wape_pct": 71.36,
+          "bias_pct": 3.68
+        },
+        "croston_sba": {
+          "mae": 0.5744,
+          "rmse": 0.7807,
+          "wape_pct": 69.18,
+          "bias_pct": 16.42
+        },
+        "global_panel_l1": {
+          "mae": 0.6168,
+          "rmse": 0.8602,
+          "wape_pct": 74.28,
+          "bias_pct": 32.73
+        },
+        "global_panel_l2": {
+          "mae": 0.6005,
+          "rmse": 0.7939,
+          "wape_pct": 72.32,
+          "bias_pct": 2.07
+        },
+        "global_panel_uncensored": {
+          "mae": 0.705,
+          "rmse": 0.9209,
+          "wape_pct": 84.91,
+          "bias_pct": -30.74
+        },
+        "hybrid_panel_auto_ets": {
+          "mae": 0.5737,
+          "rmse": 0.8022,
+          "wape_pct": 69.1,
+          "bias_pct": 19.66
+        }
+      },
+      "instock_days_5w": {
+        "seasonal_naive": {
+          "mae": 0.7324,
+          "rmse": 1.0348,
+          "wape_pct": 69.17,
+          "bias_pct": 24.11
+        },
+        "holt_winters_damped": {
+          "mae": 0.5924,
+          "rmse": 0.8202,
+          "wape_pct": 55.95,
+          "bias_pct": 20.97
+        },
+        "auto_ets_damped": {
+          "mae": 0.5844,
+          "rmse": 0.8082,
+          "wape_pct": 55.19,
+          "bias_pct": 21.51
+        },
+        "croston_sba": {
+          "mae": 0.5907,
+          "rmse": 0.8209,
+          "wape_pct": 55.78,
+          "bias_pct": 31.43
+        },
+        "global_panel_l1": {
+          "mae": 0.672,
+          "rmse": 0.9237,
+          "wape_pct": 63.46,
+          "bias_pct": 45.67
+        },
+        "global_panel_l2": {
+          "mae": 0.5846,
+          "rmse": 0.8045,
+          "wape_pct": 55.21,
+          "bias_pct": 21.14
+        },
+        "global_panel_uncensored": {
+          "mae": 0.532,
+          "rmse": 0.7407,
+          "wape_pct": 50.24,
+          "bias_pct": 9.84
+        },
+        "hybrid_panel_auto_ets": {
+          "mae": 0.5989,
+          "rmse": 0.8355,
+          "wape_pct": 56.55,
+          "bias_pct": 34.8
+        }
+      },
+      "block_bootstrap_b3": {
+        "seasonal_naive": {
+          "wape_ci95": [
+            79.9,
+            90.57
+          ],
+          "diff_wape_ci95": [
+            12.83,
+            19.51
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "holt_winters_damped": {
+          "wape_ci95": [
+            68.11,
+            75.59
+          ],
+          "diff_wape_ci95": [
+            1.42,
+            4.2
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "auto_ets_damped": {
+          "wape_ci95": [
+            67.68,
+            74.94
+          ],
+          "diff_wape_ci95": [
+            1.28,
+            3.24
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "croston_sba": {
+          "wape_ci95": [
+            66.37,
+            71.71
+          ],
+          "diff_wape_ci95": [
+            -1.86,
+            1.75
+          ],
+          "diff_p_two_sided": 0.885
+        },
+        "global_panel_l1": {
+          "wape_ci95": [
+            67.98,
+            80.97
+          ],
+          "diff_wape_ci95": [
+            1.67,
+            9.3
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_l2": {
+          "wape_ci95": [
+            68.65,
+            75.89
+          ],
+          "diff_wape_ci95": [
+            1.88,
+            4.71
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_uncensored": {
+          "wape_ci95": [
+            76.58,
+            93.86
+          ],
+          "diff_wape_ci95": [
+            10.25,
+            21.95
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "hybrid_panel_auto_ets": {
+          "wape_ci95": [
+            65.61,
+            72.36
+          ]
+        }
+      },
+      "block_bootstrap_b7": {
+        "seasonal_naive": {
+          "wape_ci95": [
+            79.68,
+            90.71
+          ],
+          "diff_wape_ci95": [
+            12.71,
+            19.31
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "holt_winters_damped": {
+          "wape_ci95": [
+            67.66,
+            75.82
+          ],
+          "diff_wape_ci95": [
+            1.17,
+            4.32
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "auto_ets_damped": {
+          "wape_ci95": [
+            67.43,
+            75.24
+          ],
+          "diff_wape_ci95": [
+            1.3,
+            3.29
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "croston_sba": {
+          "wape_ci95": [
+            66.62,
+            71.69
+          ],
+          "diff_wape_ci95": [
+            -1.02,
+            1.81
+          ],
+          "diff_p_two_sided": 0.498
+        },
+        "global_panel_l1": {
+          "wape_ci95": [
+            67.4,
+            81.56
+          ],
+          "diff_wape_ci95": [
+            1.51,
+            9.38
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_l2": {
+          "wape_ci95": [
+            68.37,
+            76.06
+          ],
+          "diff_wape_ci95": [
+            1.99,
+            4.49
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "global_panel_uncensored": {
+          "wape_ci95": [
+            74.53,
+            96.5
+          ],
+          "diff_wape_ci95": [
+            8.78,
+            24.19
+          ],
+          "diff_p_two_sided": 0.0
+        },
+        "hybrid_panel_auto_ets": {
+          "wape_ci95": [
+            65.54,
+            72.31
+          ]
+        }
+      },
+      "wilcoxon_holm_hybrid_vs_baselines_n100": {
+        "seasonal_naive": 0.0,
+        "global_panel_l1": 5.2e-05,
+        "global_panel_uncensored": 0.000838,
+        "holt_winters_damped": 0.048527,
+        "auto_ets_damped": 0.052672,
+        "global_panel_l2": 0.060734,
+        "croston_sba": 0.60357
+      },
+      "conformal_5w": {
+        "split_cqr_90": {
+          "mean_cov_pct": 90.34,
+          "sd_cov_pct": 3.39,
+          "mean_mpiw": 1.968,
+          "mpiw_pct_of_mean": 237.0,
+          "instock_cov_pct": 86.98
+        },
+        "nexcp_rho95_90": {
+          "mean_cov_pct": 90.4,
+          "sd_cov_pct": 3.73,
+          "mean_mpiw": 1.978,
+          "mpiw_pct_of_mean": 238.2,
+          "instock_cov_pct": 86.98
+        }
+      },
+      "windows": [
+        {
+          "window": "W1",
+          "eval_range": "2024-05-29..2024-06-04",
+          "n_obs": 329,
+          "n_instock": 176,
+          "hybrid_wape_all": 77.73,
+          "ets_wape_all": 80.62,
+          "croston_wape_all": 74.31,
+          "split_cqr_cov_pct": 89.36,
+          "split_cqr_mpiw": 1.815,
+          "nexcp_cov_pct": 89.36,
+          "nexcp_mpiw": 1.815
+        },
+        {
+          "window": "W2",
+          "eval_range": "2024-06-05..2024-06-11",
+          "n_obs": 329,
+          "n_instock": 191,
+          "hybrid_wape_all": 68.01,
+          "ets_wape_all": 70.57,
+          "croston_wape_all": 68.66,
+          "split_cqr_cov_pct": 96.05,
+          "split_cqr_mpiw": 2.143,
+          "nexcp_cov_pct": 96.66,
+          "nexcp_mpiw": 2.204
+        },
+        {
+          "window": "W3",
+          "eval_range": "2024-06-12..2024-06-18",
+          "n_obs": 329,
+          "n_instock": 191,
+          "hybrid_wape_all": 64.8,
+          "ets_wape_all": 67.1,
+          "croston_wape_all": 67.0,
+          "split_cqr_cov_pct": 86.93,
+          "split_cqr_mpiw": 1.794,
+          "nexcp_cov_pct": 86.63,
+          "nexcp_mpiw": 1.785
+        },
+        {
+          "window": "W4",
+          "eval_range": "2024-06-19..2024-06-25",
+          "n_obs": 329,
+          "n_instock": 180,
+          "hybrid_wape_all": 70.3,
+          "ets_wape_all": 70.71,
+          "croston_wape_all": 70.56,
+          "split_cqr_cov_pct": 89.67,
+          "split_cqr_mpiw": 1.963,
+          "nexcp_cov_pct": 89.67,
+          "nexcp_mpiw": 1.963
+        },
+        {
+          "window": "W5",
+          "eval_range": "2024-06-26..2024-07-02",
+          "n_obs": 329,
+          "n_instock": 176,
+          "hybrid_wape_all": 66.5,
+          "ets_wape_all": 69.71,
+          "croston_wape_all": 66.64,
+          "split_cqr_cov_pct": 89.67,
+          "split_cqr_mpiw": 2.123,
+          "nexcp_cov_pct": 89.67,
+          "nexcp_mpiw": 2.123
+        }
+      ]
+    }
+  },
+  "part_2_multisku_closed_loop_inventory": {
+    "high_regular_100": {
+      "fresh_7d_R2_L1": {
+        "observed": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.76,
+              "stockout_day_rate_pct": 13.74,
+              "mean_lost_units_per_series": 171.8,
+              "mean_expired_units_per_series": 11.68,
+              "waste_rate_pct_of_demand": 0.628,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 10.37,
+              "ci95_block_b3": [
+                9.79,
+                10.93
+              ],
+              "cvar10_worst_10_series": 3.34
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.42,
+              "stockout_day_rate_pct": 19.74,
+              "mean_lost_units_per_series": 252.5,
+              "mean_expired_units_per_series": 3.75,
+              "waste_rate_pct_of_demand": 0.202,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.21,
+              "ci95_block_b3": [
+                8.41,
+                9.84
+              ],
+              "cvar10_worst_10_series": 3.44
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.01,
+              "cohens_dz": -0.042,
+              "cliffs_delta": 0.001,
+              "win_series_count": 8
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.16,
+              "cohens_dz": -0.874,
+              "cliffs_delta": -0.166,
+              "win_series_count": 7
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.33,
+              "stockout_day_rate_pct": 20.03,
+              "mean_lost_units_per_series": 254.3,
+              "mean_expired_units_per_series": 1.56,
+              "waste_rate_pct_of_demand": 0.084,
+              "fefo_cap_bind_pct": 7.9
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.23,
+              "ci95_block_b3": [
+                8.41,
+                9.86
+              ],
+              "cvar10_worst_10_series": 3.54
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 92.07,
+              "stockout_day_rate_pct": 12.46,
+              "mean_lost_units_per_series": 147.4,
+              "mean_expired_units_per_series": 2.37,
+              "waste_rate_pct_of_demand": 0.127,
+              "fefo_cap_bind_pct": 0.9
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 10.94,
+              "ci95_block_b3": [
+                10.36,
+                11.44
+              ],
+              "cvar10_worst_10_series": 3.58
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.71,
+              "cohens_dz": 0.738,
+              "cliffs_delta": 0.189,
+              "win_series_count": 84
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.56,
+              "cohens_dz": 0.356,
+              "cliffs_delta": 0.036,
+              "win_series_count": 58
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 92.15,
+              "stockout_day_rate_pct": 12.14,
+              "mean_lost_units_per_series": 145.9,
+              "mean_expired_units_per_series": 1.97,
+              "waste_rate_pct_of_demand": 0.106,
+              "fefo_cap_bind_pct": 0.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 10.97,
+              "ci95_block_b3": [
+                10.4,
+                11.46
+              ],
+              "cvar10_worst_10_series": 3.59
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.74,
+              "cohens_dz": 0.746,
+              "cliffs_delta": 0.194,
+              "win_series_count": 84
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.59,
+              "cohens_dz": 0.369,
+              "cliffs_delta": 0.041,
+              "win_series_count": 60
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 92.29,
+              "stockout_day_rate_pct": 11.83,
+              "mean_lost_units_per_series": 143.4,
+              "mean_expired_units_per_series": 2.03,
+              "waste_rate_pct_of_demand": 0.109,
+              "fefo_cap_bind_pct": 1.5
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.01,
+              "ci95_block_b3": [
+                10.45,
+                11.5
+              ],
+              "cvar10_worst_10_series": 3.65
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.78,
+              "cohens_dz": 0.757,
+              "cliffs_delta": 0.198,
+              "win_series_count": 84
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.63,
+              "cohens_dz": 0.391,
+              "cliffs_delta": 0.046,
+              "win_series_count": 62
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 92.49,
+              "stockout_day_rate_pct": 11.54,
+              "mean_lost_units_per_series": 139.7,
+              "mean_expired_units_per_series": 2.43,
+              "waste_rate_pct_of_demand": 0.131,
+              "fefo_cap_bind_pct": 4.1
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.06,
+              "ci95_block_b3": [
+                10.51,
+                11.55
+              ],
+              "cvar10_worst_10_series": 3.7
+            },
+            "nw_sd_ratio_mean": 1.109,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.83,
+              "cohens_dz": 0.771,
+              "cliffs_delta": 0.207,
+              "win_series_count": 85
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.69,
+              "cohens_dz": 0.425,
+              "cliffs_delta": 0.051,
+              "win_series_count": 62
+            }
+          }
+        },
+        "uncensored_dhat": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.27,
+              "stockout_day_rate_pct": 13.69,
+              "mean_lost_units_per_series": 186.8,
+              "mean_expired_units_per_series": 7.2,
+              "waste_rate_pct_of_demand": 0.336,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 12.22,
+              "ci95_block_b3": [
+                11.45,
+                12.9
+              ],
+              "cvar10_worst_10_series": 4.91
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.55,
+              "stockout_day_rate_pct": 19.2,
+              "mean_lost_units_per_series": 266.5,
+              "mean_expired_units_per_series": 2.14,
+              "waste_rate_pct_of_demand": 0.1,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.03,
+              "ci95_block_b3": [
+                10.13,
+                11.77
+              ],
+              "cvar10_worst_10_series": 4.64
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.01,
+              "cohens_dz": -0.112,
+              "cliffs_delta": -0.002,
+              "win_series_count": 3
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.19,
+              "cohens_dz": -1.145,
+              "cliffs_delta": -0.163,
+              "win_series_count": 4
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.53,
+              "stockout_day_rate_pct": 19.4,
+              "mean_lost_units_per_series": 266.9,
+              "mean_expired_units_per_series": 1.01,
+              "waste_rate_pct_of_demand": 0.047,
+              "fefo_cap_bind_pct": 4.2
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.04,
+              "ci95_block_b3": [
+                10.14,
+                11.78
+              ],
+              "cvar10_worst_10_series": 4.66
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 88.08,
+              "stockout_day_rate_pct": 20.97,
+              "mean_lost_units_per_series": 255.1,
+              "mean_expired_units_per_series": 0.94,
+              "waste_rate_pct_of_demand": 0.044,
+              "fefo_cap_bind_pct": 0.9
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.24,
+              "ci95_block_b3": [
+                10.35,
+                11.94
+              ],
+              "cvar10_worst_10_series": 3.58
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.19,
+              "cohens_dz": 0.11,
+              "cliffs_delta": 0.011,
+              "win_series_count": 46
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.99,
+              "cohens_dz": -0.651,
+              "cliffs_delta": -0.142,
+              "win_series_count": 16
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 88.26,
+              "stockout_day_rate_pct": 20.71,
+              "mean_lost_units_per_series": 251.2,
+              "mean_expired_units_per_series": 0.76,
+              "waste_rate_pct_of_demand": 0.036,
+              "fefo_cap_bind_pct": 0.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.3,
+              "ci95_block_b3": [
+                10.44,
+                11.98
+              ],
+              "cvar10_worst_10_series": 3.66
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.26,
+              "cohens_dz": 0.15,
+              "cliffs_delta": 0.018,
+              "win_series_count": 50
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.92,
+              "cohens_dz": -0.618,
+              "cliffs_delta": -0.134,
+              "win_series_count": 18
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 88.42,
+              "stockout_day_rate_pct": 20.29,
+              "mean_lost_units_per_series": 247.9,
+              "mean_expired_units_per_series": 0.82,
+              "waste_rate_pct_of_demand": 0.038,
+              "fefo_cap_bind_pct": 1.4
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.36,
+              "ci95_block_b3": [
+                10.51,
+                12.03
+              ],
+              "cvar10_worst_10_series": 3.75
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.31,
+              "cohens_dz": 0.18,
+              "cliffs_delta": 0.023,
+              "win_series_count": 50
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.87,
+              "cohens_dz": -0.581,
+              "cliffs_delta": -0.128,
+              "win_series_count": 18
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 88.69,
+              "stockout_day_rate_pct": 19.97,
+              "mean_lost_units_per_series": 241.9,
+              "mean_expired_units_per_series": 0.88,
+              "waste_rate_pct_of_demand": 0.041,
+              "fefo_cap_bind_pct": 5.8
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 11.45,
+              "ci95_block_b3": [
+                10.59,
+                12.13
+              ],
+              "cvar10_worst_10_series": 3.88
+            },
+            "nw_sd_ratio_mean": 1.121,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.41,
+              "cohens_dz": 0.234,
+              "cliffs_delta": 0.037,
+              "win_series_count": 53
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.77,
+              "cohens_dz": -0.53,
+              "cliffs_delta": -0.117,
+              "win_series_count": 19
+            }
+          }
+        }
+      },
+      "chilled_14d_R3_L5": {
+        "observed": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.77,
+              "stockout_day_rate_pct": 10.74,
+              "mean_lost_units_per_series": 171.6,
+              "mean_expired_units_per_series": 11.3,
+              "waste_rate_pct_of_demand": 0.608,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.17,
+              "ci95_block_b3": [
+                8.16,
+                10.29
+              ],
+              "cvar10_worst_10_series": 2.45
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.58,
+              "stockout_day_rate_pct": 15.8,
+              "mean_lost_units_per_series": 249.5,
+              "mean_expired_units_per_series": 3.13,
+              "waste_rate_pct_of_demand": 0.168,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.12,
+              "ci95_block_b3": [
+                6.93,
+                9.41
+              ],
+              "cvar10_worst_10_series": 2.75
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.02,
+              "cohens_dz": 0.067,
+              "cliffs_delta": 0.006,
+              "win_series_count": 16
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.05,
+              "cohens_dz": -0.628,
+              "cliffs_delta": -0.179,
+              "win_series_count": 15
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.43,
+              "stockout_day_rate_pct": 16.2,
+              "mean_lost_units_per_series": 252.4,
+              "mean_expired_units_per_series": 1.95,
+              "waste_rate_pct_of_demand": 0.105,
+              "fefo_cap_bind_pct": 18.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.1,
+              "ci95_block_b3": [
+                6.88,
+                9.38
+              ],
+              "cvar10_worst_10_series": 2.96
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.44,
+              "stockout_day_rate_pct": 11.4,
+              "mean_lost_units_per_series": 159.2,
+              "mean_expired_units_per_series": 0.61,
+              "waste_rate_pct_of_demand": 0.033,
+              "fefo_cap_bind_pct": 0.6
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.56,
+              "ci95_block_b3": [
+                8.54,
+                10.59
+              ],
+              "cvar10_worst_10_series": 3.29
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.46,
+              "cohens_dz": 0.588,
+              "cliffs_delta": 0.178,
+              "win_series_count": 75
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.39,
+              "cohens_dz": 0.206,
+              "cliffs_delta": 0.004,
+              "win_series_count": 48
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.49,
+              "stockout_day_rate_pct": 11.43,
+              "mean_lost_units_per_series": 158.2,
+              "mean_expired_units_per_series": 0.49,
+              "waste_rate_pct_of_demand": 0.026,
+              "fefo_cap_bind_pct": 0.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.58,
+              "ci95_block_b3": [
+                8.56,
+                10.6
+              ],
+              "cvar10_worst_10_series": 3.3
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.48,
+              "cohens_dz": 0.593,
+              "cliffs_delta": 0.177,
+              "win_series_count": 75
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.41,
+              "cohens_dz": 0.214,
+              "cliffs_delta": 0.005,
+              "win_series_count": 48
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.7,
+              "stockout_day_rate_pct": 11.06,
+              "mean_lost_units_per_series": 154.3,
+              "mean_expired_units_per_series": 0.49,
+              "waste_rate_pct_of_demand": 0.026,
+              "fefo_cap_bind_pct": 3.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.64,
+              "ci95_block_b3": [
+                8.63,
+                10.64
+              ],
+              "cvar10_worst_10_series": 3.36
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.54,
+              "cohens_dz": 0.61,
+              "cliffs_delta": 0.185,
+              "win_series_count": 77
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.47,
+              "cohens_dz": 0.243,
+              "cliffs_delta": 0.011,
+              "win_series_count": 48
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.87,
+              "stockout_day_rate_pct": 10.97,
+              "mean_lost_units_per_series": 151.2,
+              "mean_expired_units_per_series": 0.55,
+              "waste_rate_pct_of_demand": 0.03,
+              "fefo_cap_bind_pct": 7.3
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.69,
+              "ci95_block_b3": [
+                8.71,
+                10.67
+              ],
+              "cvar10_worst_10_series": 3.4
+            },
+            "nw_sd_ratio_mean": 1.308,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 1.59,
+              "cohens_dz": 0.625,
+              "cliffs_delta": 0.19,
+              "win_series_count": 79
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.51,
+              "cohens_dz": 0.268,
+              "cliffs_delta": 0.016,
+              "win_series_count": 50
+            }
+          }
+        },
+        "uncensored_dhat": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.72,
+              "stockout_day_rate_pct": 10.11,
+              "mean_lost_units_per_series": 177.2,
+              "mean_expired_units_per_series": 9.22,
+              "waste_rate_pct_of_demand": 0.431,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 10.94,
+              "ci95_block_b3": [
+                9.97,
+                11.97
+              ],
+              "cvar10_worst_10_series": 4.14
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 88.58,
+              "stockout_day_rate_pct": 14.6,
+              "mean_lost_units_per_series": 244.3,
+              "mean_expired_units_per_series": 2.11,
+              "waste_rate_pct_of_demand": 0.099,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 10.04,
+              "ci95_block_b3": [
+                8.97,
+                11.21
+              ],
+              "cvar10_worst_10_series": 4.36
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.06,
+              "cohens_dz": 0.292,
+              "cliffs_delta": 0.011,
+              "win_series_count": 21
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.9,
+              "cohens_dz": -0.663,
+              "cliffs_delta": -0.171,
+              "win_series_count": 17
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 88.36,
+              "stockout_day_rate_pct": 15.14,
+              "mean_lost_units_per_series": 249.1,
+              "mean_expired_units_per_series": 1.5,
+              "waste_rate_pct_of_demand": 0.07,
+              "fefo_cap_bind_pct": 17.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.97,
+              "ci95_block_b3": [
+                8.88,
+                11.17
+              ],
+              "cvar10_worst_10_series": 4.1
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 85.96,
+              "stockout_day_rate_pct": 20.51,
+              "mean_lost_units_per_series": 300.3,
+              "mean_expired_units_per_series": 0.0,
+              "waste_rate_pct_of_demand": 0.0,
+              "fefo_cap_bind_pct": 1.2
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.21,
+              "ci95_block_b3": [
+                7.7,
+                10.73
+              ],
+              "cvar10_worst_10_series": 2.93
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.76,
+              "cohens_dz": -0.402,
+              "cliffs_delta": -0.123,
+              "win_series_count": 28
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.73,
+              "cohens_dz": -0.909,
+              "cliffs_delta": -0.285,
+              "win_series_count": 12
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.03,
+              "stockout_day_rate_pct": 20.4,
+              "mean_lost_units_per_series": 298.9,
+              "mean_expired_units_per_series": 0.0,
+              "waste_rate_pct_of_demand": 0.0,
+              "fefo_cap_bind_pct": 0.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.23,
+              "ci95_block_b3": [
+                7.73,
+                10.75
+              ],
+              "cvar10_worst_10_series": 2.93
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.74,
+              "cohens_dz": -0.393,
+              "cliffs_delta": -0.122,
+              "win_series_count": 28
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.7,
+              "cohens_dz": -0.906,
+              "cliffs_delta": -0.281,
+              "win_series_count": 12
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.27,
+              "stockout_day_rate_pct": 20.0,
+              "mean_lost_units_per_series": 293.8,
+              "mean_expired_units_per_series": 0.0,
+              "waste_rate_pct_of_demand": 0.0,
+              "fefo_cap_bind_pct": 3.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.31,
+              "ci95_block_b3": [
+                7.84,
+                10.8
+              ],
+              "cvar10_worst_10_series": 3.04
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.66,
+              "cohens_dz": -0.347,
+              "cliffs_delta": -0.109,
+              "win_series_count": 29
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.62,
+              "cohens_dz": -0.864,
+              "cliffs_delta": -0.269,
+              "win_series_count": 13
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.31,
+              "stockout_day_rate_pct": 19.94,
+              "mean_lost_units_per_series": 292.9,
+              "mean_expired_units_per_series": 0.0,
+              "waste_rate_pct_of_demand": 0.0,
+              "fefo_cap_bind_pct": 10.2
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 9.33,
+              "ci95_block_b3": [
+                7.84,
+                10.82
+              ],
+              "cvar10_worst_10_series": 3.06
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.65,
+              "cohens_dz": -0.34,
+              "cliffs_delta": -0.106,
+              "win_series_count": 29
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -1.61,
+              "cohens_dz": -0.864,
+              "cliffs_delta": -0.269,
+              "win_series_count": 13
+            }
+          }
+        }
+      },
+      "chilled_14d_severe_delay_L5_p35": {
+        "observed": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.19,
+              "stockout_day_rate_pct": 10.86,
+              "mean_lost_units_per_series": 182.4,
+              "mean_expired_units_per_series": 14.29,
+              "waste_rate_pct_of_demand": 0.768,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.95,
+              "ci95_block_b3": [
+                7.81,
+                10.0
+              ],
+              "cvar10_worst_10_series": 1.66
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.16,
+              "stockout_day_rate_pct": 15.43,
+              "mean_lost_units_per_series": 257.4,
+              "mean_expired_units_per_series": 4.13,
+              "waste_rate_pct_of_demand": 0.222,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 7.98,
+              "ci95_block_b3": [
+                6.55,
+                9.29
+              ],
+              "cvar10_worst_10_series": 2.21
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.32,
+              "cohens_dz": 0.56,
+              "cliffs_delta": 0.059,
+              "win_series_count": 66
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.97,
+              "cohens_dz": -0.549,
+              "cliffs_delta": -0.16,
+              "win_series_count": 16
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.9,
+              "stockout_day_rate_pct": 17.63,
+              "mean_lost_units_per_series": 280.8,
+              "mean_expired_units_per_series": 1.95,
+              "waste_rate_pct_of_demand": 0.105,
+              "fefo_cap_bind_pct": 56.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 7.66,
+              "ci95_block_b3": [
+                6.17,
+                9.04
+              ],
+              "cvar10_worst_10_series": 2.22
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.52,
+              "stockout_day_rate_pct": 15.46,
+              "mean_lost_units_per_series": 232.1,
+              "mean_expired_units_per_series": 0.48,
+              "waste_rate_pct_of_demand": 0.026,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.44,
+              "ci95_block_b3": [
+                7.04,
+                9.71
+              ],
+              "cvar10_worst_10_series": 2.64
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.78,
+              "cohens_dz": 0.373,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.51,
+              "cohens_dz": -0.253,
+              "cliffs_delta": -0.124,
+              "win_series_count": 30
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.52,
+              "stockout_day_rate_pct": 15.46,
+              "mean_lost_units_per_series": 232.1,
+              "mean_expired_units_per_series": 0.48,
+              "waste_rate_pct_of_demand": 0.026,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.44,
+              "ci95_block_b3": [
+                7.04,
+                9.71
+              ],
+              "cvar10_worst_10_series": 2.64
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.78,
+              "cohens_dz": 0.373,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.51,
+              "cohens_dz": -0.253,
+              "cliffs_delta": -0.124,
+              "win_series_count": 30
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.52,
+              "stockout_day_rate_pct": 15.46,
+              "mean_lost_units_per_series": 232.1,
+              "mean_expired_units_per_series": 0.48,
+              "waste_rate_pct_of_demand": 0.026,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.44,
+              "ci95_block_b3": [
+                7.04,
+                9.71
+              ],
+              "cvar10_worst_10_series": 2.64
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.78,
+              "cohens_dz": 0.373,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.51,
+              "cohens_dz": -0.253,
+              "cliffs_delta": -0.124,
+              "win_series_count": 30
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.52,
+              "stockout_day_rate_pct": 15.46,
+              "mean_lost_units_per_series": 232.1,
+              "mean_expired_units_per_series": 0.48,
+              "waste_rate_pct_of_demand": 0.026,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 8.44,
+              "ci95_block_b3": [
+                7.04,
+                9.71
+              ],
+              "cvar10_worst_10_series": 2.64
+            },
+            "nw_sd_ratio_mean": 1.336,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.78,
+              "cohens_dz": 0.373,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.51,
+              "cohens_dz": -0.253,
+              "cliffs_delta": -0.124,
+              "win_series_count": 30
+            }
+          }
+        }
+      }
+    },
+    "mid_regular_100": {
+      "fresh_7d_R2_L1": {
+        "observed": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.5,
+              "stockout_day_rate_pct": 10.91,
+              "mean_lost_units_per_series": 67.0,
+              "mean_expired_units_per_series": 17.83,
+              "waste_rate_pct_of_demand": 2.526,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.66,
+              "ci95_block_b3": [
+                3.34,
+                4.0
+              ],
+              "cvar10_worst_10_series": -1.05
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 85.2,
+              "stockout_day_rate_pct": 17.57,
+              "mean_lost_units_per_series": 104.4,
+              "mean_expired_units_per_series": 9.27,
+              "waste_rate_pct_of_demand": 1.314,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.21,
+              "ci95_block_b3": [
+                2.89,
+                3.53
+              ],
+              "cvar10_worst_10_series": -0.42
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.01,
+              "cohens_dz": -0.029,
+              "cliffs_delta": 0.004,
+              "win_series_count": 11
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.45,
+              "cohens_dz": -0.566,
+              "cliffs_delta": -0.122,
+              "win_series_count": 16
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.89,
+              "stockout_day_rate_pct": 18.2,
+              "mean_lost_units_per_series": 106.6,
+              "mean_expired_units_per_series": 6.93,
+              "waste_rate_pct_of_demand": 0.982,
+              "fefo_cap_bind_pct": 11.4
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.22,
+              "ci95_block_b3": [
+                2.89,
+                3.53
+              ],
+              "cvar10_worst_10_series": -0.25
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.5,
+              "stockout_day_rate_pct": 12.77,
+              "mean_lost_units_per_series": 67.0,
+              "mean_expired_units_per_series": 7.33,
+              "waste_rate_pct_of_demand": 1.039,
+              "fefo_cap_bind_pct": 7.9
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.85,
+              "ci95_block_b3": [
+                3.55,
+                4.14
+              ],
+              "cvar10_worst_10_series": 0.06
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.63,
+              "cohens_dz": 0.562,
+              "cliffs_delta": 0.121,
+              "win_series_count": 79
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.19,
+              "cohens_dz": 0.228,
+              "cliffs_delta": -0.007,
+              "win_series_count": 48
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.39,
+              "stockout_day_rate_pct": 12.86,
+              "mean_lost_units_per_series": 67.8,
+              "mean_expired_units_per_series": 7.05,
+              "waste_rate_pct_of_demand": 0.999,
+              "fefo_cap_bind_pct": 10.6
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.85,
+              "ci95_block_b3": [
+                3.54,
+                4.13
+              ],
+              "cvar10_worst_10_series": 0.07
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.62,
+              "cohens_dz": 0.569,
+              "cliffs_delta": 0.123,
+              "win_series_count": 80
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.18,
+              "cohens_dz": 0.222,
+              "cliffs_delta": -0.007,
+              "win_series_count": 48
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.58,
+              "stockout_day_rate_pct": 12.49,
+              "mean_lost_units_per_series": 66.5,
+              "mean_expired_units_per_series": 7.24,
+              "waste_rate_pct_of_demand": 1.026,
+              "fefo_cap_bind_pct": 12.9
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.86,
+              "ci95_block_b3": [
+                3.56,
+                4.14
+              ],
+              "cvar10_worst_10_series": 0.06
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.64,
+              "cohens_dz": 0.579,
+              "cliffs_delta": 0.126,
+              "win_series_count": 80
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.2,
+              "cohens_dz": 0.244,
+              "cliffs_delta": -0.001,
+              "win_series_count": 49
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.26,
+              "stockout_day_rate_pct": 11.4,
+              "mean_lost_units_per_series": 61.7,
+              "mean_expired_units_per_series": 7.4,
+              "waste_rate_pct_of_demand": 1.049,
+              "fefo_cap_bind_pct": 19.5
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.94,
+              "ci95_block_b3": [
+                3.64,
+                4.23
+              ],
+              "cvar10_worst_10_series": 0.07
+            },
+            "nw_sd_ratio_mean": 1.136,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.72,
+              "cohens_dz": 0.61,
+              "cliffs_delta": 0.136,
+              "win_series_count": 81
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.28,
+              "cohens_dz": 0.324,
+              "cliffs_delta": 0.014,
+              "win_series_count": 54
+            }
+          }
+        },
+        "uncensored_dhat": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.28,
+              "stockout_day_rate_pct": 11.03,
+              "mean_lost_units_per_series": 72.0,
+              "mean_expired_units_per_series": 6.67,
+              "waste_rate_pct_of_demand": 0.808,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.64,
+              "ci95_block_b3": [
+                4.36,
+                4.94
+              ],
+              "cvar10_worst_10_series": 1.07
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.1,
+              "stockout_day_rate_pct": 17.37,
+              "mean_lost_units_per_series": 106.5,
+              "mean_expired_units_per_series": 2.82,
+              "waste_rate_pct_of_demand": 0.342,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.16,
+              "ci95_block_b3": [
+                3.82,
+                4.46
+              ],
+              "cvar10_worst_10_series": 1.14
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.02,
+              "cohens_dz": 0.204,
+              "cliffs_delta": 0.003,
+              "win_series_count": 9
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.49,
+              "cohens_dz": -0.688,
+              "cliffs_delta": -0.136,
+              "win_series_count": 9
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.93,
+              "stockout_day_rate_pct": 17.6,
+              "mean_lost_units_per_series": 107.9,
+              "mean_expired_units_per_series": 2.42,
+              "waste_rate_pct_of_demand": 0.293,
+              "fefo_cap_bind_pct": 9.4
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.14,
+              "ci95_block_b3": [
+                3.8,
+                4.44
+              ],
+              "cvar10_worst_10_series": 1.12
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 85.96,
+              "stockout_day_rate_pct": 20.74,
+              "mean_lost_units_per_series": 115.9,
+              "mean_expired_units_per_series": 1.7,
+              "waste_rate_pct_of_demand": 0.206,
+              "fefo_cap_bind_pct": 7.1
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.03,
+              "ci95_block_b3": [
+                3.66,
+                4.35
+              ],
+              "cvar10_worst_10_series": 0.5
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.12,
+              "cohens_dz": -0.08,
+              "cliffs_delta": -0.068,
+              "win_series_count": 41
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.62,
+              "cohens_dz": -0.475,
+              "cliffs_delta": -0.194,
+              "win_series_count": 19
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.18,
+              "stockout_day_rate_pct": 20.23,
+              "mean_lost_units_per_series": 114.1,
+              "mean_expired_units_per_series": 1.62,
+              "waste_rate_pct_of_demand": 0.196,
+              "fefo_cap_bind_pct": 10.6
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.06,
+              "ci95_block_b3": [
+                3.68,
+                4.39
+              ],
+              "cvar10_worst_10_series": 0.51
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.08,
+              "cohens_dz": -0.059,
+              "cliffs_delta": -0.055,
+              "win_series_count": 48
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.59,
+              "cohens_dz": -0.452,
+              "cliffs_delta": -0.185,
+              "win_series_count": 19
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.41,
+              "stockout_day_rate_pct": 19.77,
+              "mean_lost_units_per_series": 112.2,
+              "mean_expired_units_per_series": 1.62,
+              "waste_rate_pct_of_demand": 0.196,
+              "fefo_cap_bind_pct": 12.9
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.09,
+              "ci95_block_b3": [
+                3.72,
+                4.41
+              ],
+              "cvar10_worst_10_series": 0.51
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.05,
+              "cohens_dz": -0.037,
+              "cliffs_delta": -0.048,
+              "win_series_count": 48
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.56,
+              "cohens_dz": -0.427,
+              "cliffs_delta": -0.178,
+              "win_series_count": 20
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.84,
+              "stockout_day_rate_pct": 19.23,
+              "mean_lost_units_per_series": 108.6,
+              "mean_expired_units_per_series": 1.76,
+              "waste_rate_pct_of_demand": 0.213,
+              "fefo_cap_bind_pct": 18.4
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.14,
+              "ci95_block_b3": [
+                3.78,
+                4.48
+              ],
+              "cvar10_worst_10_series": 0.52
+            },
+            "nw_sd_ratio_mean": 1.148,
+            "q_star": 0.6595,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.0,
+              "cohens_dz": 0.0,
+              "cliffs_delta": -0.038,
+              "win_series_count": 49
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.5,
+              "cohens_dz": -0.379,
+              "cliffs_delta": -0.164,
+              "win_series_count": 26
+            }
+          }
+        }
+      },
+      "chilled_14d_R3_L5": {
+        "observed": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.8,
+              "stockout_day_rate_pct": 9.06,
+              "mean_lost_units_per_series": 65.0,
+              "mean_expired_units_per_series": 13.97,
+              "waste_rate_pct_of_demand": 1.979,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.3,
+              "ci95_block_b3": [
+                2.91,
+                3.77
+              ],
+              "cvar10_worst_10_series": -0.85
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 85.16,
+              "stockout_day_rate_pct": 14.74,
+              "mean_lost_units_per_series": 104.7,
+              "mean_expired_units_per_series": 9.1,
+              "waste_rate_pct_of_demand": 1.289,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 2.78,
+              "ci95_block_b3": [
+                2.36,
+                3.34
+              ],
+              "cvar10_worst_10_series": -0.72
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.04,
+              "cohens_dz": 0.172,
+              "cliffs_delta": 0.01,
+              "win_series_count": 22
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.52,
+              "cohens_dz": -0.633,
+              "cliffs_delta": -0.145,
+              "win_series_count": 22
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.46,
+              "stockout_day_rate_pct": 15.8,
+              "mean_lost_units_per_series": 109.7,
+              "mean_expired_units_per_series": 7.11,
+              "waste_rate_pct_of_demand": 1.007,
+              "fefo_cap_bind_pct": 25.4
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 2.74,
+              "ci95_block_b3": [
+                2.31,
+                3.31
+              ],
+              "cvar10_worst_10_series": -0.77
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.06,
+              "stockout_day_rate_pct": 11.8,
+              "mean_lost_units_per_series": 70.1,
+              "mean_expired_units_per_series": 6.16,
+              "waste_rate_pct_of_demand": 0.873,
+              "fefo_cap_bind_pct": 8.2
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.37,
+              "ci95_block_b3": [
+                2.94,
+                3.84
+              ],
+              "cvar10_worst_10_series": -0.3
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.63,
+              "cohens_dz": 0.46,
+              "cliffs_delta": 0.136,
+              "win_series_count": 69
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.07,
+              "cohens_dz": 0.072,
+              "cliffs_delta": -0.017,
+              "win_series_count": 45
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.0,
+              "stockout_day_rate_pct": 11.89,
+              "mean_lost_units_per_series": 70.6,
+              "mean_expired_units_per_series": 6.1,
+              "waste_rate_pct_of_demand": 0.864,
+              "fefo_cap_bind_pct": 10.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.36,
+              "ci95_block_b3": [
+                2.93,
+                3.83
+              ],
+              "cvar10_worst_10_series": -0.28
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.62,
+              "cohens_dz": 0.463,
+              "cliffs_delta": 0.136,
+              "win_series_count": 70
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.06,
+              "cohens_dz": 0.066,
+              "cliffs_delta": -0.017,
+              "win_series_count": 45
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.28,
+              "stockout_day_rate_pct": 11.63,
+              "mean_lost_units_per_series": 68.6,
+              "mean_expired_units_per_series": 6.1,
+              "waste_rate_pct_of_demand": 0.864,
+              "fefo_cap_bind_pct": 18.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.39,
+              "ci95_block_b3": [
+                2.97,
+                3.86
+              ],
+              "cvar10_worst_10_series": -0.28
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.65,
+              "cohens_dz": 0.477,
+              "cliffs_delta": 0.144,
+              "win_series_count": 72
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.09,
+              "cohens_dz": 0.098,
+              "cliffs_delta": -0.009,
+              "win_series_count": 46
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.63,
+              "stockout_day_rate_pct": 11.2,
+              "mean_lost_units_per_series": 66.2,
+              "mean_expired_units_per_series": 6.22,
+              "waste_rate_pct_of_demand": 0.881,
+              "fefo_cap_bind_pct": 33.5
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.43,
+              "ci95_block_b3": [
+                3.01,
+                3.88
+              ],
+              "cvar10_worst_10_series": -0.29
+            },
+            "nw_sd_ratio_mean": 1.361,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.69,
+              "cohens_dz": 0.49,
+              "cliffs_delta": 0.152,
+              "win_series_count": 72
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": 0.13,
+              "cohens_dz": 0.134,
+              "cliffs_delta": -0.001,
+              "win_series_count": 47
+            }
+          }
+        },
+        "uncensored_dhat": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 91.78,
+              "stockout_day_rate_pct": 8.31,
+              "mean_lost_units_per_series": 67.9,
+              "mean_expired_units_per_series": 4.17,
+              "waste_rate_pct_of_demand": 0.505,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 4.21,
+              "ci95_block_b3": [
+                3.93,
+                4.63
+              ],
+              "cvar10_worst_10_series": 0.88
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.86,
+              "stockout_day_rate_pct": 13.17,
+              "mean_lost_units_per_series": 100.2,
+              "mean_expired_units_per_series": 2.31,
+              "waste_rate_pct_of_demand": 0.28,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.75,
+              "ci95_block_b3": [
+                3.38,
+                4.26
+              ],
+              "cvar10_worst_10_series": 0.68
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.06,
+              "cohens_dz": 0.39,
+              "cliffs_delta": 0.017,
+              "win_series_count": 23
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.46,
+              "cohens_dz": -0.667,
+              "cliffs_delta": -0.14,
+              "win_series_count": 17
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 87.33,
+              "stockout_day_rate_pct": 14.14,
+              "mean_lost_units_per_series": 104.6,
+              "mean_expired_units_per_series": 2.08,
+              "waste_rate_pct_of_demand": 0.252,
+              "fefo_cap_bind_pct": 24.6
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.69,
+              "ci95_block_b3": [
+                3.29,
+                4.21
+              ],
+              "cvar10_worst_10_series": 0.65
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.29,
+              "stockout_day_rate_pct": 19.63,
+              "mean_lost_units_per_series": 129.7,
+              "mean_expired_units_per_series": 1.72,
+              "waste_rate_pct_of_demand": 0.208,
+              "fefo_cap_bind_pct": 6.8
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.31,
+              "ci95_block_b3": [
+                2.77,
+                3.92
+              ],
+              "cvar10_worst_10_series": 0.01
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.38,
+              "cohens_dz": -0.247,
+              "cliffs_delta": -0.144,
+              "win_series_count": 27
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.91,
+              "cohens_dz": -0.667,
+              "cliffs_delta": -0.278,
+              "win_series_count": 16
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.35,
+              "stockout_day_rate_pct": 19.29,
+              "mean_lost_units_per_series": 129.1,
+              "mean_expired_units_per_series": 1.72,
+              "waste_rate_pct_of_demand": 0.208,
+              "fefo_cap_bind_pct": 10.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.31,
+              "ci95_block_b3": [
+                2.78,
+                3.93
+              ],
+              "cvar10_worst_10_series": 0.02
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.37,
+              "cohens_dz": -0.243,
+              "cliffs_delta": -0.141,
+              "win_series_count": 27
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.9,
+              "cohens_dz": -0.665,
+              "cliffs_delta": -0.275,
+              "win_series_count": 17
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.65,
+              "stockout_day_rate_pct": 18.83,
+              "mean_lost_units_per_series": 126.7,
+              "mean_expired_units_per_series": 1.72,
+              "waste_rate_pct_of_demand": 0.208,
+              "fefo_cap_bind_pct": 20.8
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.35,
+              "ci95_block_b3": [
+                2.82,
+                3.95
+              ],
+              "cvar10_worst_10_series": 0.04
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.33,
+              "cohens_dz": -0.216,
+              "cliffs_delta": -0.131,
+              "win_series_count": 29
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.86,
+              "cohens_dz": -0.632,
+              "cliffs_delta": -0.263,
+              "win_series_count": 17
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.81,
+              "stockout_day_rate_pct": 18.71,
+              "mean_lost_units_per_series": 125.4,
+              "mean_expired_units_per_series": 1.72,
+              "waste_rate_pct_of_demand": 0.208,
+              "fefo_cap_bind_pct": 34.7
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.37,
+              "ci95_block_b3": [
+                2.85,
+                3.97
+              ],
+              "cvar10_worst_10_series": 0.04
+            },
+            "nw_sd_ratio_mean": 1.419,
+            "q_star": 0.5887,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": -0.31,
+              "cohens_dz": -0.202,
+              "cliffs_delta": -0.127,
+              "win_series_count": 29
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.84,
+              "cohens_dz": -0.615,
+              "cliffs_delta": -0.259,
+              "win_series_count": 19
+            }
+          }
+        }
+      },
+      "chilled_14d_severe_delay_L5_p35": {
+        "observed": {
+          "base_stock_q85_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 90.56,
+              "stockout_day_rate_pct": 9.09,
+              "mean_lost_units_per_series": 66.6,
+              "mean_expired_units_per_series": 15.9,
+              "waste_rate_pct_of_demand": 2.253,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.24,
+              "ci95_block_b3": [
+                2.85,
+                3.67
+              ],
+              "cvar10_worst_10_series": -1.31
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707
+          },
+          "base_stock_qstar_nocap": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 84.88,
+              "stockout_day_rate_pct": 15.4,
+              "mean_lost_units_per_series": 106.7,
+              "mean_expired_units_per_series": 9.98,
+              "waste_rate_pct_of_demand": 1.414,
+              "fefo_cap_bind_pct": 0.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 2.73,
+              "ci95_block_b3": [
+                2.21,
+                3.29
+              ],
+              "cvar10_worst_10_series": -0.98
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.14,
+              "cohens_dz": 0.4,
+              "cliffs_delta": 0.048,
+              "win_series_count": 56
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.51,
+              "cohens_dz": -0.541,
+              "cliffs_delta": -0.132,
+              "win_series_count": 24
+            }
+          },
+          "base_stock_qstar_fefo": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 83.1,
+              "stockout_day_rate_pct": 17.57,
+              "mean_lost_units_per_series": 119.2,
+              "mean_expired_units_per_series": 7.28,
+              "waste_rate_pct_of_demand": 1.032,
+              "fefo_cap_bind_pct": 57.2
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 2.59,
+              "ci95_block_b3": [
+                2.06,
+                3.17
+              ],
+              "cvar10_worst_10_series": -0.94
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707
+          },
+          "panel_ets_nv_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.77,
+              "stockout_day_rate_pct": 15.2,
+              "mean_lost_units_per_series": 93.4,
+              "mean_expired_units_per_series": 5.67,
+              "waste_rate_pct_of_demand": 0.803,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.02,
+              "ci95_block_b3": [
+                2.53,
+                3.51
+              ],
+              "cvar10_worst_10_series": -0.37
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.43,
+              "cohens_dz": 0.347,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.22,
+              "cohens_dz": -0.235,
+              "cliffs_delta": -0.098,
+              "win_series_count": 28
+            }
+          },
+          "panel_ets_cqr_fefo_iid": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.77,
+              "stockout_day_rate_pct": 15.2,
+              "mean_lost_units_per_series": 93.4,
+              "mean_expired_units_per_series": 5.67,
+              "waste_rate_pct_of_demand": 0.803,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.02,
+              "ci95_block_b3": [
+                2.53,
+                3.51
+              ],
+              "cvar10_worst_10_series": -0.37
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.43,
+              "cohens_dz": 0.347,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.22,
+              "cohens_dz": -0.235,
+              "cliffs_delta": -0.098,
+              "win_series_count": 28
+            }
+          },
+          "panel_ets_cqr_fefo_newey_west": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.77,
+              "stockout_day_rate_pct": 15.2,
+              "mean_lost_units_per_series": 93.4,
+              "mean_expired_units_per_series": 5.67,
+              "waste_rate_pct_of_demand": 0.803,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.02,
+              "ci95_block_b3": [
+                2.53,
+                3.51
+              ],
+              "cvar10_worst_10_series": -0.37
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.43,
+              "cohens_dz": 0.347,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.22,
+              "cohens_dz": -0.235,
+              "cliffs_delta": -0.098,
+              "win_series_count": 28
+            }
+          },
+          "panel_ets_cqr_fefo_block_var": {
+            "operational_kpis": {
+              "unit_fill_rate_pct": 86.77,
+              "stockout_day_rate_pct": 15.2,
+              "mean_lost_units_per_series": 93.4,
+              "mean_expired_units_per_series": 5.67,
+              "waste_rate_pct_of_demand": 0.803,
+              "fefo_cap_bind_pct": 100.0
+            },
+            "simulated_economics_m_vnd": {
+              "mean_profit_per_series": 3.02,
+              "ci95_block_b3": [
+                2.53,
+                3.51
+              ],
+              "cvar10_worst_10_series": -0.37
+            },
+            "nw_sd_ratio_mean": 1.39,
+            "q_star": 0.5707,
+            "paired_vs_base_stock_qstar_fefo": {
+              "mean_diff_m_vnd": 0.43,
+              "cohens_dz": 0.347,
+              "cliffs_delta": 0.096,
+              "win_series_count": 62
+            },
+            "paired_vs_base_stock_q85_nocap": {
+              "mean_diff_m_vnd": -0.22,
+              "cohens_dz": -0.235,
+              "cliffs_delta": -0.098,
+              "win_series_count": 28
+            }
+          }
+        }
+      }
+    }
+  }
+}

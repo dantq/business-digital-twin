@@ -229,7 +229,7 @@ for (const [id] of tabList) {
   if (isoLeaks.length) audit.issues.push(`tab:${id}: raw ISO dates in visible text: ${isoLeaks.slice(0, 5).join(',')}`);
 }
 
-// Role switcher, PII masking & What-If sensitivity checks
+// Presentation perspective switcher & What-If sensitivity checks (V13: no client-side PII toggle)
 for (const role of ['cfo', 'supply', 'store_mgr', 'ceo']) {
   sandbox.setExecRole(role);
   for (const [id] of tabList) {
@@ -237,10 +237,8 @@ for (const role of ['cfo', 'supply', 'store_mgr', 'ceo']) {
     checkHtml(`role:${role}:tab:${id}`, elems['#content'].innerHTML);
   }
 }
-sandbox.setExecRole('cfo'); // auto-enables PII mask
-sandbox.navigate('customers');
-if (D_live.customers?.length && D_live.customers[0].name && elems['#content'].innerHTML.includes(`>${D_live.customers[0].name}<`)) {
-  audit.issues.push('PII masking failed to mask customer name in CFO role');
+if (elems['#content'].innerHTML.includes('id="pii-btn"')) {
+  audit.issues.push('Unexpected client-side PII toggle (#pii-btn) found in V13 UI');
 }
 sandbox.setExecRole('ceo');
 sandbox.navigate('forecast');

@@ -139,12 +139,12 @@ def _build_inventory_item(replenishment):
 
     total_suggested_count = len(enriched)
     total_po_value = sum(float(item[0].get('estimated_po_cost') or 0) for item in enriched)
-    has_nv_active = any(item[0].get('policy_mode') == 'Newsvendor + Trần FEFO' for item in enriched)
+    has_nv_active = any(item[0].get('policy_mode') in ('PPO-FEFO (Học tăng cường)', 'Newsvendor + Trần FEFO') for item in enriched)
     po_note = f', ngân sách PO ước tính {_fmt_vnd_compact(total_po_value)}' if total_po_value > 0 else ''
     policy_desc = (
-        'theo mô hình Newsvendor có trần hạn dùng FEFO (tối đa 65% vòng đời, đã trừ tồn cận hạn)'
+        'theo tác nhân Học tăng cường PPO-FEFO có trần hạn dùng (tối đa 65% vòng đời, đã trừ tồn cận hạn)'
         if has_nv_active else
-        'theo mô hình Newsvendor giới hạn hạn dùng, mặc định an toàn 21 ngày'
+        'theo mô hình PPO-FEFO giới hạn hạn dùng, mặc định an toàn 21 ngày'
     )
     if stockout_no_incoming_count > 0:
         inv_severity = 'critical'
@@ -178,7 +178,7 @@ def _build_inventory_item(replenishment):
         )
     else:
         inventory_summary = (
-            'Không có lượng bổ sung dương theo mô hình Newsvendor giới hạn hạn dùng '
+            'Không có lượng bổ sung dương theo chính sách PPO-FEFO giới hạn hạn dùng '
             '(mặc định an toàn 21 ngày) trong snapshot này; vẫn cần đối chiếu nhu cầu và lead time.'
         )
 

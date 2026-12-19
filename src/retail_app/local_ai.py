@@ -13,8 +13,11 @@ _DIRECT_OPENER=build_opener(ProxyHandler({}))
 def chat(messages,structured=False):
     if not OLLAMA_CIRCUIT.allow_request():
         raise OSError('Ollama circuit breaker OPEN: failing over immediately')
+    num_ctx=max(512,int(os.getenv('RETAIL_AI_NUM_CTX','2048')))
+    num_predict=max(128,int(os.getenv('RETAIL_AI_NUM_PREDICT','512')))
+    num_gpu=max(0,int(os.getenv('RETAIL_OLLAMA_NUM_GPU','18')))
     payload=dict(model=os.environ['RETAIL_AI_MODEL'],messages=messages,stream=False,keep_alive='30m',
-                 options={'temperature':0,'num_predict':640,'repeat_penalty':1.1})
+                 options={'temperature':0,'num_ctx':num_ctx,'num_predict':num_predict,'num_gpu':num_gpu,'repeat_penalty':1.1})
     if structured:payload['format']='json'
     req=Request('http://127.0.0.1:11434/api/chat',data=json.dumps(payload).encode(),
                 headers={'Content-Type':'application/json'})

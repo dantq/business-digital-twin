@@ -4,8 +4,8 @@
   "failed_count": 0,
   "pass_rate_pct": 100.0,
   "latency_ms": {
-    "p50": 181.2,
-    "p95": 2563.0
+    "p50": 534.2,
+    "p95": 7851.8
   },
   "by_group": {
     "AssistantTools": {

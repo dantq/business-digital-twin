@@ -1,0 +1,951 @@
+{
+  "generated_at": "2026-12-10T14:55:12.617924+00:00",
+  "release_tag": "thesis-v12-final-2026-12-10",
+  "part_1a_real_demand_obs_vs_uncensored_and_newey_west": {
+    "eval_stockout_days_of_1750": 755,
+    "regimes": {
+      "observed_sales_35d__fresh_7d_L1_R2": {
+        "base_stock_qstar_fefo": {
+          "profit_mean_m_vnd": 50.07,
+          "fill_rate_pct": 91.51,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.346
+        },
+        "panel_ets_nv_fefo_iid": {
+          "profit_mean_m_vnd": 59.17,
+          "fill_rate_pct": 97.57,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.346,
+          "delta_vs_qstar_bs_m_vnd": 9.1,
+          "cohens_dz_vs_qstar_bs": 1.297,
+          "wins_vs_qstar_bs_of_50": 49
+        },
+        "panel_ets_cqr_fefo_iid": {
+          "profit_mean_m_vnd": 59.63,
+          "fill_rate_pct": 97.91,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.346,
+          "delta_vs_qstar_bs_m_vnd": 9.57,
+          "cohens_dz_vs_qstar_bs": 1.375,
+          "wins_vs_qstar_bs_of_50": 50
+        },
+        "panel_ets_cqr_fefo_newey_west": {
+          "profit_mean_m_vnd": 60.42,
+          "fill_rate_pct": 98.45,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.346,
+          "delta_vs_qstar_bs_m_vnd": 10.36,
+          "cohens_dz_vs_qstar_bs": 1.445,
+          "wins_vs_qstar_bs_of_50": 50,
+          "delta_vs_iid_m_vnd": 0.789
+        },
+        "panel_ets_cqr_fefo_block_var": {
+          "profit_mean_m_vnd": 61.66,
+          "fill_rate_pct": 99.27,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.346,
+          "delta_vs_qstar_bs_m_vnd": 11.59,
+          "cohens_dz_vs_qstar_bs": 1.47,
+          "wins_vs_qstar_bs_of_50": 50,
+          "delta_vs_iid_m_vnd": 2.027
+        }
+      },
+      "observed_sales_35d__chilled_14d_L5_Rauto3": {
+        "base_stock_qstar_fefo": {
+          "profit_mean_m_vnd": 37.46,
+          "fill_rate_pct": 82.92,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 2.001
+        },
+        "panel_ets_nv_fefo_iid": {
+          "profit_mean_m_vnd": 52.01,
+          "fill_rate_pct": 92.78,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 2.001,
+          "delta_vs_qstar_bs_m_vnd": 14.55,
+          "cohens_dz_vs_qstar_bs": 1.396,
+          "wins_vs_qstar_bs_of_50": 49
+        },
+        "panel_ets_cqr_fefo_iid": {
+          "profit_mean_m_vnd": 52.11,
+          "fill_rate_pct": 92.85,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 2.001,
+          "delta_vs_qstar_bs_m_vnd": 14.65,
+          "cohens_dz_vs_qstar_bs": 1.407,
+          "wins_vs_qstar_bs_of_50": 49
+        },
+        "panel_ets_cqr_fefo_newey_west": {
+          "profit_mean_m_vnd": 52.67,
+          "fill_rate_pct": 93.24,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 1.7,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 2.001,
+          "delta_vs_qstar_bs_m_vnd": 15.22,
+          "cohens_dz_vs_qstar_bs": 1.442,
+          "wins_vs_qstar_bs_of_50": 49,
+          "delta_vs_iid_m_vnd": 0.561
+        },
+        "panel_ets_cqr_fefo_block_var": {
+          "profit_mean_m_vnd": 53.57,
+          "fill_rate_pct": 93.84,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 23.7,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 2.001,
+          "delta_vs_qstar_bs_m_vnd": 16.11,
+          "cohens_dz_vs_qstar_bs": 1.492,
+          "wins_vs_qstar_bs_of_50": 50,
+          "delta_vs_iid_m_vnd": 1.454
+        }
+      },
+      "uncensored_demand_Dhat_35d__fresh_7d_L1_R2": {
+        "base_stock_qstar_fefo": {
+          "profit_mean_m_vnd": 58.17,
+          "fill_rate_pct": 93.57,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.336
+        },
+        "panel_ets_nv_fefo_iid": {
+          "profit_mean_m_vnd": 58.87,
+          "fill_rate_pct": 94.15,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.336,
+          "delta_vs_qstar_bs_m_vnd": 0.7,
+          "cohens_dz_vs_qstar_bs": 0.14,
+          "wins_vs_qstar_bs_of_50": 29
+        },
+        "panel_ets_cqr_fefo_iid": {
+          "profit_mean_m_vnd": 59.62,
+          "fill_rate_pct": 94.65,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.336,
+          "delta_vs_qstar_bs_m_vnd": 1.45,
+          "cohens_dz_vs_qstar_bs": 0.296,
+          "wins_vs_qstar_bs_of_50": 30
+        },
+        "panel_ets_cqr_fefo_newey_west": {
+          "profit_mean_m_vnd": 60.7,
+          "fill_rate_pct": 95.31,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.336,
+          "delta_vs_qstar_bs_m_vnd": 2.53,
+          "cohens_dz_vs_qstar_bs": 0.55,
+          "wins_vs_qstar_bs_of_50": 38,
+          "delta_vs_iid_m_vnd": 1.077
+        },
+        "panel_ets_cqr_fefo_block_var": {
+          "profit_mean_m_vnd": 63.6,
+          "fill_rate_pct": 96.88,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.6766,
+          "mean_nw_sd_ratio": 1.336,
+          "delta_vs_qstar_bs_m_vnd": 5.42,
+          "cohens_dz_vs_qstar_bs": 1.225,
+          "wins_vs_qstar_bs_of_50": 45,
+          "delta_vs_iid_m_vnd": 3.973
+        }
+      },
+      "uncensored_demand_Dhat_35d__chilled_14d_L5_Rauto3": {
+        "base_stock_qstar_fefo": {
+          "profit_mean_m_vnd": 46.05,
+          "fill_rate_pct": 86.05,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 1.981
+        },
+        "panel_ets_nv_fefo_iid": {
+          "profit_mean_m_vnd": 50.31,
+          "fill_rate_pct": 88.82,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 1.981,
+          "delta_vs_qstar_bs_m_vnd": 4.26,
+          "cohens_dz_vs_qstar_bs": 0.742,
+          "wins_vs_qstar_bs_of_50": 39
+        },
+        "panel_ets_cqr_fefo_iid": {
+          "profit_mean_m_vnd": 50.45,
+          "fill_rate_pct": 88.92,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 1.981,
+          "delta_vs_qstar_bs_m_vnd": 4.39,
+          "cohens_dz_vs_qstar_bs": 0.771,
+          "wins_vs_qstar_bs_of_50": 39
+        },
+        "panel_ets_cqr_fefo_newey_west": {
+          "profit_mean_m_vnd": 51.25,
+          "fill_rate_pct": 89.42,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 1.7,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 1.981,
+          "delta_vs_qstar_bs_m_vnd": 5.19,
+          "cohens_dz_vs_qstar_bs": 0.927,
+          "wins_vs_qstar_bs_of_50": 43,
+          "delta_vs_iid_m_vnd": 0.799
+        },
+        "panel_ets_cqr_fefo_block_var": {
+          "profit_mean_m_vnd": 52.26,
+          "fill_rate_pct": 89.99,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 29.5,
+          "q_star": 0.5993,
+          "mean_nw_sd_ratio": 1.981,
+          "delta_vs_qstar_bs_m_vnd": 6.2,
+          "cohens_dz_vs_qstar_bs": 1.06,
+          "wins_vs_qstar_bs_of_50": 46,
+          "delta_vs_iid_m_vnd": 1.809
+        }
+      }
+    }
+  },
+  "part_1b_30seed_fair_qstar_basestock": {
+    "baseline": {
+      "nv_fefo_r7": {
+        "profit_mean_m_vnd": 421.24,
+        "profit_sd_m_vnd": 33.42,
+        "expired_mean_units": 174.8,
+        "service_level_pct": 99.47
+      },
+      "bs_qstar_nocap": {
+        "profit_mean_m_vnd": 420.91,
+        "profit_sd_m_vnd": 19.12,
+        "expired_mean_units": 102.0,
+        "service_level_pct": 99.56,
+        "nv_minus_mode_m_vnd": 0.33,
+        "nv_cohens_dz": 0.01,
+        "nv_wins_of_30": 19
+      },
+      "bs_qstar_fefo_cap": {
+        "profit_mean_m_vnd": 418.6,
+        "profit_sd_m_vnd": 18.3,
+        "expired_mean_units": 76.8,
+        "service_level_pct": 99.36,
+        "nv_minus_mode_m_vnd": 2.64,
+        "nv_cohens_dz": 0.1,
+        "nv_wins_of_30": 19
+      },
+      "bs_fixed85_nocap": {
+        "profit_mean_m_vnd": 415.79,
+        "profit_sd_m_vnd": 20.59,
+        "expired_mean_units": 269.7,
+        "service_level_pct": 99.65,
+        "nv_minus_mode_m_vnd": 5.44,
+        "nv_cohens_dz": 0.2,
+        "nv_wins_of_30": 19
+      }
+    },
+    "demand_surge": {
+      "nv_fefo_r7": {
+        "profit_mean_m_vnd": 675.81,
+        "profit_sd_m_vnd": 37.85,
+        "expired_mean_units": 164.1,
+        "service_level_pct": 99.49
+      },
+      "bs_qstar_nocap": {
+        "profit_mean_m_vnd": 674.0,
+        "profit_sd_m_vnd": 28.81,
+        "expired_mean_units": 118.3,
+        "service_level_pct": 99.55,
+        "nv_minus_mode_m_vnd": 1.81,
+        "nv_cohens_dz": 0.06,
+        "nv_wins_of_30": 15
+      },
+      "bs_qstar_fefo_cap": {
+        "profit_mean_m_vnd": 669.48,
+        "profit_sd_m_vnd": 29.56,
+        "expired_mean_units": 90.5,
+        "service_level_pct": 99.39,
+        "nv_minus_mode_m_vnd": 6.33,
+        "nv_cohens_dz": 0.21,
+        "nv_wins_of_30": 19
+      },
+      "bs_fixed85_nocap": {
+        "profit_mean_m_vnd": 666.16,
+        "profit_sd_m_vnd": 34.61,
+        "expired_mean_units": 287.4,
+        "service_level_pct": 99.69,
+        "nv_minus_mode_m_vnd": 9.65,
+        "nv_cohens_dz": 0.33,
+        "nv_wins_of_30": 19
+      }
+    },
+    "supply_shock": {
+      "nv_fefo_r7": {
+        "profit_mean_m_vnd": 144.17,
+        "profit_sd_m_vnd": 41.96,
+        "expired_mean_units": 166.6,
+        "service_level_pct": 89.77
+      },
+      "bs_qstar_nocap": {
+        "profit_mean_m_vnd": 149.04,
+        "profit_sd_m_vnd": 30.15,
+        "expired_mean_units": 89.8,
+        "service_level_pct": 89.31,
+        "nv_minus_mode_m_vnd": -4.87,
+        "nv_cohens_dz": -0.14,
+        "nv_wins_of_30": 16
+      },
+      "bs_qstar_fefo_cap": {
+        "profit_mean_m_vnd": 141.84,
+        "profit_sd_m_vnd": 29.11,
+        "expired_mean_units": 73.7,
+        "service_level_pct": 88.93,
+        "nv_minus_mode_m_vnd": 2.33,
+        "nv_cohens_dz": 0.07,
+        "nv_wins_of_30": 18
+      },
+      "bs_fixed85_nocap": {
+        "profit_mean_m_vnd": 149.36,
+        "profit_sd_m_vnd": 32.26,
+        "expired_mean_units": 231.5,
+        "service_level_pct": 89.57,
+        "nv_minus_mode_m_vnd": -5.19,
+        "nv_cohens_dz": -0.14,
+        "nv_wins_of_30": 12
+      }
+    }
+  },
+  "part_2_rolling_origin_10models_day_block_bootstrap": {
+    "seasonal_naive": {
+      "mean_wape_all_pct": 13.68,
+      "sd_wape_all_pct": 1.36,
+      "mean_wape_instock_pct": 11.4,
+      "sd_wape_instock_pct": 1.52,
+      "pooled_wape_all_pct": 13.62,
+      "mae": 3.3911,
+      "bias_pct": 3.24,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -1.86,
+        "ci95_pp": [
+          -3.14,
+          -0.47
+        ],
+        "boot_p_two_sided": 0.009,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -1.96,
+        "ci95_pp": [
+          -3.3,
+          -0.44
+        ],
+        "boot_p_two_sided": 0.011,
+        "excludes_zero": true
+      }
+    },
+    "croston_sba": {
+      "mean_wape_all_pct": 15.86,
+      "sd_wape_all_pct": 2.27,
+      "mean_wape_instock_pct": 14.4,
+      "sd_wape_instock_pct": 2.11,
+      "pooled_wape_all_pct": 15.92,
+      "mae": 3.964,
+      "bias_pct": 11.52,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -4.26,
+        "ci95_pp": [
+          -6.31,
+          -1.95
+        ],
+        "boot_p_two_sided": 0.002,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -4.06,
+        "ci95_pp": [
+          -6.31,
+          -1.68
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      }
+    },
+    "holt_winters_damped": {
+      "mean_wape_all_pct": 12.12,
+      "sd_wape_all_pct": 2.31,
+      "mean_wape_instock_pct": 10.12,
+      "sd_wape_instock_pct": 2.11,
+      "pooled_wape_all_pct": 12.08,
+      "mae": 3.0073,
+      "bias_pct": 2.4,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -0.26,
+        "ci95_pp": [
+          -0.83,
+          0.27
+        ],
+        "boot_p_two_sided": 0.33,
+        "excludes_zero": false
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -0.2,
+        "ci95_pp": [
+          -0.76,
+          0.34
+        ],
+        "boot_p_two_sided": 0.479,
+        "excludes_zero": false
+      }
+    },
+    "auto_ets_damped": {
+      "mean_wape_all_pct": 12.38,
+      "sd_wape_all_pct": 2.72,
+      "mean_wape_instock_pct": 10.24,
+      "sd_wape_instock_pct": 2.26,
+      "pooled_wape_all_pct": 12.32,
+      "mae": 3.0664,
+      "bias_pct": 1.75,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -0.49,
+        "ci95_pp": [
+          -0.89,
+          -0.1
+        ],
+        "boot_p_two_sided": 0.015,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -0.46,
+        "ci95_pp": [
+          -0.74,
+          -0.17
+        ],
+        "boot_p_two_sided": 0.001,
+        "excludes_zero": true
+      }
+    },
+    "adaptive_ensemble": {
+      "mean_wape_all_pct": 12.27,
+      "sd_wape_all_pct": 1.87,
+      "mean_wape_instock_pct": 10.33,
+      "sd_wape_instock_pct": 1.74,
+      "pooled_wape_all_pct": 12.23,
+      "mae": 3.0454,
+      "bias_pct": 2.31,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -0.43,
+        "ci95_pp": [
+          -0.98,
+          0.11
+        ],
+        "boot_p_two_sided": 0.127,
+        "excludes_zero": false
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -0.42,
+        "ci95_pp": [
+          -1.11,
+          0.3
+        ],
+        "boot_p_two_sided": 0.245,
+        "excludes_zero": false
+      }
+    },
+    "panel_l1": {
+      "mean_wape_all_pct": 12.36,
+      "sd_wape_all_pct": 2.18,
+      "mean_wape_instock_pct": 10.08,
+      "sd_wape_instock_pct": 2.07,
+      "pooled_wape_all_pct": 12.27,
+      "mae": 3.0535,
+      "bias_pct": 0.16,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -0.53,
+        "ci95_pp": [
+          -0.85,
+          -0.23
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -0.56,
+        "ci95_pp": [
+          -0.87,
+          -0.28
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      }
+    },
+    "panel_l2": {
+      "mean_wape_all_pct": 12.88,
+      "sd_wape_all_pct": 2.31,
+      "mean_wape_instock_pct": 10.95,
+      "sd_wape_instock_pct": 2.33,
+      "pooled_wape_all_pct": 12.76,
+      "mae": 3.1765,
+      "bias_pct": 2.21,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -1.06,
+        "ci95_pp": [
+          -2.14,
+          -0.02
+        ],
+        "boot_p_two_sided": 0.047,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -1.03,
+        "ci95_pp": [
+          -2.08,
+          -0.05
+        ],
+        "boot_p_two_sided": 0.036,
+        "excludes_zero": true
+      }
+    },
+    "panel_uncensored": {
+      "mean_wape_all_pct": 15.34,
+      "sd_wape_all_pct": 4.1,
+      "mean_wape_instock_pct": 9.07,
+      "sd_wape_instock_pct": 1.33,
+      "pooled_wape_all_pct": 15.09,
+      "mae": 3.7575,
+      "bias_pct": -9.7,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -3.43,
+        "ci95_pp": [
+          -5.68,
+          -1.5
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -3.35,
+        "ci95_pp": [
+          -5.77,
+          -1.28
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      }
+    },
+    "panel_stat": {
+      "mean_wape_all_pct": 15.21,
+      "sd_wape_all_pct": 3.69,
+      "mean_wape_instock_pct": 14.16,
+      "sd_wape_instock_pct": 3.31,
+      "pooled_wape_all_pct": 15.14,
+      "mae": 3.7696,
+      "bias_pct": 10.61,
+      "day_block_boot_b3_vs_panel_ets": {
+        "wape_diff_pp": -3.3,
+        "ci95_pp": [
+          -4.67,
+          -1.72
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      },
+      "day_block_boot_b7_vs_panel_ets": {
+        "wape_diff_pp": -3.13,
+        "ci95_pp": [
+          -4.13,
+          -2.12
+        ],
+        "boot_p_two_sided": 0.0,
+        "excludes_zero": true
+      }
+    },
+    "panel_ets": {
+      "mean_wape_all_pct": 11.85,
+      "sd_wape_all_pct": 2.36,
+      "mean_wape_instock_pct": 9.66,
+      "sd_wape_instock_pct": 2.06,
+      "pooled_wape_all_pct": 11.77,
+      "mae": 2.9299,
+      "bias_pct": 0.87
+    }
+  },
+  "part_3_late_delivery_and_mvcc_consistency": {
+    "late_delivery_reconciliation": {
+      "receipts_total": 94524,
+      "receipts_late": 27781,
+      "receipts_late_pct": 29.39,
+      "first_receipts_total": 75278,
+      "first_receipts_late": 9125,
+      "first_receipts_late_pct": 12.12,
+      "second_split_receipts_total": 18666,
+      "second_split_receipts_late": 18656,
+      "second_split_receipts_late_pct": 99.95,
+      "pos_total": 75868,
+      "pos_with_any_late_receipt": 25505,
+      "pos_late_pct": 33.62,
+      "max_delay_days": 13.0,
+      "avg_delay_all_days": 1.34,
+      "avg_delay_when_late_days": 4.54,
+      "analytical_formula_note": "P(first_late)=0.12, P(split)=0.25 (2nd split always +2..6d after arrival) => E[late_receipts]/E[receipts]=(0.12+0.25)/1.25=29.60%; P(PO any late)=1-0.88*0.75=34.0%; max delay=7+6=13d",
+      "supplier_late_pct_min": 28.78,
+      "supplier_late_pct_max": 29.79,
+      "suppliers": [
+        {
+          "supplier": "Công ty Phân phối Đông Hà",
+          "late_receipt_pct": 28.78,
+          "first_receipt_late_pct": 11.76
+        },
+        {
+          "supplier": "Công ty Phân phối Việt Khang",
+          "late_receipt_pct": 29.19,
+          "first_receipt_late_pct": 11.9
+        },
+        {
+          "supplier": "Công ty Phân phối An Hòa",
+          "late_receipt_pct": 29.19,
+          "first_receipt_late_pct": 12.32
+        },
+        {
+          "supplier": "Công ty Thực phẩm Hòa Phát",
+          "late_receipt_pct": 29.24,
+          "first_receipt_late_pct": 11.97
+        },
+        {
+          "supplier": "Công ty Phân phối Bình An",
+          "late_receipt_pct": 29.37,
+          "first_receipt_late_pct": 11.67
+        },
+        {
+          "supplier": "Công ty Thực phẩm Gia Hưng",
+          "late_receipt_pct": 29.4,
+          "first_receipt_late_pct": 12.19
+        },
+        {
+          "supplier": "Công ty Thực phẩm Minh Phúc",
+          "late_receipt_pct": 29.61,
+          "first_receipt_late_pct": 12.31
+        },
+        {
+          "supplier": "Công ty Thương mại Nam Khánh",
+          "late_receipt_pct": 29.64,
+          "first_receipt_late_pct": 12.55
+        },
+        {
+          "supplier": "Công ty Thương mại Phú Lâm",
+          "late_receipt_pct": 29.7,
+          "first_receipt_late_pct": 12.39
+        },
+        {
+          "supplier": "Công ty Thương mại Tân Lộc",
+          "late_receipt_pct": 29.79,
+          "first_receipt_late_pct": 12.17
+        }
+      ]
+    },
+    "snapshot_mvcc_consistency_audit": {
+      "checks_total": 20,
+      "checks_exact_match": 20,
+      "details": [
+        {
+          "check": "pass1_ccc_days",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Quản trị Vốn lưu động CFO · CCC = DIO + DSO − DPO",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_store_ebitda",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Quản trị Hiệu quả Chi nhánh · Tách bạch Store EBITDA & EBT",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_fefo_lots",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Tóm tắt lô hàng & hạn sử dụng tại checkpoint",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_vip_clv",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Mô hình BG/NBD + Gamma–Gamma · Radar giữ chân khách VIP",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_cashflow_13w",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Dự báo xác định từ snapshot dashboard",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_forecast_28d",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Dự báo xác định từ snapshot dashboard",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_supplier_po",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Gom đơn PO theo Nhà cung cấp · Kiểm tra MOV & Công nợ quá hạn",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_market_basket",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Phân tích giỏ hàng & gợi ý combo bán kèm (Market Basket · BH-FDR)",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_mlops_health",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Giám sát MLOps · Độ bao phủ CQR/ACI & Bias Drift",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass1_expiry_action",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Tối ưu xử lý hàng cận hạn · Luân chuyển FEFO & Markdown",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_ccc_days",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Quản trị Vốn lưu động CFO · CCC = DIO + DSO − DPO",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_store_ebitda",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Quản trị Hiệu quả Chi nhánh · Tách bạch Store EBITDA & EBT",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_fefo_lots",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Tóm tắt lô hàng & hạn sử dụng tại checkpoint",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_vip_clv",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Mô hình BG/NBD + Gamma–Gamma · Radar giữ chân khách VIP",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_cashflow_13w",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Dự báo xác định từ snapshot dashboard",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_forecast_28d",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Dự báo xác định từ snapshot dashboard",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_supplier_po",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Gom đơn PO theo Nhà cung cấp · Kiểm tra MOV & Công nợ quá hạn",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_market_basket",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Phân tích giỏ hàng & gợi ý combo bán kèm (Market Basket · BH-FDR)",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_mlops_health",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Giám sát MLOps · Độ bao phủ CQR/ACI & Bias Drift",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        },
+        {
+          "check": "pass2_expiry_action",
+          "snapshot_as_of_match": true,
+          "kpi_value_match": true,
+          "row_count_match": true,
+          "passed": true,
+          "mode": "Tối ưu xử lý hàng cận hạn · Luân chuyển FEFO & Markdown",
+          "resp_as_of": "2026-12-10T21:50:53.411422+07:00"
+        }
+      ],
+      "snapshot_as_of": "2026-12-10T21:50:53.411422+07:00",
+      "drift_pct": 0.0
+    }
+  },
+  "part_4_uci_auc_bootstrap_and_holm_subgroups": {
+    "auc_paired_bootstrap": {
+      "n_customers": 4966,
+      "auc_bgnbd_ey183": 0.8073,
+      "auc_logistic_noleak_precutoff": 0.7968,
+      "auc_diff_bg_minus_log": 0.0105,
+      "auc_diff_ci95": [
+        0.004,
+        0.0167
+      ],
+      "paired_bootstrap_p_two_sided": 0.002
+    },
+    "clv_subgroups_holm_8": {
+      "one_time_x0": {
+        "n": 1620,
+        "mae_diff_gbp": 44.85,
+        "ci95_gbp": [
+          27.77,
+          57.59
+        ],
+        "raw_wilcoxon_p": 4.7354077715260176e-51,
+        "holm_adjusted_p_8_subgroups": 0.0
+      },
+      "repeat_x_ge_1": {
+        "n": 3346,
+        "mae_diff_gbp": -39.64,
+        "ci95_gbp": [
+          -83.76,
+          -0.97
+        ],
+        "raw_wilcoxon_p": 0.11563464149290183,
+        "holm_adjusted_p_8_subgroups": 0.427122
+      },
+      "repeat_1_to_3": {
+        "n": 1856,
+        "mae_diff_gbp": -19.47,
+        "ci95_gbp": [
+          -47.42,
+          0.73
+        ],
+        "raw_wilcoxon_p": 0.783754030767256,
+        "holm_adjusted_p_8_subgroups": 0.783754
+      },
+      "repeat_ge_4": {
+        "n": 1490,
+        "mae_diff_gbp": -64.76,
+        "ci95_gbp": [
+          -163.34,
+          11.26
+        ],
+        "raw_wilcoxon_p": 0.1067805479663559,
+        "holm_adjusted_p_8_subgroups": 0.427122
+      },
+      "Spend_Q1": {
+        "n": 1242,
+        "mae_diff_gbp": 49.56,
+        "ci95_gbp": [
+          41.45,
+          57.6
+        ],
+        "raw_wilcoxon_p": 1.0061568397412553e-39,
+        "holm_adjusted_p_8_subgroups": 0.0
+      },
+      "Spend_Q2": {
+        "n": 1241,
+        "mae_diff_gbp": 19.4,
+        "ci95_gbp": [
+          8.87,
+          29.49
+        ],
+        "raw_wilcoxon_p": 1.074061949386301e-05,
+        "holm_adjusted_p_8_subgroups": 6.4e-05
+      },
+      "Spend_Q3": {
+        "n": 1241,
+        "mae_diff_gbp": 2.6,
+        "ci95_gbp": [
+          -12.77,
+          17.85
+        ],
+        "raw_wilcoxon_p": 0.20582107428543683,
+        "holm_adjusted_p_8_subgroups": 0.427122
+      },
+      "Spend_Q4": {
+        "n": 1242,
+        "mae_diff_gbp": -119.82,
+        "ci95_gbp": [
+          -244.78,
+          -16.74
+        ],
+        "raw_wilcoxon_p": 0.025583204590855294,
+        "holm_adjusted_p_8_subgroups": 0.127916
+      }
+    }
+  }
+}

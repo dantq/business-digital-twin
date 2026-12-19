@@ -1,19 +1,13 @@
-"""Executive decision-support computations: live BG/NBD CLV, expiry rescue, and operational summaries."""
+"""Executive decision-support computations: live ML CLV, expiry rescue, and operational summaries."""
 from datetime import date
 import math
 import numpy as np
 
-from .customer_clv import (
-    fit_bgnbd,
-    fit_gamma_gamma,
-    predict_expected_purchases,
-    predict_expected_value,
-    predict_p_alive,
-)
+from .customer_clv import fit_predict_snapshot_clv
 
 
 def enrich_customer_clv(customers, as_of, start_date=None):
-    """Annotate customer rows in-place with BG/NBD P(alive), 90d orders, CLV, and VIP churn radar."""
+    """Annotate customer rows in-place with LightGBM-CLV P(alive), 90d orders, CLV, and VIP churn radar."""
     if not customers:
         return {
             'vip_at_risk': [],
@@ -107,23 +101,11 @@ def enrich_customer_clv(customers, as_of, start_date=None):
     T_arr = np.asarray(tenure_list, dtype=float)
     mon_arr = np.asarray(monetary_list, dtype=float)
 
-    # Fit on deterministic stride subsample (<= 4000 buyers) for < 80ms latency, predict on full 20,000
-    n_buyers = len(freq_arr)
-    stride = max(1, n_buyers // 4000)
-    bg_params = fit_bgnbd(freq_arr[::stride], rec_arr[::stride], T_arr[::stride], penalizer=0.02)
-    p_alive_arr = predict_p_alive(bg_params, freq_arr, rec_arr, T_arr)
-    pred_90d_arr = predict_expected_purchases(bg_params, 90.0, freq_arr, rec_arr, T_arr)
-
-    rep_mask = (freq_arr >= 1.0) & (mon_arr > 0.0)
-    if int(np.sum(rep_mask)) >= 5:
-        f_rep = freq_arr[rep_mask]
-        m_rep = mon_arr[rep_mask]
-        s_gg = max(1, len(f_rep) // 4000)
-        gg_params = fit_gamma_gamma(f_rep[::s_gg], m_rep[::s_gg], penalizer=0.02)
-        exp_val_arr = predict_expected_value(gg_params, freq_arr, mon_arr)
-    else:
-        gg_params = None
-        exp_val_arr = mon_arr
+    # Fit regularized LightGBM-CLV on deterministic subsample (<= 4000 buyers) for < 80ms web refresh
+    clv_out = fit_predict_snapshot_clv(freq_arr, rec_arr, T_arr, mon_arr, horizon_days=90.0)
+    p_alive_arr = clv_out['p_alive']
+    pred_90d_arr = clv_out['pred_orders_90d']
+    exp_val_arr = clv_out['expected_monetary']
 
     spends_all = np.asarray([float(customers[i].get('net_spend') or 0.0) for i in buyer_indices], dtype=float)
     vip_spend_threshold = float(np.percentile(spends_all, 75)) if len(spends_all) else 0.0
@@ -143,7 +125,7 @@ def enrich_customer_clv(customers, as_of, start_date=None):
         purchases = int(row.get('purchases') or 0)
         rec_days = int(row.get('recency_days') or 0)
 
-        # Single-purchase customer long inactive: adjust naive BG/NBD x=0 prior conservatively
+        # Single-purchase customer long inactive: adjust prior conservatively
         if freq_arr[pos] == 0.0 and rec_days > 90:
             decay = math.exp(-max(0.0, rec_days - 60.0) / 120.0)
             p_al = min(p_al, round(0.55 * decay, 4))
@@ -213,9 +195,9 @@ def enrich_customer_clv(customers, as_of, start_date=None):
     return {
         'vip_at_risk': top_vip_at_risk,
         'clv_summary': {
-            'fitted': bool(bg_params.get('converged', True)),
-            'bgnbd_params': {k: round(float(bg_params[k]), 4) for k in ('r', 'alpha', 'a', 'b')},
-            'gamma_gamma_fitted': bool(gg_params and gg_params.get('converged')),
+            'fitted': bool(clv_out.get('fitted', True)),
+            'model_family': clv_out.get('model_family', 'LightGBM-CLV'),
+            'n_train_subsample': int(clv_out.get('n_train_subsample', len(freq_arr))),
             'total_identified': len(customers),
             'active_buyers': active_prob_count,
             'vip_at_risk_count': len(vip_candidates),
@@ -697,16 +679,12 @@ def compute_model_health_monitor(data, lock_ok=True, lock_cutoff=None):
     fc = (data or {}).get('forecast') or {}
     models = fc.get('models') or {}
     model_vi = {
-        'seasonal_naive': 'Lặp tuần trước',
-        'weekday_mean': 'TB theo thứ',
-        'weighted_weekday': 'TB thứ có trọng số',
-        'weekday_trend': 'Xu hướng thứ giảm dần',
-        'holt_winters_damped': 'Holt-Winters giảm dần',
-        'seasonal_yoy_weekday': 'Thứ theo mùa vụ năm',
-        'auto_ets_damped': 'Auto-ETS giảm dần',
-        'croston_sba': 'Croston-SBA (ngắt quãng)',
-        'monthday_hybrid': 'Lai ngày trong tháng',
-        'adaptive_ensemble': 'Tổ hợp thích nghi',
+        'naive_7d': 'Lặp tuần trước (Naive 7d)',
+        'lgbm_l1': 'LightGBM (L1)',
+        'xgb_l1': 'XGBoost (L1)',
+        'dlinear_torch': 'PyTorch DLinear',
+        'gru_torch': 'PyTorch GRU',
+        'ml_dl_ensemble': 'Tổ hợp ML+DL',
     }
     target_names = [
         ('revenue', 'Doanh thu thuần chuỗi (28 ngày)'),
@@ -726,12 +704,12 @@ def compute_model_health_monitor(data, lock_ok=True, lock_cutoff=None):
         naive_wape = float(met.get('naive_wape') or 0.0) * 100.0
         skill_gain = round((1.0 - wape / naive_wape) * 100.0, 1) if naive_wape > 0 else 0.0
         bias = float(met.get('bias_pct') or 0.0)
-        cqr_cov = met.get('holdout_interval_coverage')
-        cqr_pct = round(float(cqr_cov) * 100.0, 1) if cqr_cov is not None else None
-        aci_cov = met.get('aci_coverage')
-        aci_pct = round(float(aci_cov) * 100.0, 1) if aci_cov is not None else None
+        q_cov = met.get('quantile_coverage_90') if met.get('quantile_coverage_90') is not None else met.get('holdout_interval_coverage')
+        q_cov_pct = round(float(q_cov) * 100.0, 1) if q_cov is not None else None
+        winkler_val = met.get('winkler_90')
+        winkler_out = round(float(winkler_val), 2) if winkler_val is not None else None
 
-        cov_ok = (cqr_pct is None or cqr_pct >= 84.0) and (aci_pct is None or aci_pct >= 82.0)
+        cov_ok = (q_cov_pct is None or q_cov_pct >= 84.0)
         if cov_ok and abs(bias) <= 10.0 and skill_gain >= 0:
             sla = 'Đạt SLA vận hành'
             healthy += 1
@@ -757,8 +735,8 @@ def compute_model_health_monitor(data, lock_ok=True, lock_cutoff=None):
             'naive_wape_pct': round(naive_wape, 2),
             'skill_gain_pct': skill_gain,
             'bias_pct': round(bias, 2),
-            'cqr_coverage_pct': cqr_pct,
-            'aci_coverage_pct': aci_pct,
+            'quantile_coverage_90_pct': q_cov_pct,
+            'winkler_90': winkler_out,
             'sla_status': sla,
         })
 
@@ -767,9 +745,9 @@ def compute_model_health_monitor(data, lock_ok=True, lock_cutoff=None):
         s = str(lock_cutoff)[:10]
         cutoff_vi = f'{s[8:10]}/{s[5:7]}/{s[0:4]}'
     lock_label = (
-        f'Nguyên vẹn SHA-256 (khóa mẫu {cutoff_vi})'
+        f'Khóa kiểm tra chống rò rỉ (mốc {cutoff_vi})'
         if (lock_ok and cutoff_vi) else
-        ('Nguyên vẹn SHA-256' if lock_ok else 'Lỗi kiểm tra khóa Holdout')
+        ('Khóa kiểm tra chống rò rỉ' if lock_ok else 'Lỗi kiểm tra khóa Holdout')
     )
     return {
         'model_health': rows,

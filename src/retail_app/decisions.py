@@ -87,6 +87,31 @@ def _connect(db_path=None):
             note TEXT NOT NULL DEFAULT ''
         )'''
     )
+    conn.execute(
+        '''CREATE TABLE IF NOT EXISTS decision_execution_log (
+            execution_id TEXT PRIMARY KEY,
+            decision_uid TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            decision_type TEXT NOT NULL,
+            scope_target TEXT NOT NULL,
+            po_count INTEGER NOT NULL DEFAULT 0,
+            gr_count INTEGER NOT NULL DEFAULT 0,
+            lot_count INTEGER NOT NULL DEFAULT 0,
+            total_units INTEGER NOT NULL DEFAULT 0,
+            net_amount INTEGER NOT NULL DEFAULT 0,
+            tax_amount INTEGER NOT NULL DEFAULT 0,
+            gross_amount INTEGER NOT NULL DEFAULT 0,
+            checks_passed INTEGER NOT NULL DEFAULT 0,
+            checks_total INTEGER NOT NULL DEFAULT 0,
+            debit_equals_credit INTEGER NOT NULL DEFAULT 0,
+            fill_rate_before REAL NOT NULL DEFAULT 0.0,
+            fill_rate_after REAL NOT NULL DEFAULT 0.0,
+            cover_days_before REAL NOT NULL DEFAULT 0.0,
+            cover_days_after REAL NOT NULL DEFAULT 0.0,
+            spoilage_rate_after REAL NOT NULL DEFAULT 0.0,
+            sandbox_rolled_back INTEGER NOT NULL DEFAULT 1
+        )'''
+    )
     return conn
 
 
@@ -304,11 +329,62 @@ def manage_decision(payload, db_path=None):
                 cur = conn.execute("DELETE FROM decision_audit_log WHERE status != 'approved'")
             else:
                 cur = conn.execute('DELETE FROM decision_audit_log')
+                conn.execute('DELETE FROM decision_execution_log')
             conn.commit()
             deleted = int(cur.rowcount or 0)
         return {'ok': True, 'action': 'clear_history', 'deleted': deleted}
 
     raise ValueError('Hành động không hợp lệ (chỉ hỗ trợ revoke hoặc clear_history).')
+
+
+def record_execution_audit(sim_result, decision_uid='', db_path=None):
+    """Persist closed-loop PostgreSQL sandbox execution metrics linked to an approval ID."""
+    if not isinstance(sim_result, dict) or not sim_result.get('ok'):
+        raise ValueError('Kết quả mô phỏng thực thi không hợp lệ.')
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=RETENTION_DAYS)).isoformat()
+    summary = sim_result.get('executed_summary') or {}
+    rec = sim_result.get('ledger_reconciliation') or {}
+    ev = sim_result.get('post_decision_evaluation') or {}
+    exec_id = str(sim_result.get('execution_id') or uuid4().hex[:8].upper())[:32]
+    uid = str(decision_uid or '').strip().lower()
+
+    with closing(_connect(db_path)) as conn:
+        conn.execute('DELETE FROM decision_execution_log WHERE created_at < ?', (cutoff,))
+        conn.execute(
+            '''INSERT OR REPLACE INTO decision_execution_log (
+                execution_id, decision_uid, created_at, decision_type, scope_target,
+                po_count, gr_count, lot_count, total_units, net_amount, tax_amount,
+                gross_amount, checks_passed, checks_total, debit_equals_credit,
+                fill_rate_before, fill_rate_after, cover_days_before, cover_days_after,
+                spoilage_rate_after, sandbox_rolled_back
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+            (
+                exec_id,
+                uid,
+                now.isoformat(),
+                str(sim_result.get('decision_type') or ''),
+                _normalize_scope(sim_result.get('scope_target') or ''),
+                int(summary.get('po_count') or 0),
+                int(summary.get('gr_count') or 0),
+                int(summary.get('lot_count') or 0),
+                int(summary.get('total_units') or 0),
+                int(summary.get('net_amount_vnd') or 0),
+                int(summary.get('tax_amount_vnd') or 0),
+                int(summary.get('gross_amount_vnd') or 0),
+                int(rec.get('checks_passed') or 0),
+                int(rec.get('checks_total') or 0),
+                1 if rec.get('debit_equals_credit') else 0,
+                float(ev.get('fill_rate_before_pct') or 0.0),
+                float(ev.get('fill_rate_after_pct') or 0.0),
+                float(ev.get('cover_days_before') or 0.0),
+                float(ev.get('cover_days_after') or 0.0),
+                float(ev.get('spoilage_rate_after_pct') or 0.0),
+                1 if sim_result.get('sandbox_rolled_back', True) else 0,
+            ),
+        )
+        conn.commit()
+    return {'execution_id': exec_id, 'decision_uid': uid, 'checks_passed': int(rec.get('checks_passed') or 0)}
 
 
 def list_decisions(limit=50, db_path=None):
@@ -319,7 +395,25 @@ def list_decisions(limit=50, db_path=None):
             'SELECT * FROM decision_audit_log ORDER BY created_at DESC LIMIT ?',
             (cap,),
         ).fetchall()
+        exec_rows = conn.execute(
+            'SELECT * FROM decision_execution_log ORDER BY created_at DESC LIMIT ?',
+            (cap,),
+        ).fetchall()
     serialized = [_serialize_row(r) for r in rows]
+    exec_list = [dict(er) for er in exec_rows]
+    by_uid = {}
+    by_type = {}
+    for er in exec_list:
+        uid = (er.get('decision_uid') or '').lower()
+        if uid and uid not in by_uid:
+            by_uid[uid] = er
+        dtype = er.get('decision_type') or ''
+        if dtype and dtype not in by_type:
+            by_type[dtype] = er
+    for item in serialized:
+        match = by_uid.get(item['decision_uid'].lower()) or by_type.get(item['decision_type'])
+        if match and item['status'] == 'approved':
+            item['latest_execution'] = match
 
     # Deduplicate active approved totals by (as_of_key, decision_type, scope_target) and prevent po_urgent + po_supplier overlap
     seen_active = set()
@@ -348,6 +442,7 @@ def list_decisions(limit=50, db_path=None):
 
     return {
         'decisions': serialized,
+        'executions': exec_list,
         'total_logged': int(total_in_db),
         'approved_count': active_approved_count,
         'po_outflow_total': po_outflow_total,

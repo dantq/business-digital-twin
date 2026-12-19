@@ -234,6 +234,14 @@ class DailyBriefingEndpointTests(unittest.TestCase):
         evil_resp.read()
         self.assertEqual(evil_resp.status, 403)
         connection.request('DELETE', '/api/sessions/test-session', headers={'Origin': 'http://127.0.0.1:8765'})
+        no_hdr_del = connection.getresponse()
+        no_hdr_del.read()
+        self.assertEqual(no_hdr_del.status, 403)
+        connection.request(
+            'DELETE',
+            '/api/sessions/test-session',
+            headers={'Origin': 'http://127.0.0.1:8765', 'X-Session-Id': 'test-session'},
+        )
         ok_resp = connection.getresponse()
         body = json.loads(ok_resp.read().decode('utf-8'))
         self.assertEqual(ok_resp.status, 200)
@@ -241,8 +249,10 @@ class DailyBriefingEndpointTests(unittest.TestCase):
         # Cross-session enumeration & unauthenticated session reads must be blocked (403)
         connection.request('GET', '/api/sessions')
         enum_resp = connection.getresponse()
-        enum_resp.read()
+        enum_txt = enum_resp.read().decode('utf-8')
         self.assertEqual(enum_resp.status, 403)
+        self.assertNotIn('91/2025', enum_txt)
+        self.assertNotIn('356/2025', enum_txt)
         connection.request('GET', '/api/sessions/test-session')
         unauth_resp = connection.getresponse()
         unauth_resp.read()

@@ -1,4 +1,4 @@
-# Tài liệu kiến thức cho Trợ lý Retail Observatory
+  # Tài liệu kiến thức cho Trợ lý Retail Observatory
 
 **Phiên bản:** 5.0  
 **Ngày cập nhật:** 2026-12-07  

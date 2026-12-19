@@ -1,0 +1,22 @@
+{
+  "dataset": "VN-RetailSQL-QLoRA",
+  "zero_test_leakage_verified": true,
+  "train": {
+    "split": "train",
+    "count": 235,
+    "avg_chars": 3911.6,
+    "max_chars": 5285,
+    "est_tokens_p50": 1206,
+    "est_tokens_max": 1652,
+    "output_file": "C:\\Users\\ADMIN\\Desktop\\business-digital-twin\\benchmarks\\vn_retailsql\\qlora\\train_qlora.jsonl"
+  },
+  "val": {
+    "split": "val",
+    "count": 69,
+    "avg_chars": 3839.4,
+    "max_chars": 4680,
+    "est_tokens_p50": 1204,
+    "est_tokens_max": 1462,
+    "output_file": "C:\\Users\\ADMIN\\Desktop\\business-digital-twin\\benchmarks\\vn_retailsql\\qlora\\val_qlora.jsonl"
+  }
+}

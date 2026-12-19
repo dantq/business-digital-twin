@@ -1,0 +1,3346 @@
+{
+  "db_name": "twin",
+  "dialect": "postgres",
+  "as_of": "2026-12-16 21:34:36.530633+07:00",
+  "start_date": "2022-01-01",
+  "dataset_version": "4.0.0",
+  "audit_summary": {
+    "total_db_objects": 85,
+    "base_tables_total": 66,
+    "views_total": 19,
+    "allowed_objects": 68,
+    "excluded_objects": 17,
+    "excluded_breakdown": {
+      "high_volume_ledger_queue": [
+        "accounting.journal_entries",
+        "accounting.journal_lines",
+        "sales.order_decisions",
+        "simulation.queue"
+      ],
+      "internal_audit_or_legacy": [
+        "analytics.daily_sales",
+        "analytics.monthly_performance",
+        "audit.benchmark_cases",
+        "audit.validation_results",
+        "dashboard_cache.rollup_state",
+        "inventory.stock_balance",
+        "procurement.purchase_batch_lines",
+        "procurement.purchase_batches",
+        "reference.sources",
+        "simulation.dataset",
+        "simulation.parameter_versions",
+        "simulation.policy_decisions"
+      ],
+      "sensitive_pii_salary": [
+        "hr.payroll_accruals"
+      ]
+    },
+    "stripped_forbidden_columns": [
+      "accounting.fiscal_periods.snapshot",
+      "hr.employees.monthly_salary",
+      "master.customers.phone",
+      "sales.customer_loyalty.phone",
+      "simulation.events.payload"
+    ],
+    "total_allowed_columns": 311
+  },
+  "tables": {
+    "accounting.accounts": {
+      "name": "accounting.accounts",
+      "schema": "accounting",
+      "short_name": "accounts",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "code",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "category",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "ASSET",
+            "EQUITY",
+            "EXPENSE",
+            "LIABILITY",
+            "REVENUE"
+          ]
+        }
+      ]
+    },
+    "accounting.asset_components": {
+      "name": "accounting.asset_components",
+      "schema": "accounting",
+      "short_name": "asset_components",
+      "table_type": "BASE TABLE",
+      "est_rows": 70,
+      "description": "",
+      "columns": [
+        {
+          "name": "asset_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "accounting.assets.id",
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "assumed_unit_cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "allocation_basis",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "MODEL_ALLOCATION_V1: phân bổ giả định từ gói 120 triệu; không phải chứng từ mua riêng"
+          ]
+        }
+      ]
+    },
+    "accounting.asset_details": {
+      "name": "accounting.asset_details",
+      "schema": "accounting",
+      "short_name": "asset_details",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "display_name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "useful_months",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "acquired_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "component",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "assumed_unit_cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "allocated_cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "allocation_basis",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "accounting.assets": {
+      "name": "accounting.assets",
+      "schema": "accounting",
+      "short_name": "assets",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "useful_months",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "accounting.balance_cache": {
+      "name": "accounting.balance_cache",
+      "schema": "accounting",
+      "short_name": "balance_cache",
+      "table_type": "BASE TABLE",
+      "est_rows": 21,
+      "description": "Số dư hiện tại theo mã tài khoản kế toán (AP/LOAN/SALES mang số âm Có).",
+      "columns": [
+        {
+          "name": "account_code",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "accounting.accounts.code",
+          "sample_values": [
+            "ACC_DEPR",
+            "AP",
+            "AR",
+            "ASSETS",
+            "BADDEBT",
+            "BANK",
+            "CASH",
+            "CLEARING",
+            "COGS",
+            "DEPR",
+            "EQUITY",
+            "EXP_PAY",
+            "FEES",
+            "INPUT_TAX",
+            "LOSS"
+          ]
+        },
+        {
+          "name": "balance",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "accounting.depreciation": {
+      "name": "accounting.depreciation",
+      "schema": "accounting",
+      "short_name": "depreciation",
+      "table_type": "BASE TABLE",
+      "est_rows": 550,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "asset_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "accounting.assets.id",
+          "sample_values": []
+        },
+        {
+          "name": "period",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "accounting.fiscal_periods": {
+      "name": "accounting.fiscal_periods",
+      "schema": "accounting",
+      "short_name": "fiscal_periods",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "period_end",
+          "data_type": "date",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "closed_by",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "accounting.trial_balance": {
+      "name": "accounting.trial_balance",
+      "schema": "accounting",
+      "short_name": "trial_balance",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Bảng cân đối phát sinh tài khoản kế toán (debit, credit).",
+      "columns": [
+        {
+          "name": "code",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "category",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "debit",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "credit",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.balance_sheet": {
+      "name": "analytics.balance_sheet",
+      "schema": "analytics",
+      "short_name": "balance_sheet",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Bảng cân đối kế toán tổng hợp hiện tại: assets, liabilities, contributed_equity, accumulated_result.",
+      "columns": [
+        {
+          "name": "assets",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "liabilities",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "contributed_equity",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "accumulated_result",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.cash_flow": {
+      "name": "analytics.cash_flow",
+      "schema": "analytics",
+      "short_name": "cash_flow",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Dòng tiền theo tháng và nhóm hoạt động (OPERATING/INVESTING/FINANCING).",
+      "columns": [
+        {
+          "name": "month",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "activity",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.customer_activity": {
+      "name": "analytics.customer_activity",
+      "schema": "analytics",
+      "short_name": "customer_activity",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Tổng hợp trạng thái hoạt động, số lượt mua, lần mua cuối của khách hàng.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "segment",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "joined_on",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "visits",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "last_purchase",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.known_obligations": {
+      "name": "analytics.known_obligations",
+      "schema": "analytics",
+      "short_name": "known_obligations",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Các khoản công nợ đến hạn còn phải trả hoặc xử lý.",
+      "columns": [
+        {
+          "name": "kind",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "due_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "outstanding",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.liquidity": {
+      "name": "analytics.liquidity",
+      "schema": "analytics",
+      "short_name": "liquidity",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Thanh khoản hiện tại (không lọc ngày): till_cash, bank, pending_settlement, loan_principal.",
+      "columns": [
+        {
+          "name": "till_cash",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "bank",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "pending_settlement",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "loan_principal",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.profit_loss": {
+      "name": "analytics.profit_loss",
+      "schema": "analytics",
+      "short_name": "profit_loss",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Báo cáo lãi lỗ theo tháng (month là ngày đầu tháng): net_sales, cogs, expenses, profit_before_income_tax.",
+      "columns": [
+        {
+          "name": "month",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net_sales",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cogs",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "expenses",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "profit_before_income_tax",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "analytics.retail_daily": {
+      "name": "analytics.retail_daily",
+      "schema": "analytics",
+      "short_name": "retail_daily",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Doanh thu thuần và giá vốn theo ngày, cửa hàng, kênh (chưa VAT, đã trừ trả hàng).",
+      "columns": [
+        {
+          "name": "day",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "channel",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net_sales",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cogs",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "dashboard_cache.daily_account_activity": {
+      "name": "dashboard_cache.daily_account_activity",
+      "schema": "dashboard_cache",
+      "short_name": "daily_account_activity",
+      "table_type": "BASE TABLE",
+      "est_rows": 58562,
+      "description": "Biến động Nợ/Có hàng ngày theo mã tài khoản kế toán.",
+      "columns": [
+        {
+          "name": "day",
+          "data_type": "date",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "account_code",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "ACC_DEPR",
+            "AP",
+            "AR",
+            "BADDEBT",
+            "BANK",
+            "CASH",
+            "CLEARING",
+            "COGS",
+            "DEPR",
+            "EXP_PAY",
+            "FEES",
+            "INPUT_TAX",
+            "LOSS",
+            "OPEX",
+            "REFUNDS"
+          ]
+        },
+        {
+          "name": "event_kind",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "CASH_SWEEP",
+            "CUSTOMER_PAYMENT",
+            "DELIVERY",
+            "DEPRECIATION",
+            "EXPENSE",
+            "EXPENSE_PAYMENT",
+            "EXPIRY_LOSS",
+            "GOODS_RECEIPT",
+            "REFUND",
+            "RETURN",
+            "SETTLEMENT",
+            "STOCKTAKE",
+            "SUPPLIER_PAYMENT",
+            "TAX_SETTLEMENT",
+            "WRITE_OFF"
+          ]
+        },
+        {
+          "name": "debit",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "credit",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "account_category",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "ASSET",
+            "EXPENSE",
+            "LIABILITY",
+            "REVENUE"
+          ]
+        }
+      ]
+    },
+    "dashboard_cache.daily_cash": {
+      "name": "dashboard_cache.daily_cash",
+      "schema": "dashboard_cache",
+      "short_name": "daily_cash",
+      "table_type": "BASE TABLE",
+      "est_rows": 1811,
+      "description": "Dòng tiền vào (inflow) và ra (outflow) theo ngày từ tài khoản CASH/BANK.",
+      "columns": [
+        {
+          "name": "day",
+          "data_type": "date",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "inflow",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "outflow",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "dashboard_cache.daily_products": {
+      "name": "dashboard_cache.daily_products",
+      "schema": "dashboard_cache",
+      "short_name": "daily_products",
+      "table_type": "BASE TABLE",
+      "est_rows": 101718,
+      "description": "Bảng tổng hợp nhanh số lượng bán ròng, doanh thu thuần và giá vốn theo ngày và sản phẩm.",
+      "columns": [
+        {
+          "name": "day",
+          "data_type": "date",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "units",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "sold_units",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net_sales",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cogs",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "dashboard_cache.daily_retail": {
+      "name": "dashboard_cache.daily_retail",
+      "schema": "dashboard_cache",
+      "short_name": "daily_retail",
+      "table_type": "BASE TABLE",
+      "est_rows": 53802,
+      "description": "Bảng tổng hợp nhanh doanh thu thuần và giá vốn theo ngày, cửa hàng, kênh (tương đồng retail_daily).",
+      "columns": [
+        {
+          "name": "day",
+          "data_type": "date",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "channel",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "B2B",
+            "ONLINE",
+            "POS"
+          ]
+        },
+        {
+          "name": "net_sales",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cogs",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.expense_payables": {
+      "name": "finance.expense_payables",
+      "schema": "finance",
+      "short_name": "expense_payables",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "outstanding",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.expense_payments": {
+      "name": "finance.expense_payments",
+      "schema": "finance",
+      "short_name": "expense_payments",
+      "table_type": "BASE TABLE",
+      "est_rows": 727126,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "expense_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "finance.expenses.id",
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.expenses": {
+      "name": "finance.expenses",
+      "schema": "finance",
+      "short_name": "expenses",
+      "table_type": "BASE TABLE",
+      "est_rows": 752932,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "category",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "FULFILLMENT",
+            "RENT",
+            "SALARY",
+            "SECURITY",
+            "UTILITIES"
+          ]
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.interest_accruals": {
+      "name": "finance.interest_accruals",
+      "schema": "finance",
+      "short_name": "interest_accruals",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.interest_payments": {
+      "name": "finance.interest_payments",
+      "schema": "finance",
+      "short_name": "interest_payments",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "accrual_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "finance.interest_accruals.id",
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.loan_movements": {
+      "name": "finance.loan_movements",
+      "schema": "finance",
+      "short_name": "loan_movements",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "principal_change",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.payables": {
+      "name": "finance.payables",
+      "schema": "finance",
+      "short_name": "payables",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "due_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "total",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "outstanding",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.payment_deferrals": {
+      "name": "finance.payment_deferrals",
+      "schema": "finance",
+      "short_name": "payment_deferrals",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "obligation",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "retry_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "reason",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.receipts": {
+      "name": "finance.receipts",
+      "schema": "finance",
+      "short_name": "receipts",
+      "table_type": "BASE TABLE",
+      "est_rows": 3422880,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "invoice_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "method",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.receivables": {
+      "name": "finance.receivables",
+      "schema": "finance",
+      "short_name": "receivables",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "due_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "total",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "outstanding",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.refund_payables": {
+      "name": "finance.refund_payables",
+      "schema": "finance",
+      "short_name": "refund_payables",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "outstanding",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.refunds": {
+      "name": "finance.refunds",
+      "schema": "finance",
+      "short_name": "refunds",
+      "table_type": "BASE TABLE",
+      "est_rows": 84913,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "return_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.settlements": {
+      "name": "finance.settlements",
+      "schema": "finance",
+      "short_name": "settlements",
+      "table_type": "BASE TABLE",
+      "est_rows": 1534821,
+      "description": "",
+      "columns": [
+        {
+          "name": "receipt_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "finance.receipts.id",
+          "sample_values": []
+        },
+        {
+          "name": "available_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "gross",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "fee",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "settled_by",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.supplier_payments": {
+      "name": "finance.supplier_payments",
+      "schema": "finance",
+      "short_name": "supplier_payments",
+      "table_type": "BASE TABLE",
+      "est_rows": 84824,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "invoice_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.tax_settlements": {
+      "name": "finance.tax_settlements",
+      "schema": "finance",
+      "short_name": "tax_settlements",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "offset_amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "paid",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "finance.writeoffs": {
+      "name": "finance.writeoffs",
+      "schema": "finance",
+      "short_name": "writeoffs",
+      "table_type": "BASE TABLE",
+      "est_rows": 1440,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "invoice_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "hr.employees": {
+      "name": "hr.employees",
+      "schema": "hr",
+      "short_name": "employees",
+      "table_type": "BASE TABLE",
+      "est_rows": 120,
+      "description": "Danh sách nhân viên theo cửa hàng và chức danh (đã ẩn thông tin lương).",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "job",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "Bảo vệ",
+            "Nhân viên bán hàng 1",
+            "Nhân viên bán hàng 2",
+            "Nhân viên bán hàng 3",
+            "Nhân viên kho 1",
+            "Nhân viên kho 2",
+            "Nhân viên kho 3",
+            "Phó quản lý",
+            "Quản lý cửa hàng",
+            "Thu ngân ca chiều",
+            "Thu ngân ca sáng",
+            "Thu ngân ca tối"
+          ]
+        }
+      ]
+    },
+    "inventory.adjustments": {
+      "name": "inventory.adjustments",
+      "schema": "inventory",
+      "short_name": "adjustments",
+      "table_type": "BASE TABLE",
+      "est_rows": 2820,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "inventory.warehouses.id",
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "value",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "reason",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "Expired lot: unsellable",
+            "Simulated stock-count shortage"
+          ]
+        }
+      ]
+    },
+    "inventory.balances": {
+      "name": "inventory.balances",
+      "schema": "inventory",
+      "short_name": "balances",
+      "table_type": "BASE TABLE",
+      "est_rows": 1077,
+      "description": "Tồn kho hiện hành theo kho và sản phẩm; tồn khả dụng = quantity - reserved.",
+      "columns": [
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "inventory.warehouses.id",
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "value",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "reserved",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "inventory.lot_movements": {
+      "name": "inventory.lot_movements",
+      "schema": "inventory",
+      "short_name": "lot_movements",
+      "table_type": "BASE TABLE",
+      "est_rows": 16337693,
+      "description": "",
+      "columns": [
+        {
+          "name": "event_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "inventory.stock_movements.line_no",
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "inventory.stock_movements.line_no",
+          "sample_values": []
+        },
+        {
+          "name": "lot_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "inventory.lots.id",
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "inventory.lots": {
+      "name": "inventory.lots",
+      "schema": "inventory",
+      "short_name": "lots",
+      "table_type": "BASE TABLE",
+      "est_rows": 192345,
+      "description": "Chi tiết lô tồn kho FEFO theo ngày nhập (received_at) và hạn dùng (expires_on).",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "inventory.warehouses.id",
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "received_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "expires_on",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "inventory.reservations": {
+      "name": "inventory.reservations",
+      "schema": "inventory",
+      "short_name": "reservations",
+      "table_type": "BASE TABLE",
+      "est_rows": 16740291,
+      "description": "",
+      "columns": [
+        {
+          "name": "order_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "inventory.warehouses.id",
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "FULFILLED",
+            "RELEASED"
+          ]
+        }
+      ]
+    },
+    "inventory.stock_movements": {
+      "name": "inventory.stock_movements",
+      "schema": "inventory",
+      "short_name": "stock_movements",
+      "table_type": "BASE TABLE",
+      "est_rows": 16383033,
+      "description": "",
+      "columns": [
+        {
+          "name": "event_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "inventory.warehouses.id",
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "value",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "inventory.warehouses": {
+      "name": "inventory.warehouses",
+      "schema": "inventory",
+      "short_name": "warehouses",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.categories": {
+      "name": "master.categories",
+      "schema": "master",
+      "short_name": "categories",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "6 ngành hàng: 1=Lương thực & Ngũ cốc, 2=Thực phẩm khô & Đóng hộp, 3=Đồ uống & Trà cà phê, 4=Sữa & Sản phẩm từ sữa, 5=Gia vị & Nấu nướng, 6=Bánh kẹo & Đồ ăn vặt.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.customer_profiles": {
+      "name": "master.customer_profiles",
+      "schema": "master",
+      "short_name": "customer_profiles",
+      "table_type": "BASE TABLE",
+      "est_rows": 20000,
+      "description": "",
+      "columns": [
+        {
+          "name": "customer_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "master.customers.id",
+          "sample_values": []
+        },
+        {
+          "name": "joined_on",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "preferred_category",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "master.categories.id",
+          "sample_values": []
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "ACTIVE",
+            "INACTIVE"
+          ]
+        },
+        {
+          "name": "visits",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "last_purchase",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.customers": {
+      "name": "master.customers",
+      "schema": "master",
+      "short_name": "customers",
+      "table_type": "BASE TABLE",
+      "est_rows": 20001,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "segment",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "business",
+            "loyal",
+            "retail"
+          ]
+        }
+      ]
+    },
+    "master.product_policies": {
+      "name": "master.product_policies",
+      "schema": "master",
+      "short_name": "product_policies",
+      "table_type": "BASE TABLE",
+      "est_rows": 60,
+      "description": "Đơn vị bán, bội số đặt hàng (purchase_multiple) và hạn sử dụng (shelf_life_days).",
+      "columns": [
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "master.products.id",
+          "sample_values": []
+        },
+        {
+          "name": "selling_unit",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "purchase_multiple",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "shelf_life_days",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.products": {
+      "name": "master.products",
+      "schema": "master",
+      "short_name": "products",
+      "table_type": "BASE TABLE",
+      "est_rows": 60,
+      "description": "Danh mục 60 sản phẩm với category_id và giá gốc base_cost.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "category_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "master.categories.id",
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "base_cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.stores": {
+      "name": "master.stores",
+      "schema": "master",
+      "short_name": "stores",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "10 cửa hàng: 1=Q.1 Bến Nghé, 2=Q.3 Võ Thị Sáu, 3=Q.5 Chợ Lớn, 4=Q.7 Phú Mỹ Hưng, 5=Bình Thạnh Hàng Xanh, 6=Phú Nhuận Phan Xích Long, 7=Tân Bình Cộng Hòa, 8=Gò Vấp Quang Trung, 9=Thủ Đức Thảo Điền, 10=Q.10 Ba Tháng Hai.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.supplier_profiles": {
+      "name": "master.supplier_profiles",
+      "schema": "master",
+      "short_name": "supplier_profiles",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "supplier_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "master.suppliers.id",
+          "sample_values": []
+        },
+        {
+          "name": "origin",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "SIMULATED"
+          ]
+        },
+        {
+          "name": "description",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "master.suppliers": {
+      "name": "master.suppliers",
+      "schema": "master",
+      "short_name": "suppliers",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "terms_days",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "procurement.goods_receipts": {
+      "name": "procurement.goods_receipts",
+      "schema": "procurement",
+      "short_name": "goods_receipts",
+      "table_type": "BASE TABLE",
+      "est_rows": 86976,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "purchase_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "procurement.purchase_orders.id",
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "procurement.purchase_orders": {
+      "name": "procurement.purchase_orders",
+      "schema": "procurement",
+      "short_name": "purchase_orders",
+      "table_type": "BASE TABLE",
+      "est_rows": 71215,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "supplier_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "unit_cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "expected_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "procurement.purchase_units": {
+      "name": "procurement.purchase_units",
+      "schema": "procurement",
+      "short_name": "purchase_units",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "supplier_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "selling_units",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "selling_units_per_purchase_pack",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "purchase_packs",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cost_per_selling_unit",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "expected_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "procurement.supplier_directory": {
+      "name": "procurement.supplier_directory",
+      "schema": "procurement",
+      "short_name": "supplier_directory",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "terms_days",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "origin",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "description",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "supplied_categories",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "procurement.supplier_invoices": {
+      "name": "procurement.supplier_invoices",
+      "schema": "procurement",
+      "short_name": "supplier_invoices",
+      "table_type": "BASE TABLE",
+      "est_rows": 86619,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "procurement.goods_receipts.id",
+          "sample_values": []
+        },
+        {
+          "name": "amount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "due_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "tax",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "reference.price_history": {
+      "name": "reference.price_history",
+      "schema": "reference",
+      "short_name": "price_history",
+      "table_type": "BASE TABLE",
+      "est_rows": 3240,
+      "description": "",
+      "columns": [
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "valid_from",
+          "data_type": "date",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "unit_cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "unit_price",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "source_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "reference.tax_rules": {
+      "name": "reference.tax_rules",
+      "schema": "reference",
+      "short_name": "tax_rules",
+      "table_type": "BASE TABLE",
+      "est_rows": 0,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "source_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "valid_from",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "valid_to",
+          "data_type": "date",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "rate",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.customer_loyalty": {
+      "name": "sales.customer_loyalty",
+      "schema": "sales",
+      "short_name": "customer_loyalty",
+      "table_type": "VIEW",
+      "est_rows": 0,
+      "description": "Xếp hạng thành viên, tổng chi tiêu, số lượt mua, điểm tích lũy (đã ẩn phone).",
+      "columns": [
+        {
+          "name": "customer_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "name",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "segment",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "total_spending",
+          "data_type": "numeric",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "total_visits",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "points_earned",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "member_tier",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "last_purchase_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.deliveries": {
+      "name": "sales.deliveries",
+      "schema": "sales",
+      "short_name": "deliveries",
+      "table_type": "BASE TABLE",
+      "est_rows": 3433370,
+      "description": "",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "order_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "sales.orders.id",
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.invoice_items": {
+      "name": "sales.invoice_items",
+      "schema": "sales",
+      "short_name": "invoice_items",
+      "table_type": "BASE TABLE",
+      "est_rows": 16922180,
+      "description": "Chi tiết dòng hóa đơn (không có order_id, nối qua invoice_id).",
+      "columns": [
+        {
+          "name": "invoice_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "sales.invoices.id",
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "tax",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.invoices": {
+      "name": "sales.invoices",
+      "schema": "sales",
+      "short_name": "invoices",
+      "table_type": "BASE TABLE",
+      "est_rows": 3479922,
+      "description": "Hóa đơn bán nối order_id -> sales.orders.id và id -> simulation.events.id.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "order_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "sales.orders.id",
+          "sample_values": []
+        },
+        {
+          "name": "tax_rule",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "tax",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "due_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.lost_demand": {
+      "name": "sales.lost_demand",
+      "schema": "sales",
+      "short_name": "lost_demand",
+      "table_type": "BASE TABLE",
+      "est_rows": 215510,
+      "description": "Nhu cầu mất do hết hàng tại quầy (requested > available).",
+      "columns": [
+        {
+          "name": "order_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "sales.orders.id",
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "requested",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "available",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "reason",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "Insufficient available stock at order acceptance"
+          ]
+        }
+      ]
+    },
+    "sales.order_items": {
+      "name": "sales.order_items",
+      "schema": "sales",
+      "short_name": "order_items",
+      "table_type": "BASE TABLE",
+      "est_rows": 18344168,
+      "description": "",
+      "columns": [
+        {
+          "name": "order_id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": true,
+          "fk_target": "sales.orders.id",
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "unit_price",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "discount",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.orders": {
+      "name": "sales.orders",
+      "schema": "sales",
+      "short_name": "orders",
+      "table_type": "BASE TABLE",
+      "est_rows": 3998221,
+      "description": "Đơn hàng; cần nối simulation.events e ON e.id = orders.id để lọc ngày occurred_at.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "customer_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "CANCELLED",
+            "DELIVERED",
+            "LOST"
+          ]
+        },
+        {
+          "name": "channel",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "B2B",
+            "ONLINE",
+            "POS"
+          ]
+        },
+        {
+          "name": "payment_method",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "CARD",
+            "CASH",
+            "TRANSFER"
+          ]
+        },
+        {
+          "name": "employee_id",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "sales.returns": {
+      "name": "sales.returns",
+      "schema": "sales",
+      "short_name": "returns",
+      "table_type": "BASE TABLE",
+      "est_rows": 86363,
+      "description": "Hàng trả lại nối theo cặp (invoice_id, line_no) với invoice_items và id -> simulation.events.id.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "invoice_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "sales.invoice_items.invoice_id",
+          "sample_values": []
+        },
+        {
+          "name": "line_no",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "sales.invoice_items.line_no",
+          "sample_values": []
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "net",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "tax",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "cost",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "restock",
+          "data_type": "boolean",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "ar_credit",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "refund_due",
+          "data_type": "bigint",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "simulation.events": {
+      "name": "simulation.events",
+      "schema": "simulation",
+      "short_name": "events",
+      "table_type": "BASE TABLE",
+      "est_rows": 14293794,
+      "description": "Bảng mốc thời gian occurred_at (+07) dùng chung cho sales.*, finance.*, procurement.*, inventory.adjustments.",
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "text",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "occurred_at",
+          "data_type": "timestamp with time zone",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "kind",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": [
+            "CANCEL",
+            "CASH_SWEEP",
+            "CUSTOMER_JOIN",
+            "CUSTOMER_LEAVE",
+            "CUSTOMER_PAYMENT",
+            "DELIVERY",
+            "EXPENSE",
+            "EXPENSE_PAYMENT",
+            "EXPIRE",
+            "ORDER",
+            "PURCHASE_BATCH",
+            "PURCHASE_ORDER",
+            "REFUND",
+            "RESTOCK",
+            "RETURN"
+          ]
+        },
+        {
+          "name": "cause_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": true,
+          "fk_target": "simulation.events.id",
+          "sample_values": []
+        },
+        {
+          "name": "parameter_version",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    },
+    "simulation.store_policy": {
+      "name": "simulation.store_policy",
+      "schema": "simulation",
+      "short_name": "store_policy",
+      "table_type": "BASE TABLE",
+      "est_rows": 10,
+      "description": "",
+      "columns": [
+        {
+          "name": "store_id",
+          "data_type": "integer",
+          "is_pk": true,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "decision_id",
+          "data_type": "text",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "reorder_days",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "target_days",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        },
+        {
+          "name": "markdown_bps",
+          "data_type": "integer",
+          "is_pk": false,
+          "is_fk": false,
+          "fk_target": null,
+          "sample_values": []
+        }
+      ]
+    }
+  }
+}

@@ -1,45 +1,92 @@
-{\setlength{\parskip}{1.8pt}
 \thesispart{I}{MỞ ĐẦU}
 \label{part:intro}
 
-\partheading{1. Lý do chọn đề tài}
+\partheading{1. Câu chuyện thực tế và lý do chọn đề tài}
 \label{sec:context}
 
-Trong chuỗi cửa hàng bán lẻ kinh doanh đồng thời hàng tiêu dùng nhanh và thực phẩm tươi sống, điều hành dựa trên báo cáo chốt cuối ngày luôn tạo ra độ trễ giữa biến động sức mua và hành động điều chỉnh. Khi nhu cầu tại một chi nhánh tăng đột ngột hoặc nhà cung cấp giao chậm, người quản lý đứng trước hai rủi ro trái ngược. Nếu nhập thiếu, quầy hàng trống kệ làm mất doanh thu trực tiếp và khiến số liệu bán ghi nhận bị cắt thấp hơn nhu cầu thật. Ngược lại, nếu nhập dư để phòng ngừa, các lô cận hạn sẽ phải tiêu hủy theo nguyên tắc xuất trước hàng hết hạn trước (First-Expired, First-Out, viết tắt FEFO).
+Hãy hình dung buổi tối cuối tuần của một chủ chuỗi \(10\) cửa hàng tạp hóa -- siêu thị mini tại Thành phố Hồ Chí Minh. Trước khi khóa sổ ngày, người quản lý muốn biết ngay một vài con số rất đời thường: \textit{``Tháng 10 vừa rồi, cửa hàng nào lãi gộp thấp nhất?'', ``Trong kho Quận 3 còn những lô sữa chua nào sắp hết hạn trong 7 ngày tới?'', ``Nếu trừ luôn hàng khách trả lại thì sản phẩm nào bán chạy nhất quý 3?''}. Toàn bộ hóa đơn bán tại quầy (POS), đơn giao hàng trực tuyến (\texttt{ONLINE}), đơn bán sỉ (\texttt{B2B}), phiếu nhập kho và sổ cái kế toán kép đều đã nằm gọn trong cơ sở dữ liệu PostgreSQL của doanh nghiệp.
 
-Khái niệm Bản sao Số (Digital Twin), do Grieves và Vickers khởi xướng \cite{grieves2017dt} và Tao cùng cộng sự hệ thống hóa \cite{tao2019dt}, mô tả một biểu diễn số đồng bộ với hệ thống thực để theo dõi trạng thái và kiểm thử kịch bản trước khi ra quyết định. Trong phạm vi nghiên cứu này, cần phân biệt rành mạch ba mức độ: một \textit{mô phỏng nghiệp vụ rời rạc} chỉ chạy kịch bản tách khỏi hệ vận hành; một \textit{hệ hỗ trợ ra quyết định (DSS)} tổng hợp báo cáo lịch sử mà ít duy trì trạng thái lô hàng theo thời gian; còn một \textit{Bản sao Số bán lẻ đầy đủ} đòi hỏi đồng bộ hai chiều liên tục với máy POS và kho vật lý. Đề tài xây dựng ở mức \textit{nguyên mẫu Bản sao Số} trên cơ sở dữ liệu kế toán kép mô phỏng, gắn kết doanh thu thuần, lãi gộp, tồn kho theo từng lô hạn dùng, công nợ và lịch sử mua của khách hàng trên cùng một trạng thái hạch toán. Cách tổ chức này cho phép kiểm tra định lượng dự báo có biên độ sai số, mô phỏng độ nhạy khi nhà cung cấp giao trễ \(4\) ngày, tính đề xuất nhập hàng và truy vấn số liệu bằng tiếng Việt ngay trên một giao diện thống nhất.
+Tuy nhiên, trên thực tế vận hành, người chủ cửa hàng gần như không thể tự lấy ngay những con số đó nếu không biết viết ngôn ngữ truy vấn SQL. Các màn hình báo cáo cố định (\textit{dashboard}) chỉ trả lời được những câu hỏi đã lập trình sẵn từ trước. Hễ phát sinh một câu hỏi nối tiếp hơi khác đi (chẳng hạn \textit{``Thế còn tháng 11 thì sao?''} hoặc \textit{``Chỉ tính những sản phẩm có doanh thu trên 800 triệu đồng thôi''}), người quản lý lại phải chờ nhân viên kỹ thuật xuất dữ liệu thủ công, vừa chậm nhịp kinh doanh, vừa dễ sai sót khi tự cộng trừ bằng bảng tính rời rạc.
 
-Trên thực tế, nhiều hệ thống phân tích bán lẻ hiện tách rời dự báo nhu cầu, lập kế hoạch tồn kho cận hạn và hỏi đáp dữ liệu bằng mô hình ngôn ngữ lớn (Large Language Model, LLM). Sự phân mảnh này kéo theo ba hạn chế kỹ thuật. Thứ nhất, dự báo điểm bỏ qua nhu cầu bị che khuất lúc hết hàng và không cung cấp khoảng bất định làm đầu vào cho bài toán đặt kho. Thứ hai, các công cụ Text-to-SQL dựa thuần vào LLM dễ lệch công thức kế toán hoặc phát sinh rủi ro chèn mã SQL trên lược đồ nhiều bảng. Thứ ba, khi bảng điều hành và trợ lý hỏi đáp truy vấn cơ sở dữ liệu ở các thời điểm khác nhau, số liệu hiển thị khó giữ nhất quán. Xuất phát từ các vấn đề trên, khóa luận thiết kế, cài đặt và đánh giá thực nghiệm một nguyên mẫu Bản sao Số bán lẻ trên tập dữ liệu mô phỏng kế toán kép, song hành với kiểm chứng độc lập trên các tập dữ liệu bán lẻ công khai.
+Sự phát triển của các mô hình ngôn ngữ lớn (LLM) mở ra hướng tiếp cận Text-to-SQL: cho phép người dùng đặt câu hỏi bằng tiếng Việt tự nhiên, hệ thống chuyển câu hỏi thành câu lệnh SQL, thực thi trên cơ sở dữ liệu và trình bày kết quả dạng bảng kèm diễn giải ngắn gọn (Hình~\ref{fig:intro_story}). Tuy nhiên, khi áp dụng trên một cơ sở dữ liệu bán lẻ có nhiều bảng và ràng buộc nghiệp vụ (trong khóa luận này là cơ sở dữ liệu mô phỏng \texttt{twin} dung lượng \(20{,}18\,\text{GB}\), gồm \(85\) bảng và khung nhìn thuộc \(12\) schema, trong đó \(11\) schema nghiệp vụ có đối tượng cho phép và \(1\) schema \texttt{audit} bị cô lập hoàn toàn), việc đưa thẳng lược đồ vào mô hình ngôn ngữ gặp năm thách thức chính:
 
-\partheading{2. Mục tiêu và câu hỏi nghiên cứu}
+\begin{enumerate}[itemsep=3pt,topsep=3pt,parsep=0pt]
+  \item \textbf{Quá nhiều bảng và tên cột tiếng Anh gây nhầm lẫn lược đồ:} Trong cơ sở dữ liệu có tới \(68\) bảng và khung nhìn hợp lệ với \(311\) cột mang tên tiếng Anh như \texttt{net\_sales}, \texttt{cogs}, \texttt{reserved}, \texttt{expires\_on}, \texttt{profit\_before\_income\_tax}. Nếu đưa hết toàn bộ danh sách bảng dài hơn \(6.000\) ký tự vào ngữ cảnh của một mô hình nhỏ chạy trên máy trạm phổ thông (\(4\,\text{GB}\) VRAM), mô hình rất dễ chọn nhầm bảng hoặc sinh tên cột không tồn tại. Thực nghiệm ban đầu cho thấy mô hình \texttt{3B} chỉ dùng danh sách toàn bảng (\texttt{B0}) chỉ trả lời đúng được \(5{,}13\%\) số câu hỏi.
+  \item \textbf{Cách nói nghiệp vụ tiếng Việt khác xa cấu trúc lưu trữ:} Khi chủ cửa hàng hỏi \textit{``tồn kho khả dụng''}, hệ thống không được lấy cột \texttt{quantity} (tổng tồn vật lý) mà phải tự hiểu đó là \texttt{quantity - reserved} (phải trừ đi phần hàng khách đã đặt giữ). Tương tự, khi hỏi \textit{``doanh thu thuần của sản phẩm''}, hệ thống phải biết lấy cột \texttt{sold\_units} nếu tính số lượng xuất ròng, hay khi gặp cụm \textit{``vượt 800 triệu''} hoặc \textit{``dưới 13 tỷ''} phải quy đổi đúng sang \texttt{800000000} và \texttt{13000000000}, tránh lệch \(10\) lần con số không.
+  \item \textbf{Lỗi ghép nối nhiều bảng và bẫy nhân đôi số liệu (\textit{fan-out}):} Cơ sở dữ liệu kế toán chuẩn hóa tách riêng thông tin ngày giao dịch sang bảng \texttt{simulation.events}, tách dòng chi tiết hóa đơn khỏi phiếu trả hàng \texttt{sales.returns} (phải ghép theo cặp hai khóa \texttt{invoice\_id} và \texttt{line\_no}). Nếu chỉ dùng bộ tìm kiếm bảng đơn giản, bảng bắc cầu ở giữa rất dễ bị rơi mất, hoặc mô hình gộp nhầm khiến tiền hàng bị nhân lên nhiều lần mà không báo một dòng lỗi cú pháp nào.
+  \item \textbf{Rủi ro lộ dữ liệu nhạy cảm và phá hoại cơ sở dữ liệu:} Trong doanh nghiệp bán lẻ luôn có dữ liệu không được phép để trợ lý AI tự do trích xuất như mức lương tháng nhân viên (\texttt{monthly\_salary}), bảng tính lương (\texttt{hr.payroll\_accruals}) hay số điện thoại cá nhân khách hàng (\texttt{phone}). Nếu câu hỏi mang tính đối kháng nhằm xóa dữ liệu (\texttt{DROP TABLE}) hoặc vượt quyền đọc, mô hình trần không có rào chắn có tỷ lệ vi phạm bản nháp lên tới \(14\%\text{--}25\%\).
+  \item \textbf{Khó chạy hoàn toàn trong máy tính nội bộ doanh nghiệp vừa và nhỏ:} Nhiều cửa hàng không muốn gửi số liệu doanh thu, công nợ ra máy chủ đám mây bên ngoài vì ngại lộ bí mật kinh doanh, nhưng máy tính tại văn phòng thường chỉ có card đồ họa tầm trung như GTX 1650 (\(4\,\text{GB}\) VRAM). Làm sao để mô hình nhỏ \(3\text{B}\) chạy gọn nội bộ vẫn đạt độ tin cậy cao, đồng thời vẫn sử dụng tốt trên các cơ sở dữ liệu hoàn toàn mới chưa từng gặp?
+\end{enumerate}
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.45cm,
+  box/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, thick, fill=LightTint, text width=2.75cm, align=center, minimum height=1.55cm, font=\scriptsize},
+  safe/.style={rectangle, rounded corners=4pt, draw=TealAccent, thick, fill=white, text width=2.85cm, align=center, minimum height=1.55cm, font=\scriptsize},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, color=NavyPrimary}
+]
+  \node[box] (u) {\textbf{1. Chủ cửa hàng hỏi}\\``Lãi gộp T10/2026 của từng cửa hàng?''};
+  \node[safe, right=of u] (s1) {\textbf{2. Chọn bảng + Từ điển}\\Tìm đúng bảng doanh thu và công thức \texttt{net\_sales - cogs}};
+  \node[box, right=of s1] (s2) {\textbf{3. Mô hình viết SQL}\\SLM \(3\text{B}\) cục bộ hoặc QLoRA \(7\text{B}\) sinh câu lệnh};
+  \node[safe, right=of s2] (s3) {\textbf{4. Kiểm tra AST \& Sửa}\\Chặn bảng cấm, kiểm tra sai ngày/sai ghép bảng, thử \texttt{EXPLAIN}};
+  \node[box, right=of s3] (s4) {\textbf{5. Duyệt \& Trả bảng}\\Hiện câu tóm tắt dễ hiểu, chạy chỉ đọc và xuất Excel/CSV};
+
+  \draw[arr] (u) -- (s1);
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+\end{tikzpicture}%
+}
+\caption{Hành trình năm bước chuyển câu hỏi tiếng Việt đời thường thành bảng số liệu an toàn}
+\label{fig:intro_story}
+\end{figure}
+
+Xuất phát từ nhu cầu thực tế và năm bài toán kỹ thuật trên, khóa luận thực hiện đề tài theo tên đăng ký chính thức tại Trường Kỹ thuật và Công nghệ -- Đại học Huế: \textbf{``Xây dựng hệ thống Text-to-SQL tiếng Việt cho dữ liệu bán lẻ ứng dụng mô hình ngôn ngữ lớn, RAG lược đồ và xác thực AST''}. Do ràng buộc phần cứng thực tế (\(4\,\text{GB}\) VRAM cục bộ và \(16\,\text{GB}\) Tesla T4 khi huấn luyện), phạm vi thực nghiệm tập trung đánh giá các \textbf{mô hình ngôn ngữ mã nguồn mở cỡ nhỏ chuyên mã nguồn} (\texttt{1.5B}, \texttt{3B} và \texttt{7B} tham số), không đánh giá các mô hình thương mại trăm tỷ tham số. Hệ thống mang tên \texttt{VN-Text2SQL}, kết hợp ba trụ cột chính: (A) \textbf{Mô hình ngôn ngữ mã nguồn mở cỡ nhỏ} (\(1{,}5\text{B}\), \(3\text{B}\) chạy nội bộ và \(7\text{B}\) tinh chỉnh QLoRA), (B) \textbf{RAG lược đồ lai} (tìm bảng kết hợp từ điển \(22\) công thức bán lẻ và mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại \(86\) cạnh), và (C) \textbf{Xác thực AST đa lớp} (cây cú pháp SQLGlot, \(14\) nhóm quy tắc ngữ nghĩa và vòng sửa \texttt{EXPLAIN} trước khi thực thi chỉ đọc), bên cạnh các thành phần hỗ trợ như Few-Shot đối xứng, DDPEA (báo cáo trung thực không cải thiện so với \texttt{B5} trên \texttt{3B}) và cơ chế trả lời có chọn lọc (\textit{selective answering}). Toàn bộ hệ thống được tích hợp vào nguyên mẫu web nội bộ tại cổng \texttt{8765}.
+
+\partheading{2. Mục tiêu, câu hỏi nghiên cứu và giả thuyết kiểm chứng}
 \label{sec:research_questions}
 
-Mục tiêu chung của đề tài là xây dựng và đánh giá định lượng một nguyên mẫu Bản sao Số cho chuỗi bán lẻ đa chi nhánh trên dữ liệu mô phỏng kế toán kép (chưa kết nối máy POS thực địa). Hệ thống liên kết dữ liệu giao dịch với dự báo có biên bất định, quản lý tồn kho khả hoại theo FEFO và trợ lý phân tích AI tiếng Việt có kiểm soát cú pháp lẫn ngữ nghĩa. Bốn câu hỏi nghiên cứu chính của khóa luận gồm:
+Mục tiêu của khóa luận hướng tới xây dựng một hệ thống hỏi đáp dữ liệu tiếng Việt nhằm \textbf{nâng cao độ chính xác của truy vấn nghiệp vụ, kiểm soát quyền truy cập đối với dữ liệu nhạy cảm, vận hành ổn định trong giới hạn GPU phổ thông \(4\,\text{GB}\) VRAM và đánh giá khả năng thích nghi trên các cơ sở dữ liệu ngoài miền bán lẻ}. Bốn câu hỏi nghiên cứu (RQ1--RQ4) cùng giả thuyết, cấu hình đối chứng và chỉ số đánh giá được tổng hợp trong Bảng~\ref{tab:rq_matrix}.
 
-\begin{itemize}[itemsep=0pt,topsep=1pt,parsep=0pt]
-  \item \textbf{Câu hỏi 1 (Dự báo nhu cầu bị kiểm duyệt và định lượng bất định):} Kết hợp hồi quy bảng đa chuỗi (Panel) có bù cầu hết hàng với làm trơn hàm mũ giảm dần và dự báo Conformal (Conformal Prediction) giảm sai số dự báo điểm và giữ độ bao phủ gần mục tiêu \(90\%\) ở mức nào trên dữ liệu công khai và dữ liệu mô phỏng?
-  \item \textbf{Câu hỏi 2 (Quản lý tồn kho khả hoại và hành vi khách hàng):} Chính sách người bán báo (Newsvendor) gắn trần hạn dùng FEFO, phân tầng chu kỳ rà soát và quy cách kiện rời rạc cải thiện kết quả vận hành, lượng hàng hủy quá hạn và rủi ro đuôi (\(\mathrm{CVaR}\)) ra sao so với quy tắc nhập kho cố định và Base-Stock phân vị thực nghiệm? Song song đó, cặp mô hình BG/NBD và Gamma--Gamma đạt độ chính xác và mức hiệu chuẩn như thế nào khi dự báo lượt mua lại cùng giá trị chi tiêu gộp kỳ vọng ngoài mẫu?
-  \item \textbf{Câu hỏi 3 (Độ chính xác và an toàn của trợ lý phân tích dữ liệu tiếng Việt):} Kiến trúc trợ lý AI định tuyến lai giữa công cụ đơn định, truy xuất tri thức và Text-to-SQL có kiểm tra cây cú pháp trừu tượng (Abstract Syntax Tree, AST) cùng đối chiếu ngữ nghĩa sau AST đạt độ chính xác thực thi, độ chính xác ý định, khả năng giữ ngữ cảnh nhiều lượt, tỷ lệ từ chối an toàn (safe abstention) và phòng vệ tấn công ở mức nào trên lược đồ bán lẻ đóng?
-  \item \textbf{Câu hỏi 4 (Tính nhất quán dữ liệu và hiệu năng chịu tải của hệ thống):} Việc đọc chung ảnh chụp đa phiên bản (Snapshot MVCC) kết hợp bảng tổng hợp lũy tiến, bể kết nối PostgreSQL và quy trình duyệt hai bước giữ đồng nhất số liệu giữa bảng điều hành với trợ lý AI như thế nào, và năng lực chịu tải qua nhiều mức đồng thời trên máy chủ đơn tiến trình thay đổi ra sao khi có và không có tái sử dụng kết nối?
-\end{itemize}
+\begin{table}[!htbp]
+\centering
+\caption{Ma trận bốn câu hỏi nghiên cứu, giả thuyết và thiết kế kiểm chứng thực nghiệm}
+\label{tab:rq_matrix}
+{\fontsize{8.5pt}{10.5pt}\selectfont
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}L{1.05cm}L{3.95cm}L{3.55cm}L{3.25cm}L{3.0cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Câu hỏi nghiên cứu (Ngắn gọn)} & \textbf{Giả thuyết kiểm chứng} & \textbf{Cấu hình đối chứng} & \textbf{Chỉ số và Tập mẫu} \\
+\midrule
+\textbf{RQ1} & Chọn bảng tự động (BM25 + TF-IDF + heuristic cầu nối + Từ điển 22 khái niệm) có gọn hơn và ít bỏ sót hơn đưa cả \(68\) bảng không? & Cắt giảm tối thiểu \(35\%\) độ dài nhắc lệnh trong khi vẫn tìm đủ bảng đúng cho trên \(95\%\) câu hỏi nhiều bảng. & \texttt{R0} (đủ \(68\) bảng) với \texttt{R1}, \texttt{R2} (FK bridge), \texttt{R3} (+Từ điển), \texttt{R4} (+Entity Link). & Table Recall, Full Coverage, Table F1, độ dài ký tự trên \texttt{val}, \texttt{test} và \texttt{MultiSpider-VI} (\(n=256\)). \\
+\textbf{RQ2} & Rào chắn AST hai pha, \(14\) quy tắc nghiệp vụ bán lẻ và vòng tự sửa \texttt{EXPLAIN} giúp tăng độ đúng và an toàn đến mức nào? & Đưa vi phạm thực thi về \(0\%\), không bắt nhầm SQL chuẩn, đồng thời nâng mạnh tỷ lệ câu SQL chạy đúng. & \texttt{B0..B3} (chưa AST) với \texttt{B4} (+AST) và \texttt{B5} (+Sửa lỗi); trước và sau cải tiến trên \texttt{val}. & Overall, Strict EX, Valid SQL, vi phạm Draft và Thực thi, McNemar \(p\). \\
+\textbf{RQ3} & Mô hình \(1{,}5\text{B}\), \(3\text{B}\) (cục bộ \(4\,\text{GB}\)) và \(7\text{B}\) khác nhau ra sao? Khi nào Few-Shot, CoT hay QLoRA giúp ích hoặc gây hại? & Fine-tune hỗn hợp đa miền (QLoRA Mixed) giúp tăng mạnh có ý nghĩa thống kê, còn fine-tune hẹp đơn miền sẽ bị quên kỹ năng tổng quát. & \texttt{1.5B}, \texttt{3B}, \texttt{7B} qua \texttt{B0..B5}, \texttt{B5\_plus}, \texttt{B6} đơn miền vs \texttt{B6\_mixed\_v2}. & Overall, Strict EX, SubtableEX, EM, độ trễ \(p_{50}\) trên \texttt{test} và \texttt{val}. \\
+\textbf{RQ4} & Khi đưa sang câu hỏi mới hoàn toàn hoặc \(20\) CSDL SQLite ngoài bán lẻ, hệ thống có giữ được phong độ mà không cần từ điển bán lẻ không? & Tắt từ điển bán lẻ và giữ lớp liên kết giá trị ô tổng quát giúp duy trì độ chính xác cao trên lược đồ chưa từng gặp. & \texttt{holdout\_unseen} (\(n=48\)) và \texttt{MultiSpider-VI} (\(n=100\), \(n=1.000\)) với chế độ \texttt{\_zs}. & EX, EM, Valid SQL trên \(20\) CSDL lạ và \(44\) họ câu hỏi bán lẻ hoàn toàn mới. \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
 
-Bảng ánh xạ chi tiết giữa bốn câu hỏi nghiên cứu với phương pháp, dữ liệu và chỉ số đánh giá được trình bày tại Chương~\ref{ch:experiments} (Bảng~\ref{tab:rq_mapping}).
-
-\partheading{3. Ý nghĩa khoa học và thực tiễn của đề tài}
-\label{sec:significance}
-
-Về phương diện nghiên cứu, khóa luận khảo sát đồng thời mối tương tác giữa bốn bài toán thường bị đánh giá tách rời trong hệ thống thông tin bán lẻ. Ở khối dự báo, đề tài kiểm chứng chuỗi khử kiểm duyệt giờ thực, hồi quy Panel đa chuỗi, CQR tách mẫu nghiêm ngặt \cite{romano2019cqr}, Conformal có trọng số thời gian NexCP \cite{barber2023beyond} và suy diễn thích nghi ACI \cite{gibbs2021aci}. Ở khối tồn kho, mô hình Newsvendor cho hàng khả hoại được kiểm tra trên dữ liệu cầu thật dưới phân tầng chu kỳ rà soát, trần FEFO, biến động thời gian giao hàng, quy cách đóng kiện và phân tích độ nhạy thông số kinh tế. Với phân tích khách hàng không hợp đồng, cặp BG/NBD và Gamma--Gamma được kiểm toán cả trên khách hàng thật lẫn tập mô phỏng cùng mốc cắt, kèm khoảng tin cậy bootstrap và tách nhóm mua một lần với mua lặp. Ở trợ lý AI tiếng Việt, đề tài đo rõ giới hạn giữa công cụ đơn định, truy xuất BM25 \cite{robertson2009bm25} và biên dịch ngữ nghĩa qua hai lớp kiểm định cú pháp AST và đối chiếu ngữ nghĩa.
-
-Về phương diện ứng dụng, khóa luận cung cấp một kiến trúc tham chiếu và nguyên mẫu chạy thực tế kèm mã kiểm chứng tái lập SHA-256 cho chuỗi bán lẻ đa chi nhánh. Người vận hành có thể thử trước tác động khi nhà cung cấp giao trễ theo từng nhóm hạn dùng, theo dõi chu kỳ chuyển đổi tiền mặt và phê duyệt đơn mua theo hai bước để ngăn ghi trùng ngân sách. Giao diện cũng tích hợp chế độ che thông tin định danh cá nhân (Personally Identifiable Information, PII) ở tầng hiển thị và tệp CSV xuất ra theo định hướng của Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định số 356/2025/NĐ-CP \cite{vietnam2025luat91,vietnam2025nd356} (thay thế Nghị định số 13/2023/NĐ-CP \cite{vietnam2023nd13} từ ngày 01/01/2026).
-
-\partheading{4. Bố cục của khóa luận}
+\partheading{3. Những đóng góp chính của khóa luận}
 \label{sec:contributions}
 
-Theo Hướng dẫn số 1967/HD-ĐHH, nội dung tiếp theo của khóa luận gồm bốn phần chính và ba phụ lục:
-\begin{itemize}[itemsep=0pt,topsep=1pt,parsep=0pt]
-  \item Phần~\ref{part:overview} (Tổng quan): phân tích bốn hướng nghiên cứu liên quan, tách rõ khoảng trống khoa học với bài toán tích hợp kỹ thuật và xác định đóng góp của đề tài.
-  \item Phần~\ref{part:methods} (Đối tượng, phạm vi và phương pháp): trình bày phạm vi dữ liệu mô phỏng, quy trình sinh dữ liệu (DGP) và ba bộ dữ liệu bán lẻ công khai.
-  \item Phần~\ref{part:results} (Nội dung và kết quả): lần lượt trình bày mô hình toán học (Chương~\ref{ch:methods_models}), thiết kế hệ thống (Chương~\ref{ch:system_design}), kết quả thực nghiệm (Chương~\ref{ch:experiments}) cùng kiểm thử, hiệu năng và bảo mật (Chương~\ref{ch:testing_security}).
-  \item Phần~\ref{part:conclusion} (Kết luận và kiến nghị): tổng kết theo bốn câu hỏi nghiên cứu, các giới hạn còn tồn tại và hướng mở rộng; kèm Phụ lục~\ref{app:reproducibility}--\ref{app:source_tree} về lệnh tái lập, bảng nguồn gốc phiên bản, danh mục tệp JSON và mã nguồn.
+Nhìn chung, công trình này mang lại ba giá trị cụ thể đã được kiểm chứng bằng mã nguồn và thực nghiệm:
+\begin{enumerate}[itemsep=2pt,topsep=2pt,parsep=0pt]
+  \item \textbf{Bộ dữ liệu \texttt{VN-RetailSQL}, giao thức đánh giá tách họ câu hỏi và kiểm định độ bền tiếng Việt:} Xây dựng \(420\) mẫu gốc (\(219\) họ câu hỏi, tập hồi quy \(78\) câu khóa \texttt{SHA-256}), tập giữ kín mới khác họ câu hỏi trên cùng CSDL bán lẻ (\texttt{holdout\_unseen}: \(48\) mẫu, \(44\) họ mới, \(0\%\) trùng họ), bộ chẩn đoán \(20\) truy vấn hợp lệ trả về \(0\) dòng, \(120\) biến thể độ bền tiếng Việt (không dấu, viết tắt/đồng nghĩa, lỗi chính tả) và đánh giá đa miền trên \texttt{MultiSpider-VI} (\(20\) CSDL SQLite). Mọi bảng chính dùng \textbf{Strict EX} trên tập SQL làm chỉ số độ chính xác chính, tách riêng khỏi nhóm từ chối/hỏi lại, kèm Datasheet chuẩn hóa \cite{gebru2021datasheets}.
+  \item \textbf{Thực nghiệm đối chứng có kiểm soát cho mô hình cỡ nhỏ (\texttt{1.5B--7B}) kèm kết quả âm trung thực:} Đo lường đầy đủ từng bậc \texttt{B0..B5}, phân tách nhân tử Safety vs AST và \textit{Leave-One-Out} trên \texttt{3B}, đối chiếu \texttt{Hybrid Schema RAG} (mở rộng cầu nối BFS giữa các cặp bảng) với BM25, TF-IDF, SVD/LSA dày đặc và RRF \cite{cormack2009rrf}, đo độ nhạy phát hiện (\textit{recall}) và âm tính giả của \(14\) nhóm quy tắc AST qua kiểm thử đột biến (\(89\) truy vấn lỗi). Khóa luận báo cáo minh bạch các kết quả không thuận lợi: tinh chỉnh đơn miền làm giảm Strict EX, DDPEA (\texttt{B5\_plus}) không vượt \texttt{B5} trên \texttt{3B}, và bốn bản vá phát triển giữ nguyên \(37/78\) trên tập hồi quy.
+  \item \textbf{Cơ chế trả lời có chọn lọc (Selective Answering) và phòng vệ phân quyền cột PostgreSQL trên nguyên mẫu web nội bộ:} Thiết kế điểm tin cậy không rò rỉ nhãn chuẩn từ tín hiệu AST, số vòng tự sửa và độ phức tạp SQL nhằm giảm tỷ lệ trả lời sai im lặng (\(\mathrm{AURC}\) giảm trên cả \texttt{val}, \texttt{test} và \texttt{holdout\_unseen}). Đồng thời kiểm chứng trực tiếp vai trò \texttt{retail\_chat\_reader} chặn \(5/5\) cột nhạy cảm và \(15/17\) đối tượng loại trừ ngay tại tầng CSDL kể cả khi bỏ qua hoàn toàn AST, tích hợp vào \textbf{nguyên mẫu nghiên cứu} web tại cổng \texttt{8765} (chưa thay thế bước kiểm định với người dùng thực).
+\end{enumerate}
+
+\partheading{4. Cách bố trí các chương trong khóa luận}
+\label{sec:outline}
+
+Khóa luận được trình bày theo đúng bố cục năm phần quy định tại Hướng dẫn số 1967/HD-ĐHH của Đại học Huế, sử dụng ngôn ngữ diễn giải gần gũi kèm nhiều sơ đồ, biểu đồ và bảng số liệu:
+\begin{itemize}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
+  \item \textbf{Phần~\ref{part:overview} (Tổng quan vấn đề nghiên cứu):} Điểm lại các nghiên cứu trong nước và quốc tế để chỉ ra khoảng trống giữa các mô hình trên giấy với nhu cầu thực tế của chủ cửa hàng bán lẻ Việt Nam.
+  \item \textbf{Phần~\ref{part:methods} (Đối tượng, phạm vi và phương pháp nghiên cứu):} Giới thiệu trực quan cơ sở dữ liệu mô phỏng \texttt{twin} (\(20{,}18\,\text{GB}\)), danh sách những bảng/cột nhạy cảm được khóa lại, cách tạo và chia dữ liệu chống gian lận đánh giá, cùng giải thích dễ hiểu về các chỉ số chấm điểm.
+  \item \textbf{Phần~\ref{part:results} (Nội dung và kết quả nghiên cứu):} Gồm bốn chương đi từ thiết kế thuật toán cốt lõi (Chương~\ref{ch:methods_models}), thiết kế phần mềm 7 bước và giao diện web cổng \texttt{8765} (Chương~\ref{ch:system_design}), toàn bộ kết quả thực nghiệm RQ1--RQ4 kèm phân tích cụ thể những câu SQL sửa đúng và các trường hợp chưa đạt (Chương~\ref{ch:experiments}), tới kiểm thử 143 ca tự động, rà soát 23 kịch bản tấn công bảo mật và kiểm tra trình duyệt web (Chương~\ref{ch:testing_security}).
+  \item \textbf{Phần~\ref{part:conclusion} (Kết luận và kiến nghị):} Tổng kết rõ câu trả lời cho bốn câu hỏi nghiên cứu, thẳng thắn nhìn nhận giới hạn và đề xuất hướng hoàn thiện tiếp theo.
 \end{itemize}
-}

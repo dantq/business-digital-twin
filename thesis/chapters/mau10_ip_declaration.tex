@@ -1,8 +1,8 @@
 % ==================== MẪU 10: GIẤY XÁC NHẬN QUYỀN SỞ HỮU SẢN PHẨM (Mục 1.2 & 2.2.1) ====================
 \clearpage
 \thispagestyle{empty}
-{\setlength{\parindent}{0pt}\setlength{\parskip}{3.5pt}\fontsize{11.5pt}{15pt}\selectfont
-\vspace*{-1.15cm}
+{\setlength{\parindent}{0pt}\setlength{\parskip}{2.0pt}\fontsize{11.0pt}{13.8pt}\selectfont
+\vspace*{-1.35cm}
 \begin{center}
 {\bfseries CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM}\\
 {\bfseries Độc lập -- Tự do -- Hạnh phúc}\\
@@ -19,19 +19,19 @@ SẢN PHẨM KHÓA LUẬN TỐT NGHIỆP}
 
 \noindent\textbf{Kính gửi: Hiệu trưởng Trường Kỹ thuật và Công nghệ -- Đại học Huế.}
 
-Hôm nay, ngày \ldots{} tháng \ldots{} năm 2026; tại Trường Kỹ thuật và Công nghệ -- Đại học Huế, tôi là sinh viên thực hiện Khóa luận tốt nghiệp ngành \textbf{Khoa học Dữ liệu và Trí tuệ Nhân tạo}, bao gồm:
+Hôm nay, ngày \ldots{} tháng \ldots{} năm 2026; tại Trường Kỹ thuật và Công nghệ -- Đại học Huế, tôi là sinh viên thực hiện Khóa luận tốt nghiệp ngành \textbf{Khoa học Dữ liệu và Trí tuệ Nhân tạo}:
 
-\noindent\hspace*{0.3cm}1. \textbf{Trịnh Quốc Dân} \hfill Sinh ngày: \ldots\ldots/\ldots\ldots/2004 \hfill Mã SV: \textbf{22E1020014}
+\noindent\hspace*{0.3cm}Họ và tên: \textbf{Trịnh Quốc Dân} \hfill Sinh ngày: \ldots\ldots/\ldots\ldots/2004 \hfill Mã SV: \textbf{22E1020014}
 
-\noindent Cùng bàn bạc, xác nhận thông tin về sản phẩm khóa luận như sau:
+\noindent Xin xác nhận thông tin về sản phẩm khóa luận như sau:
 
-\noindent\textbf{1. Sản phẩm:} Hệ thống phần mềm Bản sao Số bán lẻ đa chi nhánh và Trợ lý phân tích AI. \hfill \textbf{Thể loại:} Phần mềm ứng dụng và mã nguồn thực nghiệm khoa học.
+\noindent\textbf{1. Sản phẩm:} Hệ thống Text-to-SQL tiếng Việt cho dữ liệu bán lẻ ứng dụng mô hình ngôn ngữ lớn, RAG lược đồ và xác thực AST (\texttt{VN-Text2SQL}). \hfill \textbf{Thể loại:} Phần mềm ứng dụng, dữ liệu chuẩn và mã nguồn thực nghiệm khoa học.
 
-\noindent\textbf{Quy cách:} Hệ thống web tương tác tám phân hệ trên nền cơ sở dữ liệu PostgreSQL chuẩn kế toán kép, bộ mô hình dự báo -- tối ưu tồn kho -- vòng đời khách hàng bằng Python, bộ kiểm thử tự động và quyển báo cáo khoa học.
+\noindent\textbf{Quy cách:} Ứng dụng web điều hành bán lẻ tích hợp trợ lý chuyển đổi ngôn ngữ tự nhiên tiếng Việt sang SQL qua cơ chế duyệt hai bước (\textit{Human-in-the-Loop}), bộ khám phá lược đồ tương tác và đồ thị khóa ngoại trên nền cơ sở dữ liệu PostgreSQL, bộ mã nguồn huấn luyện -- đánh giá thực nghiệm bằng Python và quyển báo cáo khóa luận tốt nghiệp.
 
-\noindent\textbf{Nội dung chính của sản phẩm:} Mô phỏng dữ liệu doanh nghiệp bán lẻ đa chi nhánh (66 bảng gốc, 19 khung nhìn); dự báo nhu cầu có định lượng bất định (Panel--ETS, CQR, ACI); tối ưu tồn kho khả hoại Newsvendor trần FEFO và ước lượng vòng đời khách hàng (BG/NBD, Gamma--Gamma); trợ lý phân tích lai ba luồng kèm kiểm định cây cú pháp trừu tượng AST \texttt{sqlglot} và bảng điều hành phê duyệt hai bước.
+\noindent\textbf{Nội dung chính của sản phẩm:} Hệ thống gồm ba phần chính. Thứ nhất là kiến trúc xử lý \texttt{VN-Text2SQL} bảy giai đoạn kết hợp phân tích ý định và an toàn đầu vào, mô-đun truy xuất lược đồ lai (\(\mathrm{BM25} + \mathrm{TF\text{-}IDF} + \text{tri thức miền}\)) gắn đồ thị khóa ngoại \(86\) cạnh và từ điển \(22\) thuật ngữ nghiệp vụ bán lẻ Việt Nam, chọn lọc ví dụ mẫu động đối xứng, và bộ kiểm tra cây cú pháp trừu tượng (AST) bằng \texttt{SQLGlot} với \(14\) nhóm quy tắc ngữ nghĩa kèm tự sửa lỗi giới hạn qua \texttt{EXPLAIN} và hậu kiểm thực thi. Thứ hai là ứng dụng web hợp nhất phục vụ chủ doanh nghiệp bán lẻ trên tài khoản đọc \texttt{retail\_chat\_reader} chỉ đọc (\(68/85\) đối tượng được phép, \(311\) cột an toàn, loại trừ bảng lương và thông tin định danh cá nhân), cung cấp chế độ xem SQL, xuất CSV an toàn công thức và đối thoại nhiều lượt. Thứ ba là bộ dữ liệu đối sánh \texttt{VN-RetailSQL} (\(420\) mẫu phân tách theo họ câu hỏi), tập kiểm định độc lập \texttt{holdout\_unseen} (\(48\) mẫu), kết quả tổng quát hóa đa miền \texttt{MultiSpider-VI} (\(1.034\) mẫu), kịch bản tinh chỉnh QLoRA và toàn bộ bộ kiểm thử tự động.
 
-\noindent\textbf{Hình thức lưu trữ:} Mã nguồn chương trình, tập lệnh khởi tạo cơ sở dữ liệu, tệp kết quả thực nghiệm JSON, tài liệu tham khảo và toàn văn khóa luận lưu trữ trên thiết bị USB theo quy định.
+\noindent\textbf{Hình thức lưu trữ:} Mã nguồn chương trình, tập siêu dữ liệu lược đồ, bộ dữ liệu chuẩn, tệp kết quả thực nghiệm JSON, tài liệu tham khảo và toàn văn khóa luận lưu trữ trên thiết bị USB theo quy định.
 
 Là sản phẩm thuộc Khóa luận tốt nghiệp do tôi thực hiện trong thời gian học kỳ II năm học 2025--2026 theo chương trình đào tạo ngành \textbf{Khoa học Dữ liệu và Trí tuệ Nhân tạo} tại Trường Kỹ thuật và Công nghệ -- Đại học Huế.
 
@@ -46,7 +46,7 @@ Trân trọng cảm ơn./.
 \begin{minipage}{6.8cm}
 \centering
 \textbf{Sinh viên}\\
-\textit{(Ký, ghi rõ họ tên)}\\[1.25cm]
+\textit{(Ký, ghi rõ họ tên)}\\[0.85cm]
 \textbf{Trịnh Quốc Dân}
 \end{minipage}
 }

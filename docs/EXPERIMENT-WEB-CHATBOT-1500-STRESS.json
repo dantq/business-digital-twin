@@ -1,15 +1,15 @@
 {
   "base_url": "http://127.0.0.1:8765",
-  "as_of": "2026-12-05T00:01:00.264636+07:00",
+  "as_of": "2026-12-14T07:28:15.968024+07:00",
   "total_tests": 1500,
   "passed": 1500,
   "failed": 0,
   "pass_rate_pct": 100.0,
-  "duration_seconds": 508.74,
+  "duration_seconds": 342.11,
   "latency_ms": {
-    "p50": 113.4,
-    "p95": 1244.3,
-    "p99": 2016.2
+    "p50": 52.6,
+    "p95": 853.0,
+    "p99": 1831.0
   },
   "by_group": {
     "GroundTruth_PG": {
@@ -17,64 +17,64 @@
       "passed": 174,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 763.2,
-      "p95_ms": 989.2
+      "p50_ms": 717.6,
+      "p95_ms": 901.3
     },
     "SuperHard_Analytics": {
       "total": 192,
       "passed": 192,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 769.4,
-      "p95_ms": 1408.9
+      "p50_ms": 59.4,
+      "p95_ms": 903.1
     },
     "Linguistic_Robustness": {
       "total": 220,
       "passed": 220,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 590.1,
-      "p95_ms": 1004.8
+      "p50_ms": 538.7,
+      "p95_ms": 793.8
     },
     "MultiTurn_Memory": {
       "total": 150,
       "passed": 150,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 73.5,
-      "p95_ms": 715.1
+      "p50_ms": 42.7,
+      "p95_ms": 589.0
     },
     "Assistant_Tools": {
       "total": 134,
       "passed": 134,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 1.6,
-      "p95_ms": 24.6
+      "p50_ms": 2.7,
+      "p95_ms": 24.2
     },
     "Security_Adversarial": {
       "total": 250,
       "passed": 250,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 5.1,
-      "p95_ms": 1624.5
+      "p50_ms": 5.5,
+      "p95_ms": 27.8
     },
     "Dashboard_Invariants": {
       "total": 180,
       "passed": 180,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 35.8,
-      "p95_ms": 149.2
+      "p50_ms": 76.6,
+      "p95_ms": 1179.8
     },
     "Concurrency_Burst24": {
       "total": 200,
       "passed": 200,
       "failed": 0,
       "pass_rate_pct": 100.0,
-      "p50_ms": 227.7,
-      "p95_ms": 1741.0
+      "p50_ms": 255.5,
+      "p95_ms": 1460.4
     }
   },
   "cache_telemetry": {
@@ -83,19 +83,29 @@
       "capacity": 1024,
       "num_shards": 16,
       "ttl_seconds": 300.0,
-      "hits": 284,
-      "misses": 664,
-      "hit_rate": 0.2996,
+      "hits": 253,
+      "misses": 563,
+      "hit_rate": 0.31,
       "evictions_lru": 0,
-      "evictions_ttl": 216
+      "evictions_ttl": 2
     },
-    "singleflight_coalesced": 34,
+    "singleflight_coalesced": 22,
     "ollama_circuit": {
-      "state": "CLOSED",
-      "failures": 0,
+      "state": "OPEN",
+      "failures": 3,
       "failure_threshold": 3,
       "recovery_timeout": 30.0,
-      "failovers": 0
+      "failovers": 17
+    },
+    "pg_pool": {
+      "checkouts": 1515,
+      "reused": 1505,
+      "created": 10,
+      "discarded": 0,
+      "pool_hits_pct": 99.34,
+      "idle_connections": 10,
+      "max_size": 32,
+      "enabled": true
     }
   },
   "clean_feedback_state": {

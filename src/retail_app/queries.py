@@ -49,17 +49,36 @@ QUERIES = {
  SELECT p.id,p.name,sum(x.quantity) units,sum(x.net) net_sales,sum(x.cost) cogs,
  sum(x.net-x.cost) gross_profit FROM x JOIN master.products p ON p.id=x.product_id
  GROUP BY p.id ORDER BY net_sales DESC''',
-'customers': '''WITH x AS (SELECT o.customer_id,i.id,e.occurred_at,i.net-coalesce(r.net,0) spend
- FROM sales.invoices i JOIN sales.orders o ON o.id=i.order_id JOIN simulation.events e ON e.id=i.id
- LEFT JOIN sales.returns r ON r.invoice_id=i.id)
- SELECT c.id,c.name,c.segment,count(x.id) purchases,coalesce(sum(x.spend),0) net_spend,
- count(DISTINCT (x.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) distinct_order_days,
- max(x.occurred_at) last_purchase,
- extract(day FROM ((SELECT processed_until FROM simulation.dataset)-max(x.occurred_at)))::int recency_days,
- extract(day FROM ((SELECT processed_until FROM simulation.dataset)-min(x.occurred_at)))::int tenure_days,
- extract(day FROM (max(x.occurred_at)-min(x.occurred_at)))::int tx_days
- FROM master.customers c LEFT JOIN x ON x.customer_id=c.id WHERE c.id>0
- GROUP BY c.id ORDER BY net_spend DESC,c.id''',
+'customers': '''WITH cutoff AS (SELECT processed_until FROM simulation.dataset),
+ ret AS (
+  SELECT invoice_id,sum(net) net FROM sales.returns GROUP BY invoice_id
+ ),
+ agg AS (
+  SELECT o.customer_id,
+   count(i.id) purchases,
+   sum(i.net-coalesce(r.net,0)) net_spend,
+   count(DISTINCT (e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) distinct_order_days,
+   max(e.occurred_at) last_purchase,
+   min(e.occurred_at) first_purchase
+  FROM sales.orders o
+  JOIN sales.invoices i ON i.order_id=o.id
+  JOIN simulation.events e ON e.id=i.id
+  LEFT JOIN ret r ON r.invoice_id=i.id
+  WHERE o.customer_id>0
+  GROUP BY o.customer_id
+ )
+ SELECT c.id,c.name,c.segment,
+  coalesce(a.purchases,0) purchases,
+  coalesce(a.net_spend,0) net_spend,
+  coalesce(a.distinct_order_days,0) distinct_order_days,
+  a.last_purchase,
+  extract(day FROM ((SELECT processed_until FROM cutoff)-a.last_purchase))::int recency_days,
+  extract(day FROM ((SELECT processed_until FROM cutoff)-a.first_purchase))::int tenure_days,
+  extract(day FROM (a.last_purchase-a.first_purchase))::int tx_days
+ FROM master.customers c
+ LEFT JOIN agg a ON a.customer_id=c.id
+ WHERE c.id>0
+ ORDER BY net_spend DESC,c.id''',
 'inventory': '''WITH cutoff AS (SELECT processed_until,processed_until::date AS as_of_day FROM simulation.dataset),
  daily_sp AS (
   SELECT o.store_id,l.product_id,(e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day,
@@ -74,7 +93,9 @@ QUERIES = {
   SELECT store_id,product_id,sum(qty) units,
    sum(qty) FILTER(WHERE day>=(SELECT as_of_day-7 FROM cutoff)) units_7d,
    round(sum(net)::numeric/nullif(sum(qty),0))::bigint unit_price,
-   sqrt(greatest(0,(sum(qty::numeric*qty::numeric)-(sum(qty)::numeric*sum(qty)::numeric)/28.0)/27.0)) demand_std
+   sqrt(greatest(0,(sum(qty::numeric*qty::numeric)-(sum(qty)::numeric*sum(qty)::numeric)/28.0)/27.0)) demand_std,
+   json_object_agg(((SELECT as_of_day FROM cutoff)-1-day)::text, qty)
+    FILTER(WHERE day>=(SELECT as_of_day-28 FROM cutoff)) daily_qty_offsets
   FROM daily_sp GROUP BY 1,2),
  pending AS (SELECT p.warehouse_id,p.product_id,sum(p.quantity-coalesce(r.qty,0)) incoming
   FROM procurement.purchase_orders p LEFT JOIN (SELECT purchase_id,sum(quantity) qty FROM procurement.goods_receipts GROUP BY 1) r ON r.purchase_id=p.id GROUP BY 1,2),
@@ -91,6 +112,7 @@ QUERIES = {
   CASE WHEN b.quantity>0 THEN round(b.value::numeric/b.quantity)::bigint ELSE p.base_cost END unit_cost,
   coalesce(d.unit_price,round(p.base_cost*1.28)::bigint) unit_price,
   round(coalesce(d.demand_std,0)::numeric,3) demand_std,
+  d.daily_qty_offsets,
   coalesce(le.expired_qty,0) expired_qty,coalesce(le.exp_3d_qty,0) exp_3d_qty,coalesce(le.exp_7d_qty,0) exp_7d_qty,
   coalesce(sm.supplier_name,'NCC Chuẩn') supplier_name
  FROM inventory.balances b JOIN master.stores s ON s.id=b.warehouse_id
@@ -140,12 +162,16 @@ QUERIES = {
  JOIN master.customers c ON c.id=o.customer_id ORDER BY e.occurred_at DESC,i.id LIMIT 100''',
 'receivables': '''WITH paid AS MATERIALIZED (
  SELECT invoice_id,sum(amount) amount FROM finance.receipts GROUP BY invoice_id
+), ret AS MATERIALIZED (
+ SELECT invoice_id,sum(ar_credit) ar_credit FROM sales.returns GROUP BY invoice_id
+), wo AS MATERIALIZED (
+ SELECT invoice_id,sum(amount) amount FROM finance.writeoffs GROUP BY invoice_id
 ), open_invoices AS MATERIALIZED (
  SELECT i.id,i.order_id,i.due_at,
  i.net+i.tax-coalesce(p.amount,0)-coalesce(r.ar_credit,0)-coalesce(w.amount,0) outstanding
  FROM sales.invoices i LEFT JOIN paid p ON p.invoice_id=i.id
- LEFT JOIN sales.returns r ON r.invoice_id=i.id
- LEFT JOIN finance.writeoffs w ON w.invoice_id=i.id
+ LEFT JOIN ret r ON r.invoice_id=i.id
+ LEFT JOIN wo w ON w.invoice_id=i.id
 )
  SELECT i.id,c.name customer,i.due_at,i.outstanding FROM open_invoices i
  JOIN sales.orders o ON o.id=i.order_id JOIN master.customers c ON c.id=o.customer_id
@@ -276,18 +302,18 @@ NOTES = {
  'store_pnl':'Tách bạch EBITDA cửa hàng (trước khấu hao tài sản cố định đầu tư từ Hội sở — dùng đánh giá KPI Cửa hàng trưởng) và Lợi nhuận trước thuế (EBT = EBITDA − Khấu hao); khớp 100% sổ cái.',
  'supplier_po':'Gom đơn PO đề xuất theo Nhà cung cấp, kiểm tra ngưỡng đơn tối thiểu (MOV 15 triệu VND), tỷ lệ giao trễ lịch sử và cảnh báo nguy cơ bị giữ hàng (Credit Hold) nếu còn nợ quá hạn.',
  'working_capital':'Chu kỳ chuyển đổi tiền mặt CCC = DIO (số ngày tồn kho) + DSO (số ngày thu tiền) − DPO (số ngày trả chậm NCC) tính trên tốc độ doanh thu/giá vốn 90 ngày hoàn chỉnh gần nhất.',
- 'model_health':'Giám sát SLA MLOps trên 4 mô hình dự báo vận hành: kiểm tra độ bao phủ thực nghiệm CQR/ACI so với mục tiêu 90%, độ chệch dự báo (Bias Drift) và tính toàn vẹn khóa kiểm chứng SHA-256.',
+ 'model_health':'Giám sát SLA MLOps trên 4 mô hình dự báo vận hành: kiểm tra độ bao phủ thực nghiệm Pinball [q05, q95] so với mục tiêu 90%, độ chệch dự báo (Bias Drift) và khóa kiểm tra chống rò rỉ dữ liệu theo mốc thời gian.',
  'decision_ledger':'Sổ nhật ký kiểm toán khép kín: chống ghi trùng trên cùng mốc dữ liệu (Idempotent), tự động gộp PO khẩn cấp khi duyệt PO trọn gói theo NCC, và tách bạch Ngân sách Chi mua hàng (PO) với Giá trị Vốn/Doanh thu bảo vệ.',
  'shrinkage':'Theo dõi thất thoát tồn kho (hàng hủy hết hạn, lệch kiểm kê) và tỷ lệ trả hàng trên từng cửa hàng để kiểm soát gian lận/vận hành.',
  'combos':'Phân tích giỏ hàng từ 6.000 hóa đơn gần nhất kết hợp kiểm định độc lập Siêu bội (Hypergeometric 2×2) & hiệu chỉnh đa giả thuyết BH-FDR: chỉ xác lập combo khi Lift > 1,0 và q-value < 5%.',
  'channels':'Lợi nhuận gộp chưa trừ chi phí vận hành, phí và chi phí giao hàng.',
  'products':'Số lượng, doanh thu và giá vốn đã trừ trả hàng. Không gồm VAT.',
  'daily':'Tổng hợp doanh thu thuần, giá vốn và lợi nhuận gộp từ toàn bộ giao dịch bán lẻ phát sinh trong khoảng thời gian đã chọn.',
- 'customers':'Loại khách vãng lai mã 0. Tích hợp xác suất còn hoạt động P(alive), số đơn dự kiến và CLV 90 ngày từ mô hình xác suất BG/NBD + Gamma–Gamma.',
+ 'customers':'Loại khách vãng lai mã 0. Tích hợp xác suất còn hoạt động P(alive), số đơn dự kiến và CLV 90 ngày từ mô hình Học máy LightGBM-CLV.',
  'customer_groups':'Phân nhóm toàn bộ khách hàng định danh theo tần suất mua lặp lại và ngưỡng 60 ngày chưa phát sinh giao dịch mới.',
- 'vip_at_risk':'Khách hàng thuộc nhóm 25% chi tiêu cao nhất (tối thiểu 3 đơn) có xác suất P(alive) suy giảm theo mô hình BG/NBD + Gamma–Gamma. Tách nhóm Nóng (ngưng 25–90 ngày) lên đầu để gọi giữ chân trực tiếp.',
+ 'vip_at_risk':'Khách hàng thuộc nhóm 25% chi tiêu cao nhất (tối thiểu 3 đơn) có xác suất P(alive) suy giảm theo mô hình học máy LightGBM-CLV. Tách nhóm Nóng (ngưng 25–90 ngày) lên đầu để gọi giữ chân trực tiếp.',
  'expiry_rescue':'Phân tích các lô hạn ≤ 14 ngày vượt sức bán tự nhiên FEFO: chỉ đề xuất điều chuyển nội bộ khi giá trị thu hồi sau phí xe bảo ôn (180.000 VND/chuyến) cao hơn xả giảm giá tại chỗ.',
- 'replenishment':'Gợi ý nhập hàng theo mô hình Newsvendor có trần hạn dùng FEFO (tối đa 65% vòng đời), cộng dự phòng phương sai giao trễ của từng nhà cung cấp và làm tròn theo quy cách kiện.',
+ 'replenishment':'Gợi ý nhập hàng theo chính sách Học tăng cường Tồn kho Dễ hỏng (PPO–FEFO) có trần hạn dùng FEFO (tối đa 65% vòng đời), cộng dự phòng phương sai giao trễ của từng nhà cung cấp và làm tròn theo quy cách kiện.',
  'inventory':'Ảnh chụp tồn kho khả dụng, hàng đang đặt về, tốc độ bán 28 ngày và giá trị vốn tồn tại từng kho / cửa hàng ở mốc hiện tại.',
  'lots':'500 lô có hạn dùng gần nhất kèm giá trị vốn từng lô. Tổng hợp toàn chuỗi (không cắt 500 dòng) nằm ở bảng Tuổi tồn & Định giá rủi ro phía trên.',
  'lost':'Đếm dòng đơn thiếu hàng; số đơn giữa các sản phẩm có thể trùng. Số lượng thiếu (SL thiếu) phản ánh nhu cầu chưa đáp ứng theo dòng đơn, không phải doanh thu bị mất đã xác nhận.',

@@ -82,7 +82,7 @@ class ExecutiveBusinessOpsTests(unittest.TestCase):
         }
         res = build(data)
         rep = res['replenishment'][0]
-        self.assertEqual(rep['policy_mode'], 'Newsvendor + Trần FEFO')
+        self.assertEqual(rep['policy_mode'], 'PPO-FEFO (Học tăng cường)')
         self.assertGreater(rep['suggested_units'], 0)
         self.assertEqual(rep['estimated_po_cost'], rep['suggested_units'] * 55000)
         self.assertEqual(rep['supplier_name'], 'NCC Sữa Việt')
@@ -318,12 +318,12 @@ class ExecutiveBusinessOpsTests(unittest.TestCase):
         mh = compute_model_health_monitor({
             'forecast': {
                 'models': {
-                    'revenue': {'model': 'seasonal_yoy_weekday', 'metrics': {'wape': 0.20, 'naive_wape': 0.28, 'bias_pct': 2.5, 'holdout_interval_coverage': 0.92, 'aci_coverage': 0.89}},
+                    'revenue': {'model': 'lgbm_l1', 'metrics': {'wape': 0.20, 'naive_wape': 0.28, 'bias_pct': 2.5, 'holdout_interval_coverage': 0.92, 'aci_coverage': 0.89}},
                 }
             }
         }, lock_ok=True, lock_cutoff='2026-11-14')
         self.assertEqual(mh['model_health_summary']['healthy_pipelines'], 1)
-        self.assertIn('SHA-256', mh['model_health_summary']['holdout_lock_status'])
+        self.assertIn('chống rò rỉ', mh['model_health_summary']['holdout_lock_status'])
 
     def test_briefing_fefo_waste_cover_decision_ledger_and_round3_tools(self):
         # Morning briefing must deduct expiring_waste_units so Q.7 Vang sua (249 avail - 171 expiring = 78 -> 2.4d <= 7d) triggers warning!
@@ -411,7 +411,7 @@ class ExecutiveBusinessOpsTests(unittest.TestCase):
             'supplier_po_summary': {'total_po_cost': 80_000_000, 'urgent_po_cost': 15_000_000, 'credit_hold_suppliers': 0},
             'working_capital': {'stock': 11_000_000_000, 'receivables': 1_300_000_000, 'payables': 17_800_000_000, 'dio_days': 10.5, 'dso_days': 1.0, 'dpo_days': 16.9, 'ccc_days': -5.4, 'net_working_capital': -5_500_000_000, 'supplier_float_benefit': 5_670_000_000, 'status_label': 'Tự tài trợ vốn lưu động'},
             'working_capital_history': [{'month': '2026-11-01', 'dio_days': 10.5, 'dso_days': 1.0, 'dpo_days': 16.9, 'ccc_days': -5.4, 'stock': 11_000_000_000, 'receivables': 1_300_000_000, 'payables': 17_800_000_000, 'net_working_capital': -5_500_000_000}],
-            'model_health': [{'pipeline_target': 'Doanh thu 28 ngày', 'selected_model': 'seasonal_yoy_weekday', 'wape_pct': 21.1, 'naive_wape_pct': 27.9, 'skill_gain_pct': 24.4, 'bias_pct': 2.6, 'cqr_coverage_pct': 100.0, 'aci_coverage_pct': 89.3, 'sla_status': 'Đạt SLA vận hành'}],
+            'model_health': [{'pipeline_target': 'Doanh thu 28 ngày', 'selected_model': 'lgbm_l1', 'wape_pct': 21.1, 'naive_wape_pct': 27.9, 'skill_gain_pct': 24.4, 'bias_pct': 2.6, 'cqr_coverage_pct': 100.0, 'aci_coverage_pct': 89.3, 'sla_status': 'Đạt SLA vận hành'}],
             'model_health_summary': {'total_pipelines': 1, 'healthy_pipelines': 1, 'holdout_lock_status': 'Nguyên vẹn SHA-256', 'overall_sla': 'Ổn định'},
         }
         self.assertEqual(answer_special_question('Gom đơn PO theo nhà cung cấp', snap3)['answer_type'], 'tool')

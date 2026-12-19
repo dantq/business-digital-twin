@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import NormalDist, mean
 from math import ceil, floor, sqrt
 from .forecast_models import evaluate, forecast, forecast_evaluated
+from .rl_inventory import rl_order_quantity
 
 _AUTO_CUTOFF = object()
 
@@ -75,10 +76,10 @@ def select_pack_rounded_order(
           * Small retail packs (m_pack <= 12) or non-perishables -> ceil (service-protective).
           * Large wholesale perishable packs (m_pack > 12) -> cap-guarded floor when ceil would
             push post-order inventory (inv_pos + Q_ceil) above FEFO cap S_cap, avoiding severe
-            expiry overshoot identified in multi-pack experiments (Table 3.15).
+            expiry overshoot (matching rl_inventory._pack_round_with_fefo_guard and Eq. D.3).
       - 'ceil': unconditional ceiling to next pack multiple.
       - 'floor': unconditional floor to pack multiple <= need.
-      - 'discrete': single-period expected-cost grid search over Q in m_pack * N_0 (Eq. 1.16);
+      - 'discrete': single-period expected-cost grid search over Q in m_pack * N_0;
         note single-period approximation does not capture multi-period FEFO carryover.
     """
     pack = max(1, int(pack_size))
@@ -138,7 +139,8 @@ def select_pack_rounded_order(
             q = q_ceil
             rule = 'small_pack_ceil' if perishable else 'non_perishable_ceil'
         elif cap_i is not None and (inv_i + q_ceil) > cap_i:
-            q = q_floor
+            cap_room = max(0.0, float(cap_i - inv_i))
+            q = int(floor(min(need_val, cap_room) / pack)) * pack
             rule = 'large_pack_cap_guarded_floor'
         else:
             q = q_ceil
@@ -195,7 +197,7 @@ def resolve_fefo_cycle_policy(
             max_integer_review_days=None,
         )
 
-    # For ultra-fresh produce (< 8 days), match Eq. (1.18): floor at 1 day so cap_ratio is not violated.
+    # For ultra-fresh produce (< 8 days), floor max cover at 1 day so cap_ratio is respected.
     if shelf < 8.0:
         max_cover_days = max(1.0, float(int(floor(shelf * cap_ratio))))
     else:
@@ -214,6 +216,8 @@ def resolve_fefo_cycle_policy(
     raw_margin = max_cover_days - eff_lead
     max_allowed_review = max(0.0, raw_margin)
     max_int_review = int(floor(raw_margin + 1e-9)) if raw_margin >= 1.0 - 1e-9 else 0
+    # Strict interior margin keeping positive room for safety stock: L_eff + R_eff < H_max
+    max_int_review_with_buffer = max(0, int(ceil(raw_margin - 1e-9)) - 1) if raw_margin > 1.0 + 1e-9 else 0
 
     if auto_tier and review_days is None:
         if max_int_review >= 1:
@@ -228,9 +232,16 @@ def resolve_fefo_cycle_policy(
             eff_review = requested_review
 
     feasible = (max_int_review >= 1) and ((eff_lead + eff_review) <= (max_cover_days + 1e-9))
+    safety_buffer_preserved = bool(feasible and ((eff_lead + eff_review) < (max_cover_days - 1e-9)))
+    safety_buffer_note = None
     if feasible:
         status = 'feasible'
         warning = None
+        if not safety_buffer_preserved:
+            safety_buffer_note = (
+                f'Chu kỳ đặt R={eff_review:.1f}N hợp lệ về lịch nhưng L_eff + R = H_max ({max_cover_days:.1f}N), '
+                f'nên giới hạn FEFO triệt tiêu phần lớn tồn an toàn.'
+            )
     elif raw_margin <= 1e-9:
         status = 'infeasible_lead_exceeds_cap'
         warning = (
@@ -261,11 +272,69 @@ def resolve_fefo_cycle_policy(
         effective_review_days=round(eff_review, 2),
         horizon_days=round(horizon_days, 2),
         fefo_feasible=bool(feasible),
+        safety_buffer_preserved=safety_buffer_preserved,
+        safety_buffer_note=safety_buffer_note,
         feasibility_status=status,
         feasibility_warning=warning,
         max_allowed_review_days=round(max_allowed_review, 2),
         max_integer_review_days=int(max_int_review),
+        max_integer_review_with_buffer=int(max_int_review_with_buffer),
     )
+
+
+def newey_west_horizon_variance(daily_history, horizon_days):
+    """Bartlett-weighted Newey-West HAC variance for multi-day protection horizon H_eff.
+
+    Removes weekday means when len(daily_history) >= 14 (matching the deseasonalized HAC
+    estimator in Ch. 1), then computes:
+        Var_NW(H) = H * gamma(0) + 2 * sum_{k=1..K} (H - k) * (1 - k/(K+1)) * gamma(k),
+    with K = max(0, min(floor(H) - 1, floor(n / 3))).
+    """
+    vals = [float(x or 0.0) for x in (daily_history or ())]
+    n = len(vals)
+    h = max(1.0, float(horizon_days))
+    if n < 4:
+        if n <= 1:
+            return 1e-6
+        mu = mean(vals)
+        var_iid = sum((v - mu) ** 2 for v in vals) / max(1, n - 1)
+        return max(1e-6, h * var_iid)
+
+    if n >= 14:
+        wd_means = [mean(vals[i::7]) for i in range(7)]
+        res = [vals[t] - wd_means[t % 7] for t in range(n)]
+    else:
+        mu = mean(vals)
+        res = [v - mu for v in vals]
+
+    r_mean = mean(res)
+    ec = [r - r_mean for r in res]
+    g0 = sum(v * v for v in ec) / float(n)
+    h_int = max(1, int(floor(h)))
+    max_lag = max(0, min(h_int - 1, n // 3))
+    var_sum = h * g0
+    for k in range(1, max_lag + 1):
+        gk = sum(ec[t] * ec[t - k] for t in range(k, n)) / float(n)
+        w_b = 1.0 - (k / float(max_lag + 1))
+        var_sum += 2.0 * (h - float(k)) * w_b * gk
+    return max(1e-6, var_sum)
+
+
+def _extract_daily_history(row, exposure=28):
+    """Extract chronological daily sales history from a query row if available."""
+    raw_hist = row.get('daily_history')
+    if isinstance(raw_hist, (list, tuple)) and len(raw_hist) >= 14:
+        return [float(x or 0.0) for x in raw_hist]
+    offsets = row.get('daily_qty_offsets')
+    if isinstance(offsets, str):
+        try:
+            offsets = json.loads(offsets)
+        except Exception:
+            offsets = None
+    if isinstance(offsets, dict) and exposure >= 14:
+        # Offset 0 = yesterday (as_of_day - 1), offset exposure-1 = earliest day in window
+        return [float(offsets.get(str(exposure - 1 - i), 0.0) or 0.0) for i in range(exposure)]
+    return None
 
 
 def newsvendor_order_quantity(
@@ -287,8 +356,11 @@ def newsvendor_order_quantity(
     auto_tier_review=True,
     strict_feasibility=False,
     pack_rounding_mode='auto',
+    daily_history=None,
+    variance_mode='newey_west',
 ):
-    """Compute perishable Newsvendor safety-stock order quantity with shelf-life-tiered FEFO feasibility
+    """Compute perishable Newsvendor safety-stock order quantity with shelf-life-tiered FEFO feasibility,
+    Bartlett Newey-West autocorrelation-adjusted horizon variance (when daily_history >= 14d is supplied),
     and adaptive case-pack rounding (small packs <= 12 -> ceil; perishable large packs > 12 -> cap-guarded floor).
     """
     rate = max(0.0, float(daily_rate))
@@ -312,10 +384,15 @@ def newsvendor_order_quantity(
     horizon_days = pol['horizon_days']
     mean_daily = rate * float(demand_mult)
     underage = overage = combined_std = max_perishable = None
+    has_nw_hist = (
+        variance_mode == 'newey_west'
+        and daily_history is not None
+        and len(daily_history) >= 14
+    )
     if (
         unit_price is not None and unit_cost is not None
         and float(unit_price) > float(unit_cost) > 0
-        and demand_std is not None and float(demand_std) > 0
+        and ((demand_std is not None and float(demand_std) > 0) or has_nw_hist)
     ):
         price = float(unit_price)
         cost = float(unit_cost)
@@ -325,7 +402,11 @@ def newsvendor_order_quantity(
         overage = max(1e-6, hold_cost + expiry_cost)
         p_star = min(0.975, max(0.50, underage / (underage + overage)))
         z = NormalDist().inv_cdf(p_star)
-        combined_std = sqrt(horizon_days * (float(demand_std) ** 2) + (mean_daily ** 2) * (sigma_lead ** 2))
+        if has_nw_hist:
+            demand_var_h = newey_west_horizon_variance(daily_history, horizon_days)
+        else:
+            demand_var_h = horizon_days * (float(demand_std) ** 2)
+        combined_std = sqrt(demand_var_h + (mean_daily ** 2) * (sigma_lead ** 2))
         target_level = ceil(mean_daily * horizon_days + z * combined_std)
         if shelf:
             # Strict FEFO shelf-life cap bound on target order-up-to level
@@ -428,10 +509,11 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
         unit_cost = row.get('unit_cost')
         unit_price = row.get('unit_price')
         demand_std = row.get('demand_std')
+        daily_hist = _extract_daily_history(row, exposure=exposure)
         is_nv = bool(
             unit_price is not None and unit_cost is not None
             and float(unit_price) > float(unit_cost) > 0
-            and demand_std is not None and float(demand_std) > 0
+            and ((demand_std is not None and float(demand_std) > 0) or (daily_hist is not None and len(daily_hist) >= 14))
         )
         fefo_policy = resolve_fefo_cycle_policy(
             shelf_life_days=shelf_life,
@@ -441,11 +523,11 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
             fefo_cap_ratio=0.65,
             auto_tier=True,
         )
-        suggested = newsvendor_order_quantity(
-            rate,
-            row['available'],
-            row['incoming'],
-            pack,
+        rl_res = rl_order_quantity(
+            daily_rate=rate,
+            available=row['available'],
+            incoming=row['incoming'],
+            purchase_multiple=pack,
             demand_mult=sku_mult,
             lead_days=5.0,
             review_days=fefo_policy['effective_review_days'],
@@ -455,8 +537,24 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
             shelf_life_days=shelf_life,
             expiring_waste_units=exp_waste,
             supplier_late_pct=sup_late_pct,
-            auto_tier_review=True,
+            fefo_cap_ratio=0.65,
         )
+        if is_nv:
+            suggested = rl_res['quantity']
+        else:
+            eff_cap = max(1.0, float(shelf_life) * 0.65) if shelf_life else 21.0
+            usable = max(0, int(row['available']) - exp_waste)
+            inv_pos = usable + int(row['incoming'])
+            target_lvl = ceil(rate * sku_mult * min(21.0, eff_cap))
+            need_det = max(0, target_lvl - inv_pos)
+            suggested = select_pack_rounded_order(
+                need_det,
+                pack,
+                inv_pos=inv_pos,
+                s_cap=target_lvl if shelf_life else None,
+                shelf_life_days=shelf_life,
+                mode='auto',
+            )['quantity']
         usable_avail = max(0, int(row['available']) - exp_waste)
         est_cost = round(suggested * float(unit_cost)) if (unit_cost is not None and float(unit_cost) > 0) else None
         eff_days = (usable_avail + float(row['incoming'])) / rate if rate > 0 else None
@@ -498,7 +596,12 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
             item['supplier_name'] = sup_name
             if sup_name in sup_late_map:
                 item['supplier_late_pct'] = sup_late_pct
-        item['policy_mode'] = 'Newsvendor + Trần FEFO' if is_nv else ('Trần FEFO' if shelf_life else 'Mục tiêu 21 ngày')
+        item['policy_mode'] = 'PPO-FEFO (Học tăng cường)' if is_nv else ('Trần FEFO' if shelf_life else 'Mục tiêu 21 ngày')
+        item['variance_mode'] = (
+            'rl_ppo_quantile_spread'
+            if (is_nv and daily_hist is not None and len(daily_hist) >= 14)
+            else ('rl_ppo_baseline' if is_nv else 'deterministic_cover')
+        )
         item['shelf_tier'] = fefo_policy['shelf_tier']
         item['review_days_policy'] = fefo_policy['effective_review_days']
         item['fefo_max_cover_days'] = fefo_policy['max_cover_days']
@@ -551,8 +654,8 @@ def build(data, evaluation_cutoff=_AUTO_CUTOFF):
         r.pop('_prio_rank', None)
     return dict(sales=sales,metrics=metrics,models=models,replenishment=reorder_sorted,
         cash=weeks,notes=[
-        'Chín mô hình thống kê (lặp tuần trước, trung bình theo thứ, trung bình có trọng số, xu hướng theo thứ có giảm dần, Holt-Winters giảm dần, thứ theo mùa vụ năm, Auto-ETS cộng/nhân giảm dần, Croston-SBA, lai ngày trong tháng) và tổ hợp thích nghi theo nghịch đảo bình phương MAE validation. Chọn trên tối đa 5 cửa sổ quá khứ, đánh giá riêng trên giai đoạn cuối chưa dùng để chọn mô hình.',
-        'Doanh thu và lượng bán: dự báo 28 ngày. Thu và chi: kiểm định 91 ngày. MAE/RMSE theo đơn vị chỉ tiêu; WAPE càng thấp càng tốt. Dải doanh thu theo từng tuần chân trời dùng residual walk-forward validation; độ bao phủ holdout được báo cáo riêng, chỉ là kết quả thực nghiệm, không phải bảo đảm.',
-        'Lượng bán là lượng đã giao, không phải nhu cầu chưa bị giới hạn bởi thiếu hàng. Gợi ý nhập áp dụng công thức Newsvendor có kiểm soát trần hạn dùng FEFO (tối đa 65% vòng đời sản phẩm), kết hợp xu hướng cục bộ 7/28 ngày của từng SKU–cửa hàng và khấu trừ lượng tồn sắp hết hạn không kịp bán; mặc định an toàn khi thiếu tham số chi phí là 21 ngày.',
+        'Năm mô hình dự báo gồm cơ sở lặp tuần (Naive 7d), Học máy (LightGBM L1, XGBoost L1) và Học sâu (PyTorch DLinear, PyTorch GRU) cùng tổ hợp nghịch đảo bình phương MAE. Chọn trên tối đa 5 cửa sổ quá khứ và kiểm định riêng trên giai đoạn cuối.',
+        'Doanh thu và lượng bán: dự báo 28 ngày. Thu và chi: kiểm định 91 ngày. Khoảng bất định [q05, q95] ước lượng trực tiếp bằng hồi quy phân vị Pinball 5%–95% và đánh giá bằng Winkler Score cùng độ bao phủ holdout.',
+        'Lượng bán là doanh số quan sát, không phải nhu cầu ẩn chưa bị cắt bởi thiếu hàng. Gợi ý đặt hàng sử dụng tác nhân Học tăng cường PPO-FEFO tôn trọng trần hạn dùng (65% vòng đời) và kích thước thùng đóng gói; mặc định an toàn khi thiếu tham số chi phí là 21 ngày.',
         'Ba kịch bản tiền độc lập: nghĩa vụ đã biết (chỉ tính AR/AP trên sổ, giả định không phát sinh bán mới), ngoại suy lịch sử, và kịch bản căng thẳng (kinh doanh tiếp diễn nhưng giảm thu 30%, tăng chi 15% và chi tối thiểu bằng nghĩa vụ phải trả đến hạn từng tuần). Không cộng nghĩa vụ vào ngoại suy.',
         'Chỉ huấn luyện trên ngày hoàn chỉnh. Kế hoạch tiền bắt đầu ngày sau checkpoint; bỏ qua phần còn lại của ngày checkpoint vì số dư mở đầu đã gồm giao dịch trong ngày. Nghĩa vụ còn tồn đến trước kế hoạch được đưa vào tuần đầu.'])

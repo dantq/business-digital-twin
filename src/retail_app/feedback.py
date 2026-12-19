@@ -15,7 +15,7 @@ _RATINGS = {'helpful', 'needs_improvement'}
 _FEEDBACK_ID = re.compile(r'^[0-9a-f]{32}$')
 _INTENT_KEY_RE = re.compile(r'^[a-z0-9_]{2,64}$')
 _UNSAFE_RULE_RE = re.compile(
-    r'(?:;|--|/\*|\*/|\b(?:drop|delete|update|insert|alter|truncate|grant|revoke|union|select|pg_catalog|information_schema|simulation\.queue)\b)',
+    r'(?:;|--|/\*|\*/|\b(?:drop|delete|update|insert|alter|truncate|grant|revoke|union|select|pg_catalog|information_schema|simulation\.queue|hr\.payroll_accruals|accounting\.journal_(?:entries|lines)|sales\.order_decisions|monthly_salary|phone)\b)',
     re.IGNORECASE,
 )
 

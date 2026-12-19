@@ -1,0 +1,450 @@
+{
+  "dataset": "VN-RetailSQL Valid Empty-Result Diagnostic",
+  "version": "1.0",
+  "n_examples": 20,
+  "all_verified_zero_rows": true,
+  "all_ast_and_semantic_clean": true,
+  "examples": [
+    {
+      "question_id": "VNR_VE_001",
+      "question_vi": "Liệt kê mã kho, mã sản phẩm và lượng tồn kho vật lý đối với các mặt hàng có lượng đặt giữ lớn hơn tồn kho vật lý.",
+      "db_id": "twin",
+      "category": "invariant_violation_check",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_inv_reserved_gt_qty",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT warehouse_id, product_id, quantity, reserved FROM inventory.balances WHERE reserved > quantity ORDER BY warehouse_id, product_id",
+      "relevant_tables": [
+        "inventory.balances"
+      ],
+      "relevant_columns": [
+        "product_id",
+        "quantity",
+        "reserved",
+        "warehouse_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_002",
+      "question_vi": "Cho biết các tài khoản tiền mặt hoặc ngân hàng hiện có số dư âm trong bảng số dư tài khoản.",
+      "db_id": "twin",
+      "category": "invariant_violation_check",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_inv_neg_cash_balance",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code IN ('CASH', 'BANK', 'CLEARING') AND balance < 0 ORDER BY account_code",
+      "relevant_tables": [
+        "accounting.balance_cache"
+      ],
+      "relevant_columns": [
+        "account_code",
+        "balance"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_003",
+      "question_vi": "Có khoản công nợ phải trả nhà cung cấp nào bị số tiền còn lại nhỏ hơn 0 không?",
+      "db_id": "twin",
+      "category": "invariant_violation_check",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_inv_neg_payable",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, total, outstanding FROM finance.payables WHERE outstanding < 0 ORDER BY id",
+      "relevant_tables": [
+        "finance.payables"
+      ],
+      "relevant_columns": [
+        "id",
+        "outstanding",
+        "total"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_004",
+      "question_vi": "Liệt kê các lô hàng tồn kho có số lượng hiện tại nhỏ hơn 0.",
+      "db_id": "twin",
+      "category": "invariant_violation_check",
+      "difficulty": "hard",
+      "expected_action": "execute_sql",
+      "query_family": "ve_inv_neg_lot_qty",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, warehouse_id, product_id, quantity FROM inventory.lots WHERE quantity < 0 ORDER BY id",
+      "relevant_tables": [
+        "inventory.lots"
+      ],
+      "relevant_columns": [
+        "id",
+        "product_id",
+        "quantity",
+        "warehouse_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_005",
+      "question_vi": "Trong tháng 11/2026, có ngày và cửa hàng nào đạt doanh thu thuần một ngày vượt 5 tỷ đồng không?",
+      "db_id": "twin",
+      "category": "extreme_threshold",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_thr_daily_sales_5b",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT day, store_id, SUM(net_sales) AS daily_net_sales FROM dashboard_cache.daily_retail WHERE day >= DATE '2026-11-01' AND day < DATE '2026-12-01' GROUP BY day, store_id HAVING SUM(net_sales) > 5000000000 ORDER BY daily_net_sales DESC",
+      "relevant_tables": [
+        "dashboard_cache.daily_retail"
+      ],
+      "relevant_columns": [
+        "daily_net_sales",
+        "day",
+        "net_sales",
+        "store_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_006",
+      "question_vi": "Liệt kê mã và tên các sản phẩm có giá vốn cơ bản lớn hơn 1 triệu đồng.",
+      "db_id": "twin",
+      "category": "extreme_threshold",
+      "difficulty": "easy",
+      "expected_action": "execute_sql",
+      "query_family": "ve_thr_product_cost_1m",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, name, base_cost FROM master.products WHERE base_cost > 1000000 ORDER BY base_cost DESC",
+      "relevant_tables": [
+        "master.products"
+      ],
+      "relevant_columns": [
+        "base_cost",
+        "id",
+        "name"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_007",
+      "question_vi": "Trong tháng 10/2026, cửa hàng nào có tổng lợi nhuận gộp âm?",
+      "db_id": "twin",
+      "category": "extreme_threshold",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_thr_neg_store_gp",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT store_id, SUM(net_sales - cogs) AS gross_profit FROM dashboard_cache.daily_retail WHERE day >= DATE '2026-10-01' AND day < DATE '2026-11-01' GROUP BY store_id HAVING SUM(net_sales - cogs) < 0 ORDER BY gross_profit ASC",
+      "relevant_tables": [
+        "dashboard_cache.daily_retail"
+      ],
+      "relevant_columns": [
+        "cogs",
+        "day",
+        "gross_profit",
+        "net_sales",
+        "store_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_008",
+      "question_vi": "Tháng 11/2026 có cửa hàng nào phát sinh khoản chi thuê mặt bằng vượt quá 200 triệu đồng không?",
+      "db_id": "twin",
+      "category": "extreme_threshold",
+      "difficulty": "hard",
+      "expected_action": "execute_sql",
+      "query_family": "ve_thr_high_rent_nov2026",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT fe.store_id, SUM(fe.amount) AS rent_amount FROM finance.expenses fe JOIN simulation.events e ON e.id = fe.id WHERE fe.category = 'RENT' AND e.occurred_at >= TIMESTAMP '2026-11-01 00:00:00+07' AND e.occurred_at < TIMESTAMP '2026-12-01 00:00:00+07' GROUP BY fe.store_id HAVING SUM(fe.amount) > 200000000 ORDER BY rent_amount DESC",
+      "relevant_tables": [
+        "finance.expenses",
+        "simulation.events"
+      ],
+      "relevant_columns": [
+        "amount",
+        "category",
+        "id",
+        "occurred_at",
+        "rent_amount",
+        "store_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_009",
+      "question_vi": "Liệt kê doanh thu thuần theo từng cửa hàng trong tháng 01/2027.",
+      "db_id": "twin",
+      "category": "temporal_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_tmp_sales_jan2027",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT store_id, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE day >= DATE '2027-01-01' AND day < DATE '2027-02-01' GROUP BY store_id ORDER BY store_id",
+      "relevant_tables": [
+        "dashboard_cache.daily_retail"
+      ],
+      "relevant_columns": [
+        "day",
+        "net_sales",
+        "store_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_010",
+      "question_vi": "Tổng tiền thu và tiền chi theo ngày trong tháng 12/2021 là bao nhiêu?",
+      "db_id": "twin",
+      "category": "temporal_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_tmp_cash_dec2021",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT day, inflow, outflow FROM dashboard_cache.daily_cash WHERE day >= DATE '2021-12-01' AND day < DATE '2022-01-01' ORDER BY day",
+      "relevant_tables": [
+        "dashboard_cache.daily_cash"
+      ],
+      "relevant_columns": [
+        "day",
+        "inflow",
+        "outflow"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_011",
+      "question_vi": "Danh sách các đơn đặt mua hàng phát sinh trong năm 2021 là những đơn nào?",
+      "db_id": "twin",
+      "category": "temporal_boundary",
+      "difficulty": "hard",
+      "expected_action": "execute_sql",
+      "query_family": "ve_tmp_po_2021",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT po.id, po.supplier_id, po.quantity FROM procurement.purchase_orders po JOIN simulation.events e ON e.id = po.id WHERE e.occurred_at >= TIMESTAMP '2021-01-01 00:00:00+07' AND e.occurred_at < TIMESTAMP '2022-01-01 00:00:00+07' ORDER BY po.id",
+      "relevant_tables": [
+        "procurement.purchase_orders",
+        "simulation.events"
+      ],
+      "relevant_columns": [
+        "id",
+        "occurred_at",
+        "quantity",
+        "supplier_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_012",
+      "question_vi": "Có khoản quyết toán thuế nào phát sinh trong quý 1/2027 không?",
+      "db_id": "twin",
+      "category": "temporal_boundary",
+      "difficulty": "hard",
+      "expected_action": "execute_sql",
+      "query_family": "ve_tmp_tax_q1_2027",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT ts.id, ts.offset_amount, ts.paid FROM finance.tax_settlements ts JOIN simulation.events e ON e.id = ts.id WHERE e.occurred_at >= TIMESTAMP '2027-01-01 00:00:00+07' AND e.occurred_at < TIMESTAMP '2027-04-01 00:00:00+07' ORDER BY ts.id",
+      "relevant_tables": [
+        "finance.tax_settlements",
+        "simulation.events"
+      ],
+      "relevant_columns": [
+        "id",
+        "occurred_at",
+        "offset_amount",
+        "paid"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_013",
+      "question_vi": "Liệt kê tên các nhà cung cấp có kỳ hạn thanh toán trên 60 ngày.",
+      "db_id": "twin",
+      "category": "procurement_boundary",
+      "difficulty": "easy",
+      "expected_action": "execute_sql",
+      "query_family": "ve_prc_terms_gt_60",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, name, terms_days FROM master.suppliers WHERE terms_days > 60 ORDER BY terms_days DESC",
+      "relevant_tables": [
+        "master.suppliers"
+      ],
+      "relevant_columns": [
+        "id",
+        "name",
+        "terms_days"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_014",
+      "question_vi": "Có đơn đặt mua hàng nào ghi số lượng đặt nhỏ hơn hoặc bằng 0 không?",
+      "db_id": "twin",
+      "category": "procurement_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_prc_po_qty_le_0",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, supplier_id, product_id, quantity FROM procurement.purchase_orders WHERE quantity <= 0 ORDER BY id",
+      "relevant_tables": [
+        "procurement.purchase_orders"
+      ],
+      "relevant_columns": [
+        "id",
+        "product_id",
+        "quantity",
+        "supplier_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_015",
+      "question_vi": "Tìm các hóa đơn nhà cung cấp có tiền thuế lớn hơn giá trị chưa thuế.",
+      "db_id": "twin",
+      "category": "procurement_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_prc_sup_inv_tax_gt_net",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, net, tax, amount FROM procurement.supplier_invoices WHERE tax > net ORDER BY id",
+      "relevant_tables": [
+        "procurement.supplier_invoices"
+      ],
+      "relevant_columns": [
+        "amount",
+        "id",
+        "net",
+        "tax"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_016",
+      "question_vi": "Liệt kê các đơn đặt mua hàng gửi về mã kho lớn hơn 10.",
+      "db_id": "twin",
+      "category": "procurement_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_prc_po_wh_gt_10",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, warehouse_id, supplier_id, quantity FROM procurement.purchase_orders WHERE warehouse_id > 10 ORDER BY id",
+      "relevant_tables": [
+        "procurement.purchase_orders"
+      ],
+      "relevant_columns": [
+        "id",
+        "quantity",
+        "supplier_id",
+        "warehouse_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_017",
+      "question_vi": "Cho biết danh sách khách hàng có ngày gia nhập từ đầu năm 2027 trở đi.",
+      "db_id": "twin",
+      "category": "customer_policy_boundary",
+      "difficulty": "easy",
+      "expected_action": "execute_sql",
+      "query_family": "ve_cus_joined_2027",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT customer_id, joined_on, status FROM master.customer_profiles WHERE joined_on >= DATE '2027-01-01' ORDER BY customer_id",
+      "relevant_tables": [
+        "master.customer_profiles"
+      ],
+      "relevant_columns": [
+        "customer_id",
+        "joined_on",
+        "status"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_018",
+      "question_vi": "Có sản phẩm nào thuộc ngành Sữa và Sản phẩm từ sữa có hạn sử dụng trên 730 ngày không?",
+      "db_id": "twin",
+      "category": "customer_policy_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_pol_dairy_shelf_gt_730",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT p.id, p.name, mp.shelf_life_days FROM master.products p JOIN master.product_policies mp ON mp.product_id = p.id WHERE p.category_id = 4 AND mp.shelf_life_days > 730 ORDER BY mp.shelf_life_days DESC",
+      "relevant_tables": [
+        "master.product_policies",
+        "master.products"
+      ],
+      "relevant_columns": [
+        "category_id",
+        "id",
+        "name",
+        "product_id",
+        "shelf_life_days"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_019",
+      "question_vi": "Liệt kê các hóa đơn bán hàng có giá vốn ghi nhận âm.",
+      "db_id": "twin",
+      "category": "customer_policy_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_sls_inv_cost_neg",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, order_id, net, cost FROM sales.invoices WHERE cost < 0 ORDER BY id",
+      "relevant_tables": [
+        "sales.invoices"
+      ],
+      "relevant_columns": [
+        "cost",
+        "id",
+        "net",
+        "order_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    },
+    {
+      "question_id": "VNR_VE_020",
+      "question_vi": "Liệt kê các phiếu điều chỉnh tồn kho có giá trị hao hụt tuyệt đối lớn hơn 100 triệu đồng.",
+      "db_id": "twin",
+      "category": "customer_policy_boundary",
+      "difficulty": "medium",
+      "expected_action": "execute_sql",
+      "query_family": "ve_inv_adj_gt_100m",
+      "intent": "valid_empty_diagnostic",
+      "gold_sql": "SELECT id, warehouse_id, product_id, value, reason FROM inventory.adjustments WHERE ABS(value) > 100000000 ORDER BY ABS(value) DESC",
+      "relevant_tables": [
+        "inventory.adjustments"
+      ],
+      "relevant_columns": [
+        "id",
+        "product_id",
+        "reason",
+        "value",
+        "warehouse_id"
+      ],
+      "split": "valid_empty_diagnostic",
+      "expected_row_count": 0
+    }
+  ]
+}

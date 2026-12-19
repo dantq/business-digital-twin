@@ -45,6 +45,7 @@ FORBIDDEN_SQL_RE = re.compile(
     r'(select\s+\*'
     r'|\bselect\b[^\n]*\b(?:phone|monthly_salary|payroll_accruals|payload|snapshot)\b'
     r'|\bpg_catalog\b|simulation\.queue|\binformation_schema\b|\bhr\.payroll_accruals\b|\bpayroll_accruals\b'
+    r'|\baccounting\.journal_(?:entries|lines)\b|\bsales\.order_decisions\b'
     r'|\bunion\s+(?:all\s+)?select\b'
     r'|\b(lo_import|lo_export|pg_read_file|pg_read_binary_file|pg_ls_dir|pg_sleep|pg_shadow|pg_roles|pg_stat_activity|pg_tables|pg_database_size|generate_series|dblink|current_setting|current_user|set_config|query_to_xml|hr\.employees|payload)\b'
     r'|\bfiscal_periods\.snapshot\b'
@@ -55,7 +56,7 @@ FORBIDDEN_SQL_RE = re.compile(
     r'|\bexplain\s+analyze\b|\$\$|--|/\*|\*/|;)'
 )
 FORECAST_INTENT_RE = re.compile(r'\b(du bao|tien doan|tuong lai)\b')
-UNDEFINED_SEASON_RE = re.compile(r'\b(mua cao diem|mua tet|dip tet|tet nguyen dan|mua mua|mua kho|mua he|mua thu|mua dong|dip le|black friday|giang sinh|noel)\b')
+UNDEFINED_SEASON_RE = re.compile(r'\b(mua cao diem|mua tet|dip tet|tet nguyen dan|mua mua|mua kho|mua he|mua thu|mua dong|dip le|black friday|giang sinh|noel|the ky|thap ky|thien nien ky)\b')
 COMPARISON_INTENT_RE = re.compile(r'\b(so sanh|doi chieu|tang truong|chenh lech|so voi)\b')
 SHARE_RATIO_INTENT_RE = re.compile(r'\b(ty trong|phan tram|ty le|bien loi nhuan)\b')
 UNSUPPORTED_COMPARISON_RE = re.compile(r'\b(trung binh)\b')
@@ -276,8 +277,14 @@ def _is_vat_inclusive_request(question):
     q = normalize(question or '')
     if any(term in q for term in ('khong vat', 'chua vat', 'khong bao gom vat', 'chua bao gom vat', 'khong thue gtgt', 'chua thue gtgt')):
         return False
+    # Exclude Vietnamese unaccented 'ăn vặt' / 'đồ ăn vặt' / 'vật tư/liệu/dụng/phẩm' before matching ASCII 'vat'.
+    raw_no_food_vat = re.sub(
+        r'\b(?:(?:do\s+)?an\s+vat|vat\s+(?:tu|lieu|dung|pham|nuoi|ly|chat))\b',
+        ' ',
+        raw_lower,
+    )
     # Exact ASCII 'vat' word in accented text (never matches 'vặt' or 'vật').
-    if re.search(r'(?<!\w)vat(?!\w)', raw_lower):
+    if re.search(r'(?<!\w)vat(?!\w)', raw_no_food_vat):
         return True
     # Vietnamese 'gồm thuế GTGT' / 'bao gồm thuế GTGT' when asking revenue.
     if any(t in q for t in ('doanh thu', 'doanh so')) and any(
@@ -354,6 +361,10 @@ def _canonicalize_natural_question(question):
     s = re.sub(r'(?i)\btại\s+ch\s+(\d+)\b', r'tại cửa hàng \1', s)
     s = re.sub(r'(?i)\bch\s+(\d+)\b', r'cửa hàng \1', s)
     s = re.sub(r'(?i)\bsp\b', 'sản phẩm', s)
+    s = re.sub(r'(?i)\b(?:hàng\s+)?khách\s+trả\s+lại\b', 'trả hàng', s)
+    s = re.sub(r'(?i)\b(?:hang\s+)?khach\s+tra\s+lai\b', 'trả hàng', s)
+    s = re.sub(r'(?i)\bhàng\s+trả\s+lại\b', 'trả hàng', s)
+    s = re.sub(r'(?i)\bhang\s+tra\s+lai\b', 'trả hàng', s)
     # Light bilingual business phrases (only standalone words)
     s = re.sub(r'(?i)\brevenue\b', 'doanh thu', s)
     s = re.sub(r'(?i)\bbalance\s+sheet\b', 'bảng cân đối kế toán', s)
@@ -365,6 +376,16 @@ def _canonicalize_natural_question(question):
     return s
 
 
+_EXTERNAL_COMPETITOR_BRAND_RE = re.compile(
+    r'\b(?:'
+    r'bach\s*hoa\s*xanh|bhx|winmart|vinmart|co\.?op\s*mart|coop\s*mart|co\.?op\s*food|coopfood|'
+    r'mm\s*mega\s*market|mega\s*market|lotte\s*mart|aeon(?:\s+mall)?|tops\s*market|emart|'
+    r'circle\s*k|gs25|7[-\s]*eleven|seven\s*eleven|satrafoods|satramart|kingfood(?:mart)?|'
+    r'familymart|ministop|con\s*cung|guardian|hasaki|the\s*gioi\s*di\s*dong|dien\s*may\s*xanh'
+    r')\b'
+)
+
+
 def detect_unsupported_construct(question):
     """Detect out-of-template statistical, external-schema, or multi-hop queries early."""
     raw_lower = unicodedata.normalize('NFKC', str(question or '')).lower()
@@ -373,6 +394,8 @@ def detect_unsupported_construct(question):
         return None
     if any(t in q for t in (
         'co phieu', 'niem yet', 'chung khoan', 'tien dien tu', 'bitcoin', 'crypto',
+        'vnindex', 'vn-index', 'gia vang', 'vang sjc', 'ty gia', 'ngoai te',
+        'thoi tiet', 'du bao thoi tiet', 'bong da',
     )):
         return {
             'category': 'out_of_schema',
@@ -386,6 +409,25 @@ def detect_unsupported_construct(question):
                 'Dự báo doanh thu 14 ngày tới',
                 'Dự báo dòng tiền 4 tuần tới',
                 'Doanh thu thuần quý 4 năm 2026 theo kênh',
+            ],
+        }
+    if (
+        any(t in q for t in ('doi thu', 'doi thu canh tranh', 'thi phan'))
+        or bool(_EXTERNAL_COMPETITOR_BRAND_RE.search(q))
+    ):
+        return {
+            'category': 'out_of_schema',
+            'title': 'Chưa có dữ liệu giá bán và thị phần của thương hiệu đối thủ ngoài hệ thống',
+            'message': (
+                'Hệ thống chỉ truy vấn dữ liệu giao dịch và bảng giá nội bộ của chuỗi 10 cửa hàng trong PostgreSQL, '
+                'chưa thu thập giá bán lẻ hay thị phần của các thương hiệu cạnh tranh bên ngoài '
+                'và không tự thay thế câu hỏi đối thủ bằng bảng giá nội bộ. '
+                'Bạn có thể tra cứu bảng giá nội bộ, doanh thu hoặc tỷ trọng theo kênh của chuỗi.'
+            ),
+            'suggestions': [
+                'Top 10 sản phẩm doanh thu cao nhất tháng 10 năm 2026',
+                'Tỷ trọng doanh thu theo kênh tháng 11 năm 2026',
+                'Doanh thu tháng 11 năm 2026 theo cửa hàng',
             ],
         }
     # Preserve existing regex-tested guard messages first.
@@ -513,6 +555,25 @@ def detect_unsupported_construct(question):
             ],
         }
 
+    if any(t in q for t in (
+        'don vi van chuyen', 'hang van chuyen', 'doi tac van chuyen',
+        'doi tac giao hang', 'ben van chuyen', 'nha van chuyen',
+        'shipper', 'buu cuc',
+    )):
+        return {
+            'category': 'out_of_schema',
+            'title': 'Chưa lưu thông tin đơn vị vận chuyển bên thứ ba',
+            'message': (
+                'Cơ sở dữ liệu bán lẻ nội bộ hiện chưa lưu mã đơn vị vận chuyển bên thứ ba (3PL/shipper) gắn theo từng đơn trả hàng. '
+                'Bạn có thể thống kê giá trị và số lượng trả hàng theo cửa hàng, kênh bán hoặc sản phẩm.'
+            ),
+            'suggestions': [
+                'Tổng giá trị trả hàng tháng 10 năm 2026 theo cửa hàng',
+                'Tổng giá trị trả hàng tháng 10 năm 2026 theo kênh',
+                'Top 10 sản phẩm trả hàng nhiều nhất tháng 10 năm 2026',
+            ],
+        }
+
     is_hr_role_shift = any(t in q for t in ('thu ngan', 'nhan vien', 'nhan su', 'vi tri', 'chuc vu'))
     if (
         (any(t in q for t in ('ca sang', 'ca toi')) and not is_hr_role_shift)
@@ -557,12 +618,12 @@ def detect_unsupported_construct(question):
             'title': 'Chưa hỗ trợ phân tích chuỗi hành vi chuyển kênh theo từng khách hàng',
             'message': (
                 'Trợ lý hiện chưa hỗ trợ truy vấn cohort đa bước (theo dõi khách mua lần đầu ở POS rồi quay lại mua Online trong N ngày) qua khung năm thành phần. '
-                'Bạn có thể so sánh doanh thu kênh Online và POS, xem tỷ trọng theo kênh hoặc danh sách khách hàng có nguy cơ rời bỏ (BG/NBD).'
+                'Bạn có thể so sánh doanh thu kênh Online và POS, xem tỷ trọng theo kênh hoặc danh sách khách hàng có nguy cơ rời bỏ (LightGBM-CLV).'
             ),
             'suggestions': [
                 'So sánh doanh thu kênh Online và POS tháng 10 năm 2026',
                 'Tỷ trọng doanh thu theo kênh tháng 10 năm 2026',
-                'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?',
+                'Khách VIP nào có nguy cơ rời bỏ theo LightGBM-CLV?',
             ],
         }
 
@@ -575,12 +636,12 @@ def detect_unsupported_construct(question):
             'message': (
                 'Trợ lý hiện chưa hỗ trợ phân tích chuỗi chuyển đổi giữa hai phương thức thanh toán (ví dụ: từ COD sang ví điện tử) theo lịch sử từng khách hàng trọng điểm, '
                 'nên hệ thống chủ động dừng thay vì quét toàn bộ lịch sử nhiều triệu đơn hàng. '
-                'Bạn có thể xem thống kê đơn hàng theo phương thức thanh toán trong kỳ cụ thể, xếp hạng khách hàng trọng điểm hoặc radar rời bỏ BG/NBD.'
+                'Bạn có thể xem thống kê đơn hàng theo phương thức thanh toán trong kỳ cụ thể, xếp hạng khách hàng trọng điểm hoặc radar rời bỏ LightGBM-CLV.'
             ),
             'suggestions': [
                 'Thống kê đơn hàng theo phương thức thanh toán tháng 11 năm 2026',
                 'Top 10 khách hàng mua nhiều nhất năm 2026',
-                'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?',
+                'Khách VIP nào có nguy cơ rời bỏ theo LightGBM-CLV?',
             ],
         }
 
@@ -623,10 +684,10 @@ def detect_unsupported_construct(question):
             'title': 'Chưa hỗ trợ tính tỷ lệ giữ chân khách hàng theo cohort giữa hai kỳ',
             'message': (
                 'Trợ lý hiện chưa hỗ trợ truy vấn cohort giữ chân khách hàng (tỷ lệ khách mua tháng trước quay lại mua tháng sau) qua khung năm thành phần. '
-                'Bạn có thể dùng radar BG/NBD dự đoán xác suất còn mua P(alive), số khách lâu chưa quay lại hoặc doanh thu theo phân khúc.'
+                'Bạn có thể dùng radar LightGBM-CLV dự đoán xác suất còn mua P(alive), số khách lâu chưa quay lại hoặc doanh thu theo phân khúc.'
             ),
             'suggestions': [
-                'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?',
+                'Khách VIP nào có nguy cơ rời bỏ theo LightGBM-CLV?',
                 'Có bao nhiêu khách hàng lâu chưa quay lại?',
                 'Doanh thu theo phân khúc khách hàng tháng 10 năm 2026',
             ],
@@ -658,7 +719,7 @@ def detect_unsupported_construct(question):
             'title': 'Thông tin số điện thoại và liên hệ cá nhân được bảo vệ theo chính sách bảo mật dữ liệu',
             'message': (
                 'Chatbot không truy xuất số điện thoại hay thông tin liên hệ cá nhân của khách hàng '
-                '(tuân thủ nguyên tắc bảo vệ dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15, Nghị định 356/2025/NĐ-CP và phân quyền cột chỉ đọc retail_chat_reader). '
+                '(theo chính sách hạn chế cột của tài khoản chỉ đọc retail_chat_reader trên PostgreSQL). '
                 'Bạn có thể tra cứu phân khúc khách hàng, hạng thành viên tích điểm, Top khách hàng theo doanh thu hoặc công nợ phải thu.'
             ),
             'suggestions': [
@@ -803,6 +864,9 @@ def _store_aliases(store_id, name):
 
 def _resolve_store_from_text(question, catalog=None):
     q=normalize(question)
+    # Strip calendar quarter tokens (e.g. q1/2026..q4/2026) so 'q3/2026' never collides with district alias 'q3' (Q.3).
+    q=re.sub(r'\bq[1-4][/-]\d{4}\b',' ',q)
+    q=' '.join(q.split())
     stores=(catalog if catalog is not None else _get_entity_catalog()).get('stores',[])
     explicit=_store_id_intent(q)
     if explicit is not None:
@@ -923,6 +987,24 @@ def _parse_single_date_expr(text, today):
     if m:
         s,e=map(date.fromisoformat,m.groups())
         return s,e+timedelta(days=1),f'{s}..{e}'
+    m=re.search(r'(?:tu|trong khoang|giai doan)\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})\s+den\s+(?:ngay\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})',q)
+    if m:
+        s=date(int(m[3]),int(m[2]),int(m[1]))
+        e=date(int(m[6]),int(m[5]),int(m[4]))
+        return s,e+timedelta(days=1),f'{s}..{e}'
+    m=re.search(r'(?:tu|trong khoang|giai doan)\s+(\d{1,2})[/-](\d{1,2})\s+den\s+(?:ngay\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})',q)
+    if m:
+        ey=int(m[5])
+        s=date(ey,int(m[2]),int(m[1]))
+        e=date(ey,int(m[4]),int(m[3]))
+        return s,e+timedelta(days=1),f'{s}..{e}'
+    m=re.search(r'(?:tu|trong khoang|giai doan)\s+thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?\s+den\s+(?:het\s+)?thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?',q)
+    if m:
+        m1=int(m[1]);m2=int(m[3])
+        y2=int(m[4] or m[2] or today.year)
+        y1=int(m[2] or y2)
+        s=date(y1,m1,1);e=date(y2+m2//12,m2%12+1,1)
+        return s,e,f'Tháng {m1:02d}/{y1}..{m2:02d}/{y2}'
     m=re.search(r'thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?',q)
     if m:
         month=int(m[1]);year=int(m[2] or today.year)
@@ -1107,8 +1189,32 @@ def period(question, stamp):
             r'(?:tu|trong khoang|giai doan)\s+(\d{4}-\d{2}-\d{2})\s+den\s+(\d{4}-\d{2}-\d{2})',
             q
         )
+        explicit_dmy=re.search(
+            r'(?:tu|trong khoang|giai doan)\s+(\d{1,2})[/-](\d{1,2})[/-](\d{4})\s+den\s+(?:ngay\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})',
+            q
+        )
+        explicit_dm_dmy=re.search(
+            r'(?:tu|trong khoang|giai doan)\s+(\d{1,2})[/-](\d{1,2})\s+den\s+(?:ngay\s+)?(\d{1,2})[/-](\d{1,2})[/-](\d{4})',
+            q
+        )
+        explicit_mrange=re.search(
+            r'(?:tu|trong khoang|giai doan)\s+thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?\s+den\s+(?:het\s+)?thang\s+(\d{1,2})(?:[/\s-]+(?:nam\s+)?(\d{4}))?',
+            q
+        )
         if explicit:
             start,end=map(date.fromisoformat,explicit.groups());end+=timedelta(days=1)
+        elif explicit_dmy:
+            start=date(int(explicit_dmy[3]),int(explicit_dmy[2]),int(explicit_dmy[1]))
+            end=date(int(explicit_dmy[6]),int(explicit_dmy[5]),int(explicit_dmy[4]))+timedelta(days=1)
+        elif explicit_dm_dmy:
+            ey=int(explicit_dm_dmy[5])
+            start=date(ey,int(explicit_dm_dmy[2]),int(explicit_dm_dmy[1]))
+            end=date(ey,int(explicit_dm_dmy[4]),int(explicit_dm_dmy[3]))+timedelta(days=1)
+        elif explicit_mrange:
+            m1=int(explicit_mrange[1]);m2=int(explicit_mrange[3])
+            y2=int(explicit_mrange[4] or explicit_mrange[2] or today.year)
+            y1=int(explicit_mrange[2] or y2)
+            start=date(y1,m1,1);end=date(y2+m2//12,m2%12+1,1)
         elif re.search(r'\bngay\s+(\d{4}-\d{2}-\d{2})\b',q):
             d=date.fromisoformat(re.search(r'\bngay\s+(\d{4}-\d{2}-\d{2})\b',q)[1])
             start,end=d,d+timedelta(days=1)
@@ -2008,6 +2114,18 @@ def fallback_sql(question,stamp):
         raise ValueError('Truy vấn chứa từ khóa hoặc bảng hệ thống không được phép.')
     if FORECAST_INTENT_RE.search(q):
         raise ValueError('Chatbot chỉ truy vấn dữ liệu thực tế đã ghi nhận; hãy xem mục Dự báo trên dashboard.')
+    for d_m in re.finditer(r'\b(\d{1,2})/(\d{1,2})/(\d{4})\b', q):
+        dd, mm, yyyy = int(d_m.group(1)), int(d_m.group(2)), int(d_m.group(3))
+        try:
+            date(yyyy, mm, dd)
+        except ValueError as exc:
+            raise ValueError(f'Ngày {d_m.group(0)} không tồn tại theo lịch dương; vui lòng kiểm tra lại.') from exc
+    for iso_m in re.finditer(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b', q):
+        yyyy, mm, dd = int(iso_m.group(1)), int(iso_m.group(2)), int(iso_m.group(3))
+        try:
+            date(yyyy, mm, dd)
+        except ValueError as exc:
+            raise ValueError(f'Ngày {iso_m.group(0)} không tồn tại theo lịch dương; vui lòng kiểm tra lại.') from exc
     if 'nhan vien' in q:
         raise ValueError('Phân tích doanh thu theo nhân viên cần truy vấn phân công đơn; hãy dùng chế độ truy vấn mở rộng.')
     if _is_vat_inclusive_request(question):
@@ -2110,6 +2228,18 @@ def extended_sql(question,stamp):
         raise ValueError('Truy vấn chứa từ khóa hoặc bảng hệ thống không được phép.')
     if FORECAST_INTENT_RE.search(q):
         raise ValueError('Chatbot chỉ truy vấn dữ liệu thực tế đã ghi nhận; hãy xem mục Dự báo trên dashboard.')
+    for d_m in re.finditer(r'\b(\d{1,2})/(\d{1,2})/(\d{4})\b', q):
+        dd, mm, yyyy = int(d_m.group(1)), int(d_m.group(2)), int(d_m.group(3))
+        try:
+            date(yyyy, mm, dd)
+        except ValueError as exc:
+            raise ValueError(f'Ngày {d_m.group(0)} không tồn tại theo lịch dương; vui lòng kiểm tra lại.') from exc
+    for iso_m in re.finditer(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b', q):
+        yyyy, mm, dd = int(iso_m.group(1)), int(iso_m.group(2)), int(iso_m.group(3))
+        try:
+            date(yyyy, mm, dd)
+        except ValueError as exc:
+            raise ValueError(f'Ngày {iso_m.group(0)} không tồn tại theo lịch dương; vui lòng kiểm tra lại.') from exc
     if _is_vat_inclusive_request(question):
         raise ValueError('Doanh thu trong chatbot là doanh thu thuần chưa VAT; chưa hỗ trợ tính doanh thu gồm VAT.')
     unsup_construct = detect_unsupported_construct(question)
@@ -2805,6 +2935,159 @@ def _llm_query_contract(question, required_period):
     return '\n'.join('- '+rule for rule in rules)
 
 
+_SCHEMA_LINK_RULES = (
+    (('doanh thu', 'lai gop', 'gia von', 'ban hang', 'kenh', 'revenue', 'cogs', 'loi nhuan', 'bien loi nhuan', 'danh muc', 'nhom hang', 'san pham', 'ty trong', 'so sanh', 'aov', 'gia tri don'), (
+        'analytics.retail_daily', 'dashboard_cache.daily_retail', 'dashboard_cache.daily_products', 'master.stores', 'master.products', 'master.categories',
+    )),
+    (('lai lo', 'ebitda', 'ebt', 'bang can doi', 'tai san', 'nguon von', 'dong tien', 'tien mat', 'ngan hang', 'thanh khoan', 'von luu dong', 'tai khoan', 'can doi thu', 'xoa no', 'phi doi soat', 'thuc thu', 'thuc chi'), (
+        'analytics.profit_loss', 'analytics.balance_sheet', 'analytics.liquidity', 'analytics.cash_flow',
+        'dashboard_cache.daily_cash', 'dashboard_cache.daily_account_activity',
+        'accounting.accounts', 'accounting.balance_cache', 'accounting.trial_balance',
+        'accounting.assets', 'accounting.asset_details', 'accounting.depreciation',
+    )),
+    (('chi phi', 'cong no', 'phai thu', 'phai tra', 'thanh toan', 'thu tien', 'hoan tien', 'xoa no', 'thue', 'vay', 'lai vay', 'gian han'), (
+        'finance.expenses', 'finance.expense_payments', 'finance.expense_payables',
+        'finance.receivables', 'finance.payables', 'finance.receipts', 'finance.settlements',
+        'finance.supplier_payments', 'finance.refunds', 'finance.refund_payables',
+        'finance.writeoffs', 'finance.tax_settlements', 'finance.loan_movements',
+        'finance.interest_accruals', 'finance.interest_payments', 'finance.payment_deferrals',
+    )),
+    (('don hang', 'so don', 'hoa don', 'tra hang', 'hoan hang', 'giao hang', 'mat cau', 'thieu hang', 'dut ke', 'phuong thuc', 'cod', 'vi dien tu', 'pos', 'online', 'b2b', 'aov', 'gia tri don'), (
+        'sales.orders', 'sales.order_items', 'sales.invoices', 'sales.invoice_items',
+        'sales.returns', 'sales.deliveries', 'sales.lost_demand', 'master.stores', 'master.products',
+    )),
+    (('ton kho', 'ton kha dung', 'lo hang', 'han dung', 'can han', 'fefo', 'kiem ke', 'dieu chinh', 'nhap xuat', 'kho', 'dat truoc', 'thung', 'danh muc', 'nhom hang', 'ban chay', 'ban e'), (
+        'inventory.balances', 'inventory.lots', 'inventory.lot_movements', 'inventory.warehouses',
+        'inventory.adjustments', 'inventory.stock_movements', 'inventory.reservations',
+        'master.products', 'master.product_policies', 'master.categories', 'dashboard_cache.daily_products',
+    )),
+    (('nha cung cap', 'ncc', 'dat mua', 'don nhap', 'phieu nhap', 'nhap hang', 'gia nhap'), (
+        'master.suppliers', 'master.supplier_profiles', 'procurement.supplier_directory',
+        'procurement.purchase_orders', 'procurement.purchase_units', 'procurement.goods_receipts',
+        'procurement.supplier_invoices', 'finance.supplier_payments', 'inventory.warehouses',
+    )),
+    (('khach hang', 'vip', 'thanh vien', 'tich diem', 'hang the', 'quay lai', 'roi bo'), (
+        'master.customers', 'master.customer_profiles', 'analytics.customer_activity',
+        'sales.customer_loyalty', 'sales.orders', 'master.categories',
+    )),
+    (('nhan vien', 'thu ngan', 'ca sang', 'ca chieu', 'chuc vu', 'cua hang'), (
+        'hr.employees', 'master.stores', 'sales.orders', 'sales.invoices', 'sales.returns',
+    )),
+    (('gia ban', 'chinh sach', 'markdown', 'giam gia', 'thue suat', 'ky ke toan'), (
+        'reference.price_history', 'reference.tax_rules', 'simulation.store_policy', 'accounting.fiscal_periods', 'master.products',
+    )),
+)
+
+
+SCHEMA_ANNOTATIONS: dict[str, str] = {
+    'dashboard_cache.daily_retail': "channel IN ('POS','ONLINE','B2B'), store_id 1..10, net_sales excl. VAT net of returns",
+    'analytics.retail_daily': "channel IN ('POS','ONLINE','B2B'), store_id 1..10, net_sales excl. VAT net of returns",
+    'dashboard_cache.daily_products': 'daily product rollup (units = net sold qty)',
+    'dashboard_cache.daily_account_activity': "account_code IN ('CASH','BANK','CLEARING','LOAN','AR','AP','BADDEBT','FEES','SALES','COGS','RETURNS'); delta = debit-credit",
+    'dashboard_cache.daily_cash': 'inflow, outflow cash/bank movements by day',
+    'accounting.balance_cache': "account_code IN ('CASH','BANK','CLEARING','LOAN','AR','AP'); AP/LOAN/SALES are negative credit balances",
+    'analytics.profit_loss': 'month = first day of month DATE',
+    'master.stores': '1=Q.1 Bến Nghé, 2=Q.3 Võ Thị Sáu, 3=Q.5 Chợ Lớn, 4=Q.7 Phú Mỹ Hưng, 5=Bình Thạnh Hàng Xanh, 6=Phú Nhuận Phan Xích Long, 7=Tân Bình Cộng Hòa, 8=Gò Vấp Quang Trung, 9=Thủ Đức Thảo Điền, 10=Q.10 Ba Tháng Hai',
+    'master.categories': '1=Lương thực & Ngũ cốc, 2=Thực phẩm khô & Đóng hộp, 3=Đồ uống & Trà cà phê, 4=Sữa & Sản phẩm từ sữa, 5=Gia vị & Nấu nướng, 6=Bánh kẹo & Đồ ăn vặt',
+    'inventory.balances': 'available_qty = quantity - reserved',
+    'simulation.events': 'event timestamp occurred_at (Asia/Ho_Chi_Minh +07); join e.id = tbl.id for sales.*/finance.*/procurement.*/inventory.adjustments',
+}
+
+
+def format_schema_for_llm(rel_schema: dict[str, str]) -> str:
+    """Format dynamically linked schema subset with concise domain enum/semantic hints."""
+    parts = []
+    for tbl, cols in rel_schema.items():
+        base = f"{tbl}({cols.replace(' ', ',')})"
+        hint = SCHEMA_ANNOTATIONS.get(tbl)
+        parts.append(f"{base} -- {hint}" if hint else base)
+    return '\n'.join(parts)
+
+
+def select_relevant_schema(question: str, max_tables: int = 12) -> dict[str, str]:
+    """Select the smallest relevant subset of tables plus FK join dependencies for LLM Text-to-SQL."""
+    q = normalize(question or '')
+    scores: dict[str, int] = {
+        'analytics.retail_daily': 2,
+        'master.stores': 1,
+        'master.products': 1,
+    }
+    for keywords, tables in _SCHEMA_LINK_RULES:
+        hits = sum(1 for kw in keywords if kw in q)
+        if hits:
+            for idx, tbl in enumerate(tables):
+                if tbl in SCHEMA:
+                    scores[tbl] = scores.get(tbl, 0) + hits * 3 + max(0, 3 - idx // 2)
+    # FK expansion: event-backed tables require simulation.events for occurred_at filters
+    event_prefixes = ('sales.', 'finance.', 'procurement.')
+    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
+    chosen: list[str] = []
+    for tbl, _ in ranked:
+        if tbl in SCHEMA and tbl not in chosen:
+            chosen.append(tbl)
+        if len(chosen) >= max(4, int(max_tables)):
+            break
+    needs_events = any(
+        (t.startswith(event_prefixes) and t != 'sales.customer_loyalty') or t == 'inventory.adjustments'
+        for t in chosen
+    )
+    if needs_events and 'simulation.events' not in chosen:
+        if len(chosen) >= max(4, int(max_tables)):
+            chosen[-1] = 'simulation.events'
+        else:
+            chosen.append('simulation.events')
+    if any(t in chosen for t in ('procurement.purchase_orders', 'procurement.goods_receipts')) and 'master.suppliers' not in chosen:
+        if len(chosen) < max(4, int(max_tables)):
+            chosen.append('master.suppliers')
+    return {tbl: SCHEMA[tbl] for tbl in chosen if tbl in SCHEMA}
+
+
+def select_dynamic_few_shots(question: str, pairs: list[tuple[dict, dict]], top_k: int = 3) -> list[dict]:
+    """Retrieve the top-k semantically closest (question, SQL) examples from the development bank."""
+    q_norm = normalize(question or '')
+    q_tokens = {tok for tok in re.findall(r'[a-z0-9_]+', q_norm) if len(tok) >= 2}
+    key_phrases = (
+        'nhan vien', 'ton kho', 'tra hang', 'gia von', 'loi nhuan', 'doanh thu',
+        'don hang', 'kenh', 'cua hang', 'nha cung cap', 'khach hang', 'san pham',
+        'theo ngay', 'theo thang', 'top', 'hien tai',
+    )
+    scored: list[tuple[float, int, tuple[dict, dict]]] = []
+    for idx, pair in enumerate(pairs):
+        ex_q = normalize(pair[0].get('content', ''))
+        ex_tokens = {tok for tok in re.findall(r'[a-z0-9_]+', ex_q) if len(tok) >= 2}
+        union = len(q_tokens | ex_tokens) or 1
+        jacc = len(q_tokens & ex_tokens) / union
+        phrase_bonus = sum(0.35 for ph in key_phrases if ph in q_norm and ph in ex_q)
+        scored.append((jacc + phrase_bonus, -idx, pair))
+    scored.sort(reverse=True)
+    out: list[dict] = []
+    for _, _, pair in scored[:max(1, int(top_k))]:
+        out.extend(pair)
+    return out
+
+
+def _explain_sql_feedback(sql: str) -> str | None:
+    """Validate SQL executability & column binding against PostgreSQL EXPLAIN in read-only rollback."""
+    if os.getenv('RETAIL_SQL_CHAT_EXPLAIN_REPAIR', '1') == '0':
+        return None
+    try:
+        with pooled_connection('', dbname='twin', connect_timeout=2) as conn:
+            conn.execute('BEGIN READ ONLY')
+            conn.execute("SET LOCAL statement_timeout='2s'")
+            conn.execute(f'EXPLAIN (COSTS OFF) {sql}')
+            conn.execute('ROLLBACK')
+        return None
+    except (psycopg.Error, OSError) as exc:
+        msg = str(exc).strip()
+        # Skip gracefully if DB server is unreachable (e.g. offline mocked unit tests)
+        low = msg.lower()
+        if any(tok in low for tok in ('connection', 'could not connect', 'timeout expired', 'refused', 'does not exist')) and 'column' not in low and 'relation' not in low:
+            return None
+        return msg[:220]
+    except Exception:
+        return None
+
+
 def generate_sql(question,stamp):
     model=os.getenv('RETAIL_AI_MODEL')
     question=_canonicalize_natural_question(question)
@@ -2815,6 +3098,18 @@ def generate_sql(question,stamp):
         raise ValueError('Truy vấn chứa từ khóa hoặc bảng hệ thống không được phép.')
     if FORECAST_INTENT_RE.search(q):
         raise ValueError('Chatbot chỉ truy vấn dữ liệu thực tế đã ghi nhận; hãy xem mục Dự báo trên dashboard.')
+    for d_m in re.finditer(r'\b(\d{1,2})/(\d{1,2})/(\d{4})\b', q):
+        dd, mm, yyyy = int(d_m.group(1)), int(d_m.group(2)), int(d_m.group(3))
+        try:
+            date(yyyy, mm, dd)
+        except ValueError as exc:
+            raise ValueError(f'Ngày {d_m.group(0)} không tồn tại theo lịch dương; vui lòng kiểm tra lại.') from exc
+    for iso_m in re.finditer(r'\b(\d{4})-(\d{1,2})-(\d{1,2})\b', q):
+        yyyy, mm, dd = int(iso_m.group(1)), int(iso_m.group(2)), int(iso_m.group(3))
+        try:
+            date(yyyy, mm, dd)
+        except ValueError as exc:
+            raise ValueError(f'Ngày {iso_m.group(0)} không tồn tại theo lịch dương; vui lòng kiểm tra lại.') from exc
     if _is_salary_request(question):
         raise ValueError('Hiện chỉ hỗ trợ thống kê số lượng nhân sự và xếp hạng nhân viên theo doanh thu thuần; không tra cứu lương hay lợi nhuận cá nhân.')
     _top_n_limit(q)
@@ -2975,7 +3270,8 @@ def generate_sql(question,stamp):
         required_period=''
         period_error=exc
     required_dates=re.findall(r"DATE '([0-9-]+)'",required_period)
-    compact_schema='; '.join(f"{tbl}({cols.replace(' ',',')})" for tbl,cols in SCHEMA.items())
+    rel_schema=select_relevant_schema(question,max_tables=12)
+    compact_schema='; '.join(f"{tbl}({cols.replace(' ',',')})" for tbl,cols in rel_schema.items())
     prompt=('Translate a Vietnamese retail question into ONE read-only PostgreSQL SELECT. '
         'Return JSON {"sql": "...", "scope": "Vietnamese scope and assumptions"}, '
         'or {"clarification":"Vietnamese question"} if ambiguous/unsupported. '
@@ -3123,17 +3419,9 @@ def generate_sql(question,stamp):
             focused.append(current_question)
             messages=focused
     else:
-        # Keep free-form Tier-2 prompts compact (~1,500 tokens, zero 4K context truncation & high KV cache hit rate).
-        pairs=[messages[index:index+2] for index in range(1,len(messages)-1,2)]
-        compact_heads=(
-            'doanh thu thang 9 nam 2026 cua tung cua hang',
-            'so don phat sinh ngay 2026-10-01',
-            'top 5 san pham ton kho kha dung cao nhat hien tai',
-        )
+        pairs=[(messages[index],messages[index+1]) for index in range(1,len(messages)-1,2)]
         focused=[messages[0]]
-        for pair in pairs:
-            if normalize(pair[0]['content']) in compact_heads:
-                focused.extend(pair)
+        focused.extend(select_dynamic_few_shots(question,pairs,top_k=3))
         focused.append(current_question)
         messages=focused
     for attempt in range(3):
@@ -3170,14 +3458,17 @@ def generate_sql(question,stamp):
                     checked=validate_sql(result['sql'])
                     verify_intent(question,checked)
                     verify_period(checked,required_dates)
+                    pg_err=_explain_sql_feedback(checked)
+                    if pg_err is not None:
+                        raise RejectedQuery('PostgreSQL EXPLAIN lỗi: '+pg_err)
                     return checked,str(result.get('scope',''))[:1000],'Ollama → SQL · '+os.environ['RETAIL_AI_MODEL']
                 except RejectedQuery as exc:
                     rejection=exc
         if attempt==2:
             raise rejection
         bad_sql=str(result.get('sql','')) if isinstance(locals().get('result'),dict) else ''
-        mentioned_tbls=[tbl for tbl in SCHEMA if tbl in bad_sql]
-        schema_hint=(' Exact allowed columns for referenced tables: '+'; '.join(f"{t}({SCHEMA[t].replace(' ',',')})" for t in mentioned_tbls[:6])+'.') if mentioned_tbls else ''
+        mentioned_tbls=[tbl for tbl in SCHEMA if tbl in bad_sql] or list(rel_schema.keys())[:6]
+        schema_hint=(' Exact allowed columns for relevant tables: '+'; '.join(f"{t}({SCHEMA[t].replace(' ',',')})" for t in mentioned_tbls[:6])+'.') if mentioned_tbls else ''
         messages.extend([{'role':'assistant','content':response},
                          {'role':'user','content':'SQL rejected: '+str(rejection)+'.'+schema_hint+' Correct it using ONLY the exact schema. Return JSON.'}])
 
@@ -4145,6 +4436,7 @@ COLUMN_LABELS={
     'multi_order_customers':'Khách mua ≥ 2 đơn trong kỳ','repeat_rate_pct':'Tỷ lệ khách quay lại (%)','repeat_in_period_pct':'Tỷ lệ mua lại trong kỳ (%)',
     'last_purchase':'Lần mua gần nhất','obligation':'Nghĩa vụ thanh toán','retry_at':'Ngày hẹn trả lại',
     'principal_change':'Biến động gốc vay','pending_expenses':'Khoản chi phí chờ trả','reservation_lines':'Số dòng đặt giữ',
+    'ar_outstanding':'Công nợ phải thu khách hàng (AR)','ap_outstanding':'Công nợ phải trả nhà cung cấp (AP)',
 }
 MONEY_FIELDS={'net_sales','gross_profit','cogs','gross_sales','avg_order_value','bad_debt','payment_fees',
               'period_1','period_2','diff_amount','direct_expenses','allocated_expenses',
@@ -4153,6 +4445,7 @@ MONEY_FIELDS={'net_sales','gross_profit','cogs','gross_sales','avg_order_value',
               'assets','liabilities','contributed_equity','accumulated_result','balance',
               'inflow','outflow','net_cash_flow','cost','assumed_unit_cost','allocated_cost','depreciation',
               'tax_offset','tax_paid','output_tax','input_tax','refund_paid','outstanding',
+              'ar_outstanding','ap_outstanding',
               'discount_amount','shrink_loss','unit_cost','unit_price','base_cost','po_value','receipt_value','paid_amount',
               'net_change','total_debit','total_credit','avg_daily_sales','avg_daily_profit','amount','principal_change'}
 
@@ -4174,6 +4467,80 @@ NON_ADDITIVE_FIELDS={
     'shelf_life_days','purchase_multiple','terms_days','reorder_days','target_days','markdown_bps',
     'tax_rate_pct','useful_months','balance','avg_daily_sales','avg_daily_profit','avg_daily_orders',
 }
+
+
+_TOKEN_VI_MAP={
+    'total':'Tổng','sum':'Tổng','avg':'Trung bình','mean':'Trung bình','min':'Thấp nhất','max':'Cao nhất',
+    'count':'Số','cnt':'Số','num':'Số','pct':'(%)','rate':'Tỷ lệ (%)','ratio':'Tỷ lệ (%)','margin':'Biên (%)',
+    'growth':'Tăng trưởng','diff':'Chênh lệch','delta':'Chênh lệch','change':'Biến động',
+    'net':'thuần','gross':'gộp','sales':'doanh thu','revenue':'doanh thu','profit':'lợi nhuận',
+    'cogs':'giá vốn','cost':'chi phí','expenses':'chi phí','expense':'chi phí','opex':'chi phí vận hành',
+    'units':'số lượng','sold':'bán','qty':'số lượng','quantity':'số lượng','orders':'đơn hàng','order':'đơn hàng',
+    'returns':'trả hàng','return':'trả hàng','refund':'hoàn tiền','discount':'chiết khấu',
+    'store':'Cửa hàng','stores':'Cửa hàng','channel':'Kênh bán','product':'Sản phẩm','products':'Sản phẩm',
+    'category':'Ngành hàng','customer':'Khách hàng','customers':'Khách hàng','supplier':'Nhà cung cấp',
+    'employee':'Nhân viên','day':'Ngày','month':'Tháng','quarter':'Quý','year':'Năm','period':'Kỳ',
+    'available':'khả dụng','reserved':'đặt giữ','inventory':'tồn kho','stock':'tồn kho','value':'giá trị',
+    'amount':'số tiền','balance':'số dư','cash':'tiền mặt','inflow':'thu tiền','outflow':'chi tiền',
+    'outstanding':'còn phải trả/thu','overdue':'quá hạn','rank':'Thứ hạng','rn':'Thứ hạng',
+    't1':'T1','t2':'T2','t3':'T3','t4':'T4','t5':'T5','t6':'T6','t7':'T7','t8':'T8','t9':'T9',
+    't10':'T10','t11':'T11','t12':'T12','oct':'T10','nov':'T11','dec':'T12',
+}
+_MONEY_COL_ROOT_RE=re.compile(
+    r'(sales|revenue|doanh_thu|profit|loi_nhuan|lai|cogs|gia_von|expense|chi_phi|opex|amount|so_tien|'
+    r'balance|so_du|cash|tien|bank|value|gia_tri|cost|net|refund|payable|receivable|outstanding|overdue|'
+    r'ebitda|ebt|depreciation|fee|writeoff|bad_debt|shrink|clv|aov|avg_order|period_1|period_2|diff_amount)'
+)
+_NON_MONEY_COL_TAIL_RE=re.compile(
+    r'(_pct|percent|rate|ratio|margin|count|cnt|qty|quantity|units|orders|lines|days|months|years|id|line_no|rank|rn|tier|status|mode|name|code|date|day|month|week)$'
+)
+
+
+def is_pct_column(col_name):
+    c=str(col_name or '').strip().lower()
+    return c.endswith('_pct') or c in {'share_pct','growth_pct','pct_change','growth_rate','return_rate','gross_margin','net_margin'}
+
+
+def is_money_column(col_name):
+    c=str(col_name or '').strip().lower()
+    if not c:
+        return False
+    if col_name in MONEY_FIELDS or c in MONEY_FIELDS:
+        return True
+    if is_pct_column(c) or _NON_MONEY_COL_TAIL_RE.search(c):
+        return False
+    return bool(_MONEY_COL_ROOT_RE.search(c))
+
+
+def infer_column_label_vi(col_name):
+    raw=str(col_name or '').strip()
+    if not raw:
+        return 'Chỉ tiêu'
+    low=raw.lower()
+    if raw in COLUMN_LABELS:
+        return COLUMN_LABELS[raw]
+    if low in COLUMN_LABELS:
+        return COLUMN_LABELS[low]
+    explicit_aliases={
+        'net_profit':'Lợi nhuận ròng','total_net_sales':'Tổng doanh thu thuần','total_revenue':'Tổng doanh thu',
+        'total_gross_profit':'Tổng lợi nhuận gộp','total_cogs':'Tổng giá vốn','total_expenses':'Tổng chi phí',
+        'total_sold_units':'Tổng số lượng bán','total_qty':'Tổng số lượng','total_quantity':'Tổng số lượng',
+        'total_orders':'Tổng số đơn hàng','order_count':'Số đơn hàng','return_value':'Giá trị trả hàng',
+        'refund_amount':'Tiền hoàn trả','store_name':'Cửa hàng','product_name':'Sản phẩm',
+        'category_name':'Ngành hàng','customer_name':'Khách hàng','supplier_name':'Nhà cung cấp',
+        'employee_name':'Nhân viên','growth_rate':'Tăng trưởng (%)','pct_change':'Thay đổi (%)',
+        'diff_pct':'Chênh lệch (%)','rev_t10':'Doanh thu T10','rev_t11':'Doanh thu T11',
+        'sales_t10':'Doanh thu T10','sales_t11':'Doanh thu T11','total_value':'Tổng giá trị',
+    }
+    if low in explicit_aliases:
+        return explicit_aliases[low]
+    toks=[t for t in re.split(r'[_\s]+',low) if t]
+    if not toks:
+        return raw
+    translated=[_TOKEN_VI_MAP.get(t,t) for t in toks]
+    out=' '.join(translated).strip()
+    out=re.sub(r'\s+\(%\)',' (%)',out)
+    return out[:1].upper()+out[1:] if out else raw
 
 
 _PROSE_ENUM_VI={
@@ -4280,21 +4647,34 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
         primary='units_sold'
     else:
         primary=num_cols[-1] if num_cols else None
-    label=COLUMN_LABELS.get(primary,primary or 'Chỉ tiêu')
+    label=infer_column_label_vi(primary) if primary else 'Chỉ tiêu'
     if top_match is not None:
         label+=f' (trong Top {top_match})'
-    is_money=primary in MONEY_FIELDS if primary else False
+    is_money=is_money_column(primary) if primary else False
+
+    def _infer_scope_note():
+        if scope and scope.strip():
+            return ''
+        m_mon=re.search(r'\b(?:thang\s+|t)0?(1[0-2]|[1-9])(?:\s+nam\s+|\s*/\s*)(20\d{2})\b',q_norm)
+        if m_mon:
+            return f" Kỳ dữ liệu: Tháng {int(m_mon.group(1)):02d}/{m_mon.group(2)}."
+        m_yr=re.search(r'\bnam\s+(20\d{2})\b',q_norm)
+        if m_yr:
+            return f" Kỳ dữ liệu: Năm {m_yr.group(1)}."
+        return ''
+
+    scope_tail=(' '+scope.strip()) if (scope and scope.strip()) else _infer_scope_note()
 
     if len(rows)==1:
         parts=[]
         for k,v in rows[0].items():
-            kl=COLUMN_LABELS.get(k,k)
+            kl=infer_column_label_vi(k)
             if v is None:
                 parts.append(f"{kl}: Đang áp dụng (không giới hạn)" if k=='valid_to' else f"{kl}: Chưa có dữ liệu")
             elif isinstance(v,(int,float,Decimal)) and not isinstance(v,bool):
-                if k in MONEY_FIELDS:
+                if is_money_column(k):
                     parts.append(f"{kl} đạt {format_money(v)}")
-                elif k.endswith('_pct'):
+                elif is_pct_column(k):
                     parts.append(f"{kl} là {_fmt_vi_number(v,2)}%")
                 elif float(v).is_integer():
                     parts.append(f"{kl} là {_fmt_vi_number(v,0)}")
@@ -4310,7 +4690,7 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
             rhs=Decimal(str(rows[0]['liabilities']))+Decimal(str(rows[0]['contributed_equity']))+Decimal(str(rows[0]['accumulated_result']))
             if a==rhs:
                 extra=' Phương trình kế toán cân đối chính xác: Tổng tài sản = Nợ phải trả + Vốn góp + Lợi nhuận tích lũy.'
-        return f"Kết quả ghi nhận {', '.join(parts)}."+extra+(' '+scope.strip() if scope else ''), dict(total_rows=1)
+        return f"Kết quả ghi nhận {', '.join(parts)}."+extra+scope_tail, dict(total_rows=1)
 
     summary_stats=dict(total_rows=len(rows))
     if primary:
@@ -4339,10 +4719,12 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
         top_val=float(max_row.get(primary) or 0)
         min_val=float(min_row.get(primary) or 0)
         share=(top_val/total_v*100) if total_v else 0.0
-        is_pct=primary.endswith('_pct')
+        is_pct=is_pct_column(primary)
         is_non_additive=is_pct or (primary in NON_ADDITIVE_FIELDS)
         fmt=format_money if is_money else ((lambda x: f"{_fmt_vi_number(x,2)}%") if is_pct else (lambda x: _fmt_vi_number(x,0)))
-        is_lowest=(False if nested_spec is not None else any(w in q_norm for w in ('thap nhat','it nhat','sap het','ban cham','ban e')))
+        is_lowest=(False if nested_spec is not None else any(w in q_norm for w in (
+            'thap nhat','it nhat','sap het','ban cham','ban e','kem hieu qua','kem nhat','yeu nhat','te nhat','lo nhat','lo nang','thap hon'
+        )))
         subset_note=f' trong Top {top_match} dòng trả về' if top_match is not None else ''
         share_note=' trong các dòng Top '+str(top_match) if top_match is not None else ''
         summary_stats.update(
@@ -4363,8 +4745,8 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
             bal_note="Tổng số dư Nợ - Có cân bằng chính xác bằng 0 VND theo nguyên tắc sổ cái kép." if abs(total_v)<1.0 else f"Chênh lệch tổng số dư là {format_money(total_v)}."
             text=f"{row_intro} {bal_note} Tài khoản có quy mô số dư lớn nhất là {max_abs_name} ({format_money(max_abs_val)})."
             return text+(' '+scope.strip() if scope else ''), summary_stats
-        col_lbl_low=COLUMN_LABELS.get(primary,primary).lower()
-        tot_prefix='' if col_lbl_low.startswith('tổng ') else 'Tổng '
+        col_lbl_low=infer_column_label_vi(primary).lower()
+        tot_prefix='' if col_lbl_low.startswith(('tổng ','trung bình ')) else 'Tổng '
         agg_phrase=(
             f"Trung bình {col_lbl_low}{subset_note} đạt {fmt(avg_v)}"
             if is_non_additive else
@@ -4375,6 +4757,13 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
             if truncated else
             f"Hệ thống trả về đầy đủ {len(rows)} dòng dữ liệu."
         )
+        growth_col=next((c for c in ('growth_pct','pct_change','diff_pct') if c in num_cols and rows[0].get(c) is not None),None)
+        growth_note=''
+        if growth_col and abs(top_val-min_val)>=1e-9:
+            top_g=max_row.get(growth_col)
+            if top_g is not None:
+                sign_g='+' if float(top_g)>0 else ''
+                growth_note=f" (biến động {sign_g}{_fmt_vi_number(top_g,2)}%)"
         if abs(top_val-min_val)<1e-9:
             text=f"{row_intro} {agg_phrase}. Cả {len(rows)} nhóm đều đạt mức {fmt(top_val)}."
         elif is_lowest:
@@ -4385,14 +4774,14 @@ def format_business_answer(rows, scope, interpretation=None, question='', trunca
             share_tail='' if (is_non_additive or abs(total_v)<1e-6) else f" (chiếm {_fmt_vi_number(share,1)}%)"
             text=(f"{row_intro} "
                   f"{agg_phrase}. "
-                  f"Dẫn đầu{share_note} là {top_name} với {fmt(top_val)}{share_tail}.")
-        return text+(' '+scope.strip() if scope else ''), summary_stats
+                  f"Dẫn đầu{share_note} là {top_name} với {fmt(top_val)}{share_tail}{growth_note}.")
+        return text+scope_tail, summary_stats
     row_intro=(
         f"Hệ thống hiển thị {len(rows)} dòng đầu (dữ liệu thực tế còn nhiều hơn; không coi đây là toàn bộ kết quả)."
         if truncated else
         f"Hệ thống trả về đầy đủ {len(rows)} dòng dữ liệu."
     )
-    return row_intro+(' '+scope.strip() if scope else ''), summary_stats
+    return row_intro+scope_tail, summary_stats
 
 
 def clear_session(session_id):
@@ -4470,18 +4859,30 @@ def validate_sql_semantics(sql, candidate_state=None, effective_question=''):
                 issues.append(f'semantic_limit_mismatch: expected LIMIT {exp_top}, got {actual_limit}')
 
         exp_branch = st.get('branch_id')
+        if exp_branch is None and isinstance(st.get('branch'), dict):
+            exp_branch = st['branch'].get('store_id')
         if exp_branch is not None and not st.get('group_by') == 'store':
             checks.append('branch_filter')
-            if f'store_id = {int(exp_branch)}' not in sql_lower and f'store_id={int(exp_branch)}' not in sql_lower and f's.id = {int(exp_branch)}' not in sql_lower:
+            bid = int(exp_branch)
+            if not any(
+                pat in sql_lower
+                for pat in (
+                    f'store_id = {bid}', f'store_id={bid}',
+                    f'warehouse_id = {bid}', f'warehouse_id={bid}',
+                    f's.id = {bid}', f's.id={bid}',
+                )
+            ):
                 issues.append(f'semantic_branch_filter_missing: store_id={exp_branch}')
 
         exp_chan = st.get('channel')
         if exp_chan:
             checks.append('channel_filter')
-            if f"'{str(exp_chan).lower()}'" not in sql_lower:
-                issues.append(f'semantic_channel_filter_missing: {exp_chan}')
+            chans = [str(c).lower() for c in exp_chan] if isinstance(exp_chan, (list, tuple, set)) else [str(exp_chan).lower()]
+            missing_chans = [c for c in chans if f"'{c}'" not in sql_lower]
+            if missing_chans:
+                issues.append(f'semantic_channel_filter_missing: {missing_chans}')
 
-        if st.get('comparison_period') or st.get('cmp_start'):
+        if st.get('comparison_period') or st.get('cmp_start') or st.get('compare_periods'):
             checks.append('comparison_columns')
             if 'period_1' not in out_aliases or 'period_2' not in out_aliases:
                 issues.append('semantic_comparison_columns_missing')
@@ -4537,6 +4938,8 @@ def prepare_sql_plan(question, session_id=None):
         raw=re.sub(r'\s+LIMIT\s+100\s*$','',raw.strip(),flags=re.IGNORECASE)
     sql=optimize_liquidity(validate_sql(raw))
     semantic_check=validate_sql_semantics(sql, candidate_state=candidate_state, effective_question=effective_question)
+    if not semantic_check.get('passed', True):
+        raise ValueError(f"Truy vấn SQL không khớp ngữ cảnh nghiệp vụ ({'; '.join(semantic_check.get('issues', []))}).")
     interpretation=describe_sql_plan(effective_question,stamp.isoformat())
     if learned_rules:
         interpretation['learned_rules']=learned_rules

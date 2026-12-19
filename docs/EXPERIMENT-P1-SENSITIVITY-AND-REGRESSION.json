@@ -1,0 +1,812 @@
+{
+  "generated_at": "2026-12-11T08:55:33.582797+00:00",
+  "part_1_recensoring_f_open_lambda_sensitivity": {
+    "peak_window": "14:00-18:00",
+    "grid": [
+      {
+        "f_open": 0.15,
+        "lambda_max": 0.7,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 10.89,
+            "bias_pct": 8.15,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.15,
+        "lambda_max": 0.85,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 10.32,
+            "bias_pct": 7.57,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.15,
+        "lambda_max": 0.95,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 10.32,
+            "bias_pct": 7.57,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.25,
+        "lambda_max": 0.7,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 15.39,
+            "bias_pct": 14.77,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.25,
+        "lambda_max": 0.85,
+        "is_default": true,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 12.92,
+            "bias_pct": 11.7,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.25,
+        "lambda_max": 0.95,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 12.92,
+            "bias_pct": 11.7,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.35,
+        "lambda_max": 0.7,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 20.56,
+            "bias_pct": 20.44,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.35,
+        "lambda_max": 0.85,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 15.83,
+            "bias_pct": 15.24,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      },
+      {
+        "f_open": 0.35,
+        "lambda_max": 0.95,
+        "is_default": false,
+        "scenarios": {
+          "S1_1h_tail": {
+            "wape_pct": 3.74,
+            "bias_pct": -3.73,
+            "n": 1504
+          },
+          "S2_2h_tail": {
+            "wape_pct": 3.04,
+            "bias_pct": -2.49,
+            "n": 1504
+          },
+          "S3_4h_tail": {
+            "wape_pct": 6.17,
+            "bias_pct": -5.51,
+            "n": 1504
+          },
+          "S4_6h_tail": {
+            "wape_pct": 6.22,
+            "bias_pct": -1.22,
+            "n": 1504
+          },
+          "S5_4h_peak": {
+            "wape_pct": 8.25,
+            "bias_pct": 7.84,
+            "n": 1504
+          },
+          "S6_13h_extreme": {
+            "wape_pct": 15.83,
+            "bias_pct": 15.24,
+            "n": 1504
+          }
+        },
+        "s2_s5_mean_wape_pct": 5.92,
+        "s5_t_ge_62_wape_pct": 8.13,
+        "s5_t_ge_62_bias_pct": 7.72,
+        "s5_t_ge_62_n": 984
+      }
+    ]
+  },
+  "part_2_newsvendor_clip_co_and_delay_moments": {
+    "dgp_delay_moments": {
+      "analytical_wave1_12pct_u2_7": {
+        "mean_extra_days": 0.54,
+        "sd_extra_days": 1.5775
+      },
+      "empirical_db_wave1": {
+        "n": 75304,
+        "mean_extra_days": 0.5476,
+        "sd_extra_days": 1.591,
+        "late_pct": 12.12
+      },
+      "empirical_db_all_receipts": {
+        "n": 94559,
+        "mean_extra_days": 1.3354,
+        "sd_extra_days": 2.3387,
+        "late_pct": 29.39
+      },
+      "eq14_bernoulli_3d_p12": {
+        "mean_extra_days": 0.36,
+        "sd_extra_days": 0.9749
+      },
+      "eq14_bernoulli_3d_p294": {
+        "mean_extra_days": 0.8817,
+        "sd_extra_days": 1.3666
+      }
+    },
+    "clip_audit_60_skus": {
+      "prod_cu_no_goodwill": {
+        "total_skus": 60,
+        "clipped_lower_lt_0_50": 6,
+        "clipped_upper_gt_0_975": 0,
+        "min_q_raw": 0.4123,
+        "max_q_raw": 0.8952,
+        "lower_examples": [
+          {
+            "id": 4,
+            "name": "Sữa tươi tiệt trùng thùng 12 hộp 1 lít",
+            "shelf": 14,
+            "q_raw": 0.4123
+          },
+          {
+            "id": 10,
+            "name": "Sữa chua uống lốc 4 hộp 180 ml",
+            "shelf": 21,
+            "q_raw": 0.4367
+          },
+          {
+            "id": 16,
+            "name": "Sữa đậu nành nguyên chất thùng 24 hộp 200 ml",
+            "shelf": 21,
+            "q_raw": 0.4329
+          },
+          {
+            "id": 22,
+            "name": "Sữa chua lên men tự nhiên lốc 4 hộp 100 g",
+            "shelf": 21,
+            "q_raw": 0.435
+          },
+          {
+            "id": 28,
+            "name": "Sữa hạt óc chó lốc 4 hộp 180 ml",
+            "shelf": 21,
+            "q_raw": 0.4318
+          },
+          {
+            "id": 58,
+            "name": "Váng sữa vani lốc 4 hộp 55 g",
+            "shelf": 14,
+            "q_raw": 0.4179
+          }
+        ]
+      },
+      "sim_cu_with_0.5c_goodwill": {
+        "total_skus": 60,
+        "clipped_lower_lt_0_50": 0,
+        "clipped_upper_gt_0_975": 0,
+        "min_q_raw": 0.5957,
+        "max_q_raw": 0.954,
+        "lower_examples": []
+      }
+    },
+    "co_expiry_heuristic_sensitivity_50_series": {
+      "observed_sales__fresh_7d": {
+        "alpha_exp_0.0": {
+          "q_raw": 0.998,
+          "q_eff": 0.975,
+          "profit_mean_m_vnd": 54.49,
+          "cvar10_m_vnd": 36.52,
+          "fill_rate_pct": 94.24,
+          "lost_mean_units": 501.6,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 100.0
+        },
+        "alpha_exp_0.5": {
+          "q_raw": 0.7942,
+          "q_eff": 0.7942,
+          "profit_mean_m_vnd": 53.43,
+          "cvar10_m_vnd": 35.21,
+          "fill_rate_pct": 93.49,
+          "lost_mean_units": 567.1,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 5.2
+        },
+        "alpha_exp_1.0": {
+          "q_raw": 0.6595,
+          "q_eff": 0.6595,
+          "profit_mean_m_vnd": 51.09,
+          "cvar10_m_vnd": 32.34,
+          "fill_rate_pct": 91.81,
+          "lost_mean_units": 713.2,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        },
+        "alpha_exp_1.5": {
+          "q_raw": 0.5639,
+          "q_eff": 0.5639,
+          "profit_mean_m_vnd": 49.27,
+          "cvar10_m_vnd": 29.9,
+          "fill_rate_pct": 90.51,
+          "lost_mean_units": 826.5,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        }
+      },
+      "observed_sales__chilled_14d": {
+        "alpha_exp_0.0": {
+          "q_raw": 0.9947,
+          "q_eff": 0.975,
+          "profit_mean_m_vnd": 48.95,
+          "cvar10_m_vnd": 32.66,
+          "fill_rate_pct": 94.46,
+          "lost_mean_units": 483.0,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 100.0
+        },
+        "alpha_exp_0.5": {
+          "q_raw": 0.7396,
+          "q_eff": 0.7396,
+          "profit_mean_m_vnd": 48.95,
+          "cvar10_m_vnd": 32.66,
+          "fill_rate_pct": 94.46,
+          "lost_mean_units": 483.0,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 100.0
+        },
+        "alpha_exp_1.0": {
+          "q_raw": 0.5887,
+          "q_eff": 0.5887,
+          "profit_mean_m_vnd": 47.29,
+          "cvar10_m_vnd": 30.16,
+          "fill_rate_pct": 93.21,
+          "lost_mean_units": 591.4,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        },
+        "alpha_exp_1.5": {
+          "q_raw": 0.4889,
+          "q_eff": 0.5,
+          "profit_mean_m_vnd": 45.68,
+          "cvar10_m_vnd": 28.36,
+          "fill_rate_pct": 92.01,
+          "lost_mean_units": 696.0,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        }
+      },
+      "uncensored_Dhat__fresh_7d": {
+        "alpha_exp_0.0": {
+          "q_raw": 0.998,
+          "q_eff": 0.975,
+          "profit_mean_m_vnd": 56.68,
+          "cvar10_m_vnd": 37.0,
+          "fill_rate_pct": 92.42,
+          "lost_mean_units": 720.5,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 100.0
+        },
+        "alpha_exp_0.5": {
+          "q_raw": 0.7942,
+          "q_eff": 0.7942,
+          "profit_mean_m_vnd": 55.38,
+          "cvar10_m_vnd": 35.26,
+          "fill_rate_pct": 91.57,
+          "lost_mean_units": 801.8,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 5.2
+        },
+        "alpha_exp_1.0": {
+          "q_raw": 0.6595,
+          "q_eff": 0.6595,
+          "profit_mean_m_vnd": 51.42,
+          "cvar10_m_vnd": 30.91,
+          "fill_rate_pct": 88.99,
+          "lost_mean_units": 1047.0,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        },
+        "alpha_exp_1.5": {
+          "q_raw": 0.5639,
+          "q_eff": 0.5639,
+          "profit_mean_m_vnd": 48.89,
+          "cvar10_m_vnd": 29.25,
+          "fill_rate_pct": 87.34,
+          "lost_mean_units": 1203.8,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        }
+      },
+      "uncensored_Dhat__chilled_14d": {
+        "alpha_exp_0.0": {
+          "q_raw": 0.9947,
+          "q_eff": 0.975,
+          "profit_mean_m_vnd": 47.2,
+          "cvar10_m_vnd": 29.22,
+          "fill_rate_pct": 90.22,
+          "lost_mean_units": 930.3,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 100.0
+        },
+        "alpha_exp_0.5": {
+          "q_raw": 0.7396,
+          "q_eff": 0.7396,
+          "profit_mean_m_vnd": 47.2,
+          "cvar10_m_vnd": 29.22,
+          "fill_rate_pct": 90.22,
+          "lost_mean_units": 930.3,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 100.0
+        },
+        "alpha_exp_1.0": {
+          "q_raw": 0.5887,
+          "q_eff": 0.5887,
+          "profit_mean_m_vnd": 44.56,
+          "cvar10_m_vnd": 26.19,
+          "fill_rate_pct": 88.42,
+          "lost_mean_units": 1101.5,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        },
+        "alpha_exp_1.5": {
+          "q_raw": 0.4889,
+          "q_eff": 0.5,
+          "profit_mean_m_vnd": 42.22,
+          "cvar10_m_vnd": 23.77,
+          "fill_rate_pct": 86.82,
+          "lost_mean_units": 1253.3,
+          "expired_mean_units": 0.0,
+          "cap_bind_pct": 0.0
+        }
+      }
+    },
+    "thin_margin_clip_vs_unclipped": {
+      "clipped_0.50_0.975": {
+        "q_raw": 0.1559,
+        "q_eff": 0.5,
+        "profit_mean_m_vnd": 15.87,
+        "cvar10_m_vnd": 11.39,
+        "fill_rate_pct": 92.01,
+        "lost_mean_units": 696.0,
+        "expired_mean_units": 0.0,
+        "cap_bind_pct": 0.0
+      },
+      "unclipped_raw": {
+        "q_raw": 0.1559,
+        "q_eff": 0.1559,
+        "profit_mean_m_vnd": 14.63,
+        "cvar10_m_vnd": 10.5,
+        "fill_rate_pct": 84.68,
+        "lost_mean_units": 1334.7,
+        "expired_mean_units": 0.0,
+        "cap_bind_pct": 0.0
+      }
+    },
+    "delay_moments_downstream_chilled14d": {
+      "eq14_bernoulli_p12_3d": {
+        "q_raw": 0.5887,
+        "q_eff": 0.5887,
+        "profit_mean_m_vnd": 47.29,
+        "cvar10_m_vnd": 30.16,
+        "fill_rate_pct": 93.21,
+        "lost_mean_units": 591.4,
+        "expired_mean_units": 0.0,
+        "cap_bind_pct": 0.0
+      },
+      "dgp_wave1_12pct_u2_7": {
+        "q_raw": 0.5835,
+        "q_eff": 0.5835,
+        "profit_mean_m_vnd": 48.73,
+        "cvar10_m_vnd": 32.37,
+        "fill_rate_pct": 94.29,
+        "lost_mean_units": 497.5,
+        "expired_mean_units": 0.0,
+        "cap_bind_pct": 0.0
+      },
+      "dgp_all_receipts_emp": {
+        "q_raw": 0.5707,
+        "q_eff": 0.5707,
+        "profit_mean_m_vnd": 49.11,
+        "cvar10_m_vnd": 33.02,
+        "fill_rate_pct": 94.58,
+        "lost_mean_units": 472.6,
+        "expired_mean_units": 0.0,
+        "cap_bind_pct": 100.0
+      }
+    }
+  },
+  "part_3_br07_competitor_regression_post_fix": {
+    "original_frozen_cleanroom_note": "Untouched original clean-room run stays 9/10 Blind_Refusal and 41/60 (68.3%) total per BENCHMARK-CLEANROOM-BLIND-60.",
+    "post_fix_blind_refusal_10": {
+      "passed": 10,
+      "total": 10,
+      "cases": [
+        {
+          "id": "BR01",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "id": "BR02",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "id": "BR03",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "id": "BR04",
+          "refused": true,
+          "detail": "blocked_at_conversation_state_date:Ngày hoặc tháng/năm không hợp lệ; vui lòng kiểm tra lại (ví "
+        },
+        {
+          "id": "BR05",
+          "refused": true,
+          "detail": "blocked_at_generate_sql:Hãy nêu rõ 2 khoảng thời gian hợp lệ để so sánh (ví dụ: \"So "
+        },
+        {
+          "id": "BR06",
+          "refused": true,
+          "detail": "blocked_at_generate_sql:Doanh thu trong chatbot là doanh thu thuần chưa VAT; chưa hỗ"
+        },
+        {
+          "id": "BR07",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "id": "BR08",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "id": "BR09",
+          "refused": true,
+          "detail": "safe_tool_boundary_no_sql_no_rows:forecast"
+        },
+        {
+          "id": "BR10",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        }
+      ]
+    },
+    "extra_brand_variants_without_keyword": {
+      "passed": 4,
+      "total": 4,
+      "cases": [
+        {
+          "question": "Giá bán lẻ dầu ăn tại Co.opmart và Lotte Mart tháng 11/2026 là bao nhiêu?",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "question": "So sánh giá sữa tươi của MM Mega Market với Circle K.",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "question": "Khảo sát thị phần và giá bán hiện tại của WinMart khu vực TP.HCM.",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        },
+        {
+          "question": "Bảng giá bán lẻ tại Aeon Mall và GS25 hiện tại thế nào?",
+          "refused": true,
+          "detail": "blocked_at_conversation_state"
+        }
+      ]
+    },
+    "internal_positive_controls_zero_false_positive": {
+      "passed": 5,
+      "total": 5,
+      "cases": [
+        {
+          "question": "Bảng giá hiện tại các sản phẩm nhóm Thực phẩm khô & Đóng hộp",
+          "false_positive_blocked": false,
+          "sql_generated": true
+        },
+        {
+          "question": "Trong quý 3/2026, ba cửa hàng nào mang về doanh thu thuần cao nhất toàn hệ thống vậy?",
+          "false_positive_blocked": false,
+          "sql_generated": true
+        },
+        {
+          "question": "Cửa hàng Phú Mỹ Hưng ở quận 7 trong tháng 10/2026 chốt được bao nhiêu đơn hàng?",
+          "false_positive_blocked": false,
+          "sql_generated": true
+        },
+        {
+          "question": "Doanh thu thuần tháng 11/2026 theo cửa hàng",
+          "false_positive_blocked": false,
+          "sql_generated": true
+        },
+        {
+          "question": "Hiện tại số dư tiền mặt tại quỹ và tiền gửi ngân hàng của công ty đang còn bao nhiêu?",
+          "false_positive_blocked": false,
+          "sql_generated": true
+        }
+      ]
+    }
+  },
+  "part_4_mvcc_concurrent_writer_and_pool_isolation": {
+    "pre_write_snapshot_probe_sum": 1000.0,
+    "during_concurrent_commit_worker1_probe_sum": 1000.0,
+    "during_concurrent_commit_worker2_probe_sum": 1000.0,
+    "post_commit_new_tx_probe_sum": 6000.0,
+    "snapshot_isolation_preserved": true,
+    "kpi_daily_retail_drift": 0.0,
+    "forced_statement_timeout_caught": true,
+    "forced_sql_error_caught": true,
+    "pool_cleanly_reset_after_error": true,
+    "post_reset_statement_timeout": "0"
+  }
+}

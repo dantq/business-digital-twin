@@ -1,0 +1,750 @@
+{
+  "summary": {
+    "total_edges": 86,
+    "by_type": {
+      "physical_fk": 29,
+      "event_time_fk": 18,
+      "semantic_view_fk": 39
+    },
+    "top_hubs": [
+      {
+        "table": "simulation.events",
+        "degree": 20
+      },
+      {
+        "table": "master.products",
+        "degree": 12
+      },
+      {
+        "table": "master.stores",
+        "degree": 12
+      },
+      {
+        "table": "sales.orders",
+        "degree": 8
+      },
+      {
+        "table": "inventory.warehouses",
+        "degree": 6
+      },
+      {
+        "table": "procurement.purchase_orders",
+        "degree": 6
+      },
+      {
+        "table": "sales.invoices",
+        "degree": 6
+      },
+      {
+        "table": "sales.returns",
+        "degree": 5
+      },
+      {
+        "table": "accounting.assets",
+        "degree": 4
+      },
+      {
+        "table": "finance.expenses",
+        "degree": 4
+      },
+      {
+        "table": "inventory.adjustments",
+        "degree": 4
+      },
+      {
+        "table": "inventory.lots",
+        "degree": 4
+      }
+    ]
+  },
+  "edges": [
+    {
+      "src_table": "accounting.asset_components",
+      "src_col": "asset_id",
+      "dst_table": "accounting.assets",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "accounting.balance_cache",
+      "src_col": "account_code",
+      "dst_table": "accounting.accounts",
+      "dst_col": "code",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "accounting.depreciation",
+      "src_col": "asset_id",
+      "dst_table": "accounting.assets",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "finance.expense_payments",
+      "src_col": "expense_id",
+      "dst_table": "finance.expenses",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "finance.interest_payments",
+      "src_col": "accrual_id",
+      "dst_table": "finance.interest_accruals",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "finance.settlements",
+      "src_col": "receipt_id",
+      "dst_table": "finance.receipts",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.adjustments",
+      "src_col": "warehouse_id",
+      "dst_table": "inventory.warehouses",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.balances",
+      "src_col": "warehouse_id",
+      "dst_table": "inventory.warehouses",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.lot_movements",
+      "src_col": "event_id",
+      "dst_table": "inventory.stock_movements",
+      "dst_col": "line_no",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.lot_movements",
+      "src_col": "line_no",
+      "dst_table": "inventory.stock_movements",
+      "dst_col": "line_no",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.lot_movements",
+      "src_col": "lot_id",
+      "dst_table": "inventory.lots",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.lots",
+      "src_col": "warehouse_id",
+      "dst_table": "inventory.warehouses",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.reservations",
+      "src_col": "warehouse_id",
+      "dst_table": "inventory.warehouses",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "inventory.stock_movements",
+      "src_col": "warehouse_id",
+      "dst_table": "inventory.warehouses",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "master.customer_profiles",
+      "src_col": "customer_id",
+      "dst_table": "master.customers",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "master.customer_profiles",
+      "src_col": "preferred_category",
+      "dst_table": "master.categories",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "master.product_policies",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "master.products",
+      "src_col": "category_id",
+      "dst_table": "master.categories",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "master.supplier_profiles",
+      "src_col": "supplier_id",
+      "dst_table": "master.suppliers",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "procurement.goods_receipts",
+      "src_col": "purchase_id",
+      "dst_table": "procurement.purchase_orders",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "procurement.supplier_invoices",
+      "src_col": "id",
+      "dst_table": "procurement.goods_receipts",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.deliveries",
+      "src_col": "order_id",
+      "dst_table": "sales.orders",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.invoice_items",
+      "src_col": "invoice_id",
+      "dst_table": "sales.invoices",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.invoices",
+      "src_col": "order_id",
+      "dst_table": "sales.orders",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.lost_demand",
+      "src_col": "order_id",
+      "dst_table": "sales.orders",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.order_items",
+      "src_col": "order_id",
+      "dst_table": "sales.orders",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.returns",
+      "src_col": "invoice_id",
+      "dst_table": "sales.invoice_items",
+      "dst_col": "invoice_id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.returns",
+      "src_col": "line_no",
+      "dst_table": "sales.invoice_items",
+      "dst_col": "line_no",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "simulation.events",
+      "src_col": "cause_id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "physical_fk",
+      "note": "Khóa ngoại PostgreSQL"
+    },
+    {
+      "src_table": "sales.orders",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "sales.invoices",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "sales.returns",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "sales.deliveries",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.expenses",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.expense_payments",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.receipts",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.writeoffs",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.supplier_payments",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.refunds",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.tax_settlements",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.loan_movements",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.interest_accruals",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "finance.interest_payments",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "procurement.purchase_orders",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "procurement.goods_receipts",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "procurement.supplier_invoices",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "inventory.adjustments",
+      "src_col": "id",
+      "dst_table": "simulation.events",
+      "dst_col": "id",
+      "edge_type": "event_time_fk",
+      "note": "Lấy mốc thời gian e.occurred_at (+07) từ simulation.events"
+    },
+    {
+      "src_table": "analytics.retail_daily",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối cửa hàng với doanh thu ngày"
+    },
+    {
+      "src_table": "dashboard_cache.daily_retail",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối cửa hàng với bảng tổng hợp ngày"
+    },
+    {
+      "src_table": "dashboard_cache.daily_products",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối sản phẩm với bảng tổng hợp sản phẩm ngày"
+    },
+    {
+      "src_table": "analytics.customer_activity",
+      "src_col": "id",
+      "dst_table": "master.customers",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối hồ sơ khách hàng với trạng thái hoạt động"
+    },
+    {
+      "src_table": "sales.customer_loyalty",
+      "src_col": "customer_id",
+      "dst_table": "master.customers",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối thành viên thân thiết với danh mục khách hàng"
+    },
+    {
+      "src_table": "sales.orders",
+      "src_col": "customer_id",
+      "dst_table": "master.customers",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn hàng với khách hàng"
+    },
+    {
+      "src_table": "sales.orders",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn hàng với cửa hàng"
+    },
+    {
+      "src_table": "sales.orders",
+      "src_col": "employee_id",
+      "dst_table": "hr.employees",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn hàng với nhân viên được gán"
+    },
+    {
+      "src_table": "sales.invoice_items",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối dòng hóa đơn với sản phẩm"
+    },
+    {
+      "src_table": "sales.returns",
+      "src_col": "invoice_id",
+      "dst_table": "sales.invoices",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối phiếu trả với hóa đơn gốc"
+    },
+    {
+      "src_table": "inventory.balances",
+      "src_col": "warehouse_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Trong hệ thống warehouse_id tương ứng store_id"
+    },
+    {
+      "src_table": "inventory.balances",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối tồn kho với sản phẩm"
+    },
+    {
+      "src_table": "inventory.lots",
+      "src_col": "warehouse_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối lô hàng với cửa hàng/kho"
+    },
+    {
+      "src_table": "inventory.lots",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối lô hàng với sản phẩm"
+    },
+    {
+      "src_table": "procurement.purchase_orders",
+      "src_col": "supplier_id",
+      "dst_table": "master.suppliers",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn mua với nhà cung cấp"
+    },
+    {
+      "src_table": "procurement.purchase_orders",
+      "src_col": "warehouse_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn mua với cửa hàng/kho nhận"
+    },
+    {
+      "src_table": "procurement.purchase_orders",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn mua với sản phẩm"
+    },
+    {
+      "src_table": "procurement.purchase_units",
+      "src_col": "supplier_id",
+      "dst_table": "master.suppliers",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối quy đổi kiện mua với nhà cung cấp"
+    },
+    {
+      "src_table": "procurement.purchase_units",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối quy đổi kiện mua với sản phẩm"
+    },
+    {
+      "src_table": "procurement.purchase_orders",
+      "src_col": "warehouse_id",
+      "dst_table": "inventory.warehouses",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối đơn mua với kho nhận"
+    },
+    {
+      "src_table": "finance.payables",
+      "src_col": "id",
+      "dst_table": "procurement.goods_receipts",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối công nợ phải trả với phiếu nhập hàng gốc (qua đó nối purchase_orders -> suppliers)"
+    },
+    {
+      "src_table": "finance.payables",
+      "src_col": "id",
+      "dst_table": "procurement.supplier_invoices",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối công nợ phải trả với hóa đơn nhà cung cấp"
+    },
+    {
+      "src_table": "finance.expense_payables",
+      "src_col": "id",
+      "dst_table": "finance.expenses",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối công nợ chi phí với chứng từ chi phí"
+    },
+    {
+      "src_table": "finance.refund_payables",
+      "src_col": "id",
+      "dst_table": "sales.returns",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối công nợ hoàn tiền với phiếu trả hàng"
+    },
+    {
+      "src_table": "finance.receivables",
+      "src_col": "id",
+      "dst_table": "sales.invoices",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối công nợ phải thu với hóa đơn bán hàng"
+    },
+    {
+      "src_table": "finance.supplier_payments",
+      "src_col": "invoice_id",
+      "dst_table": "procurement.supplier_invoices",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối thanh toán NCC với hóa đơn nhà cung cấp"
+    },
+    {
+      "src_table": "finance.writeoffs",
+      "src_col": "invoice_id",
+      "dst_table": "sales.invoices",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối xóa nợ với hóa đơn bán hàng"
+    },
+    {
+      "src_table": "accounting.asset_details",
+      "src_col": "id",
+      "dst_table": "accounting.assets",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối chi tiết cấu phần với tài sản cố định"
+    },
+    {
+      "src_table": "accounting.asset_details",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối chi tiết tài sản với cửa hàng"
+    },
+    {
+      "src_table": "accounting.assets",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối tài sản cố định với cửa hàng"
+    },
+    {
+      "src_table": "dashboard_cache.daily_account_activity",
+      "src_col": "account_code",
+      "dst_table": "accounting.accounts",
+      "dst_col": "code",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối biến động ngày với danh mục tài khoản"
+    },
+    {
+      "src_table": "inventory.adjustments",
+      "src_col": "warehouse_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Trong hệ thống warehouse_id tương ứng store_id"
+    },
+    {
+      "src_table": "inventory.adjustments",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối điều chỉnh tồn kho với sản phẩm"
+    },
+    {
+      "src_table": "sales.lost_demand",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối cầu bị mất với sản phẩm"
+    },
+    {
+      "src_table": "sales.order_items",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối dòng đơn hàng với sản phẩm"
+    },
+    {
+      "src_table": "hr.employees",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối nhân viên với cửa hàng"
+    },
+    {
+      "src_table": "finance.expenses",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối chi phí với cửa hàng"
+    },
+    {
+      "src_table": "reference.price_history",
+      "src_col": "product_id",
+      "dst_table": "master.products",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối lịch sử giá với sản phẩm"
+    },
+    {
+      "src_table": "simulation.store_policy",
+      "src_col": "store_id",
+      "dst_table": "master.stores",
+      "dst_col": "id",
+      "edge_type": "semantic_view_fk",
+      "note": "Nối chính sách tồn kho với cửa hàng"
+    }
+  ]
+}

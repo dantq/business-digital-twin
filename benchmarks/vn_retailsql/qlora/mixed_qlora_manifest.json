@@ -1,0 +1,69 @@
+{
+  "dataset": "VN-Text2SQL-Mixed-Domain-QLoRA-v2",
+  "zero_test_and_dev_leakage_verified": true,
+  "excluded_multispider_dev_dbs": [
+    "battle_death",
+    "car_1",
+    "concert_singer",
+    "course_teach",
+    "cre_Doc_Template_Mgt",
+    "dog_kennels",
+    "employee_hire_evaluation",
+    "flight_2",
+    "museum_visit",
+    "network_1",
+    "orchestra",
+    "pets_1",
+    "poker_player",
+    "real_estate_properties",
+    "singer",
+    "student_transcripts_tracking",
+    "tvshow",
+    "voter_1",
+    "world_1",
+    "wta_1"
+  ],
+  "schema_top_k": 8,
+  "fewshot_mix_ratio": 0.3,
+  "include_repair_aug": true,
+  "train": {
+    "total": 1703,
+    "by_source": {
+      "multispider_vi_train": 750,
+      "vn_retailsql": 630,
+      "vn_retailsql_repair": 220,
+      "vn_retailsql_fs": 67,
+      "vn_retailsql_multiturn": 36
+    },
+    "by_difficulty": {
+      "medium": 735,
+      "extra": 225,
+      "hard": 512,
+      "easy": 231
+    },
+    "multispider_train_dbs": 136,
+    "chars_p50": 3852,
+    "chars_max": 6058,
+    "est_tokens_max": 1893,
+    "file": "C:\\Users\\ADMIN\\Desktop\\business-digital-twin\\benchmarks\\vn_retailsql\\qlora\\train_mixed_qlora.jsonl"
+  },
+  "val": {
+    "total": 189,
+    "by_source": {
+      "vn_retailsql": 65,
+      "vn_retailsql_multiturn": 4,
+      "multispider_vi_train": 120
+    },
+    "by_difficulty": {
+      "easy": 30,
+      "medium": 70,
+      "hard": 53,
+      "extra": 36
+    },
+    "multispider_val_dbs": 10,
+    "chars_p50": 2419,
+    "chars_max": 5597,
+    "est_tokens_max": 1749,
+    "file": "C:\\Users\\ADMIN\\Desktop\\business-digital-twin\\benchmarks\\vn_retailsql\\qlora\\val_mixed_qlora.jsonl"
+  }
+}

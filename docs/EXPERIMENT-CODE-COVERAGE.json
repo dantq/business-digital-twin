@@ -1,0 +1,99 @@
+{
+  "experiment": "Statement-Level Code Coverage Measurement via Python 3.14 sys.monitoring + ast",
+  "generated_at": "2026-12-16T11:41:55.445156+00:00",
+  "runtime_seconds": 156.16,
+  "test_suite": {
+    "test_files": 33,
+    "tests_run": 265,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "was_successful": true
+  },
+  "core_modules_summary": {
+    "n_modules": 12,
+    "executable_statements": 7900,
+    "covered_statements": 5910,
+    "line_coverage_pct": 74.8
+  },
+  "all_retail_app_summary": {
+    "executable_statements": 11794,
+    "covered_statements": 8982,
+    "line_coverage_pct": 76.2
+  },
+  "modules": [
+    {
+      "module": "src/retail_app/forecast.py",
+      "executable_statements": 363,
+      "covered_statements": 332,
+      "line_coverage_pct": 91.5
+    },
+    {
+      "module": "src/retail_app/forecast_models.py",
+      "executable_statements": 232,
+      "covered_statements": 220,
+      "line_coverage_pct": 94.8
+    },
+    {
+      "module": "src/retail_app/ml_dl_forecast.py",
+      "executable_statements": 513,
+      "covered_statements": 325,
+      "line_coverage_pct": 63.4
+    },
+    {
+      "module": "src/retail_app/panel_forecast.py",
+      "executable_statements": 156,
+      "covered_statements": 131,
+      "line_coverage_pct": 84.0
+    },
+    {
+      "module": "src/retail_app/rl_inventory.py",
+      "executable_statements": 361,
+      "covered_statements": 350,
+      "line_coverage_pct": 97.0
+    },
+    {
+      "module": "src/retail_app/customer_clv.py",
+      "executable_statements": 316,
+      "covered_statements": 262,
+      "line_coverage_pct": 82.9
+    },
+    {
+      "module": "src/retail_app/conversation_state.py",
+      "executable_statements": 956,
+      "covered_statements": 651,
+      "line_coverage_pct": 68.1
+    },
+    {
+      "module": "src/retail_app/sql_chat.py",
+      "executable_statements": 2998,
+      "covered_statements": 2252,
+      "line_coverage_pct": 75.1
+    },
+    {
+      "module": "src/retail_app/assistant.py",
+      "executable_statements": 1061,
+      "covered_statements": 892,
+      "line_coverage_pct": 84.1
+    },
+    {
+      "module": "src/retail_app/db_pool.py",
+      "executable_statements": 136,
+      "covered_statements": 101,
+      "line_coverage_pct": 74.3
+    },
+    {
+      "module": "src/retail_app/server.py",
+      "executable_statements": 804,
+      "covered_statements": 390,
+      "line_coverage_pct": 48.5
+    },
+    {
+      "module": "src/retail_app/queries.py",
+      "executable_statements": 4,
+      "covered_statements": 4,
+      "line_coverage_pct": 100.0
+    }
+  ],
+  "methodology_note": "Measured in a fresh Python 3.14 process running the complete unittest discovery suite using PEP 669 sys.monitoring LINE events (DISABLE per hit line for zero-overhead exact line tracking) cross-referenced against executable AST statement start lines (excluding docstrings)."
+}

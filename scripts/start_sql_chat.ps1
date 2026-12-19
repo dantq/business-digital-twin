@@ -16,25 +16,63 @@ if (-not (Test-Endpoint 'http://127.0.0.1:11434/api/tags')) {
     }
     if (-not (Test-Endpoint 'http://127.0.0.1:11434/api/tags')) { throw 'Ollama failed to start; inspect .venv/ollama-chat.err.log' }
 }
-if ([string]::IsNullOrWhiteSpace($env:RETAIL_AI_MODEL)) {
+$installedModels = @()
+try {
     $installedModels = (Invoke-RestMethod 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3).models |
         ForEach-Object { $_.name }
-    if ($installedModels -contains 'qwen2.5:1.5b') {
+} catch {
+    $installedModels = @()
+}
+if ($installedModels.Count -gt 0 -and (
+    [string]::IsNullOrWhiteSpace($env:RETAIL_AI_MODEL) -or
+    ($installedModels -notcontains $env:RETAIL_AI_MODEL)
+)) {
+    if ($installedModels -contains 'qwen2.5-coder:7b') {
+        $env:RETAIL_AI_MODEL = 'qwen2.5-coder:7b'
+    } elseif ($installedModels -contains 'qwen2.5:1.5b') {
         $env:RETAIL_AI_MODEL = 'qwen2.5:1.5b'
     } elseif ($installedModels -contains 'eos-copilot:latest') {
         $env:RETAIL_AI_MODEL = 'eos-copilot:latest'
+    } else {
+        $env:RETAIL_AI_MODEL = [string]$installedModels[0]
     }
 }
 if (-not (Test-Endpoint 'http://127.0.0.1:8765/api/status')) {
-    Start-Process -FilePath (Join-Path $root '.venv/Scripts/pythonw.exe') `
+    $pyExe = $null
+    $candidates = @(
+        'C:\Users\ADMIN\AppData\Local\Python\pythoncore-3.14-64\python.exe',
+        (Join-Path $root '.venv/Scripts/python.exe')
+    )
+    if (Get-Command py -ErrorAction SilentlyContinue) {
+        try {
+            $py314Path = (& py -3.14 -c "import sys, lightgbm, psycopg; print(sys.executable)" 2>$null | Select-Object -First 1).Trim()
+            if ($py314Path -and (Test-Path -LiteralPath $py314Path)) {
+                $candidates = @($py314Path) + $candidates
+            }
+        } catch {}
+    }
+    foreach ($cand in $candidates) {
+        if ($cand -and (Test-Path -LiteralPath $cand)) {
+            try {
+                & $cand -c "import lightgbm, psycopg, sqlglot" 2>$null | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    $pyw = Join-Path (Split-Path $cand -Parent) 'pythonw.exe'
+                    $pyExe = if (Test-Path -LiteralPath $pyw) { $pyw } else { $cand }
+                    break
+                }
+            } catch {}
+        }
+    }
+    if (-not $pyExe) { $pyExe = Join-Path $root '.venv/Scripts/pythonw.exe' }
+    Start-Process -FilePath $pyExe `
         -ArgumentList ('"'+(Join-Path $root 'scripts/start_analytics.py')+'"') `
         -WorkingDirectory $root -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $root '.venv/analytics-chat.out.log') `
         -RedirectStandardError (Join-Path $root '.venv/analytics-chat.err.log')
-    for ($attempt=0; $attempt -lt 15; $attempt++) {
+    for ($attempt=0; $attempt -lt 30; $attempt++) {
         if (Test-Endpoint 'http://127.0.0.1:8765/api/status') { break }
         Start-Sleep -Seconds 1
     }
     if (-not (Test-Endpoint 'http://127.0.0.1:8765/api/status')) { throw 'Dashboard failed to start; inspect .venv/analytics-chat.err.log' }
 }
-Write-Output 'Chatbot ready: http://127.0.0.1:8765/chat'
+Write-Output 'Unified Web ready: http://127.0.0.1:8765/'

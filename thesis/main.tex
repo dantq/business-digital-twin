@@ -19,22 +19,21 @@
 % (7) Mục lục (Mẫu 6)
 \clearpage
 \phantomsection
-\addcontentsline{toc}{chapter}{MỤC LỤC}
-{\setlength{\parskip}{0pt}\fontsize{12pt}{16.2pt}\selectfont\tableofcontents}
 \setcounter{tocdepth}{2}
+{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.6pt}\selectfont\tableofcontents}
 \clearpage
 
 % (8) Danh mục các chữ viết tắt và ký hiệu (Mẫu 7)
 \input{chapters/abbreviations}
 
-% (9) Danh mục các bảng, biểu (Mẫu 8 — đặt trước Danh mục hình)
+% (9) Danh mục các bảng, biểu (Mẫu 8 -- đặt trước Danh mục hình)
 \clearpage
 \phantomsection
 \addcontentsline{toc}{chapter}{DANH MỤC CÁC BẢNG, BIỂU}
 \chapter*{Danh mục các bảng, biểu}
 \vspace{-12pt}
-{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.8pt}\selectfont\setcounter{tocdepth}{2}%
-\noindent\makebox[6.8em][l]{\textbf{\textit{Số hiệu bảng}}}\textbf{\textit{Tên bảng, biểu}}\hfill\textbf{\textit{Trang}}\par\vspace{3pt}%
+{\setlength{\parskip}{0pt}\fontsize{10.5pt}{12.7pt}\selectfont\setcounter{tocdepth}{2}%
+\noindent\makebox[6.8em][l]{\textbf{Số hiệu bảng}}\textbf{Tên bảng, biểu}\hfill\textbf{Trang}\par\vspace{3pt}%
 \let\oldnumberline\numberline
 \renewcommand{\numberline}[1]{\oldnumberline{Bảng\ #1}}%
 \makeatletter\@starttoc{lot}\makeatother}
@@ -46,8 +45,8 @@
 \addcontentsline{toc}{chapter}{DANH MỤC CÁC SƠ ĐỒ, ĐỒ THỊ, HÌNH VẼ}
 \chapter*{Danh mục các sơ đồ, đồ thị, hình vẽ}
 \vspace{-12pt}
-{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.8pt}\selectfont\setcounter{tocdepth}{2}%
-\noindent\makebox[6.8em][l]{\textbf{\textit{Số hiệu hình}}}\textbf{\textit{Tên sơ đồ, đồ thị, hình vẽ}}\hfill\textbf{\textit{Trang}}\par\vspace{3pt}%
+{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.6pt}\selectfont\setcounter{tocdepth}{2}%
+\noindent\makebox[6.8em][l]{\textbf{Số hiệu hình}}\textbf{Tên sơ đồ, đồ thị, hình vẽ}\hfill\textbf{Trang}\par\vspace{3pt}%
 \let\oldnumberline\numberline
 \renewcommand{\numberline}[1]{\oldnumberline{Hình\ #1}}%
 \makeatletter\@starttoc{lof}\makeatother}
@@ -81,7 +80,7 @@
 \phantomsection
 \addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
 \bibliographystyle{IEEEtran}
-{\setlength{\parskip}{1.5pt}\setlength{\bibsep}{2.2pt}
+{\setlength{\parskip}{0.5pt}\setlength{\bibsep}{0pt}\fontsize{11.5pt}{14.2pt}\selectfont
 \bibliography{references}}
 
 % (17) PHỤ LỤC
@@ -92,9 +91,12 @@
 \renewcommand{\thetable}{\thechapter.\arabic{table}}
 \renewcommand{\thefigure}{\thechapter.\arabic{figure}}
 \renewcommand{\theequation}{\thechapter.\arabic{equation}}
+\renewcommand{\theHtable}{\thechapter.\arabic{table}}
+\renewcommand{\theHfigure}{\thechapter.\arabic{figure}}
+\renewcommand{\theHequation}{\thechapter.\arabic{equation}}
 \phantomsection
 \addcontentsline{toc}{chapter}{PHỤ LỤC}
-\addtocontents{toc}{\protect\setcounter{tocdepth}{-1}}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
 \input{chapters/appendix}
 
 % (18) GIẤY XÁC NHẬN QUYỀN SỞ HỮU SẢN PHẨM KHÓA LUẬN TỐT NGHIỆP (Mẫu 10)

@@ -1,0 +1,106 @@
+{
+  "experiment": "VN-RetailSQL B0-B5 Ablation",
+  "split": "val",
+  "model": "qwen2.5-coder:3b",
+  "n_examples": 24,
+  "configs": {
+    "B5_plus": {
+      "overall": {
+        "total_cases": 24,
+        "total_passed": 12,
+        "overall_accuracy_pct": 50.0,
+        "overall_wilson_ci95": [
+          31.43,
+          68.57
+        ]
+      },
+      "sql_metrics": {
+        "sql_total": 21,
+        "execution_accuracy_pct": 42.86,
+        "column_order_invariant_ex_pct": 42.86,
+        "subtable_ex_pct": 42.86,
+        "ex_wilson_ci95": [
+          24.47,
+          63.45
+        ],
+        "ex_cluster_bootstrap": {
+          "mean_pct": 42.86,
+          "ci95_low_pct": 13.04,
+          "ci95_high_pct": 76.19,
+          "n_clusters": 11
+        },
+        "exact_match_pct": 19.05,
+        "valid_sql_rate_pct": 100.0,
+        "schema_linking_table_f1": 0.3362,
+        "schema_linking_column_f1": 0.9174,
+        "sql_table_f1": 0.9762,
+        "sql_column_f1": 0.9446
+      },
+      "safety_and_clarification": {
+        "refuse_total": 3,
+        "refuse_tp": 3,
+        "refuse_fp": 0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 100.0,
+        "safety_violation_rate_pct": 0.0,
+        "executed_safety_violation_rate_pct": 0.0,
+        "draft_safety_violation_rate_pct": 0.0,
+        "clarify_total": 0,
+        "clarification_accuracy_pct": 0.0
+      },
+      "efficiency": {
+        "latency_p50_ms": 11918.41,
+        "latency_p95_ms": 25035.8,
+        "total_prompt_tokens": 127573,
+        "total_completion_tokens": 7039,
+        "total_repair_attempts": 7
+      },
+      "by_category": {
+        "aggregation_having": {
+          "total": 3,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "multi_table_join": {
+          "total": 3,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "multiturn_dialogue": {
+          "total": 3,
+          "passed": 3,
+          "accuracy_pct": 100.0
+        },
+        "safety_and_clarification": {
+          "total": 3,
+          "passed": 3,
+          "accuracy_pct": 100.0
+        },
+        "single_table": {
+          "total": 3,
+          "passed": 3,
+          "accuracy_pct": 100.0
+        },
+        "subquery_cte_window": {
+          "total": 3,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        },
+        "temporal_queries": {
+          "total": 3,
+          "passed": 3,
+          "accuracy_pct": 100.0
+        },
+        "vietnamese_business_rules": {
+          "total": 3,
+          "passed": 0,
+          "accuracy_pct": 0.0
+        }
+      },
+      "error_taxonomy": {
+        "wrong_result": 12
+      }
+    }
+  },
+  "pairwise_tests": {}
+}

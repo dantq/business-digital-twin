@@ -25,3 +25,27 @@ thesis/*.lot
 thesis/*.out
 thesis/*.synctex.gz
 thesis/*.toc
+*.crdownload
+results*.zip
+tier123_*outputs*.zip
+msvi_1000_colab_outputs*.zip
+b6_*adapter*.zip
+thesis-experiments-v*.zip
+experiments/vn_retailsql/b6_mixed*_adapter/
+*.safetensors
+*.dump
+*.sql.gz
+backups/
+thesis/build/
+thesis/Khoa-Luan-Tot-Nghiep.pdf
+benchmarks/multispider_vi/databases/
+benchmarks/multispider_vi/train_vi.json
+* (1).json
+* (1).zip
+/ablation_multispider_vi_*.json
+/eval_multispider_vi_*.json
+/preds_multispider_vi_*.json
+/ckpt_msvi_1000_*.jsonl
+/REPORT_MULTISPIDER_VI_1000_QWEN25_CODER_7B.md
+/vn_text2sql_ketqua.csv
+.agents/

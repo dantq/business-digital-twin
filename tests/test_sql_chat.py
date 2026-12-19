@@ -6,7 +6,8 @@ from unittest.mock import patch
 from retail_app.sql_chat import (validate_sql,RejectedQuery,fallback_sql,extended_sql,period,
                                  generate_sql,sql_answer,verify_period,optimize_liquidity,
                                  verify_intent,format_business_answer,record_session_turn,
-                                 resolve_followup_question,clear_session,CATALOG_CACHE)
+                                 resolve_followup_question,clear_session,CATALOG_CACHE,
+                                 select_relevant_schema,select_dynamic_few_shots)
 
 class SQLChatTests(unittest.TestCase):
     def test_liquidity_uses_committed_balances(self):
@@ -735,5 +736,32 @@ class SQLChatTests(unittest.TestCase):
                 with patch.dict(os.environ,{'RETAIL_AI_MODEL':'qwen2.5:1.5b'}):
                     with patch('retail_app.local_ai.chat') as chat:
                         with self.assertRaisesRegex(ValueError,'chưa hỗ trợ tính doanh thu gồm VAT'):
+                            generate_sql(question,'2026-11-28')
+                        chat.assert_not_called()
+
+    def test_select_relevant_schema_and_dynamic_few_shots_domain_linking(self):
+        fin_schema=select_relevant_schema('Công nợ phải thu và thanh toán nhà cung cấp tháng 10/2026',max_tables=12)
+        self.assertLessEqual(len(fin_schema),12)
+        self.assertIn('finance.receivables',fin_schema)
+        self.assertIn('procurement.purchase_orders',select_relevant_schema('Tổng tiền đặt mua nhà cung cấp',max_tables=12))
+        inv_schema=select_relevant_schema('Tồn kho lô cận hạn FEFO theo kho',max_tables=12)
+        self.assertIn('inventory.lots',inv_schema)
+        self.assertIn('inventory.balances',inv_schema)
+
+        pairs=[
+            ({'role':'user','content':'Tiền mặt và ngân hàng hiện tại'},{'role':'assistant','content':'CASH'}),
+            ({'role':'user','content':'Công nợ phải thu khách hàng còn lại'},{'role':'assistant','content':'AR'}),
+            ({'role':'user','content':'Xếp hạng nhân viên có doanh thu cao nhất'},{'role':'assistant','content':'EMP'}),
+        ]
+        chosen=select_dynamic_few_shots('Công nợ phải thu khách hàng hiện tại',pairs,top_k=2)
+        self.assertEqual(len(chosen),4)
+        self.assertEqual(chosen[0]['content'],'Công nợ phải thu khách hàng còn lại')
+
+    def test_invalid_calendar_dates_blocked_before_llm(self):
+        for question in ('Doanh thu ngày 30/02/2026 là bao nhiêu?','Doanh thu ngày 2026-02-30 là bao nhiêu?'):
+            with self.subTest(question=question):
+                with patch.dict(os.environ,{'RETAIL_AI_MODEL':'qwen2.5:1.5b'}):
+                    with patch('retail_app.local_ai.chat') as chat:
+                        with self.assertRaisesRegex(ValueError,'không tồn tại theo lịch dương'):
                             generate_sql(question,'2026-11-28')
                         chat.assert_not_called()

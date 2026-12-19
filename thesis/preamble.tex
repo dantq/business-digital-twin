@@ -11,8 +11,8 @@
   \usepackage[T1,T5]{fontenc}
   \usepackage[english,vietnamese]{babel}
   \usepackage{tgtermes}
-  \usepackage{tgheros}
-  \usepackage[scale=0.86]{tgcursor}
+  \renewcommand{\sfdefault}{\rmdefault}
+  \renewcommand{\ttdefault}{\rmdefault}
   % Đồng bộ phông chữ số và toán tử trong chế độ toán sang TeX Gyre Termes (Times)
   \DeclareSymbolFont{operators}{OT1}{qtm}{m}{n}
   \SetSymbolFont{operators}{bold}{OT1}{qtm}{b}{n}
@@ -22,8 +22,8 @@
   \setdefaultlanguage{vietnamese}
   \setotherlanguage{english}
   \setmainfont{TeX Gyre Termes}
-  \setsansfont{TeX Gyre Heros}
-  \setmonofont[Scale=0.86]{DejaVu Sans Mono}
+  \setsansfont{TeX Gyre Termes}
+  \setmonofont{TeX Gyre Termes}
 \fi
 
 % Cỡ chữ chính xác 13pt, giãn dòng 1.5 lines (13pt x 1.5 = 19.5pt) theo Mục 1.3.1
@@ -121,7 +121,7 @@
 \titlespacing*{\subsection}{0pt}{8pt}{2pt}
 
 \titleformat{\subsubsection}
-  {\normalfont\normalsize\bfseries\itshape}{\thesubsubsection.}{0.6em}{}
+  {\normalfont\normalsize\bfseries}{\thesubsubsection.}{0.6em}{}
 \titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
@@ -130,6 +130,7 @@
 \makeatletter
 \newcommand{\partheading}[1]{%
   \par\vspace{6pt}%
+  \phantomsection
   \noindent{\normalfont\normalsize\bfseries #1}\par\nobreak\vspace{2pt}%
   \@afterindenttrue\@afterheading
 }
@@ -138,7 +139,7 @@
 % Mã nguồn sạch trong phụ lục (chú thích đặt phía trên theo chuẩn)
 \usepackage{listings}
 \lstdefinestyle{bashstyle}{
-  basicstyle=\ttfamily\footnotesize,
+  basicstyle=\normalfont\footnotesize,
   backgroundcolor=\color{LightTint},
   frame=single,
   rulecolor=\color{BorderGray},
@@ -154,6 +155,7 @@
 % Tài liệu tham khảo chuẩn IEEE với BibTeX (hỗ trợ IEEEtranBSTCTL rút gọn et al.)
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{url}
+\urlstyle{same}
 \makeatletter
 \def\bstctlcite{\@ifnextchar[{\@bstctlcite}{\@bstctlcite[@auxout]}}
 \def\@bstctlcite[#1]#2{\@bsphack
@@ -174,7 +176,7 @@
   linkcolor=black,
   citecolor=black,
   urlcolor=black,
-  pdftitle={Xây dựng nguyên mẫu Bản sao Số trong bán lẻ: Dự báo nhu cầu, quản lý tồn kho và trợ lý AI},
+  pdftitle={Xây dựng hệ thống Text-to-SQL tiếng Việt cho dữ liệu bán lẻ ứng dụng mô hình ngôn ngữ lớn, RAG lược đồ và xác thực AST},
   pdfauthor={Trịnh Quốc Dân}
 ]{hyperref}
 
@@ -232,13 +234,16 @@
   \renewcommand{\thetable}{#1.\arabic{table}}%
   \renewcommand{\thefigure}{#1.\arabic{figure}}%
   \renewcommand{\theequation}{#1.\arabic{equation}}%
+  \renewcommand{\theHtable}{#1.\arabic{table}}%
+  \renewcommand{\theHfigure}{#1.\arabic{figure}}%
+  \renewcommand{\theHequation}{#1.\arabic{equation}}%
   \vspace*{-10pt}%
   {\centering\normalfont\Large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
   \vspace{12pt}%
   \@afterindenttrue\@afterheading
 }
 
-% PHẦN IV bao ngoài các Chương 1, 2, 3 (bắt đầu cùng trang với Chương 1 như Mẫu 6)
+% PHẦN IV bao ngoài các Chương 1, 2, 3, 4 (bắt đầu cùng trang với Chương 1 như Mẫu 6)
 \newcommand{\thesispartchapters}[2]{%
   \clearpage
   \phantomsection
@@ -250,6 +255,9 @@
   \renewcommand{\thetable}{\thechapter.\arabic{table}}%
   \renewcommand{\thefigure}{\thechapter.\arabic{figure}}%
   \renewcommand{\theequation}{\thechapter.\arabic{equation}}%
+  \renewcommand{\theHtable}{\thechapter.\arabic{table}}%
+  \renewcommand{\theHfigure}{\thechapter.\arabic{figure}}%
+  \renewcommand{\theHequation}{\thechapter.\arabic{equation}}%
   \vspace*{-10pt}%
   {\centering\normalfont\Large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
   \vspace{10pt}%
@@ -274,12 +282,12 @@
 \renewcommand{\@pnumwidth}{2.0em}
 \renewcommand{\@tocrmarg}{3.8em}
 \newcommand{\huetchapnum}[1]{%
-  \hspace*{1.2em}\ifboolexpr{test {\ifstrequal{#1}{A}} or test {\ifstrequal{#1}{B}} or test {\ifstrequal{#1}{C}}}{Phụ lục\ #1.\ }{Chương\ #1.\ }%
+  \hspace*{1.2em}\ifboolexpr{test {\ifstrequal{#1}{A}} or test {\ifstrequal{#1}{B}} or test {\ifstrequal{#1}{C}} or test {\ifstrequal{#1}{D}}}{Phụ lục\ #1.\ }{Chương\ #1.\ }%
 }
 \def\l@chapter#1#2{%
   \ifnum \c@tocdepth >\m@ne
     \addpenalty{-\@highpenalty}%
-    \vskip 0.25em \@plus\p@
+    \vskip 0.16em \@plus\p@
     \begingroup
       \parindent \z@ \rightskip \@pnumwidth
       \parfillskip -\@pnumwidth
@@ -290,8 +298,8 @@
     \endgroup
   \fi}
 \newcommand{\huetsecnum}[1]{\hb@xt@\@tempdima{#1.\hfil}}
-\renewcommand*\l@section[2]{{\let\numberline\huetsecnum\@dottedtocline{1}{1.9em}{2.2em}{{\bfseries\itshape #1}}{{\bfseries\itshape #2}}}}
-\renewcommand*\l@subsection[2]{{\let\numberline\huetsecnum\@dottedtocline{2}{3.4em}{3.1em}{{\itshape #1}}{{\itshape #2}}}}
+\renewcommand*\l@section[2]{{\let\numberline\huetsecnum\@dottedtocline{1}{1.9em}{2.2em}{{\bfseries #1}}{{\bfseries #2}}}}
+\renewcommand*\l@subsection[2]{{\let\numberline\huetsecnum\@dottedtocline{2}{3.4em}{3.1em}{{\normalfont #1}}{{\normalfont #2}}}}
 
 % Mẫu 8 (Danh mục các bảng, biểu) và Mẫu 9 (Danh mục các sơ đồ, đồ thị, hình vẽ)
 \def\l@table#1#2{\@dottedtocline{1}{0em}{6.8em}{#1}{#2}}

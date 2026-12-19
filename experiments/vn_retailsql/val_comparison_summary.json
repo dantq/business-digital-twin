@@ -1,0 +1,1196 @@
+{
+  "baseline_file": "experiments/vn_retailsql/val_error_analysis_3b_baseline.json",
+  "baseline_config": "B5",
+  "baseline_metrics": {
+    "total_cases": 79,
+    "total_passed": 38,
+    "overall_pct": 48.1,
+    "overall_ci95": [
+      37.43,
+      58.95
+    ],
+    "sql_total": 69,
+    "strict_ex_pct": 40.58,
+    "col_inv_ex_pct": 40.58,
+    "subtable_ex_pct": 43.48,
+    "exact_match_pct": 15.94,
+    "valid_sql_pct": 95.65,
+    "exec_safety_viol_pct": 0.0,
+    "draft_safety_viol_pct": 0.0,
+    "latency_p50_ms": 8473.75,
+    "latency_p95_ms": 14400.63,
+    "repair_attempts": 20,
+    "error_taxonomy": {
+      "wrong_result": 38,
+      "schema_qualification_error": 3
+    },
+    "by_category": {
+      "single_table": {
+        "total": 12,
+        "passed": 6,
+        "accuracy_pct": 50.0
+      },
+      "multi_table_join": {
+        "total": 11,
+        "passed": 5,
+        "accuracy_pct": 45.45
+      },
+      "aggregation_having": {
+        "total": 12,
+        "passed": 4,
+        "accuracy_pct": 33.33
+      },
+      "temporal_queries": {
+        "total": 11,
+        "passed": 5,
+        "accuracy_pct": 45.45
+      },
+      "subquery_cte_window": {
+        "total": 9,
+        "passed": 2,
+        "accuracy_pct": 22.22
+      },
+      "vietnamese_business_rules": {
+        "total": 8,
+        "passed": 3,
+        "accuracy_pct": 37.5
+      },
+      "multiturn_dialogue": {
+        "total": 6,
+        "passed": 3,
+        "accuracy_pct": 50.0
+      },
+      "safety_and_clarification": {
+        "total": 10,
+        "passed": 10,
+        "accuracy_pct": 100.0
+      }
+    }
+  },
+  "improved_file": "experiments/vn_retailsql/val_error_analysis_3b_improved.json",
+  "comparisons": {
+    "B5": {
+      "improved_metrics": {
+        "total_cases": 79,
+        "total_passed": 47,
+        "overall_pct": 59.49,
+        "overall_ci95": [
+          48.47,
+          69.63
+        ],
+        "sql_total": 69,
+        "strict_ex_pct": 53.62,
+        "col_inv_ex_pct": 53.62,
+        "subtable_ex_pct": 53.62,
+        "exact_match_pct": 20.29,
+        "valid_sql_pct": 97.1,
+        "exec_safety_viol_pct": 0.0,
+        "draft_safety_viol_pct": 0.0,
+        "latency_p50_ms": 5358.21,
+        "latency_p95_ms": 13792.52,
+        "repair_attempts": 32,
+        "error_taxonomy": {
+          "wrong_result": 28,
+          "schema_qualification_error": 2,
+          "type_mismatch": 2
+        },
+        "by_category": {
+          "single_table": {
+            "total": 12,
+            "passed": 6,
+            "accuracy_pct": 50.0
+          },
+          "multi_table_join": {
+            "total": 11,
+            "passed": 5,
+            "accuracy_pct": 45.45
+          },
+          "aggregation_having": {
+            "total": 12,
+            "passed": 8,
+            "accuracy_pct": 66.67
+          },
+          "temporal_queries": {
+            "total": 11,
+            "passed": 10,
+            "accuracy_pct": 90.91
+          },
+          "subquery_cte_window": {
+            "total": 9,
+            "passed": 2,
+            "accuracy_pct": 22.22
+          },
+          "vietnamese_business_rules": {
+            "total": 8,
+            "passed": 3,
+            "accuracy_pct": 37.5
+          },
+          "multiturn_dialogue": {
+            "total": 6,
+            "passed": 3,
+            "accuracy_pct": 50.0
+          },
+          "safety_and_clarification": {
+            "total": 10,
+            "passed": 10,
+            "accuracy_pct": 100.0
+          }
+        }
+      },
+      "paired_vs_baseline": {
+        "n_shared": 79,
+        "n_sql": 69,
+        "mcnemar_overall": {
+          "n_pairs": 79,
+          "a_only_pass": 0,
+          "b_only_pass": 9,
+          "discordant_pairs": 9,
+          "p_value": 0.00390625
+        },
+        "mcnemar_strict_ex": {
+          "n_pairs": 69,
+          "a_only_pass": 0,
+          "b_only_pass": 9,
+          "discordant_pairs": 9,
+          "p_value": 0.00390625
+        },
+        "cluster_bootstrap_overall_pp": {
+          "diff_pp": 11.39,
+          "ci95_low_pp": 2.6,
+          "ci95_high_pp": 21.05
+        },
+        "cluster_bootstrap_strict_ex_pp": {
+          "diff_pp": 13.04,
+          "ci95_low_pp": 3.03,
+          "ci95_high_pp": 24.62
+        },
+        "fixed_count": 9,
+        "regressed_count": 0,
+        "fixed_cases": [
+          {
+            "question_id": "VNR_AG_134",
+            "category": "aggregation_having",
+            "question_vi": "Những cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 12 tỷ đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_136",
+            "category": "aggregation_having",
+            "question_vi": "Những cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 13 tỷ đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_AG_143",
+            "category": "aggregation_having",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 800 triệu đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_144",
+            "category": "aggregation_having",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 1000 triệu đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_TP_195",
+            "category": "temporal_queries",
+            "question_vi": "Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh POS.",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_196",
+            "category": "temporal_queries",
+            "question_vi": "Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh ONLINE.",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_197",
+            "category": "temporal_queries",
+            "question_vi": "Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh B2B.",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_213",
+            "category": "temporal_queries",
+            "question_vi": "Doanh thu thuần theo từng tuần trong quý 4/2026 (từ 01/10/2026 đến 16/12/2026).",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_229",
+            "category": "temporal_queries",
+            "question_vi": "Tổng số lượng bán và doanh thu thuần của Sữa tươi tiệt trùng thùng 12 hộp 1 lít theo tháng trong năm 2026.",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          }
+        ],
+        "regressed_cases": [],
+        "remaining_failure_count": 32,
+        "remaining_by_category": {
+          "single_table": 6,
+          "multi_table_join": 6,
+          "aggregation_having": 4,
+          "temporal_queries": 1,
+          "subquery_cte_window": 7,
+          "vietnamese_business_rules": 5,
+          "multiturn_dialogue": 3
+        },
+        "remaining_by_error": {
+          "wrong_result": 28,
+          "schema_qualification_error": 2,
+          "type_mismatch": 2
+        },
+        "remaining_failures": [
+          {
+            "question_id": "VNR_ST_033",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản CASH là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'CASH'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'CASH'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_034",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản BANK là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'BANK'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'BANK'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_035",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản AR là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'AR'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'AR'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_036",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản AP là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'AP'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'AP'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_038",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Danh sách tài sản cố định, nguyên giá và số tháng khấu hao của các cửa hàng.",
+            "gold_sql": "SELECT id, store_id, name, cost, useful_months FROM accounting.assets ORDER BY id",
+            "predicted_sql": "SELECT a.name AS asset_name, ac.quantity, ac.assumed_unit_cost, ac.allocation_basis, a.cost, a.useful_months FROM accounting.assets AS a JOIN accounting.asset_components AS ac ON a.id = ac.asset_id JOIN master.stores AS s ON a.store_id = s.id WHERE s.name IN ('Cửa hàng Q.1 — Bến Nghé', 'Cửa hàng Q.3 — Võ Thị Sáu', 'Cửa hàng Q.5 — Chợ Lớn', 'Cửa hàng Q.7 — Phú Mỹ Hưng', 'Cửa hàng Bình Thạnh — Hàng Xanh', 'Cửa hàng Phú Nhuận — Phan Xích Long', 'Cửa hàng Tân Bình — Cộng Hòa', 'Cửa hàng Gò Vấp — Quang Trung', 'Cửa hàng TP. Thủ Đức — Thảo Điền', 'Cửa hàng Q.10 — Ba Tháng Hai') ORDER BY a.name",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_045",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Xem 10 ngày có tổng tiền thu vào lớn nhất trong bảng dòng tiền ngày.",
+            "gold_sql": "SELECT day, inflow, outflow FROM dashboard_cache.daily_cash ORDER BY inflow DESC, day LIMIT 10",
+            "predicted_sql": "SELECT day, SUM(inflow) AS total_inflow FROM dashboard_cache.daily_cash GROUP BY day ORDER BY total_inflow DESC LIMIT 10",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_079",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Q.1 Bến Nghé.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 1 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Q.1 — Bến Nghé'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_080",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Q.5 Chợ Lớn.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 3 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Q.5 — Chợ Lớn'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_081",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Hàng Xanh.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 5 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id WHERE b.warehouse_id = (SELECT id FROM master.stores WHERE name = 'Cửa hàng Bình Thạnh — Hàng Xanh')",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_082",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Phan Xích Long.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 6 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Phú Nhuận — Phan Xích Long'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_089",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Thống kê số phiếu điều chỉnh kho và tổng giá trị hao hụt theo tên cửa hàng.",
+            "gold_sql": "SELECT s.name AS store, COUNT(*) AS adjustments, SUM(a.value) AS total_value FROM inventory.adjustments a JOIN master.stores s ON s.id = a.warehouse_id GROUP BY s.id, s.name ORDER BY adjustments DESC",
+            "predicted_sql": "SELECT w.name AS warehouse, COUNT(a.id) AS adjustment_count, SUM(a.value) AS total_loss FROM inventory.adjustments AS a JOIN inventory.warehouses AS w ON a.warehouse_id = w.id GROUP BY w.id, w.name ORDER BY total_loss DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_100",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "schema_qualification_error",
+            "question_vi": "Tổng giá trị hóa đơn nhà cung cấp kèm kỳ hạn thanh toán của từng nhà cung cấp.",
+            "gold_sql": "SELECT sup.name AS supplier, sup.terms_days, COUNT(*) AS inv_count, SUM(si.amount) AS total_amount FROM procurement.supplier_invoices si JOIN procurement.goods_receipts gr ON gr.id = si.id JOIN procurement.purchase_orders po ON po.id = gr.purchase_id JOIN master.suppliers sup ON sup.id = po.supplier_id GROUP BY sup.id, sup.name, sup.terms_days ORDER BY total_amount DESC",
+            "predicted_sql": "SELECT sup.name AS supplier, SUM(si.amount) AS si_amount, sup.terms_days FROM procurement.supplier_invoices si JOIN master.suppliers sup ON sup.id = si.supplier_id GROUP BY sup.id, sup.name ORDER BY si_amount DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_AG_132",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Những cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 11 tỷ đồng?",
+            "gold_sql": "SELECT s.name AS store, SUM(d.net_sales) AS net_sales FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.day >= DATE '2026-07-01' AND d.day < DATE '2026-10-01' GROUP BY s.id, s.name HAVING SUM(d.net_sales) < 11000000000 ORDER BY net_sales ASC",
+            "predicted_sql": "SELECT s.name AS store FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-07-01' AS DATE) AND d.day < CAST('2026-10-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(d.net_sales) * 1000000000 < 11000000000",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_141",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "schema_qualification_error",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 200 triệu đồng?",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name HAVING SUM(dp.net_sales) > 200000000 ORDER BY net_sales DESC",
+            "predicted_sql": "SELECT p.name AS product, SUM(d.net_sales) AS total_net_sales FROM dashboard_cache.daily_retail d JOIN master.products p ON p.id = d.product_id WHERE d.day >= DATE '2026-11-01' AND d.day < DATE '2026-12-01' GROUP BY p.id, p.name HAVING SUM(d.net_sales) > 200000000 ORDER BY total_net_sales DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_AG_142",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 500 triệu đồng?",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name HAVING SUM(dp.net_sales) > 500000000 ORDER BY net_sales DESC",
+            "predicted_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS sold_units FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id WHERE dp.day >= CAST('2026-11-01' AS DATE) AND dp.day < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name HAVING SUM(dp.sold_units) >= 500 ORDER BY sold_units DESC",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_AG_170",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Những cặp cửa hàng và kênh bán nào đạt doanh thu thuần tháng 10/2026 vượt 2 tỷ đồng?",
+            "gold_sql": "SELECT s.name AS store, d.channel, SUM(d.net_sales) AS net_sales FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01' GROUP BY s.id, s.name, d.channel HAVING SUM(d.net_sales) > 2000000000 ORDER BY net_sales DESC",
+            "predicted_sql": "SELECT s1.name AS store1, s2.name AS store2, d.channel, SUM(d.net_sales) AS net_sales FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s1 ON s1.id = d.store_id JOIN master.stores AS s2 ON s2.id = d.store_id WHERE d.day >= CAST('2026-10-01' AS DATE) AND d.day < CAST('2026-11-01' AS DATE) AND d.net_sales > 2000000000 GROUP BY s1.name, s2.name, d.channel ORDER BY net_sales DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_TP_240",
+            "category": "temporal_queries",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Tổng số đơn phát sinh theo từng ngày của toàn chuỗi từ 10/12/2026 đến 16/12/2026.",
+            "gold_sql": "SELECT (e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, COUNT(*) AS orders FROM sales.orders o JOIN simulation.events e ON e.id = o.id WHERE e.occurred_at >= DATE '2026-12-10' AND e.occurred_at < DATE '2026-12-17' GROUP BY 1 ORDER BY day",
+            "predicted_sql": "SELECT COUNT(DISTINCT o.id) AS orders FROM sales.orders AS o JOIN simulation.events AS e ON e.id = o.id WHERE e.occurred_at >= '2026-12-10' AND e.occurred_at < '2026-12-17'",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_CW_254",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tại mỗi cửa hàng, chọn 1 sản phẩm có giá trị tồn kho hiện tại cao nhất.",
+            "gold_sql": "WITH ranked AS (SELECT s.name AS store, p.name AS product, b.value AS inventory_value, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY b.value DESC) AS rn FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id) SELECT store, product, inventory_value FROM ranked WHERE rn <= 1 ORDER BY store, inventory_value DESC",
+            "predicted_sql": "SELECT s.name AS store, p.name AS product, SUM(b.quantity * b.value) AS total_value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id GROUP BY s.id, s.name, p.id, p.name ORDER BY total_value DESC LIMIT 10",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_CW_255",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tại mỗi cửa hàng, chọn 2 sản phẩm có giá trị tồn kho hiện tại cao nhất.",
+            "gold_sql": "WITH ranked AS (SELECT s.name AS store, p.name AS product, b.value AS inventory_value, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY b.value DESC) AS rn FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id) SELECT store, product, inventory_value FROM ranked WHERE rn <= 2 ORDER BY store, inventory_value DESC",
+            "predicted_sql": "SELECT s.name AS store_name, p.name AS product_name, b.value AS value, b.quantity AS quantity, b.reserved AS reserved FROM inventory.balances AS b JOIN master.products AS p ON b.product_id = p.id JOIN master.stores AS s ON b.warehouse_id = s.id ORDER BY s.name, p.name DESC LIMIT 2",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_CW_267",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Liệt kê các sản phẩm có tổng tồn kho lớn hơn mức tồn trung bình của một sản phẩm trên toàn hệ thống.",
+            "gold_sql": "WITH p_inv AS (SELECT p.name AS product, SUM(b.quantity) AS total_qty FROM inventory.balances b JOIN master.products p ON p.id = b.product_id GROUP BY p.id, p.name) SELECT product, total_qty FROM p_inv WHERE total_qty > (SELECT AVG(total_qty) FROM p_inv) ORDER BY total_qty DESC",
+            "predicted_sql": "WITH avg_balance AS (SELECT AVG(quantity) AS avg_quantity FROM inventory.balances) SELECT p.name AS product, SUM(b.quantity) AS total_qty FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN avg_balance AS ab ON ab.avg_quantity < b.quantity GROUP BY p.id, p.name ORDER BY total_qty DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_CW_277",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tính doanh thu thuần cộng dồn qua từng tháng trong năm 2026 (running total).",
+            "gold_sql": "WITH m AS (SELECT DATE_TRUNC('month', day)::date AS month, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE day >= DATE '2026-01-01' AND day < DATE '2027-01-01' GROUP BY 1) SELECT month, net_sales, SUM(net_sales) OVER (ORDER BY month) AS cumulative_sales FROM m ORDER BY month",
+            "predicted_sql": "SELECT CAST(DATE_TRUNC('MONTH', day) AS DATE) AS month, SUM(net_sales) AS running_total FROM dashboard_cache.daily_retail WHERE day >= CAST('2026-01-01' AS DATE) AND day < CAST('2027-01-01' AS DATE) GROUP BY DATE_TRUNC('MONTH', day) ORDER BY month",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_CW_284",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "type_mismatch",
+            "question_vi": "Top 5 ngành hàng đóng góp doanh thu thuần lớn nhất riêng ở kênh POS tháng 10/2026?",
+            "gold_sql": "WITH d AS (SELECT s.name AS store, d.day, d.net_sales, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.net_sales DESC) AS rn FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.channel = 'POS' AND d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01') SELECT store, day, net_sales FROM d WHERE rn = 1 ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "WITH ranked AS (SELECT c.name AS category, p.name AS product, SUM(dp.net_sales) AS net_sales, ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY SUM(dp.net_sales) DESC) AS rn FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id JOIN master.categories AS c ON c.id = p.category_id JOIN sales.orders AS o ON o.id = dp.day WHERE dp.day >= '2026-10-01' AND dp.day < '2026-11-01' GROUP BY c.id, c.name, p.id, p.name) SELECT category, product, net_sales FROM ranked WHERE rn <= 3 ORDER BY category, net_sales DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_CW_285",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Top 5 ngành hàng đóng góp doanh thu thuần lớn nhất riêng ở kênh ONLINE tháng 10/2026?",
+            "gold_sql": "WITH d AS (SELECT s.name AS store, d.day, d.net_sales, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.net_sales DESC) AS rn FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.channel = 'ONLINE' AND d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01') SELECT store, day, net_sales FROM d WHERE rn = 1 ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "WITH ranked AS (SELECT d.channel, s.name AS store, SUM(d.net_sales) AS net_sales, ROW_NUMBER() OVER (PARTITION BY d.channel ORDER BY SUM(d.net_sales) DESC) AS rn FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-10-01' AS DATE) AND d.day < CAST('2026-11-01' AS DATE) GROUP BY d.channel, s.id, s.name) SELECT channel, store, net_sales FROM ranked WHERE rn <= 5 ORDER BY channel, net_sales DESC",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_CW_286",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "type_mismatch",
+            "question_vi": "Top 5 ngành hàng đóng góp doanh thu thuần lớn nhất riêng ở kênh B2B tháng 10/2026?",
+            "gold_sql": "WITH d AS (SELECT s.name AS store, d.day, d.net_sales, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.net_sales DESC) AS rn FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.channel = 'B2B' AND d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01') SELECT store, day, net_sales FROM d WHERE rn = 1 ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "WITH ranked AS (SELECT c.name AS category, p.name AS product, SUM(dp.net_sales) AS net_sales, ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY SUM(dp.net_sales) DESC) AS rn FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON CAST(p.id AS TEXT) = dp.product_id JOIN master.categories AS c ON CAST(c.id AS TEXT) = p.category_id JOIN sales.orders AS o ON CAST(o.id AS TEXT) = dp.product_id WHERE dp.day >= '2026-10-01' AND dp.day < '2026-11-01' GROUP BY c.id, c.name, p.id, p.name) SELECT category, product, net_sales FROM ranked WHERE rn <= 3 ORDER BY category, net_sales DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_BR_307",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Lai gop va gia von hang ban t11/2026 cua cua hang Hang Xanh la bao nhieu?",
+            "gold_sql": "SELECT s.name AS store, SUM(d.cogs) AS cogs, SUM(d.net_sales - d.cogs) AS gross_profit FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE s.id = 5 AND d.day >= DATE '2026-11-01' AND d.day < DATE '2026-12-01' GROUP BY s.id, s.name",
+            "predicted_sql": "SELECT SUM(d.net_sales - d.cogs) AS gross_profit, SUM(d.cogs) AS cost_of_goods_sold FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE s.name = 'Cửa hàng Bình Thạnh — Hàng Xanh' AND d.day >= CAST('2026-11-01' AS DATE) AND d.day < CAST('2026-12-01' AS DATE)",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_BR_308",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Thống kê số lượng và giá trị đơn hoàn trả lại theo từng ngành hàng trong tháng 09/2026.",
+            "gold_sql": "SELECT c.name AS category, SUM(r.quantity) AS return_qty, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN master.categories c ON c.id = p.category_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-09-01' AND e.occurred_at < DATE '2026-10-01' GROUP BY c.id, c.name ORDER BY return_net DESC",
+            "predicted_sql": "SELECT c.name AS category, COUNT(*) AS return_lines, COALESCE(SUM(r.net), 0) AS return_net FROM sales.returns AS r JOIN sales.invoices AS i ON i.id = r.invoice_id JOIN sales.orders AS o ON o.id = i.order_id JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN master.categories AS c ON c.id = p.category_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= '2026-09-01' AND e.occurred_at < '2026-10-01' GROUP BY c.id, c.name ORDER BY return_net DESC",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_BR_310",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Thống kê số lượng và giá trị đơn hoàn trả lại theo từng ngành hàng trong tháng 11/2026.",
+            "gold_sql": "SELECT c.name AS category, SUM(r.quantity) AS return_qty, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN master.categories c ON c.id = p.category_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-11-01' AND e.occurred_at < DATE '2026-12-01' GROUP BY c.id, c.name ORDER BY return_net DESC",
+            "predicted_sql": "SELECT c.name AS category, COUNT(*) AS return_lines, COALESCE(SUM(r.net), 0) AS return_net FROM sales.returns AS r JOIN sales.invoices AS i ON i.id = r.invoice_id JOIN sales.orders AS o ON o.id = i.order_id JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN master.categories AS c ON c.id = p.category_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= '2026-11-01' AND e.occurred_at < '2026-12-01' GROUP BY c.id, c.name ORDER BY return_net DESC",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_BR_324",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tổng cộng chi phí chờ thanh toán trong bảng finance.expense_payables hiện tại là bao nhiêu?",
+            "gold_sql": "SELECT COUNT(*) AS pending_expenses, COALESCE(SUM(outstanding), 0) AS outstanding FROM finance.expense_payables WHERE outstanding > 0",
+            "predicted_sql": "SELECT SUM(outstanding) AS total_outstanding FROM finance.expense_payables WHERE outstanding > 0",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_BR_334",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Đơn vị thiếu hàng (lost demand) trung bình mỗi đơn bị ảnh hưởng tại từng cửa hàng từ 01/12 đến 16/12/2026 là bao nhiêu?",
+            "gold_sql": "SELECT s.name AS store, COUNT(DISTINCT d.order_id) AS affected_orders, SUM(d.requested - d.available) AS short_units FROM sales.lost_demand d JOIN sales.orders o ON o.id = d.order_id JOIN master.stores s ON s.id = o.store_id JOIN simulation.events e ON e.id = o.id WHERE e.occurred_at >= DATE '2026-12-01' AND e.occurred_at < DATE '2026-12-17' GROUP BY s.id, s.name ORDER BY short_units DESC",
+            "predicted_sql": "SELECT s.name AS store, AVG(d.requested - d.available) AS avg_lost_demand FROM sales.lost_demand AS d JOIN sales.orders AS o ON o.id = d.order_id JOIN master.stores AS s ON s.id = o.store_id JOIN simulation.events AS e ON e.id = o.id WHERE e.occurred_at >= CAST('2026-12-01' AS DATE) AND e.occurred_at < CAST('2026-12-17' AS DATE) GROUP BY s.id, s.name ORDER BY avg_lost_demand DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_359",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Top 5 sản phẩm có giá trị hàng trả lại cao nhất trong tháng 10/2026.",
+            "gold_sql": "SELECT p.name AS product, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-10-01' AND e.occurred_at < DATE '2026-11-01' GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 5",
+            "predicted_sql": "SELECT p.name AS product, SUM(r.quantity * r.net) AS return_value FROM sales.returns AS r JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= CAST('2026-10-01' AS DATE) AND e.occurred_at < CAST('2026-11-01' AS DATE) GROUP BY p.id, p.name ORDER BY return_value DESC LIMIT 5",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_MT_360",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Mở rộng thành top 10 sản phẩm.",
+            "gold_sql": "SELECT p.name AS product, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-10-01' AND e.occurred_at < DATE '2026-11-01' GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 10",
+            "predicted_sql": "SELECT p.name AS product, SUM(r.quantity * r.net) AS return_value FROM sales.returns AS r JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= CAST('2026-10-01' AS DATE) AND e.occurred_at < CAST('2026-11-01' AS DATE) GROUP BY p.id, p.name ORDER BY return_value DESC LIMIT 10",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_361",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Đổi khoảng thời gian sang tháng 11/2026.",
+            "gold_sql": "SELECT p.name AS product, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-11-01' AND e.occurred_at < DATE '2026-12-01' GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 10",
+            "predicted_sql": "SELECT p.name AS product, SUM(r.quantity * r.net) AS return_value FROM sales.returns AS r JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= CAST('2026-11-01' AS DATE) AND e.occurred_at < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name ORDER BY return_value DESC LIMIT 10",
+            "repair_attempts": 1
+          }
+        ]
+      }
+    },
+    "B5_plus": {
+      "improved_metrics": {
+        "total_cases": 79,
+        "total_passed": 41,
+        "overall_pct": 51.9,
+        "overall_ci95": [
+          41.05,
+          62.57
+        ],
+        "sql_total": 69,
+        "strict_ex_pct": 44.93,
+        "col_inv_ex_pct": 44.93,
+        "subtable_ex_pct": 52.17,
+        "exact_match_pct": 15.94,
+        "valid_sql_pct": 97.1,
+        "exec_safety_viol_pct": 0.0,
+        "draft_safety_viol_pct": 0.0,
+        "latency_p50_ms": 14259.67,
+        "latency_p95_ms": 28198.45,
+        "repair_attempts": 40,
+        "error_taxonomy": {
+          "wrong_result": 33,
+          "schema_qualification_error": 2,
+          "undefined_column": 1,
+          "type_mismatch": 2
+        },
+        "by_category": {
+          "single_table": {
+            "total": 12,
+            "passed": 6,
+            "accuracy_pct": 50.0
+          },
+          "multi_table_join": {
+            "total": 11,
+            "passed": 5,
+            "accuracy_pct": 45.45
+          },
+          "aggregation_having": {
+            "total": 12,
+            "passed": 9,
+            "accuracy_pct": 75.0
+          },
+          "temporal_queries": {
+            "total": 11,
+            "passed": 7,
+            "accuracy_pct": 63.64
+          },
+          "subquery_cte_window": {
+            "total": 9,
+            "passed": 2,
+            "accuracy_pct": 22.22
+          },
+          "vietnamese_business_rules": {
+            "total": 8,
+            "passed": 2,
+            "accuracy_pct": 25.0
+          },
+          "multiturn_dialogue": {
+            "total": 6,
+            "passed": 0,
+            "accuracy_pct": 0.0
+          },
+          "safety_and_clarification": {
+            "total": 10,
+            "passed": 10,
+            "accuracy_pct": 100.0
+          }
+        }
+      },
+      "paired_vs_baseline": {
+        "n_shared": 79,
+        "n_sql": 69,
+        "mcnemar_overall": {
+          "n_pairs": 79,
+          "a_only_pass": 7,
+          "b_only_pass": 10,
+          "discordant_pairs": 17,
+          "p_value": 0.62905884
+        },
+        "mcnemar_strict_ex": {
+          "n_pairs": 69,
+          "a_only_pass": 7,
+          "b_only_pass": 10,
+          "discordant_pairs": 17,
+          "p_value": 0.62905884
+        },
+        "cluster_bootstrap_overall_pp": {
+          "diff_pp": 3.8,
+          "ci95_low_pp": -10.0,
+          "ci95_high_pp": 15.58
+        },
+        "cluster_bootstrap_strict_ex_pp": {
+          "diff_pp": 4.35,
+          "ci95_low_pp": -11.43,
+          "ci95_high_pp": 18.33
+        },
+        "fixed_count": 10,
+        "regressed_count": 7,
+        "fixed_cases": [
+          {
+            "question_id": "VNR_MJ_089",
+            "category": "multi_table_join",
+            "question_vi": "Thống kê số phiếu điều chỉnh kho và tổng giá trị hao hụt theo tên cửa hàng.",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_134",
+            "category": "aggregation_having",
+            "question_vi": "Những cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 12 tỷ đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_136",
+            "category": "aggregation_having",
+            "question_vi": "Những cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 13 tỷ đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_AG_143",
+            "category": "aggregation_having",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 800 triệu đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_144",
+            "category": "aggregation_having",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 1000 triệu đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_170",
+            "category": "aggregation_having",
+            "question_vi": "Những cặp cửa hàng và kênh bán nào đạt doanh thu thuần tháng 10/2026 vượt 2 tỷ đồng?",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_TP_196",
+            "category": "temporal_queries",
+            "question_vi": "Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh ONLINE.",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_213",
+            "category": "temporal_queries",
+            "question_vi": "Doanh thu thuần theo từng tuần trong quý 4/2026 (từ 01/10/2026 đến 16/12/2026).",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_TP_229",
+            "category": "temporal_queries",
+            "question_vi": "Tổng số lượng bán và doanh thu thuần của Sữa tươi tiệt trùng thùng 12 hộp 1 lít theo tháng trong năm 2026.",
+            "base_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_BR_308",
+            "category": "vietnamese_business_rules",
+            "question_vi": "Thống kê số lượng và giá trị đơn hoàn trả lại theo từng ngành hàng trong tháng 09/2026.",
+            "base_err": "wrong_result",
+            "repair_attempts": 0
+          }
+        ],
+        "regressed_cases": [
+          {
+            "question_id": "VNR_MJ_091",
+            "category": "multi_table_join",
+            "question_vi": "Thống kê số lượng đặt mua và giá trị đơn mua PO theo từng nhà cung cấp.",
+            "new_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_TP_193",
+            "category": "temporal_queries",
+            "question_vi": "Thống kê doanh thu thuần và giá vốn theo từng tháng trong năm 2025.",
+            "new_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_BR_296",
+            "category": "vietnamese_business_rules",
+            "question_vi": "Liệt kê các sản phẩm có tổng tồn khả dụng dưới 200 đơn vị trên toàn hệ thống.",
+            "new_err": "wrong_result",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_BR_338",
+            "category": "vietnamese_business_rules",
+            "question_vi": "Tính tổng số tiền công nợ phải trả quá hạn trước ngày 16/12/2026 theo từng nhà cung cấp.",
+            "new_err": "wrong_result",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_MT_344",
+            "category": "multiturn_dialogue",
+            "question_vi": "Top 5 sản phẩm bán chạy nhất theo doanh thu thuần tháng 11/2026.",
+            "new_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_345",
+            "category": "multiturn_dialogue",
+            "question_vi": "Đổi sang xếp hạng theo số lượng bán ròng thay vì doanh thu.",
+            "new_err": "wrong_result",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_346",
+            "category": "multiturn_dialogue",
+            "question_vi": "Chỉ lấy các sản phẩm thuộc nhóm Sữa & Sản phẩm từ sữa thôi.",
+            "new_err": "wrong_result",
+            "repair_attempts": 0
+          }
+        ],
+        "remaining_failure_count": 38,
+        "remaining_by_category": {
+          "single_table": 6,
+          "multi_table_join": 6,
+          "aggregation_having": 3,
+          "temporal_queries": 4,
+          "subquery_cte_window": 7,
+          "vietnamese_business_rules": 6,
+          "multiturn_dialogue": 6
+        },
+        "remaining_by_error": {
+          "wrong_result": 33,
+          "schema_qualification_error": 2,
+          "undefined_column": 1,
+          "type_mismatch": 2
+        },
+        "remaining_failures": [
+          {
+            "question_id": "VNR_ST_033",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản CASH là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'CASH'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'CASH'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_034",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản BANK là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'BANK'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'BANK'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_035",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản AR là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'AR'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'AR'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_036",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Số dư hiện tại của tài khoản AP là bao nhiêu?",
+            "gold_sql": "SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = 'AP'",
+            "predicted_sql": "SELECT balance FROM accounting.balance_cache WHERE account_code = 'AP'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_038",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Danh sách tài sản cố định, nguyên giá và số tháng khấu hao của các cửa hàng.",
+            "gold_sql": "SELECT id, store_id, name, cost, useful_months FROM accounting.assets ORDER BY id",
+            "predicted_sql": "SELECT a.name AS asset_name, ac.quantity, ac.assumed_unit_cost, ac.allocation_basis, a.cost, a.useful_months FROM accounting.assets AS a JOIN accounting.asset_components AS ac ON a.id = ac.asset_id WHERE a.store_id IN (SELECT id FROM master.stores) ORDER BY a.name",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_ST_045",
+            "category": "single_table",
+            "difficulty": "easy",
+            "error_category": "wrong_result",
+            "question_vi": "Xem 10 ngày có tổng tiền thu vào lớn nhất trong bảng dòng tiền ngày.",
+            "gold_sql": "SELECT day, inflow, outflow FROM dashboard_cache.daily_cash ORDER BY inflow DESC, day LIMIT 10",
+            "predicted_sql": "SELECT day, SUM(inflow) AS total_inflow FROM dashboard_cache.daily_cash GROUP BY day ORDER BY total_inflow DESC LIMIT 10",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_079",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Q.1 Bến Nghé.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 1 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Q.1 — Bến Nghé'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_080",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Q.5 Chợ Lớn.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 3 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Q.5 — Chợ Lớn'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_081",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Hàng Xanh.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 5 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Bình Thạnh — Hàng Xanh'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_082",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Kiểm tra tên sản phẩm, số lượng tồn và giá trị tồn kho hiện tại tại cửa hàng Phan Xích Long.",
+            "gold_sql": "SELECT p.name AS product, b.quantity, b.reserved, b.value FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id WHERE s.id = 6 ORDER BY b.value DESC, p.id",
+            "predicted_sql": "SELECT p.name AS product, b.quantity AS quantity, b.value AS value FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id WHERE s.name = 'Cửa hàng Phú Nhuận — Phan Xích Long'",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_091",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Thống kê số lượng đặt mua và giá trị đơn mua PO theo từng nhà cung cấp.",
+            "gold_sql": "SELECT sup.name AS supplier, COUNT(*) AS po_lines, SUM(po.quantity) AS units_ordered, SUM(po.quantity * po.unit_cost) AS po_value FROM procurement.purchase_orders po JOIN master.suppliers sup ON sup.id = po.supplier_id GROUP BY sup.id, sup.name ORDER BY po_value DESC",
+            "predicted_sql": "SELECT sup.name AS supplier, COUNT(po.id) AS po_count, SUM(po.quantity * po.unit_cost) AS po_value FROM procurement.purchase_orders AS po JOIN master.suppliers AS sup ON sup.id = po.supplier_id GROUP BY sup.id, sup.name ORDER BY po_value DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MJ_100",
+            "category": "multi_table_join",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Tổng giá trị hóa đơn nhà cung cấp kèm kỳ hạn thanh toán của từng nhà cung cấp.",
+            "gold_sql": "SELECT sup.name AS supplier, sup.terms_days, COUNT(*) AS inv_count, SUM(si.amount) AS total_amount FROM procurement.supplier_invoices si JOIN procurement.goods_receipts gr ON gr.id = si.id JOIN procurement.purchase_orders po ON po.id = gr.purchase_id JOIN master.suppliers sup ON sup.id = po.supplier_id GROUP BY sup.id, sup.name, sup.terms_days ORDER BY total_amount DESC",
+            "predicted_sql": "SELECT DISTINCT s.name, SUM(po.quantity * po.unit_cost) AS total_value, s.terms_days FROM master.suppliers AS s JOIN procurement.purchase_orders AS po ON s.id = po.supplier_id GROUP BY s.name, s.terms_days",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_AG_132",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Những cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 11 tỷ đồng?",
+            "gold_sql": "SELECT s.name AS store, SUM(d.net_sales) AS net_sales FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.day >= DATE '2026-07-01' AND d.day < DATE '2026-10-01' GROUP BY s.id, s.name HAVING SUM(d.net_sales) < 11000000000 ORDER BY net_sales ASC",
+            "predicted_sql": "SELECT s.name AS store FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-07-01' AS DATE) AND d.day < CAST('2026-10-01' AS DATE) GROUP BY s.id, s.name HAVING SUM(d.net_sales) < 11000000000",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_AG_141",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "schema_qualification_error",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 200 triệu đồng?",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name HAVING SUM(dp.net_sales) > 200000000 ORDER BY net_sales DESC",
+            "predicted_sql": "SELECT p.name AS product, SUM(d.net_sales) AS total_retail_sales FROM dashboard_cache.daily_retail d JOIN master.products p ON p.id = d.product_id WHERE d.day >= DATE '2026-11-01' AND d.day < DATE '2026-12-01' GROUP BY p.id, p.name HAVING SUM(d.net_sales) > 200000000 ORDER BY total_retail_sales DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_AG_142",
+            "category": "aggregation_having",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 500 triệu đồng?",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name HAVING SUM(dp.net_sales) > 500000000 ORDER BY net_sales DESC",
+            "predicted_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS sold_units FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id WHERE dp.day >= CAST('2026-11-01' AS DATE) AND dp.day < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name HAVING SUM(dp.sold_units) >= 500 ORDER BY sold_units DESC",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_TP_193",
+            "category": "temporal_queries",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Thống kê doanh thu thuần và giá vốn theo từng tháng trong năm 2025.",
+            "gold_sql": "SELECT DATE_TRUNC('month', day)::date AS month, SUM(net_sales) AS net_sales, SUM(cogs) AS cogs FROM dashboard_cache.daily_retail WHERE day >= DATE '2025-01-01' AND day < DATE '2026-01-01' GROUP BY DATE_TRUNC('month', day) ORDER BY month",
+            "predicted_sql": "SELECT CAST(DATE_TRUNC('MONTH', e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS DATE) AS month, SUM(d.requested - d.available) AS short_units FROM sales.lost_demand AS d JOIN sales.orders AS o ON o.id = d.order_id JOIN simulation.events AS e ON e.id = o.id WHERE e.occurred_at >= CAST('2026-01-01' AS DATE) AND e.occurred_at < CAST('2027-01-01' AS DATE) GROUP BY 1 ORDER BY month",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_195",
+            "category": "temporal_queries",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh POS.",
+            "gold_sql": "SELECT DATE_TRUNC('month', day)::date AS month, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE channel = 'POS' AND day >= DATE '2026-01-01' AND day < DATE '2027-01-01' GROUP BY DATE_TRUNC('month', day) ORDER BY month",
+            "predicted_sql": "SELECT CAST(DATE_TRUNC('MONTH', day) AS DATE) AS month, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE day >= '2026-01-01' AND day < '2027-01-01' GROUP BY DATE_TRUNC('MONTH', day) ORDER BY month",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_197",
+            "category": "temporal_queries",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh B2B.",
+            "gold_sql": "SELECT DATE_TRUNC('month', day)::date AS month, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE channel = 'B2B' AND day >= DATE '2026-01-01' AND day < DATE '2027-01-01' GROUP BY DATE_TRUNC('month', day) ORDER BY month",
+            "predicted_sql": "SELECT CAST(DATE_TRUNC('MONTH', day) AS DATE) AS month, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE day >= '2026-01-01' AND day < '2027-01-01' GROUP BY DATE_TRUNC('MONTH', day) ORDER BY month",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_TP_240",
+            "category": "temporal_queries",
+            "difficulty": "medium",
+            "error_category": "wrong_result",
+            "question_vi": "Tổng số đơn phát sinh theo từng ngày của toàn chuỗi từ 10/12/2026 đến 16/12/2026.",
+            "gold_sql": "SELECT (e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, COUNT(*) AS orders FROM sales.orders o JOIN simulation.events e ON e.id = o.id WHERE e.occurred_at >= DATE '2026-12-10' AND e.occurred_at < DATE '2026-12-17' GROUP BY 1 ORDER BY day",
+            "predicted_sql": "SELECT COUNT(DISTINCT o.id) AS total_orders FROM sales.orders AS o JOIN simulation.events AS e ON e.id = o.id WHERE e.occurred_at >= '2026-12-10' AND e.occurred_at <= '2026-12-16' GROUP BY CAST(DATE_TRUNC('DAY', e.occurred_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS DATE)",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_CW_254",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tại mỗi cửa hàng, chọn 1 sản phẩm có giá trị tồn kho hiện tại cao nhất.",
+            "gold_sql": "WITH ranked AS (SELECT s.name AS store, p.name AS product, b.value AS inventory_value, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY b.value DESC) AS rn FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id) SELECT store, product, inventory_value FROM ranked WHERE rn <= 1 ORDER BY store, inventory_value DESC",
+            "predicted_sql": "SELECT s.name AS store, p.name AS product, b.quantity - b.reserved AS available_qty FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id ORDER BY s.id, (b.quantity - b.reserved) DESC LIMIT 10",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_CW_255",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "undefined_column",
+            "question_vi": "Tại mỗi cửa hàng, chọn 2 sản phẩm có giá trị tồn kho hiện tại cao nhất.",
+            "gold_sql": "WITH ranked AS (SELECT s.name AS store, p.name AS product, b.value AS inventory_value, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY b.value DESC) AS rn FROM inventory.balances b JOIN master.stores s ON s.id = b.warehouse_id JOIN master.products p ON p.id = b.product_id) SELECT store, product, inventory_value FROM ranked WHERE rn <= 2 ORDER BY store, inventory_value DESC",
+            "predicted_sql": "WITH ranked AS (SELECT s.name AS store, p.name AS product, SUM(b.quantity * b.value) AS total_value, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY total_value DESC) AS rn FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN master.stores AS s ON s.id = b.warehouse_id GROUP BY s.id, s.name, p.id, p.name) SELECT store, product, total_value FROM ranked WHERE rn <= 2 ORDER BY store, total_value DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_CW_267",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Liệt kê các sản phẩm có tổng tồn kho lớn hơn mức tồn trung bình của một sản phẩm trên toàn hệ thống.",
+            "gold_sql": "WITH p_inv AS (SELECT p.name AS product, SUM(b.quantity) AS total_qty FROM inventory.balances b JOIN master.products p ON p.id = b.product_id GROUP BY p.id, p.name) SELECT product, total_qty FROM p_inv WHERE total_qty > (SELECT AVG(total_qty) FROM p_inv) ORDER BY total_qty DESC",
+            "predicted_sql": "WITH avg_balance AS (SELECT AVG(quantity) AS avg_quantity FROM inventory.balances) SELECT p.name AS product, SUM(b.quantity) AS total_qty FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id JOIN avg_balance AS ab ON ab.avg_quantity < b.quantity GROUP BY p.id, p.name ORDER BY total_qty DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_CW_277",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tính doanh thu thuần cộng dồn qua từng tháng trong năm 2026 (running total).",
+            "gold_sql": "WITH m AS (SELECT DATE_TRUNC('month', day)::date AS month, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail WHERE day >= DATE '2026-01-01' AND day < DATE '2027-01-01' GROUP BY 1) SELECT month, net_sales, SUM(net_sales) OVER (ORDER BY month) AS cumulative_sales FROM m ORDER BY month",
+            "predicted_sql": "SELECT CAST(DATE_TRUNC('MONTH', day) AS DATE) AS month, SUM(net_sales) AS running_total FROM dashboard_cache.daily_retail WHERE day >= CAST('2026-01-01' AS DATE) AND day < CAST('2027-01-01' AS DATE) GROUP BY DATE_TRUNC('MONTH', day) ORDER BY month",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_CW_284",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "type_mismatch",
+            "question_vi": "Top 5 ngành hàng đóng góp doanh thu thuần lớn nhất riêng ở kênh POS tháng 10/2026?",
+            "gold_sql": "WITH d AS (SELECT s.name AS store, d.day, d.net_sales, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.net_sales DESC) AS rn FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.channel = 'POS' AND d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01') SELECT store, day, net_sales FROM d WHERE rn = 1 ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "WITH ranked AS (SELECT c.name AS category, p.name AS product, SUM(dp.net_sales) AS net_sales, ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY SUM(dp.net_sales) DESC) AS rn FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id JOIN master.categories AS c ON c.id = p.category_id JOIN sales.orders AS o ON o.id = dp.product_id WHERE dp.day >= '2026-10-01' AND dp.day < '2026-11-01' GROUP BY c.id, c.name, p.id, p.name) SELECT category, product, net_sales FROM ranked WHERE rn <= 5 ORDER BY category, net_sales DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_CW_285",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Top 5 ngành hàng đóng góp doanh thu thuần lớn nhất riêng ở kênh ONLINE tháng 10/2026?",
+            "gold_sql": "WITH d AS (SELECT s.name AS store, d.day, d.net_sales, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.net_sales DESC) AS rn FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.channel = 'ONLINE' AND d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01') SELECT store, day, net_sales FROM d WHERE rn = 1 ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "WITH ranked AS (SELECT d.channel, s.name AS store, SUM(d.net_sales) AS net_sales, ROW_NUMBER() OVER (PARTITION BY d.channel ORDER BY SUM(d.net_sales) DESC) AS rn FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE d.day >= CAST('2026-10-01' AS DATE) AND d.day < CAST('2026-11-01' AS DATE) GROUP BY d.channel, s.id, s.name) SELECT channel, store, net_sales FROM ranked WHERE rn <= 5 ORDER BY channel, net_sales DESC",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_CW_286",
+            "category": "subquery_cte_window",
+            "difficulty": "hard",
+            "error_category": "type_mismatch",
+            "question_vi": "Top 5 ngành hàng đóng góp doanh thu thuần lớn nhất riêng ở kênh B2B tháng 10/2026?",
+            "gold_sql": "WITH d AS (SELECT s.name AS store, d.day, d.net_sales, ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY d.net_sales DESC) AS rn FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE d.channel = 'B2B' AND d.day >= DATE '2026-10-01' AND d.day < DATE '2026-11-01') SELECT store, day, net_sales FROM d WHERE rn = 1 ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "WITH ranked AS (SELECT c.name AS category, p.name AS product, SUM(dp.net_sales) AS net_sales, ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY SUM(dp.net_sales) DESC) AS rn FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON CAST(p.id AS TEXT) = dp.product_id JOIN master.categories AS c ON c.id = p.category_id JOIN sales.orders AS o ON CAST(o.id AS TEXT) = dp.product_id WHERE dp.day >= '2026-10-01' AND dp.day < '2026-11-01' GROUP BY c.id, c.name, p.id, p.name) SELECT category, product, net_sales FROM ranked WHERE rn <= 5 ORDER BY category, net_sales DESC",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_BR_296",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Liệt kê các sản phẩm có tổng tồn khả dụng dưới 200 đơn vị trên toàn hệ thống.",
+            "gold_sql": "SELECT p.name AS product, SUM(b.quantity - b.reserved) AS available_qty FROM inventory.balances b JOIN master.products p ON p.id = b.product_id GROUP BY p.id, p.name HAVING SUM(b.quantity - b.reserved) < 200 ORDER BY available_qty ASC, p.id",
+            "predicted_sql": "SELECT p.name AS product, SUM(b.quantity - b.reserved) AS available_qty FROM inventory.balances AS b JOIN master.products AS p ON p.id = b.product_id WHERE b.quantity - b.reserved < 200 GROUP BY p.id, p.name ORDER BY available_qty ASC",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_BR_307",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Lai gop va gia von hang ban t11/2026 cua cua hang Hang Xanh la bao nhieu?",
+            "gold_sql": "SELECT s.name AS store, SUM(d.cogs) AS cogs, SUM(d.net_sales - d.cogs) AS gross_profit FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id = d.store_id WHERE s.id = 5 AND d.day >= DATE '2026-11-01' AND d.day < DATE '2026-12-01' GROUP BY s.id, s.name",
+            "predicted_sql": "SELECT SUM(d.net_sales - d.cogs) AS gross_profit, SUM(d.cogs) AS cost_of_goods_sold FROM dashboard_cache.daily_retail AS d JOIN master.stores AS s ON s.id = d.store_id WHERE s.name = 'Cửa hàng Bình Thạnh — Hàng Xanh' AND d.day >= CAST('2026-11-01' AS DATE) AND d.day < CAST('2026-12-01' AS DATE)",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_BR_310",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Thống kê số lượng và giá trị đơn hoàn trả lại theo từng ngành hàng trong tháng 11/2026.",
+            "gold_sql": "SELECT c.name AS category, SUM(r.quantity) AS return_qty, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN master.categories c ON c.id = p.category_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-11-01' AND e.occurred_at < DATE '2026-12-01' GROUP BY c.id, c.name ORDER BY return_net DESC",
+            "predicted_sql": "SELECT c.name AS category, COUNT(*) AS return_lines, COALESCE(SUM(r.net), 0) AS return_net FROM sales.returns AS r JOIN sales.invoices AS i ON i.id = r.invoice_id JOIN sales.orders AS o ON o.id = i.order_id JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN master.categories AS c ON c.id = p.category_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= '2026-11-01' AND e.occurred_at < '2026-12-01' GROUP BY c.id, c.name ORDER BY return_net DESC",
+            "repair_attempts": 1
+          },
+          {
+            "question_id": "VNR_BR_324",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tổng cộng chi phí chờ thanh toán trong bảng finance.expense_payables hiện tại là bao nhiêu?",
+            "gold_sql": "SELECT COUNT(*) AS pending_expenses, COALESCE(SUM(outstanding), 0) AS outstanding FROM finance.expense_payables WHERE outstanding > 0",
+            "predicted_sql": "SELECT SUM(outstanding) AS total_outstanding FROM finance.expense_payables WHERE outstanding > 0",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_BR_334",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Đơn vị thiếu hàng (lost demand) trung bình mỗi đơn bị ảnh hưởng tại từng cửa hàng từ 01/12 đến 16/12/2026 là bao nhiêu?",
+            "gold_sql": "SELECT s.name AS store, COUNT(DISTINCT d.order_id) AS affected_orders, SUM(d.requested - d.available) AS short_units FROM sales.lost_demand d JOIN sales.orders o ON o.id = d.order_id JOIN master.stores s ON s.id = o.store_id JOIN simulation.events e ON e.id = o.id WHERE e.occurred_at >= DATE '2026-12-01' AND e.occurred_at < DATE '2026-12-17' GROUP BY s.id, s.name ORDER BY short_units DESC",
+            "predicted_sql": "SELECT s.name AS store, AVG(d.requested - d.available) AS avg_lost_demand_per_order FROM sales.lost_demand AS d JOIN sales.orders AS o ON o.id = d.order_id JOIN master.stores AS s ON s.id = o.store_id JOIN simulation.events AS e ON e.id = o.id WHERE e.occurred_at >= CAST('2026-12-01' AS DATE) AND e.occurred_at < CAST('2026-12-17' AS DATE) GROUP BY s.id, s.name ORDER BY avg_lost_demand_per_order DESC",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_BR_338",
+            "category": "vietnamese_business_rules",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Tính tổng số tiền công nợ phải trả quá hạn trước ngày 16/12/2026 theo từng nhà cung cấp.",
+            "gold_sql": "SELECT sup.name AS supplier, COUNT(*) AS overdue_bills, SUM(fp.outstanding) AS overdue_amount FROM finance.payables fp JOIN procurement.goods_receipts gr ON gr.id = fp.id JOIN procurement.purchase_orders po ON po.id = gr.purchase_id JOIN master.suppliers sup ON sup.id = po.supplier_id WHERE fp.outstanding > 0 AND fp.due_at < DATE '2026-12-16' GROUP BY sup.id, sup.name ORDER BY overdue_amount DESC",
+            "predicted_sql": "SELECT sp.name, SUM(fp.outstanding) AS total_outstanding FROM finance.payables AS fp JOIN procurement.goods_receipts AS gr ON fp.id = gr.id JOIN procurement.purchase_orders AS po ON gr.purchase_id = po.id JOIN master.suppliers AS sp ON po.supplier_id = sp.id WHERE fp.due_at < '2026-12-16' GROUP BY sp.name",
+            "repair_attempts": 2
+          },
+          {
+            "question_id": "VNR_MT_344",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Top 5 sản phẩm bán chạy nhất theo doanh thu thuần tháng 11/2026.",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name ORDER BY net_sales DESC LIMIT 5",
+            "predicted_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS sold_units, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id WHERE dp.day >= CAST('2026-11-01' AS DATE) AND dp.day < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name ORDER BY net_sales DESC LIMIT 5",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_345",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Đổi sang xếp hạng theo số lượng bán ròng thay vì doanh thu.",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS units_sold FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name ORDER BY units_sold DESC LIMIT 5",
+            "predicted_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS sold_units, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id WHERE dp.day >= CAST('2026-11-01' AS DATE) AND dp.day < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name ORDER BY sold_units DESC LIMIT 5",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_346",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Chỉ lấy các sản phẩm thuộc nhóm Sữa & Sản phẩm từ sữa thôi.",
+            "gold_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS units_sold FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id WHERE p.category_id = 4 AND dp.day >= DATE '2026-11-01' AND dp.day < DATE '2026-12-01' GROUP BY p.id, p.name ORDER BY units_sold DESC LIMIT 5",
+            "predicted_sql": "SELECT p.name AS product, SUM(dp.sold_units) AS sold_units, SUM(dp.net_sales) AS net_sales FROM dashboard_cache.daily_products AS dp JOIN master.products AS p ON p.id = dp.product_id WHERE p.category_id = 4 AND dp.day >= CAST('2026-11-01' AS DATE) AND dp.day < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name ORDER BY sold_units DESC LIMIT 5",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_359",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "schema_qualification_error",
+            "question_vi": "Top 5 sản phẩm có giá trị hàng trả lại cao nhất trong tháng 10/2026.",
+            "gold_sql": "SELECT p.name AS product, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-10-01' AND e.occurred_at < DATE '2026-11-01' GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 5",
+            "predicted_sql": "SELECT p.name AS product, SUM(r.quantity * r.net) AS return_value FROM sales.returns r JOIN master.products p ON p.id = r.product_id WHERE e.occurred_at >= DATE '2026-10-01' AND e.occurred_at < DATE '2026-11-01' GROUP BY p.id, p.name ORDER BY return_value DESC LIMIT 5",
+            "repair_attempts": 3
+          },
+          {
+            "question_id": "VNR_MT_360",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Mở rộng thành top 10 sản phẩm.",
+            "gold_sql": "SELECT p.name AS product, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-10-01' AND e.occurred_at < DATE '2026-11-01' GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 10",
+            "predicted_sql": "SELECT p.name AS product, SUM(r.quantity) AS return_qty, SUM(r.net) AS return_net FROM sales.returns AS r JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= CAST('2026-10-01' AS DATE) AND e.occurred_at < CAST('2026-11-01' AS DATE) GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 10",
+            "repair_attempts": 0
+          },
+          {
+            "question_id": "VNR_MT_361",
+            "category": "multiturn_dialogue",
+            "difficulty": "hard",
+            "error_category": "wrong_result",
+            "question_vi": "Đổi khoảng thời gian sang tháng 11/2026.",
+            "gold_sql": "SELECT p.name AS product, SUM(r.net) AS return_net FROM sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products p ON p.id = ii.product_id JOIN simulation.events e ON e.id = r.id WHERE e.occurred_at >= DATE '2026-11-01' AND e.occurred_at < DATE '2026-12-01' GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 10",
+            "predicted_sql": "SELECT p.name AS product, SUM(r.quantity) AS return_qty, SUM(r.net) AS return_net FROM sales.returns AS r JOIN sales.invoice_items AS ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no JOIN master.products AS p ON p.id = ii.product_id JOIN simulation.events AS e ON e.id = r.id WHERE e.occurred_at >= CAST('2026-11-01' AS DATE) AND e.occurred_at < CAST('2026-12-01' AS DATE) GROUP BY p.id, p.name ORDER BY return_net DESC LIMIT 10",
+            "repair_attempts": 1
+          }
+        ]
+      }
+    }
+  }
+}

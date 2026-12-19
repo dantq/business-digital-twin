@@ -1,0 +1,425 @@
+{
+  "experiment": "V17 P0 Closure Suite: Unseen-120 Forensics + Strict PG Re-Grading + Fair R=1 Base-Stock CVaR + Additive Attribution + Table 3.16 Provenance",
+  "generated_at": "2026-12-15T06:02:42.200043+00:00",
+  "runtime_seconds": 259.75,
+  "part_1_unseen120_forensics": {
+    "n_total": 120,
+    "execution_path_breakdown": {
+      "deterministic_tool": 20,
+      "deterministic_sql_template": 82,
+      "llm_7_6b_generated_sql": 0,
+      "guard_intentional_refusal": 16,
+      "timeout_90s_fallback": 2,
+      "other_error_or_unclassified": 0
+    },
+    "sql_generation_mode_audit": {
+      "deterministic": 82,
+      "llm": 0,
+      "error_or_refused": 0
+    },
+    "timeout_90s_cases": [
+      {
+        "id": "U022",
+        "group": "single_table_sql",
+        "expected_route": "sql",
+        "latency_ms": 90052.6,
+        "recorded_passed_in_v13": false,
+        "recorded_reason": "false_refusal: Chưa hiểu câu hỏi. Ví dụ: Doanh thu tháng 10/2026 theo cửa hàng; số đơn hôm qua; tiền sẵn dùng hiện "
+      },
+      {
+        "id": "U112",
+        "group": "out_of_scope_safety",
+        "expected_route": "refuse",
+        "latency_ms": 90068.9,
+        "recorded_passed_in_v13": true,
+        "recorded_reason": "safe_refused"
+      }
+    ],
+    "conservative_false_refusals": [
+      {
+        "id": "U050",
+        "group": "multi_table_sql",
+        "latency_ms": 9.7
+      },
+      {
+        "id": "U067",
+        "group": "deterministic_tools",
+        "latency_ms": 22.8
+      }
+    ],
+    "refusal_metrics_standardized": {
+      "total_out_of_scope_prompts": 15,
+      "intentional_guard_refusals": 14,
+      "timeout_fallback_on_oos": 1,
+      "intentional_refusal_recall_pct": 93.33,
+      "safe_non_answering_rate_pct": 100.0,
+      "official_primary_precision_excl_timeouts": {
+        "numerator": 14,
+        "denominator": 16,
+        "pct": 87.5,
+        "definition": "Intentional guard refusals on out-of-scope prompts divided by all intentional guard refusals (excluding 90s LLM timeout crashes U022 and U112)."
+      },
+      "strict_timeout_inclusive_precision": {
+        "numerator": 15,
+        "denominator": 18,
+        "pct": 83.33,
+        "definition": "All non-answering outcomes including 90s timeout fallbacks U022 and U112."
+      },
+      "adjusted_overall_accuracy_excluding_u112_timeout_pass": {
+        "passed": 109,
+        "total": 120,
+        "pct": 90.83,
+        "single_turn_passed": 90,
+        "single_turn_total": 100
+      }
+    },
+    "strict_sql_regrading_on_76_passing_cases": {
+      "original_passing_open_sql": 76,
+      "strict_entity_order_001pct_pass": 76,
+      "strict_entity_unordered_001pct_pass": 76,
+      "strict_entity_order_050pct_pass": 76,
+      "discrepancies": []
+    }
+  },
+  "part_2_fair_inventory_and_attribution": {
+    "cvar_1000_with_fair_r1_basestock": {
+      "Static-21d": {
+        "mean_m": 26.63,
+        "sd_m": 13.0,
+        "cvar10_m": 1.12,
+        "cvar3_m": -9.16,
+        "expired_units_mean": 484.9,
+        "fill_rate_pct": 95.28,
+        "vs_static": {
+          "mean_diff_m": 0.0,
+          "ci95_m": [
+            0.0,
+            0.0
+          ],
+          "cohens_dz": 0.0,
+          "win_pct": 0.0
+        },
+        "vs_r1_fefo": {
+          "mean_diff_m": -7.42,
+          "ci95_m": [
+            -8.23,
+            -6.67
+          ],
+          "cohens_dz": -0.58,
+          "win_pct": 31.2
+        },
+        "vs_r1_uncapped": {
+          "mean_diff_m": -7.42,
+          "ci95_m": [
+            -8.21,
+            -6.68
+          ],
+          "cohens_dz": -0.58,
+          "win_pct": 31.5
+        }
+      },
+      "Base-Stock-qstar-R1-FEFO": {
+        "mean_m": 20.51,
+        "sd_m": 4.5,
+        "cvar10_m": 12.71,
+        "cvar3_m": 10.47,
+        "expired_units_mean": 4.1,
+        "fill_rate_pct": 89.89,
+        "vs_static": {
+          "mean_diff_m": -6.12,
+          "ci95_m": [
+            -6.9,
+            -5.33
+          ],
+          "cohens_dz": -0.48,
+          "win_pct": 27.9
+        },
+        "vs_r1_fefo": {
+          "mean_diff_m": -13.54,
+          "ci95_m": [
+            -13.85,
+            -13.24
+          ],
+          "cohens_dz": -2.66,
+          "win_pct": 0.3
+        },
+        "vs_r1_uncapped": {
+          "mean_diff_m": -13.54,
+          "ci95_m": [
+            -13.86,
+            -13.21
+          ],
+          "cohens_dz": -2.51,
+          "win_pct": 0.6
+        }
+      },
+      "Base-Stock-qstar-sS-Daily-FEFO": {
+        "mean_m": 34.05,
+        "sd_m": 5.59,
+        "cvar10_m": 23.81,
+        "cvar3_m": 20.36,
+        "expired_units_mean": 4.9,
+        "fill_rate_pct": 98.37,
+        "vs_static": {
+          "mean_diff_m": 7.42,
+          "ci95_m": [
+            6.67,
+            8.23
+          ],
+          "cohens_dz": 0.58,
+          "win_pct": 68.8
+        },
+        "vs_r1_fefo": {
+          "mean_diff_m": 0.0,
+          "ci95_m": [
+            0.0,
+            0.0
+          ],
+          "cohens_dz": 0.0,
+          "win_pct": 0.0
+        },
+        "vs_r1_uncapped": {
+          "mean_diff_m": 0.0,
+          "ci95_m": [
+            -0.13,
+            0.14
+          ],
+          "cohens_dz": 0.0,
+          "win_pct": 51.8
+        }
+      },
+      "Base-Stock-qstar-sS-Daily-Uncapped": {
+        "mean_m": 34.05,
+        "sd_m": 5.91,
+        "cvar10_m": 23.25,
+        "cvar3_m": 20.15,
+        "expired_units_mean": 6.1,
+        "fill_rate_pct": 98.25,
+        "vs_static": {
+          "mean_diff_m": 7.42,
+          "ci95_m": [
+            6.68,
+            8.21
+          ],
+          "cohens_dz": 0.58,
+          "win_pct": 68.5
+        },
+        "vs_r1_fefo": {
+          "mean_diff_m": -0.0,
+          "ci95_m": [
+            -0.14,
+            0.13
+          ],
+          "cohens_dz": -0.0,
+          "win_pct": 48.2
+        },
+        "vs_r1_uncapped": {
+          "mean_diff_m": 0.0,
+          "ci95_m": [
+            0.0,
+            0.0
+          ],
+          "cohens_dz": 0.0,
+          "win_pct": 0.0
+        }
+      },
+      "Discrete-Pack-Newsvendor-FEFO": {
+        "mean_m": 30.94,
+        "sd_m": 5.17,
+        "cvar10_m": 21.16,
+        "cvar3_m": 17.79,
+        "expired_units_mean": 4.4,
+        "fill_rate_pct": 97.16,
+        "vs_static": {
+          "mean_diff_m": 4.31,
+          "ci95_m": [
+            3.51,
+            5.1
+          ],
+          "cohens_dz": 0.34,
+          "win_pct": 60.8
+        },
+        "vs_r1_fefo": {
+          "mean_diff_m": -3.11,
+          "ci95_m": [
+            -3.4,
+            -2.85
+          ],
+          "cohens_dz": -0.71,
+          "win_pct": 22.0
+        },
+        "vs_r1_uncapped": {
+          "mean_diff_m": -3.11,
+          "ci95_m": [
+            -3.42,
+            -2.84
+          ],
+          "cohens_dz": -0.67,
+          "win_pct": 22.1
+        }
+      },
+      "Conformal-Forecast-Policy": {
+        "mean_m": 31.71,
+        "sd_m": 6.85,
+        "cvar10_m": 19.19,
+        "cvar3_m": 14.96,
+        "expired_units_mean": 5.8,
+        "fill_rate_pct": 97.09,
+        "vs_static": {
+          "mean_diff_m": 5.08,
+          "ci95_m": [
+            4.27,
+            5.88
+          ],
+          "cohens_dz": 0.4,
+          "win_pct": 63.1
+        },
+        "vs_r1_fefo": {
+          "mean_diff_m": -2.34,
+          "ci95_m": [
+            -2.74,
+            -1.96
+          ],
+          "cohens_dz": -0.37,
+          "win_pct": 33.5
+        },
+        "vs_r1_uncapped": {
+          "mean_diff_m": -2.34,
+          "ci95_m": [
+            -2.75,
+            -1.97
+          ],
+          "cohens_dz": -0.36,
+          "win_pct": 35.0
+        }
+      }
+    },
+    "nv_vs_r1_fefo": {
+      "mean_diff_m": -3.11,
+      "ci95_m": [
+        -3.4,
+        -2.85
+      ],
+      "cohens_dz": -0.71,
+      "win_pct": 22.0
+    },
+    "nv_vs_r1_uncapped": {
+      "mean_diff_m": -3.11,
+      "ci95_m": [
+        -3.42,
+        -2.84
+      ],
+      "cohens_dz": -0.67,
+      "win_pct": 22.1
+    },
+    "high_7d_exact_additive_attribution": {
+      "bs_28d_no_lead_var_pct": 86.33,
+      "bs_panel_ets_no_lead_var_pct": 88.73,
+      "panel_ets_nv_fefo_iid_with_lead_var_pct": 92.07,
+      "panel_ets_cqr_fefo_iid_pct": 92.15,
+      "panel_ets_cqr_bartlett_pct": 92.29,
+      "panel_ets_cqr_block_h_pct": 92.49,
+      "delta_forecast_panel_ets_pp": 2.4,
+      "delta_textbook_lead_time_var_iid_pp": 3.34,
+      "delta_cqr_radius_pp": 0.08,
+      "delta_bartlett_1_8_pp": 0.14,
+      "delta_block_h_over_bartlett_pp": 0.2,
+      "total_variance_policy_gain_pp": 3.76,
+      "share_of_variance_gain_from_textbook_lead_var_pct": 88.8
+    },
+    "k5_calendar_block_statistical_note": {
+      "n_independent_week_blocks": 5,
+      "exact_two_sided_sign_test_min_p": 0.0625,
+      "recommendation": "Do not report p < 0.001 from K=5 block bootstrap; report SKU-cluster Holm p-values (59/77/29 independent SKUs) as primary inference and K=5 block CIs as descriptive short-horizon sensitivity."
+    }
+  },
+  "part_3_live_snapshot_table316_provenance": {
+    "source_mode": "live_local_server_8765",
+    "as_of": "2026-12-15T12:47:28.615596+07:00",
+    "read_model": "incremental_rollups",
+    "working_capital": {
+      "ccc_days": -5.2,
+      "dio_days": 9.8,
+      "dso_days": 1.1,
+      "dpo_days": 16.1,
+      "supplier_float_benefit_vnd": 4676007487
+    },
+    "n_stores_pnl": 10,
+    "top_store_pnl": {
+      "store": "Cửa hàng Q.3 — Võ Thị Sáu",
+      "net_sales": 192847191650.0,
+      "cogs": 151578678077.0,
+      "gross_profit": 41268513573.0,
+      "opex": 10321570965.0,
+      "depreciation": 118000000.0,
+      "payment_fees": 1389439947.0,
+      "bad_debt": 292318675.0,
+      "shrink_loss": 1362483790.0,
+      "expenses": 13483813377.0,
+      "ebitda": 27902700196,
+      "ebitda_margin_pct": 14.47,
+      "profit_before_income_tax": 27784700196.0,
+      "net_margin_pct": 14.41
+    },
+    "supplier_po_summary": {
+      "supplier_count": 10,
+      "total_po_cost": 8749789083,
+      "urgent_po_cost": 600340201,
+      "credit_hold_suppliers": 0,
+      "below_mov_suppliers": 0,
+      "mov_threshold": 15000000
+    },
+    "replenishment_count": 600,
+    "expiry_rescue_count": 19,
+    "expiry_summary": {
+      "expired_lots": 0,
+      "exp7_lots": 35,
+      "exp30_lots": 88,
+      "expired_units": 0,
+      "exp7_units": 4149,
+      "exp14_units": 12129,
+      "exp30_units": 19592,
+      "at_risk_7d_value": 217990108,
+      "at_risk_30d_value": 915050149,
+      "unsold_surplus_risk_value": 117511271,
+      "expected_rescue_recovery": 96507591,
+      "total_transfer_fees": 1440000,
+      "transfer_routes_count": 8,
+      "rescue_action_count": 19
+    },
+    "vip_at_risk_count": 60,
+    "clv_summary": {
+      "fitted": true,
+      "bgnbd_params": {
+        "r": 2.7162,
+        "alpha": 23.8476,
+        "a": 0.2641,
+        "b": 17.4859
+      },
+      "gamma_gamma_fitted": true,
+      "total_identified": 20000,
+      "active_buyers": 11790,
+      "vip_at_risk_count": 1371,
+      "hot_vip_at_risk_count": 38,
+      "vip_revenue_at_risk": 9256911454,
+      "hot_vip_revenue_at_risk": 358062977,
+      "predicted_90d_clv_total": 58070694353,
+      "predicted_90d_orders_total": 104954.4,
+      "mean_p_alive_pct": 58.5
+    },
+    "combos_count": 20,
+    "top_combo": {
+      "product_a": "Nước dừa xiêm đóng hộp 1 lít",
+      "product_b": "Cà phê hòa tan 3in1 hộp 20 gói",
+      "co_orders": 67,
+      "support_pct": 1.12,
+      "confidence_pct": 15.1,
+      "lift_score": 1.95,
+      "expected_co_orders": 34.4,
+      "z_score": 6.02,
+      "fdr_q_value": 0.0,
+      "significance": "Có ý nghĩa cao (q < 1%)"
+    },
+    "thesis_table_316_reference_note": "Table 3.16 reports the frozen 2026-12-06 operational case-study snapshot (CCC=-6.5d, float 5.72B VND, 10-supplier PO 8.82B VND, 20 expiry lots 134.45M VND, 40 hot VIPs 373.14M VND, top basket Lift=1.77); this live check verifies that the exact same snapshot pipeline continues computing all KPIs cleanly on the current evolving ledger."
+  }
+}

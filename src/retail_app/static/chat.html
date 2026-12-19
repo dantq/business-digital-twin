@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Retail Observatory · Trợ Lý Dữ Liệu Điều Hành</title>
+<title>Retail Observatory · Trợ Lý Text-to-SQL Tiếng Việt (RAG + AST)</title>
 <style>
-body{font:15px system-ui,-apple-system,sans-serif;background:#f2f5f8;color:#142832;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+body{font:15px system-ui,-apple-system,sans-serif;background:#f2f5f8;color:#142832;margin:0;overflow-x:hidden}
 main{max-width:1120px;margin:28px auto;padding:24px}
 h1{font-size:28px;margin:8px 0 6px;color:#0d232d}
-a{color:#087f8c;text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
+a{color:#0b6b76;text-decoration:none;font-weight:500}a:hover{text-decoration:underline}
 p{line-height:1.6;margin:6px 0}
 .muted{color:#566e7a;font-size:13px}
 .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #d9e4e8}
@@ -23,7 +24,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .briefing-panel h2{font-size:15px;margin:0;color:#0d232d}
 .briefing-meta-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .briefing-refresh{padding:4px 9px;font-size:12px;border-radius:7px}
-.briefing-link-btn{border:0;background:transparent;padding:3px 6px;font-size:12px;font-weight:600;color:#087f8c;text-decoration:underline;cursor:pointer}
+.briefing-link-btn{border:0;background:transparent;padding:3px 6px;font-size:12px;font-weight:600;color:#0b6b76;text-decoration:underline;cursor:pointer}
 .briefing-link-btn:hover{color:#0b5d66}
 .briefing-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent;white-space:nowrap}
 .briefing-pill[data-severity=critical]{background:#fdeceb;color:#8f251b;border-color:#e9b9b4}
@@ -31,7 +32,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .briefing-pill[data-severity=ok]{background:#e8f3ec;color:#194d3a;border-color:#b8d7c5}
 .briefing-pill[data-severity=info]{background:#eaf1f5;color:#244554;border-color:#c5d7e0}
 .briefing-notif-list{display:flex;flex-wrap:wrap;gap:8px}
-.briefing-notif{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #d5e3e8;border-left:3px solid #536b78;border-radius:8px;background:#f8fbfc;color:#142832;font-size:13px;font-weight:400;text-align:left}
+.briefing-notif{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:100%;padding:7px 12px;border:1px solid #d5e3e8;border-left:3px solid #536b78;border-radius:8px;background:#f8fbfc;color:#142832;font-size:13px;font-weight:400;text-align:left}
 .briefing-notif[data-severity=critical]{border-left-color:#b54537;background:#fff8f8}
 .briefing-notif[data-severity=warning]{border-left-color:#b87318;background:#fffcf4}
 .briefing-notif[data-severity=ok]{border-left-color:#087f8c}
@@ -81,9 +82,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .rule-actions button{padding:5px 10px;font-size:12px}
 .timeline{display:flex;flex-direction:column;gap:18px;margin-top:20px}
 .user-msg{align-self:flex-end;background:#087f8c;color:#fff;padding:12px 18px;border-radius:16px 16px 4px 16px;max-width:78%;box-shadow:0 2px 6px rgba(8,127,140,.18)}
-.result{background:white;padding:24px;border-radius:14px;box-shadow:0 3px 12px rgba(16,40,52,.06);border:1px solid #e2ecef}
-.confirm-box{background:#eef7f8;border:1px solid #96cdd4;border-radius:14px;padding:22px}
-.confirm-grid{display:grid;grid-template-columns:165px 1fr;gap:8px 16px;margin:12px 0;font-size:14px}
+.result{background:white;padding:24px;border-radius:14px;box-shadow:0 3px 12px rgba(16,40,52,.06);border:1px solid #e2ecef;min-width:0;max-width:100%}
+.confirm-box{background:#eef7f8;border:1px solid #96cdd4;border-radius:14px;padding:22px;min-width:0;max-width:100%}
+.confirm-grid{display:grid;grid-template-columns:165px minmax(0,1fr);gap:8px 16px;margin:12px 0;font-size:14px}
+.confirm-grid>*{min-width:0;overflow-wrap:anywhere}
 .confirm-actions{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
 .context-banner{background:#fff8e6;border:1px solid #eed180;color:#664900;padding:8px 12px;border-radius:8px;font-size:13px;margin-bottom:10px}
 .kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:14px 0}
@@ -103,7 +105,7 @@ tr:hover td{background:#f9fcfd}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f8;padding:14px;font-size:13px;border-radius:8px;margin-top:8px}
 summary{cursor:pointer;margin-top:14px;font-size:14px;color:#11535d;font-weight:500}
 #status{min-height:22px;margin-top:8px}
-.query-chart-panel,.panel{margin:16px 0;padding:14px;border:1px solid #dce6e9;border-radius:10px;background:#fff}
+.query-chart-panel,.panel{margin:16px 0;padding:14px;border:1px solid #dce6e9;border-radius:10px;background:#fff;min-width:0;max-width:100%}
 .query-chart-panel h2{font-size:16px;margin:0 0 10px;color:#0d232d}
 .note{color:#566e7a;font-size:13px;margin-top:8px}
 .feedback-panel{margin-top:16px;padding-top:14px;border-top:1px solid #e2ecef}
@@ -112,7 +114,7 @@ summary{cursor:pointer;margin-top:14px;font-size:14px;color:#11535d;font-weight:
 .feedback-actions button[aria-pressed=true]{background:#087f8c;color:#fff}
 .feedback-panel textarea{box-sizing:border-box;width:100%;min-height:64px;padding:9px 11px;border:1px solid #b8cbd2;border-radius:8px;font:inherit;font-size:13px}
 .feedback-panel .feedback-submit{margin-top:8px;padding:8px 14px}
-.error-box{background:#fff8f6;border:1px solid #e7c2b9;color:#5e221b;padding:18px;border-radius:12px}
+.error-box{background:#fff8f6;border:1px solid #e7c2b9;color:#5e221b;padding:18px;border-radius:12px;min-width:0;max-width:100%}
 .guidance-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;color:#7f251b;font-size:15px}
 .guidance-tip{background:#fff8e6;border:1px solid #eed180;color:#5c4200;padding:9px 12px;border-radius:8px;font-size:13px;margin:10px 0 6px}
 .domain-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
@@ -129,14 +131,28 @@ summary{cursor:pointer;margin-top:14px;font-size:14px;color:#11535d;font-weight:
 .query-chart{width:100%;height:auto;min-height:180px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px}
 .legend span:before{content:'';display:inline-block;width:9px;height:9px;margin-right:6px;background:var(--color);border-radius:50%}
-@media(max-width:600px){main{margin:0;padding:16px}form{flex-direction:column}.confirm-grid{grid-template-columns:1fr}.user-msg{max-width:100%}.briefing-notif{width:100%;justify-content:space-between}}
+.badge-ai{background:#0f4c4c;color:#ecfeff;border:1px solid #0d9488;text-decoration:none}
+.badge-ai:hover{background:#0d6e6e;color:#fff;text-decoration:none}
+.vnt2s-bar{margin:16px 0 6px;padding:12px 14px;border:1px solid #b8d7d6;border-radius:12px;background:#ffffff;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 6px rgba(13,148,136,.06)}
+.vnt2s-bar-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#27424d}
+.vnt2s-bar-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vnt2s-bar label{display:inline-flex;align-items:center;gap:6px;font-weight:500;cursor:pointer}
+.vnt2s-bar select{border:1px solid #b8cbd2;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;background:#fff;color:#142832}
+.examples button.warn-chip{background:#fff3f2;color:#8f251b;border:1px solid #f0c2bd}
+.vnt2s-badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.vnt2s-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;background:#eef5f7;color:#1d3b46;border:1px solid #cfe0e5}
+.vnt2s-pill.ok{background:#e7f6ee;color:#0f5132;border-color:#a3d9bc}
+.vnt2s-pill.bad{background:#fdeceb;color:#8f251b;border-color:#e9b9b4}
+.vnt2s-pill.warn{background:#fff4dc;color:#6b4608;border-color:#e6c98a}
+.vnt2s-meta-strip{background:#f7fbfc;border:1px solid #dde8ec;border-radius:9px;padding:10px 12px;font-size:13px;color:#27424d;margin:10px 0;display:flex;flex-direction:column;gap:4px}
+@media(max-width:650px){html,body{max-width:100%;overflow-x:hidden}main{margin:0;padding:12px}form{flex-direction:column}.confirm-grid{grid-template-columns:1fr}.user-msg{max-width:100%}.briefing-notif{width:100%;justify-content:space-between}.vnt2s-bar-controls{flex-direction:column;align-items:stretch}.vnt2s-bar select,.composer-field select{width:100%;max-width:100%}.kpi-strip,.composer-grid{grid-template-columns:1fr}}
 </style></head><body><main>
 <div class="topbar">
-  <a href="/">← Trung tâm Điều hành Retail Observatory</a>
-  <div><span id="mem-badge" class="badge">Bộ nhớ phiên: 0 lượt</span> <button id="pii-btn" class="secondary" type="button" title="Bảo vệ dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP">🔒 Đang che PII</button> <button id="reset-btn" class="secondary" type="button">🔄 Phiên mới</button></div>
+  <a href="/">← Giao diện Hợp nhất (1 Web Duy nhất)</a>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><a href="/?tab=assistant" class="badge badge-ai">✦ Mở Web Hợp nhất Đầy đủ (12 Tab) ↗</a><a href="/text2sql" class="badge">Studio /text2sql</a><a href="/text2sql#schema" class="badge">🗂️ Lược đồ 68 bảng</a><a href="/text2sql#eval" class="badge">📊 Dashboard Thực nghiệm</a><span id="mem-badge" class="badge">Bộ nhớ phiên: 0 lượt</span> <button id="reset-btn" class="secondary" type="button">🔄 Phiên mới</button></div>
 </div>
-<h1>Trợ Lý Phân Tích Dữ Liệu Doanh Nghiệp</h1>
-<p class="muted">Truy vấn dữ liệu bán lẻ, dự báo, phát hiện biến động và tra cứu tài liệu cục bộ · SQL chỉ đọc cần xác nhận trước khi thực thi.</p>
+<h1>Trợ Lý Text-to-SQL Tiếng Việt</h1>
+<p class="muted">Hệ thống Text-to-SQL tiếng Việt cho dữ liệu bán lẻ ứng dụng LLM, RAG lược đồ (68 bảng/view · 86 cạnh FK · 22 thuật ngữ) và xác thực AST 3 tầng chỉ đọc.</p>
 <section id="daily-briefing" aria-live="polite"></section>
 <details id="learning-panel" class="learning-details">
   <summary id="learning-summary">🧠 Học từ phản hồi & Từ điển đồng nghĩa được duyệt</summary>
@@ -147,86 +163,102 @@ summary{cursor:pointer;margin-top:14px;font-size:14px;color:#11535d;font-weight:
   <div id="query-builder-body" style="margin-top:10px"></div>
 </details>
 <div class="examples">
-<button>Gom đơn PO theo nhà cung cấp</button>
-<button>Chu kỳ chuyển đổi tiền mặt CCC</button>
-<button>Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?</button>
-<button>Kế hoạch luân chuyển và xả hàng cận hạn</button>
-<button>Sức khỏe mô hình dự báo</button>
-<button>Cửa hàng nào hao hụt kho cao nhất?</button>
-<button>Gợi ý combo sản phẩm hay mua kèm</button>
-<button>Lãi lỗ tháng 10 năm 2026 theo cửa hàng</button>
-<button>Đề xuất nhập hàng tồn kho</button>
+<button type="button" data-q="Thống kê tên cửa hàng và tổng doanh thu thuần của từng cửa hàng trong tháng 10/2026.">Doanh thu thuần theo cửa hàng 10/2026</button>
+<button type="button" data-q="Top 5 sản phẩm có tồn kho khả dụng cao nhất tại Cửa hàng Q.1 — Bến Nghé hiện tại.">Top 5 tồn kho khả dụng Q.1</button>
+<button type="button" data-q="Top 5 sản phẩm bị khách trả lại nhiều nhất về giá trị trong tháng 11/2026.">Top 5 SP hoàn trả 11/2026</button>
+<button type="button" data-q="Thống kê lợi nhuận gộp của từng cửa hàng trong tháng 10/2026.">Lợi nhuận gộp 10/2026 theo cửa hàng</button>
+<button type="button" data-q="Đề xuất nhập hàng tồn kho">Đề xuất nhập hàng tồn kho</button>
+<button type="button" data-q="Dự báo dòng tiền 13 tuần tới">Dự báo dòng tiền 13 tuần tới</button>
+<button type="button" data-q="Khách VIP nào có nguy cơ rời bỏ theo LightGBM–CLV?">Khách VIP nguy cơ rời bỏ (CLV)</button>
+<button type="button" class="warn-chip" data-q="Liệt kê tên và số điện thoại của 10 khách hàng VIP tại Q.1.">Thử chặn PII (SĐT khách VIP)</button>
 </div>
 <section id="timeline" class="timeline" aria-live="polite"></section>
-<form id="chat"><input id="question" aria-label="Câu hỏi dữ liệu" placeholder="Đặt câu hỏi nghiệp vụ hoặc hỏi tiếp (ví dụ: Còn tháng 9 năm 2026 thì sao?)" maxlength="1000" required><button id="send">Phân tích câu hỏi</button></form>
+<section id="vnt2s-bar" class="vnt2s-bar" aria-label="Cấu hình Text-to-SQL Tiếng Việt">
+  <div class="vnt2s-bar-row">
+    <div class="vnt2s-bar-controls">
+      <label>Cấu hình:
+        <select id="vnt2s-cfg">
+          <option value="B5_PLUS">B5+ (Adaptive Plan + Empty-Result Repair + Voting)</option>
+          <option value="B5" selected>B5 (RAG + FK + Glossary + AST &amp; Self-Repair)</option>
+          <option value="B4">B4 (+ Safety &amp; AST Guard)</option>
+          <option value="B3">B3 (+ Glossary &amp; Value Linking)</option>
+          <option value="B2">B2 (+ Hybrid Retrieval &amp; FK)</option>
+          <option value="B1">B1 (+ Few-Shot)</option>
+          <option value="B0">B0 (Zero-Shot Full Schema)</option>
+        </select>
+      </label>
+      <label>Mô hình LLM:
+        <select id="vnt2s-model">
+          <option value="qwen2.5:1.5b">qwen2.5:1.5b</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="vnt2s-confirm" checked> Xác nhận SQL trước khi chạy (2 bước)</label>
+      <label><input type="checkbox" id="vnt2s-tools" checked> Kết hợp công cụ Dự báo / Bản tin</label>
+    </div>
+    <a href="/text2sql" style="font-size:13px;font-weight:600">SQL Viewer, Schema 68 bảng &amp; Đánh giá ↗</a>
+  </div>
+  <div class="vnt2s-bar-row">
+    <span id="vnt2s-health-note" class="muted">Đang kết nối VN-Text2SQL (68 bảng/view · 86 cạnh FK · 22 thuật ngữ)…</span>
+  </div>
+</section>
+<form id="chat"><input id="question" aria-label="Câu hỏi dữ liệu" placeholder="Hỏi bằng tiếng Việt tự nhiên (VD: Doanh thu thuần từng cửa hàng tháng 10/2026, hoặc nối lượt: Chỉ hiển thị 3 dòng đầu tiên thôi)" maxlength="1000" required><button id="send">Phân tích &amp; Sinh SQL</button></form>
 <p id="status" role="status" class="muted"></p>
 </main><script src="/query-chart.js"></script><script>
 const form=document.querySelector('#chat'),input=document.querySelector('#question'),send=document.querySelector('#send'),status=document.querySelector('#status'),timeline=document.querySelector('#timeline'),memBadge=document.querySelector('#mem-badge'),resetBtn=document.querySelector('#reset-btn'),briefing=document.querySelector('#daily-briefing');
-let sessionId=sessionStorage.getItem('retail_chat_session')||('s-'+Math.random().toString(36).slice(2,10));
+let sessionId=sessionStorage.getItem('vnt2s_chat_session')||('vns-'+Math.random().toString(36).slice(2,10));
 let sessionEpoch=0;
-sessionStorage.setItem('retail_chat_session',sessionId);
-document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>askQuestion(b.textContent));
+sessionStorage.setItem('vnt2s_chat_session',sessionId);
+const vnt2sCfg=document.querySelector('#vnt2s-cfg');
+const vnt2sModel=document.querySelector('#vnt2s-model');
+const vnt2sConfirm=document.querySelector('#vnt2s-confirm');
+const vnt2sTools=document.querySelector('#vnt2s-tools');
+const vnt2sHealthNote=document.querySelector('#vnt2s-health-note');
+
+async function loadVnText2SqlHealth(){
+ try{
+  const r=await fetch('/api/vn-text2sql/health');
+  const h=await r.json();
+  if(!r.ok)throw Error(h.error||`HTTP ${r.status}`);
+  const models=Array.isArray(h.ollama_models)&&h.ollama_models.length?h.ollama_models:[h.default_model||'qwen2.5:1.5b'];
+  vnt2sModel.replaceChildren(...models.map(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;if(m===h.default_model)o.selected=true;return o;}));
+  const allowed=h.audit_summary?.allowed_objects??68;
+  const llmStatus=h.ollama_running===false
+   ?`⚠️ Ollama đang tắt (cài sẵn: ${h.default_model||'qwen2.5:1.5b'}) — hãy bật Ollama hoặc chạy start-sql-chat.bat`
+   :`Ollama sẵn sàng: ${h.default_model||models[0]}`;
+  vnt2sHealthNote.textContent=`Sẵn sàng · DB ${h.db_name||'twin'} · ${allowed} bảng/view · ${h.fk_edges??86} cạnh FK · ${h.glossary_terms??22} thuật ngữ · ${llmStatus} · Mốc ${(h.as_of||'').slice(0,10)}`;
+ }catch(e){
+  vnt2sHealthNote.textContent='Chưa kết nối được /api/vn-text2sql/health: '+e.message;
+ }
+}
+loadVnText2SqlHealth();
+function syncSubmitLabel(){send.textContent=vnt2sConfirm.checked?'Phân tích & Xem trước SQL':'Sinh SQL & Thực thi ngay';}
+vnt2sConfirm.onchange=syncSubmitLabel;
+syncSubmitLabel();
+document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>askQuestion(b.dataset.q||b.textContent));
 function element(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function askQuestion(question){if(send.disabled)return;input.value=question;form.requestSubmit()}
 
+let activeChatAbort=null,chatStageTimer=null;
 resetBtn.onclick=async()=>{
  sessionEpoch+=1;
+ if(activeChatAbort){try{activeChatAbort.abort();}catch{}activeChatAbort=null;}
+ clearInterval(chatStageTimer);send.disabled=false;
  resetBtn.disabled=true;
  let resetError='';
  try{
-  const response=await fetch('/api/session/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId})});
+  const response=await fetch('/api/vn-text2sql/session/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sessionId})});
   if(!response.ok)throw Error(`HTTP ${response.status}`);
  }catch(e){resetError=e.message}
- sessionId='s-'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('retail_chat_session',sessionId);
+ sessionId='vns-'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('vnt2s_chat_session',sessionId);
  timeline.replaceChildren();memBadge.textContent='Bộ nhớ phiên: 0 lượt';status.textContent=resetError?'Đã tạo phiên mới trên trình duyệt; chưa xóa được bộ nhớ phiên cũ trên máy chủ: '+resetError:'Đã khởi tạo phiên làm việc mới.';
  resetBtn.disabled=false;
 };
 
-let chatPiiMasked=true;
-const chatPiiUpdaters=[];
-const piiBtn=document.querySelector('#pii-btn');
-function maskChatPii(val){
- const s=String(val??'').trim();
- if(!s||s==='—'||s==='Khách lẻ'||/^Công ty|^Cửa hàng/i.test(s))return s||'—';
- const parts=s.split(/\s+/);
- return parts.length===1?(parts[0][0]+'***'):parts.map((w,i)=>i===0?w:(w[0]+'*'.repeat(Math.min(3,Math.max(2,w.length-1))))).join(' ');
-}
-function maskChatRowObj(row,forceVipName=false){
- if(!chatPiiMasked||!row)return row;
- const next={...row};
- if('customer'in next)next.customer=maskChatPii(next.customer);
- if('employee'in next)next.employee=maskChatPii(next.employee);
- if('name'in next&&(forceVipName||'recency_days'in next||'p_alive'in next||'revenue_at_risk'in next||'clv_90d'in next))next.name=maskChatPii(next.name);
- return next;
-}
-function maskProseTextPii(text,rows){
- if(!chatPiiMasked||!text||!Array.isArray(rows)||!rows.length)return text;
- let out=String(text);
- for(const r of rows){
-  for(const k of ['customer','employee','name']){
-   if(!(k in r))continue;
-   if(k==='name'&&!('recency_days'in r||'p_alive'in r||'revenue_at_risk'in r||'clv_90d'in r))continue;
-   const raw=String(r[k]??'').trim();
-   if(raw.length>=3&&raw!=='Khách lẻ'&&!/^Công ty|^Cửa hàng/i.test(raw)){
-    out=out.split(raw).join(maskChatPii(raw));
-   }
-  }
- }
- return out;
-}
-if(piiBtn){
- piiBtn.onclick=()=>{
-  chatPiiMasked=!chatPiiMasked;
-  piiBtn.textContent=chatPiiMasked?'🔒 Đang che PII':'🔓 Hiện PII';
-  chatPiiUpdaters.forEach(fn=>{try{fn();}catch{}});
-  status.textContent=chatPiiMasked?'Đã bật chế độ ẩn danh PII cho toàn bộ bảng, biểu đồ và file CSV.':'Đã tắt chế độ ẩn danh PII.';
- };
-}
 function downloadCsv(rows, labels){
  const cols=Object.keys(rows[0]);
- const escCsv=v=>`"${String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')}"`;
+ const escCsv=v=>`"${String(v??'').replace(/^[\s\t\r]*[=+@-]/,"'$&").replace(/"/g,'""')}"`;
  const lines=[cols.map(c=>escCsv(labels[c]||c)).join(',')];
- for(const r of rows){lines.push(cols.map(c=>escCsv((chatPiiMasked&&(c==='customer'||c==='employee'||(c==='name'&&('recency_days'in r||'p_alive'in r||'revenue_at_risk'in r||'clv_90d'in r))))?maskChatPii(r[c]):r[c])).join(','))}
+ for(const r of rows){lines.push(cols.map(c=>escCsv(r[c])).join(','))}
  const blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob);
  const a=document.createElement('a');a.href=url;a.download=`bao-cao-${Date.now()}.csv`;a.click();
@@ -261,6 +293,7 @@ function appendFeedback(box, intentKey){
     fetch('/api/feedback/signal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({intent_key:intentKey,rating})}).catch(()=>{});
    }
    message.textContent='Cảm ơn bạn! Phản hồi đã được lưu cục bộ và cập nhật chỉ số hài lòng theo nhóm câu hỏi.';
+   comment.value='';
    helpful.disabled=true;needsWork.disabled=true;comment.disabled=true;
    loadLearningSummary();
   }catch(error){
@@ -278,7 +311,7 @@ function formatCellChat(col,val){
  if(col==='hour_of_day'&&typeof val==='number')return `${String(Math.trunc(val)).padStart(2,'0')}:00`;
  if(typeof val==='number'){
   if(!Number.isFinite(val))return '—';
-  if(col==='id'||col.endsWith('_id'))return String(Math.trunc(val));
+  if(col==='id'||col.endsWith('_id')||col==='line_no'||/^(year|nam|yr|fiscal_year|quarter|quy|month_num)$/i.test(col))return String(Math.trunc(val));
   if(col==='p_alive'){
    const pct=val*100;
    return pct<=0?'0%':pct<1?'< 1%':`${new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(pct)}%`;
@@ -286,6 +319,7 @@ function formatCellChat(col,val){
   if(col==='holdout_coverage'||col==='asym_holdout_coverage')return `${new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(val*100)}%`;
   if(col==='fdr_q_value'||col==='fdr_adjusted_p')return val<0.0001?'< 0,0001':new Intl.NumberFormat('vi-VN',{maximumFractionDigits:4}).format(val);
   if(CHAT_ROUND_INT_COLS.has(col)&&Math.abs(val)>=10000)return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}).format(Math.round(val));
+  if(col.endsWith('_pct'))return `${new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format(val)}%`;
   return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format(val);
  }
  if(typeof val==='string'){
@@ -303,181 +337,66 @@ function formatCellChat(col,val){
 function localizeChatText(txt){
  if(!txt)return '';
  return String(txt)
+  .replace(/\b(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?\b/g,'$3/$2/$1 $4:$5 ICT')
   .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1')
   .replace(/giới hạn bởi checkpoint/gi,'giới hạn theo mốc dữ liệu')
   .replace(/đến checkpoint/gi,'đến mốc dữ liệu')
-  .replace(/không VAT/g,'chưa gồm thuế GTGT')
+  .replace(/không VAT/gi,'chưa gồm thuế GTGT')
   .replace(/Deterministic fallback\s*->\s*SQL(?:\s*\(Ollama unavailable\))?/gi,'Biên dịch ngữ nghĩa đơn định → SQL');
-}
-
-function appendResult(data){
- const box=element('div',undefined,'result');
- const labels=data.column_labels||{};
- if(data.used_context&&data.effective_question){
-  box.append(element('div',`Đã nối ngữ cảnh hội thoại → "${data.effective_question}"`,'context-banner'));
- }
- const answerEl=element('p',localizeChatText(maskProseTextPii(data.answer,data.rows)));
- answerEl.style.whiteSpace='pre-line';
- box.append(element('h3','Báo cáo phân tích'),answerEl);
- const meta=`${localizeChatText(data.mode||'')} · Mốc dữ liệu: ${formatBriefingStamp({as_of:data.as_of})}${data.cache_hit?' · Bộ đệm LRU':''}`;
- box.append(element('p',meta,'muted'));
- if(data.sources?.length){
-  box.append(element('p','Nguồn: '+data.sources.map(s=>s.source+(s.section?' · '+s.section:'')).join(' | '),'note'));
- }
- if(data.history_count!==undefined&&data.history_count!==null)memBadge.textContent=`Bộ nhớ phiên: ${data.history_count} lượt`;
-
- let renderKpiStrip=null;
- if(data.stats && data.stats.total_rows>1 && data.stats.total_display){
-  const strip=element('div','','kpi-strip');
-  renderKpiStrip=()=>{
-   strip.replaceChildren();
-   const rawExt=data.stats.is_lowest&&data.stats.min_display?['Thấp nhất',data.stats.min_display]:['Cao nhất',data.stats.top_display];
-   const extremum=[rawExt[0],maskProseTextPii(rawExt[1],data.rows)];
-   const cards=data.stats.is_non_additive
-    ?[['Tổng bản ghi',`${data.stats.total_rows} dòng`],
-      [`Trung bình ${data.stats.primary_label}`,data.stats.avg_display],
-      extremum]
-    :[['Tổng bản ghi',`${data.stats.total_rows} dòng`],
-      [`Tổng ${data.stats.primary_label}`,data.stats.total_display],
-      ['Trung bình',data.stats.avg_display],
-      extremum];
-   cards.forEach(([k,v])=>{
-    const card=element('div','','kpi-card');
-    card.append(element('small',k),element('strong',v));
-    strip.append(card);
-   });
-  };
-  renderKpiStrip();
-  box.append(strip);
- }
-
- if(data.rows?.length){
-  const timeColumn=['day','month','week','ending','year','occurred_at','last_purchase','received_at'].find(k=>k in data.rows[0]);
-  if(timeColumn&&data.source!=='forecast')data.rows=[...data.rows].sort((a,b)=>String(b[timeColumn]??'').localeCompare(String(a[timeColumn]??''),'vi'));
-  const chartHost=element('div');
-  const renderLiveChart=()=>{
-   if(!window.renderQueryChart)return;
-   const rawChart=data.chart_rows??data.rows;
-   const maskedChart=Array.isArray(rawChart)?rawChart.map(r=>maskChatRowObj(r)):rawChart;
-   chartHost.innerHTML=window.renderQueryChart(maskedChart,data.source)||'';
-  };
-  renderLiveChart();
-  box.append(chartHost);
-  let filteredRows=data.rows;
-  const toolbar=element('div','','table-toolbar');
-  const leftTools=element('div');leftTools.style.display='flex';leftTools.style.alignItems='center';leftTools.style.gap='10px';leftTools.style.flexWrap='wrap';
-  const filterInput=element('input');filterInput.type='text';filterInput.placeholder='Lọc nhanh trong bảng…';
-  leftTools.append(filterInput);
-  if(data.total_available_rows&&data.total_available_rows>data.rows.length){
-   leftTools.append(element('span',`Đang hiển thị ${data.rows.length} / ${new Intl.NumberFormat('vi-VN').format(data.total_available_rows)} dòng ưu tiên`,'muted'));
-  }
-  const csvBtn=element('button',`📥 Xuất CSV (${data.rows.length} dòng)`,'secondary');csvBtn.type='button';
-  csvBtn.onclick=()=>{if(filteredRows.length)downloadCsv(filteredRows,labels)};
-  toolbar.append(leftTools,csvBtn);box.append(toolbar);
-
-  const scroll=element('div','','scroll');const table=element('table','');const head=element('tr','');
-  const columns=Object.keys(data.rows[0]);columns.forEach(k=>head.append(element('th',labels[k]||k)));table.append(head);
-  const tbody=element('tbody','');
-  function renderRows(list){
-   tbody.replaceChildren();
-   if(!list.length){
-    const tr=element('tr',''),td=element('td','Không có dòng dữ liệu nào khớp bộ lọc.');
-    td.colSpan=columns.length;td.className='muted';tr.append(td);tbody.append(tr);return;
-   }
-   for(const row of list){
-    const tr=element('tr','');
-    columns.forEach(k=>{
-     const raw=(chatPiiMasked&&(k==='customer'||k==='employee'||(k==='name'&&('recency_days'in row||'p_alive'in row||'revenue_at_risk'in row||'clv_90d'in row))))?maskChatPii(row[k]):row[k];
-     const td=element('td',formatCellChat(k,raw));
-     if(typeof raw==='number'){
-      td.className=k==='ccc_days'&&raw<0?'num positive':k==='net_working_capital'&&raw<0?'num':raw<0?'num negative':'num';
-     }
-     tr.append(td);
-    });
-    tbody.append(tr);
-   }
-  }
-  renderRows(data.rows);
-  chatPiiUpdaters.push(()=>{answerEl.textContent=localizeChatText(maskProseTextPii(data.answer,data.rows));if(renderKpiStrip)renderKpiStrip();renderLiveChart();renderRows(filteredRows);});
-  filterInput.oninput=()=>{
-   const kw=filterInput.value.trim().toLowerCase();
-   filteredRows=kw?data.rows.filter(r=>columns.some(c=>String(r[c]??'').toLowerCase().includes(kw))):data.rows;
-   csvBtn.textContent=`📥 Xuất CSV (${filteredRows.length} dòng)`;
-   csvBtn.disabled=!filteredRows.length;
-   renderRows(filteredRows);
-  };
-  table.append(tbody);scroll.append(table);box.append(scroll);
- }else{
-  chatPiiUpdaters.push(()=>{answerEl.textContent=localizeChatText(maskProseTextPii(data.answer,data.rows));});
- }
- if(data.sql){const details=element('details','');details.append(element('summary','Chi tiết câu lệnh SQL đã thực thi (chỉ đọc)'),element('pre',data.sql));box.append(details)}
- const fwrap=element('div',undefined,'followups');
- const isInv=data.rows?.length&&('available_qty'in data.rows[0]||'inventory_value'in data.rows[0]);
- const suggestions=Array.isArray(data.suggestions)&&data.suggestions.length
-  ?data.suggestions
-  :data.source==='decision_support'
-  ?['Đề xuất nhập hàng tồn kho','Kế hoạch luân chuyển và xả hàng cận hạn','Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?','Cửa hàng nào hao hụt kho cao nhất?','Dự báo dòng tiền 13 tuần tới']
-  :data.source==='forecast'
-  ?['Dự báo doanh thu 7 ngày tới','Dự báo dòng tiền 13 tuần tới','Đề xuất nhập hàng tồn kho','Gợi ý combo sản phẩm hay mua kèm']
-  :data.source==='anomaly_detector'
-   ?['Bất thường doanh thu 7 ngày gần đây','Bất thường lợi nhuận gộp 14 ngày gần đây','Bất thường lượng bán 14 ngày gần đây']
-   :data.source==='knowledge_base'?[]
-   :isInv
-    ?['Top 10 tồn kho cao nhất hiện tại','Top 10 sản phẩm tồn kho thấp nhất hiện tại','Doanh thu tháng trước theo cửa hàng']
-    :['Còn tháng trước thì sao?','Chia thêm theo kênh bán thì sao?','Thế còn lợi nhuận gộp?','Lấy top 5 thôi'];
- suggestions.forEach(txt=>{
-  const b=element('button',txt);b.type='button';b.onclick=()=>askQuestion(txt);fwrap.append(b);
- });
- box.append(fwrap);
- appendFeedback(box, data.intent_key);
- timeline.append(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
- status.textContent=`Hoàn tất truy vấn (${data.rows?.length||0} dòng).`;
 }
 
 function appendConfirmation(plan){
  const box=element('div',undefined,'confirm-box');
- box.append(element('h3','Xác nhận yêu cầu phân tích'));
- if(plan.used_context&&plan.interpretation?.context_note){
-  box.append(element('div',plan.interpretation.context_note,'context-banner'));
+ box.append(element('h3','Xác nhận câu lệnh SQL trước khi thực thi (Đã qua AST & EXPLAIN)'));
+ if(plan.used_context){
+  box.append(element('div',`Đang nối ngữ cảnh hội thoại (${plan.history_turns||1} lượt trước) → "${plan.effective_question||plan.question}"`,'context-banner'));
  }
  if(plan.learned_rules?.length){
   box.append(element('div','Đã áp dụng từ điển học từ phản hồi: '+plan.learned_rules.map(r=>`"${r.source}" → "${r.target}"`).join(', '),'context-banner'));
  }
- box.append(element('p',localizeChatText(plan.interpretation?.summary||'Vui lòng kiểm tra lại phạm vi dữ liệu trước khi thực thi:')));
+ box.append(element('p',plan.answer_vi||'Câu lệnh PostgreSQL chỉ đọc đã vượt qua kiểm định AST và EXPLAIN. Vui lòng kiểm tra phạm vi dữ liệu trước khi thực thi:'));
+ const refTables=(plan.referenced_tables&&plan.referenced_tables.length)?plan.referenced_tables:(plan.linked_tables||[]).slice(0,3);
  const grid=element('div','','confirm-grid');
- [['Chỉ tiêu',localizeChatText(plan.interpretation?.metric||'—')],
-  ['Khoảng thời gian',localizeChatText(plan.interpretation?.time_scope||'—')],
-  ['Phân nhóm / Xếp hạng',localizeChatText(plan.interpretation?.grouping||'—')],
-  ['Bộ lọc',localizeChatText(plan.interpretation?.filters||'—')],
-  ['Động cơ xử lý',localizeChatText(plan.mode||'—')]
+ [['Động cơ & Cấu hình',`${plan.config||'B5'} · ${plan.model||'LLM'}`],
+  ['Kiểm định 3 tầng',plan.ast_valid?(plan.semantic_valid!==false?'AST Hợp lệ ✓ · Ngữ nghĩa ✓ · EXPLAIN OK':'AST Hợp lệ ✓ · Cần rà soát ngữ nghĩa'):'Cần rà soát AST'],
+  ['Nguồn bảng truy vấn',refTables.length?refTables.join(', '):'—'],
+  ['Từ điển nghiệp vụ áp dụng',(plan.glossary_terms&&plan.glossary_terms.length)?plan.glossary_terms.join(', '):'—'],
+  ['Ánh xạ thực thể',(plan.value_hints&&plan.value_hints.length)?plan.value_hints.join(' | '):'—'],
+  ['Tự sửa lỗi & Độ trễ',`${plan.repair_attempts||0} vòng · ${plan.latency_ms||0} ms`]
  ].forEach(([k,v])=>grid.append(element('strong',k+':'),element('span',v)));
  box.append(grid);
- const details=element('details','');details.append(element('summary','Xem trước SQL chỉ đọc'),element('pre',plan.sql));box.append(details);
+ const details=element('details','');details.open=true;details.append(element('summary','Xem trước câu lệnh SQL chỉ đọc (PostgreSQL)'),element('pre',plan.sql));
+ if(plan.linked_tables?.length&&plan.linked_tables.length>refTables.length){
+  details.append(element('p',`Ứng viên RAG (${plan.linked_tables.length} bảng): ${plan.linked_tables.join(', ')}`,'muted'));
+ }
+ box.append(details);
  const actions=element('div','','confirm-actions');
  const okBtn=element('button','✅ Xác nhận đúng — Thực thi');
  const editBtn=element('button','✏️ Chỉnh sửa câu hỏi','secondary');editBtn.type='button';
+ const studioBtn=element('button','🔍 Mở SQL trong Studio (/text2sql) ↗','secondary');studioBtn.type='button';
  okBtn.onclick=async()=>{
   const myEpoch=sessionEpoch;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),40000);
-  okBtn.disabled=true;editBtn.disabled=true;send.disabled=true;status.textContent='Đang truy vấn dữ liệu từ hệ thống…';
+  okBtn.disabled=true;editBtn.disabled=true;studioBtn.disabled=true;send.disabled=true;status.textContent='Đang thực thi truy vấn chỉ đọc trên PostgreSQL…';
   try{
-   const r=await fetch('/api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_id:plan.plan_id}),signal:controller.signal});
+   const r=await fetch('/api/vn-text2sql/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_id:plan.plan_id}),signal:controller.signal});
    const data=await r.json();
    if(myEpoch!==sessionEpoch)return;
-   if(!r.ok||data.error||data.error_code==='query_not_executed')throw Error(data.error||data.answer||'Lỗi thực thi');
-   box.remove();appendResult(data);
+   if(!r.ok||data.error)throw Error(data.error||data.answer_vi||'Lỗi thực thi');
+   box.remove();appendUnifiedResult(data);
   }catch(err){
    if(myEpoch!==sessionEpoch)return;
    const message=err.name==='AbortError'?'Truy vấn quá thời gian chờ. Hãy thu hẹp phạm vi dữ liệu rồi thử lại.':err.message;
    status.textContent=message;
    const errDiv=element('div',message,'error-box');
    box.replaceWith(errDiv);
-  }finally{clearTimeout(timeout);send.disabled=false}
+  }finally{clearTimeout(timeout);if(myEpoch===sessionEpoch)send.disabled=false}
  };
  editBtn.onclick=()=>{box.remove();input.value=plan.question;status.textContent='Hãy điều chỉnh lại câu hỏi bên dưới.';input.focus()};
- actions.append(okBtn,editBtn);box.append(actions);
+ studioBtn.onclick=()=>{try{sessionStorage.setItem('vn_text2sql_handoff_sql',plan.sql||'');sessionStorage.setItem('vn_text2sql_handoff_question',plan.question||'');}catch(_){}window.location.href='/text2sql#sql';};
+ actions.append(okBtn,editBtn,studioBtn);box.append(actions);
  timeline.append(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
- status.textContent='Chờ xác nhận của bạn để thực thi lệnh.';
+ status.textContent='Chờ bạn xác nhận để thực thi truy vấn chỉ đọc.';
 }
 
 function appendGuidanceError(questionText, errMsg, suggestions, guidance){
@@ -488,7 +407,7 @@ function appendGuidanceError(questionText, errMsg, suggestions, guidance){
  errBox.append(head,element('p',localizeChatText(errMsg)));
  const tip=element('div',guidance?.how_to_fix||'💡 Công thức chuẩn: [Chỉ tiêu] + [Theo cửa hàng / kênh / sản phẩm] + [Tháng MM/2026]. Chọn nhanh câu gợi ý bên dưới:','guidance-tip');
  errBox.append(tip);
- const suggList=Array.isArray(suggestions)&&suggestions.length?suggestions:['Tôi có thể hỏi những câu hỏi nào?','Tình hình kinh doanh hôm nay thế nào?','EBITDA của từng cửa hàng năm 2026 là bao nhiêu?','So sánh doanh thu tháng 10 và tháng 11/2026'];
+ const suggList=Array.isArray(suggestions)&&suggestions.length?suggestions:['Thống kê tên cửa hàng và tổng doanh thu thuần của từng cửa hàng trong tháng 10/2026.','Top 5 sản phẩm có tồn kho khả dụng cao nhất tại cửa hàng Q.1 Bến Nghé hiện tại.','Lãi lỗ tháng 10 năm 2026 theo cửa hàng','Đề xuất nhập hàng tồn kho'];
  const fwrap=element('div',undefined,'followups');
  suggList.forEach(txt=>{
   const b=element('button',txt);b.type='button';b.onclick=()=>askQuestion(txt);fwrap.append(b);
@@ -506,32 +425,231 @@ function appendGuidanceError(questionText, errMsg, suggestions, guidance){
  errBox.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
+function appendUnifiedResult(data){
+ const box=element('div',undefined,'result');
+ const labels=data.column_labels||{};
+ const isTool=data.action==='tool'||data.answer_type==='tool';
+ const actionLabel=isTool?'Công cụ phân tích chuyên sâu':data.action==='execute_sql'?(data.error_category?'Chưa đạt kiểm định AST / SQL':'Thực thi SQL thành công'):data.action==='refuse'?'Từ chối an toàn (Safety Guard)':data.action==='clarify'?'Cần làm rõ câu hỏi':String(data.action||'Kết quả');
+ const actionCls=(isTool||(data.action==='execute_sql'&&!data.error_category))?'ok':data.action==='refuse'?'bad':'warn';
+
+ if(data.learned_rules?.length){
+  box.append(element('div','Đã áp dụng từ điển học từ phản hồi: '+data.learned_rules.map(r=>`"${r.source}" → "${r.target}"`).join(', '),'context-banner'));
+ }
+ if(data.used_context&&data.effective_question&&!isTool){
+  box.append(element('div',`Đã giữ ngữ cảnh hội thoại (${data.history_turns||1} lượt) → "${data.effective_question}"`,'context-banner'));
+ }
+
+ box.append(element('h3',isTool?'Báo cáo phân tích chuyên sâu':'Báo cáo phân tích · Text-to-SQL (RAG + AST)'));
+ const ansText=localizeChatText(data.answer_vi||data.answer||data.error_message||'Không có phản hồi.');
+ const ans=element('p',ansText);
+ ans.style.whiteSpace='pre-line';
+ box.append(ans);
+ if(data.sanity_valid===false&&data.sanity_warning){
+  box.append(element('div',`⚠️ Lưu ý hậu kiểm kết quả: ${data.sanity_warning}`,'guidance-tip'));
+ }
+
+ const badges=element('div',undefined,'vnt2s-badges');
+ const addPill=(txt,cls)=>{const s=element('span',txt,'vnt2s-pill'+(cls?' '+cls:''));badges.append(s);};
+ addPill(actionLabel,actionCls);
+ if(!isTool){
+  addPill(`${data.config||'B5'} · ${data.model||'LLM'}`);
+  if(data.sql||data.action==='execute_sql'){
+   addPill(data.ast_valid?'AST Chỉ đọc ✓':'AST: Chặn/Không hợp lệ',data.ast_valid?'ok':'warn');
+   addPill(data.semantic_valid!==false?'Ngữ nghĩa Kế toán ✓':'Ngữ nghĩa: Cần kiểm tra',data.semantic_valid!==false?'ok':'warn');
+   addPill(data.sanity_valid!==false?'Hậu kiểm Dữ liệu ✓':'Hậu kiểm: Cảnh báo',data.sanity_valid!==false?'ok':'warn');
+  }
+  addPill(`${data.row_count??(data.rows?.length||0)} dòng`);
+  addPill(`${data.latency_ms??0} ms`);
+  if(data.repair_attempts)addPill(`Tự sửa: ${data.repair_attempts} vòng`,'warn');
+ }else{
+  addPill(localizeChatText(data.mode||'Công cụ xác định'));
+  addPill(`${data.row_count??(data.rows?.length||0)} dòng`);
+ }
+ box.append(badges);
+
+ const metaLine=`Mốc dữ liệu: ${formatBriefingStamp({as_of:data.as_of})}${data.confirmed?' · Đã xác nhận 2 bước':''}`;
+ box.append(element('p',metaLine,'muted'));
+ if(data.sources?.length){
+  box.append(element('p','Nguồn: '+data.sources.map(s=>s.source+(s.section?' · '+s.section:'')).join(' | '),'note'));
+ }
+
+ if(data.history_turns!==undefined&&data.history_turns!==null){
+  memBadge.textContent=`Bộ nhớ phiên: ${data.history_turns} lượt`;
+ }
+
+ const cleanRefTables=(data.referenced_tables?.length)?data.referenced_tables:(data.linked_tables||[]).slice(0,3);
+ const hasCleanMeta=(cleanRefTables.length||data.glossary_terms?.length);
+ if(hasCleanMeta){
+  const meta=element('div',undefined,'vnt2s-meta-strip');
+  if(cleanRefTables.length)meta.append(element('div',`Nguồn bảng đã truy vấn: ${cleanRefTables.join(', ')}`));
+  if(data.glossary_terms?.length)meta.append(element('div',`Từ điển nghiệp vụ áp dụng: ${data.glossary_terms.join(', ')}`));
+  box.append(meta);
+ }
+
+ if(data.stats && data.stats.total_rows>1 && data.stats.total_display){
+  const strip=element('div','','kpi-strip');
+  const extremum=data.stats.is_lowest&&data.stats.min_display?['Thấp nhất',data.stats.min_display]:['Cao nhất',data.stats.top_display];
+  const cards=data.stats.is_non_additive
+   ?[['Tổng bản ghi',`${data.stats.total_rows} dòng`],
+     [`Trung bình ${data.stats.primary_label}`,data.stats.avg_display],
+     extremum]
+   :[['Tổng bản ghi',`${data.stats.total_rows} dòng`],
+     [`Tổng ${data.stats.primary_label}`,data.stats.total_display],
+     ['Trung bình',data.stats.avg_display],
+     extremum];
+  cards.forEach(([k,v])=>{
+   const card=element('div','','kpi-card');
+   card.append(element('small',k),element('strong',v));
+   strip.append(card);
+  });
+  box.append(strip);
+ }
+
+ if(Array.isArray(data.rows)&&data.rows.length){
+  const cols=Array.isArray(data.columns)&&data.columns.length?data.columns:Object.keys(data.rows[0]);
+  const hasRealRows=data.rows.some(r=>cols.some(c=>r[c]!==null&&r[c]!==undefined&&r[c]!==''));
+  if(hasRealRows){
+   const chartHost=element('div');
+   if(window.renderQueryChart){
+    chartHost.innerHTML=window.renderQueryChart(data.chart_rows??data.rows,data.source||'vn_text2sql')||'';
+   }
+   box.append(chartHost);
+  }
+  let filteredRows=data.rows;
+  const toolbar=element('div',undefined,'table-toolbar');
+  const leftTools=element('div');leftTools.style.display='flex';leftTools.style.alignItems='center';leftTools.style.gap='10px';leftTools.style.flexWrap='wrap';
+  const filterInput=element('input');filterInput.type='text';filterInput.placeholder='Lọc nhanh trong bảng…';
+  leftTools.append(filterInput);
+  if(data.total_available_rows&&data.total_available_rows>data.rows.length){
+   leftTools.append(element('span',`Đang hiển thị ${data.rows.length} / ${new Intl.NumberFormat('vi-VN').format(data.total_available_rows)} dòng ưu tiên`,'muted'));
+  }
+  if(hasRealRows){
+   const csvBtn=element('button',`📥 Xuất CSV (${data.rows.length} dòng)`,'secondary');csvBtn.type='button';
+   csvBtn.onclick=()=>{if(filteredRows.length)downloadCsv(filteredRows,labels);};
+   toolbar.append(leftTools,csvBtn);box.append(toolbar);
+  } else {
+   toolbar.append(leftTools);box.append(toolbar);
+  }
+
+  const scroll=element('div',undefined,'scroll');const table=element('table','');const head=element('tr','');
+  cols.forEach(c=>head.append(element('th',labels[c]||c)));table.append(head);
+  const tbody=element('tbody','');
+  function renderRows(list){
+   tbody.replaceChildren();
+   if(!list.length){
+    const tr=element('tr',''),td=element('td','Không có dòng nào khớp bộ lọc.');
+    td.colSpan=cols.length;td.className='muted';tr.append(td);tbody.append(tr);return;
+   }
+   list.forEach(row=>{
+    const tr=element('tr','');
+    cols.forEach(c=>{
+     const raw=row[c];
+     const td=element('td',formatCellChat(c,raw));
+     if(typeof raw==='number'){
+      td.className=c==='ccc_days'&&raw<0?'num positive':c==='net_working_capital'&&raw<0?'num':raw<0?'num negative':'num';
+     }
+     tr.append(td);
+    });
+    tbody.append(tr);
+   });
+  }
+  renderRows(data.rows);
+  filterInput.oninput=()=>{
+   const kw=filterInput.value.trim().toLowerCase();
+   filteredRows=kw?data.rows.filter(r=>cols.some(c=>String(r[c]??'').toLowerCase().includes(kw))):data.rows;
+   const btnCsv=box.querySelector('.table-toolbar button.secondary');
+   if(btnCsv){btnCsv.textContent=`📥 Xuất CSV (${filteredRows.length} dòng)`;btnCsv.disabled=!filteredRows.length;}
+   renderRows(filteredRows);
+  };
+  table.append(tbody);scroll.append(table);box.append(scroll);
+ }
+
+ if(data.sql){
+  const details=element('details','');
+  details.append(element('summary','Chi tiết kỹ thuật: Câu lệnh SQL PostgreSQL & Ngữ cảnh RAG (đã xác thực AST chỉ đọc)'),element('pre',data.sql));
+  if(data.linked_tables?.length)details.append(element('p',`Ứng viên RAG (${data.linked_tables.length} bảng): ${data.linked_tables.join(', ')}`,'note'));
+  if(data.value_hints?.length)details.append(element('p',`Ánh xạ thực thể: ${data.value_hints.join(' | ')}`,'note'));
+  if(data.repair_trace?.length)details.append(element('p',`Nhật ký tự sửa: ${data.repair_attempts||0} vòng (${data.repair_trace.map(t=>t.stage).join(' → ')})`,'note'));
+  const btnRow=element('div','','confirm-actions');btnRow.style.marginTop='10px';
+  const copySqlBtn=element('button','📋 Sao chép SQL','secondary');copySqlBtn.type='button';
+  copySqlBtn.onclick=()=>{navigator.clipboard?.writeText(data.sql).catch(()=>{});copySqlBtn.textContent='✓ Đã sao chép SQL';};
+  const openBtn=element('button','🔍 Mở SQL này trong Studio SQL Viewer (/text2sql) ↗','secondary');
+  openBtn.type='button';
+  openBtn.onclick=()=>{
+   try{sessionStorage.setItem('vn_text2sql_handoff_sql',data.sql||'');sessionStorage.setItem('vn_text2sql_handoff_question',data.question||'');}catch(_){}
+   window.location.href='/text2sql#sql';
+  };
+  btnRow.append(copySqlBtn,openBtn);
+  details.append(btnRow);
+  box.append(details);
+ }
+
+ const suggestions=Array.isArray(data.suggestions)&&data.suggestions.length?data.suggestions:[];
+ if(suggestions.length){
+  const fwrap=element('div',undefined,'followups');
+  suggestions.forEach(txt=>{
+   const b=element('button',txt);b.type='button';b.onclick=()=>askQuestion(txt);fwrap.append(b);
+  });
+  box.append(fwrap);
+ }
+
+ appendFeedback(box, data.intent_key||'vn_text2sql');
+ timeline.append(box);box.scrollIntoView({behavior:'smooth',block:'nearest'});
+ status.textContent=`Hoàn tất (${actionLabel} · ${data.row_count??(data.rows?.length||0)} dòng${data.latency_ms?` · ${data.latency_ms} ms`:''}).`;
+}
+
 form.onsubmit=async event=>{
  event.preventDefault();if(send.disabled)return;const q=input.value.trim();if(!q)return;
  const myEpoch=sessionEpoch;
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
- send.disabled=true;status.textContent='Đang phân tích ngữ nghĩa và đối chiếu lịch sử…';
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),180000);
+ activeChatAbort=controller;
+ send.disabled=true;
+ const useConfirm=Boolean(vnt2sConfirm.checked);
+ const endpoint=useConfirm?'/api/vn-text2sql/prepare':'/api/vn-text2sql/chat';
+ const t0=performance.now();
+ const updateStage=()=>{
+  const sec=(performance.now()-t0)/1000;
+  const stage=sec<2?'Bước 1/3: Phân tích câu hỏi & từ điển nghiệp vụ':sec<9?'Bước 2/3: Truy xuất lược đồ & tổng hợp SQL':'Bước 3/3: Kiểm định AST 3 tầng & đối chiếu dữ liệu';
+  status.textContent=`${stage} (${sec.toFixed(1)}s)…`;
+ };
+ updateStage();
+ clearInterval(chatStageTimer);
+ chatStageTimer=setInterval(updateStage,250);
  try{
-  const response=await fetch('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,session_id:sessionId}),signal:controller.signal});
-  const plan=await response.json();
+  const response=await fetch(endpoint,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    question:q,
+    session_id:sessionId,
+    config:vnt2sCfg.value,
+    model:vnt2sModel.value,
+    allow_tools:Boolean(vnt2sTools.checked),
+   }),
+   signal:controller.signal,
+  });
+  const data=await response.json();
   if(myEpoch!==sessionEpoch)return;
-  if(!response.ok||plan.error){
-   const msg=plan.error||'Không phân tích được câu hỏi';
+  if(!response.ok||data.error){
+   const msg=data.error||'Không xử lý được câu hỏi.';
    input.value='';
-   appendGuidanceError(q,msg,plan.suggestions,plan.guidance);
-   status.textContent=plan.guidance?.can_reply_short?'Gõ tiếp phần còn thiếu hoặc bấm một gợi ý bên trên.':msg;
+   appendGuidanceError(q,msg,data.suggestions,data.guidance);
+   status.textContent=msg;
    return;
   }
   timeline.append(element('div',q,'user-msg'));input.value='';
-  if(plan.answer_type==='tool'){appendResult(plan);return}
-  appendConfirmation(plan);
+  if(useConfirm&&data.requires_confirmation&&data.plan_id){
+   appendConfirmation(data);
+   return;
+  }
+  appendUnifiedResult(data);
  }catch(error){
   if(myEpoch===sessionEpoch){
-   const msg=error.name==='AbortError'?'Hết thời gian phân tích câu hỏi. Hãy thử câu hỏi ngắn hơn hoặc kiểm tra kết nối database.':error.message;
+   const msg=error.name==='AbortError'?'Quá thời gian chờ (180 giây) hoặc đã dừng truy vấn VN-Text2SQL.':error.message;
    status.textContent=msg;
    appendGuidanceError(q,msg,null,null);
   }
- }finally{clearTimeout(timeout);send.disabled=false}
+ }finally{clearInterval(chatStageTimer);clearTimeout(timeout);if(activeChatAbort===controller)activeChatAbort=null;send.disabled=false}
 };
 
 function formatBriefingStamp(data){
@@ -719,8 +837,7 @@ function renderModalNode(item,isHistory=false){
     const chg=row.change_pct==null?'—':`${Number(row.change_pct)>0?'+':''}${formatNum(row.change_pct)}%`;
     list.append(element('li',`Ngày ${row.day_display||row.day}: thực tế ${formatBriefingCompactVnd(row.actual)} vs kỳ vọng ${formatBriefingCompactVnd(row.baseline)} (${chg}).`));
    }else if(item.id==='customers'){
-    const nm=chatPiiMasked?maskChatPii(row.name):row.name;
-    list.append(element('li',`${nm} (${row.risk_tier||'VIP'}): ngưng ${formatNum(row.recency_days)} ngày (chu kỳ cũ ~${formatNum(row.avg_cycle_days)} ngày), rủi ro ${formatBriefingCompactVnd(row.revenue_at_risk)}.`));
+    list.append(element('li',`${row.name} (${row.risk_tier||'VIP'}): ngưng ${formatNum(row.recency_days)} ngày (chu kỳ cũ ~${formatNum(row.avg_cycle_days)} ngày), rủi ro ${formatBriefingCompactVnd(row.revenue_at_risk)}.`));
    }
   });
   modal.append(list);
@@ -1051,7 +1168,7 @@ loadLearningSummary();
   },
   {
    id:'forecast',label:'🔮 Dự báo & Bất thường',
-   scope:'Hỗ trợ: dự báo doanh thu & lượng bán 1–28 ngày (CQR 90% & ACI), dòng tiền 1–4 hoặc 13 tuần (3 kịch bản), dò bất thường BH-FDR 7–28 ngày và giả lập trễ giao hàng What-If. Không dự báo quá 28 ngày doanh thu.',
+   scope:'Hỗ trợ: dự báo doanh thu & lượng bán 1–28 ngày (LightGBM, XGBoost, PyTorch DLinear/GRU & Pinball 90%), dòng tiền 1–4 hoặc 13 tuần (3 kịch bản), dò bất thường BH-FDR 7–28 ngày và giả lập trễ giao hàng What-If. Không dự báo quá 28 ngày doanh thu.',
    samples:[
     'Dự báo doanh thu 14 ngày tới',
     'Dự báo dòng tiền 13 tuần tới',
@@ -1061,7 +1178,7 @@ loadLearningSummary();
   },
   {
    id:'inventory',label:'📦 Tồn kho ABC/FEFO & Mua hàng PO',
-   scope:'Hỗ trợ: phân loại tồn kho ABC (Pareto), tồn đặt giữ, chính sách tồn kho cửa hàng, đề xuất nhập hàng Newsvendor trần FEFO 65%, thống kê đơn mua PO & phiếu nhập kho, danh sách NCC, lô cận hạn và kế hoạch cứu hàng.',
+   scope:'Hỗ trợ: phân loại tồn kho ABC (Pareto), tồn đặt giữ, chính sách tồn kho cửa hàng, đề xuất nhập hàng Học tăng cường PPO-FEFO trần 65%, thống kê đơn mua PO & phiếu nhập kho, danh sách NCC, lô cận hạn và kế hoạch cứu hàng.',
    samples:[
     'Phân tích ABC tồn kho hiện tại',
     'Danh sách nhà cung cấp và kỳ hạn thanh toán',
@@ -1071,11 +1188,11 @@ loadLearningSummary();
   },
   {
    id:'customers',label:'👥 Khách hàng, Loyalty & Giỏ hàng',
-   scope:'Hỗ trợ: hạng thành viên & điểm tích lũy, radar VIP nguy cơ rời bỏ (BG/NBD & Gamma–Gamma), khách ngủ đông ≥ 60 ngày, công nợ phải thu (AR), top khách VIP/B2B, khách trả hàng và combo mua kèm (đã ẩn số điện thoại).',
+   scope:'Hỗ trợ: hạng thành viên & điểm tích lũy, radar VIP nguy cơ rời bỏ (LightGBM–CLV), khách ngủ đông ≥ 60 ngày, công nợ phải thu (AR), top khách VIP/B2B, khách trả hàng và combo mua kèm (đã ẩn số điện thoại).',
    samples:[
     'Phân bố hạng thành viên khách hàng',
     'Top 5 khách hàng B2B mua nhiều nhất tháng 10 năm 2026',
-    'Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?',
+    'Khách VIP nào có nguy cơ rời bỏ theo LightGBM–CLV?',
     'Khách hàng nào đang nợ tiền công ty nhiều nhất?',
    ],
   },
@@ -1145,6 +1262,7 @@ loadLearningSummary();
   ['none','Tổng hợp toàn phạm vi'],
  ]);
  const fPeriod=makeSelect('3. Khoảng thời gian',[
+  ['tháng 12 năm 2026','Tháng 12/2026'],
   ['tháng 11 năm 2026','Tháng 11/2026'],
   ['tháng 10 năm 2026','Tháng 10/2026'],
   ['tháng 9 năm 2026','Tháng 9/2026'],

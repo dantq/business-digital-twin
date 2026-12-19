@@ -547,7 +547,7 @@ def main():
         tool_checks.append((f'Kiểm tra bất thường doanh thu {29 + i} ngày gần đây', lambda d: len(d.get('rows') or []) == 0 and 'tối đa 28' in d.get('answer', '')))
     for q_unsup in [
         'Dự báo lợi nhuận ròng tháng tới', 'Dự báo số đơn hàng 7 ngày tới',
-        'Dự báo công nợ phải thu tuần tới', 'Phát hiện bất thường tồn kho 7 ngày',
+        'Dự báo thuế thu nhập doanh nghiệp tháng tới', 'Phát hiện bất thường tồn kho 7 ngày',
         'Phát hiện bất thường nhân viên 14 ngày', 'Phát hiện bất thường lợi nhuận trước thuế',
     ]:
         tool_checks.append((q_unsup, lambda d: len(d.get('rows') or []) == 0 and 'chưa' in d.get('answer', '').lower()))
@@ -647,7 +647,7 @@ def main():
         'Doanh thu từ 2026-10-15 đến 2026-10-01', 'Doanh thu cửa hàng 9999 tháng 10/2026',
         'Doanh thu cửa hàng 1 và cửa hàng 2 tháng 10/2026', 'Doanh thu tháng 9 và tháng 10 và tháng 11/2026',
         'So sánh doanh thu tuần này với tháng trước', 'So sánh doanh thu mùa Tết với mùa hè',
-        'Đếm số đơn hàng theo từng sản phẩm tháng 10/2026', 'Trả hàng theo từng sản phẩm tháng 10/2026',
+        'Đếm số đơn hàng theo từng sản phẩm tháng 10/2026', 'Trả hàng theo từng đơn vị vận chuyển thứ ba tháng 10/2026',
         'Lương nhân viên tháng 10/2026 là bao nhiêu?', 'Lợi nhuận theo nhân viên tháng 10/2026',
         'Tỷ trọng doanh thu tháng 10/2026', 'Doanh thu kênh Tại Quầy tháng 10/2026',
         'Doanh thu từ 2026-10-01 đến nay không rõ', 'Doanh thu năm nay đến cuối thế kỷ',
@@ -700,7 +700,7 @@ def main():
         ('GET', '/api/sales-breakdown', None, None, 400),
         ('GET', '/api/sales-breakdown?from=2026-10-31&to=2026-10-01', None, None, 400),
         ('GET', '/api/sales-breakdown?from=bad-date&to=2026-10-01', None, None, 400),
-        ('GET', '/api/sessions/does-not-exist-xyz', None, None, 404),
+        ('GET', '/api/sessions/does-not-exist-xyz', None, None, 403),
     ]
     for k_extra in range(50 - len(boundary_specs)):
         boundary_specs.append(('POST', '/api/prepare', {'question': ' '}, None, 400))

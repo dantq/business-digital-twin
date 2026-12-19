@@ -159,7 +159,7 @@ class DailyBriefingTests(unittest.TestCase):
         # True stockout (incoming=0) first, then lowest effective_cover (2.0d), then large incoming (24.0d)
         self.assertEqual([row['product'] for row in inv['details']], ['Sữa tươi', 'Phở bò', 'Đậu xanh'])
         self.assertEqual(inv['details'][2]['effective_cover_days'], 24.0)
-        self.assertIn('Newsvendor', inv['summary'])
+        self.assertIn('PPO-FEFO', inv['summary'])
 
         sales = items['sales']
         self.assertAlmostEqual(sales['gross_margin_7d_pct'], 28.0, places=1)

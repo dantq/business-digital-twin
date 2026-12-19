@@ -1490,6 +1490,17 @@ def plan_semantic_sql(question, stamp, where, scope, catalog=None):
         return validate_sql(sql), 'Quy cách đóng gói, bội số đặt hàng NCC và vòng đời hạn sử dụng tiêu chuẩn (master.product_policies).'
 
     # ------------------------------------------------------------------
+    # 2b. Combined Accounts Receivable (AR) + Accounts Payable (AP) snapshot
+    # ------------------------------------------------------------------
+    if 'phai thu' in q and 'phai tra' in q and not FORECAST_INTENT_RE.search(q):
+        sql = (
+            "SELECT COALESCE(SUM(CASE WHEN account_code = 'AR' THEN balance ELSE 0 END), 0) AS ar_outstanding, "
+            "COALESCE(SUM(CASE WHEN account_code = 'AP' THEN -balance ELSE 0 END), 0) AS ap_outstanding "
+            "FROM accounting.balance_cache"
+        )
+        return validate_sql(sql), 'Tổng công nợ phải thu khách hàng (AR) và công nợ phải trả nhà cung cấp (AP) tại mốc hiện hành (từ sổ cái kép).'
+
+    # ------------------------------------------------------------------
     # 9. Product Categories (master.categories) — listing, inventory, revenue/profit/units
     # ------------------------------------------------------------------
     matched_cat = _resolve_category_from_text(q, catalog)
@@ -1529,11 +1540,16 @@ def plan_semantic_sql(question, stamp, where, scope, catalog=None):
                 GROUP BY c.id, c.name ORDER BY {order_c} {direction}{limit_sql}"""
             return validate_sql(sql), 'Tồn kho khả dụng hiện tại theo danh mục sản phẩm (inventory.balances).'
 
-        if any(t in q for t in ('doanh thu', 'loi nhuan gop', 'gia von', 'so luong', 'ban ra', 'ban chay', 'bien loi nhuan')):
+        if any(t in q for t in ('doanh thu', 'loi nhuan gop', 'gia von', 'so luong', 'san luong', 'ban ra', 'ban chay', 'bien loi nhuan')):
             resolved_store = _safe_store()
-            by_qty = any(w in q for w in ('so luong', 'ban ra', 'ban chay', 'ban cham')) and not any(w in q for w in ('doanh thu', 'loi nhuan gop', 'gia von'))
+            by_qty = any(w in q for w in ('so luong', 'san luong', 'ban ra', 'ban chay', 'ban cham')) and not any(w in q for w in ('doanh thu', 'loi nhuan gop', 'gia von'))
             is_gm = 'bien loi nhuan' in q
             metric_col = 'gross_margin_pct' if is_gm else ('units_sold' if by_qty else ('gross_profit' if 'loi nhuan gop' in q else ('cogs' if 'gia von' in q else 'net_sales')))
+            wants_product_list = matched_cat is not None and (
+                any(t in q for t in ('san pham', 'mat hang'))
+                or not has_cat_keyword
+                or (top is not None and not any(t in q for t in ('danh muc', 'nganh hang')))
+            )
             if not channels and resolved_store is None and not _store_group_intent(q) and not _channel_group_intent(q):
                 dp_conds = []
                 if where:
@@ -1546,7 +1562,7 @@ def plan_semantic_sql(question, stamp, where, scope, catalog=None):
                     "COALESCE(SUM(dp.cogs), 0) AS cogs, COALESCE(SUM(dp.net_sales - dp.cogs), 0) AS gross_profit, "
                     "ROUND(COALESCE(SUM(dp.net_sales - dp.cogs), 0) * 100.0 / NULLIF(SUM(dp.net_sales), 0), 2) AS gross_margin_pct"
                 )
-                if matched_cat is not None and not has_cat_keyword:
+                if wants_product_list:
                     sql = f"""SELECT p.name AS product, {sel_metrics}
                     FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id{dw}
                     GROUP BY p.id, p.name ORDER BY {metric_col} {direction}{limit_sql}"""
@@ -1566,6 +1582,17 @@ def plan_semantic_sql(question, stamp, where, scope, catalog=None):
                 filters.append(f'o.store_id = {resolved_store[0]}')
             cte = _entries_cte(filters, with_products=True)
             cat_w = f' WHERE p.category_id = {matched_cat[0]}' if matched_cat is not None else ''
+            if wants_product_list:
+                sql = f"""{cte}
+                SELECT p.name AS product,
+                  COALESCE(SUM(e.units_sold), 0) AS units_sold,
+                  COALESCE(SUM(e.net_sales), 0) AS net_sales,
+                  COALESCE(SUM(e.cogs), 0) AS cogs,
+                  COALESCE(SUM(e.net_sales - e.cogs), 0) AS gross_profit,
+                  ROUND(COALESCE(SUM(e.net_sales - e.cogs), 0) * 100.0 / NULLIF(SUM(e.net_sales), 0), 2) AS gross_margin_pct
+                FROM entries e JOIN master.products p ON p.id = e.product_id{cat_w}
+                GROUP BY p.id, p.name ORDER BY {metric_col} {direction}{limit_sql}"""
+                return validate_sql(sql), scope + f' Xếp hạng sản phẩm thuộc nhóm "{matched_cat[1]}" (không VAT, đã trừ trả hàng).'
             sql = f"""{cte}
             SELECT c.name AS category,
               COALESCE(SUM(e.units_sold), 0) AS units_sold,

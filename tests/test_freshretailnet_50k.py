@@ -125,7 +125,47 @@ class FreshRetailNetValidationTests(unittest.TestCase):
         self.assertEqual(in_stock_n + oos_n, 14)
         self.assertGreater(in_stock_n, 0)
         self.assertGreater(oos_n, 0)
-        self.assertIn('weekday_mean', report['aggregate_metrics'])
+        self.assertIn('lgbm_l1', report['aggregate_metrics'])
+        self.assertIn('dlinear_torch', report['aggregate_metrics'])
+
+    def test_double_dqn_updates_per_epoch_equal_budget_smoke(self):
+        import numpy as np
+        from retail_app.rl_inventory import ACTION_DIM, DoubleDQNFEFOAgent, PerishableFEFOEnv
+
+        env = PerishableFEFOEnv(shelf_life_days=7, lead_days=1, review_days=2, pack_size=6, seed=7)
+        dem = np.full(20, 8.0, dtype=float)
+        fc = np.full(20, 8.0, dtype=float)
+        wid = np.full(20, 3.0, dtype=float)
+        episodes = [(env, {'demand_trace': dem, 'forecast_daily': fc, 'forecast_width': wid, 'init_rate': 8.0, 'init_aging_frac': 0.0}) for _ in range(15)]
+        agent = DoubleDQNFEFOAgent(lr=1e-3, gamma=0.98, seed=42)
+        agent.train_on_episodes(episodes, n_epochs=1, updates_per_epoch=2)
+        act = agent.select_action(env.reset(demand_trace=dem, forecast_daily=fc, forecast_width=wid, init_rate=8.0), epsilon=0.0)
+        self.assertIn(act, range(ACTION_DIM))
+
+    def test_decoupled_ppo_agent_save_load_roundtrip_and_mult_adaptivity(self):
+        import numpy as np
+        from retail_app.rl_inventory import ACTION_DIM, PPOFEFOAgent, PerishableFEFOEnv, rl_order_quantity
+
+        env = PerishableFEFOEnv(shelf_life_days=7, lead_days=1, review_days=2, pack_size=6, seed=11)
+        dem = np.full(20, 8.0, dtype=float)
+        fc = np.full(20, 8.0, dtype=float)
+        wid = np.full(20, 3.0, dtype=float)
+        episodes = [(env, {'demand_trace': dem, 'forecast_daily': fc, 'forecast_width': wid, 'init_rate': 8.0, 'init_aging_frac': 0.0}) for _ in range(8)]
+        agent = PPOFEFOAgent(lr=2e-3, gamma=0.98, gae_lambda=0.95, clip_eps=0.20, seed=42)
+        self.assertTrue(hasattr(agent.net, 'actor') and hasattr(agent.net, 'critic'))
+        agent.train_on_episodes(episodes, n_epochs=2, ppo_iters=2)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            ckpt = Path(tmp_dir) / 'ppo_test.pt'
+            agent.save(ckpt)
+            loaded = PPOFEFOAgent.load(ckpt)
+            res = rl_order_quantity(
+                daily_rate=8.0, available=6, incoming=0, purchase_multiple=6,
+                lead_days=1.0, review_days=2, demand_std=1.5, unit_price=25200.0,
+                unit_cost=18000.0, shelf_life_days=7, agent=loaded,
+            )
+            self.assertIn(res['action_idx'], range(ACTION_DIM))
+            self.assertEqual(res['policy_source'], 'ppo_fefo_trained')
+            self.assertGreaterEqual(res['quantity'], 0)
 
 
 if __name__ == '__main__':

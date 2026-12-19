@@ -1,0 +1,116 @@
+{
+  "benchmark": "MultiSpider-VI",
+  "split": "dev_vi",
+  "generated_at": "2026-12-17T05:03:14.547166+00:00",
+  "top_k": 4,
+  "n_examples": 1034,
+  "n_domains": 20,
+  "large_domains_ge5_tables": [
+    "car_1",
+    "dog_kennels",
+    "real_estate_properties",
+    "student_transcripts_tracking"
+  ],
+  "configs": {
+    "R0_full_schema": {
+      "description": "Full English schema (no retrieval)",
+      "all_20_dbs": {
+        "n": 1034,
+        "table_recall_pct": 100.0,
+        "full_coverage_pct": 100.0,
+        "table_f1_pct": 55.17,
+        "avg_tables_sent": 4.41,
+        "value_linking_hit_rate_pct": 0.0
+      },
+      "large_dbs_ge5_tables": {
+        "n": 256,
+        "n_dbs": 4,
+        "table_recall_pct": 100.0,
+        "full_coverage_pct": 100.0,
+        "table_f1_pct": 35.75,
+        "avg_tables_sent": 8.15,
+        "avg_full_tables": 8.15
+      }
+    },
+    "R1_bm25_en_only": {
+      "description": "Hybrid BM25 on raw English schema (no VI annotations)",
+      "all_20_dbs": {
+        "n": 1034,
+        "table_recall_pct": 90.56,
+        "full_coverage_pct": 86.36,
+        "table_f1_pct": 55.24,
+        "avg_tables_sent": 3.38,
+        "value_linking_hit_rate_pct": 0.0
+      },
+      "large_dbs_ge5_tables": {
+        "n": 256,
+        "n_dbs": 4,
+        "table_recall_pct": 61.88,
+        "full_coverage_pct": 44.92,
+        "table_f1_pct": 36.04,
+        "avg_tables_sent": 4.0,
+        "avg_full_tables": 8.15
+      }
+    },
+    "R2_bm25_vi_schema": {
+      "description": "Hybrid BM25 + Vietnamese tables_vi annotations",
+      "all_20_dbs": {
+        "n": 1034,
+        "table_recall_pct": 99.15,
+        "full_coverage_pct": 98.26,
+        "table_f1_pct": 60.07,
+        "avg_tables_sent": 3.38,
+        "value_linking_hit_rate_pct": 0.0
+      },
+      "large_dbs_ge5_tables": {
+        "n": 256,
+        "n_dbs": 4,
+        "table_recall_pct": 96.55,
+        "full_coverage_pct": 92.97,
+        "table_f1_pct": 55.54,
+        "avg_tables_sent": 4.0,
+        "avg_full_tables": 8.15
+      }
+    },
+    "R3_hybrid_vi_fk": {
+      "description": "Hybrid VI + FK Graph 1-hop expansion",
+      "all_20_dbs": {
+        "n": 1034,
+        "table_recall_pct": 98.95,
+        "full_coverage_pct": 97.68,
+        "table_f1_pct": 59.91,
+        "avg_tables_sent": 3.38,
+        "value_linking_hit_rate_pct": 0.0
+      },
+      "large_dbs_ge5_tables": {
+        "n": 256,
+        "n_dbs": 4,
+        "table_recall_pct": 95.77,
+        "full_coverage_pct": 90.62,
+        "table_f1_pct": 54.92,
+        "avg_tables_sent": 4.0,
+        "avg_full_tables": 8.15
+      }
+    },
+    "R4_hybrid_vi_fk_val": {
+      "description": "Hybrid VI + FK Graph + Domain-Agnostic Cell Value Linking",
+      "all_20_dbs": {
+        "n": 1034,
+        "table_recall_pct": 98.95,
+        "full_coverage_pct": 97.68,
+        "table_f1_pct": 59.91,
+        "avg_tables_sent": 3.38,
+        "value_linking_hit_rate_pct": 12.28
+      },
+      "large_dbs_ge5_tables": {
+        "n": 256,
+        "n_dbs": 4,
+        "table_recall_pct": 95.77,
+        "full_coverage_pct": 90.62,
+        "table_f1_pct": 54.92,
+        "avg_tables_sent": 4.0,
+        "avg_full_tables": 8.15
+      }
+    }
+  }
+}

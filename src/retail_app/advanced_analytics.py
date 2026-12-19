@@ -1497,16 +1497,23 @@ def plan_multi_metric_sql(question, stamp, where, scope, catalog=None):
     ch_o = ('o.channel = ' + ch_vals if len(channels) == 1 else 'o.channel IN (' + ch_vals + ')') if channels else ''
     resolved_store = _resolve_store_from_text(q, catalog=catalog)
 
+    from .semantic_planner import _resolve_category_from_text
+    matched_cat = _resolve_category_from_text(q, catalog)
     g_store = _store_group_intent(q) and resolved_store is None
     g_chan = _channel_group_intent(q)
     g_month = _month_group_intent(q)
     g_day = _day_group_intent(q)
-    g_cat = any(t in q for t in ('danh muc', 'nganh hang', 'nhom hang'))
-    g_prod = ('san pham' in q or 'mat hang' in q) and not g_cat
+    g_cat = any(t in q for t in ('danh muc', 'nganh hang', 'nhom hang', 'nhom san pham')) or matched_cat is not None
+    g_prod = ('san pham' in q or 'mat hang' in q) and (matched_cat is not None or not g_cat)
 
     # Product / Category multi-metric from fast daily_products when no orders/returns/store/channel split needed
     if (g_prod or g_cat) and not any(m in metrics for m in ('orders', 'avg_order_value', 'return_net')) and not channels and resolved_store is None:
-        dw = (' WHERE ' + where.replace('day', 'dp.day')) if where else ''
+        dp_conds = []
+        if where:
+            dp_conds.append(where.replace('day', 'dp.day'))
+        if matched_cat is not None:
+            dp_conds.append(f'p.category_id = {matched_cat[0]}')
+        dw = (' WHERE ' + ' AND '.join('(' + c + ')' for c in dp_conds)) if dp_conds else ''
         sel = []
         if 'units_sold' in metrics:
             sel.append('COALESCE(SUM(dp.units), 0) AS units_sold')
@@ -1519,18 +1526,18 @@ def plan_multi_metric_sql(question, stamp, where, scope, catalog=None):
         if 'gross_margin_pct' in metrics:
             sel.append('ROUND(COALESCE(SUM(dp.net_sales - dp.cogs), 0) * 100.0 / NULLIF(SUM(dp.net_sales), 0), 2) AS gross_margin_pct')
         ord_col = metrics[0]
-        if g_cat:
+        if g_prod:
+            sql = (
+                f"SELECT p.name AS product, {', '.join(sel)} "
+                f"FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id{dw} "
+                f"GROUP BY p.id, p.name ORDER BY {ord_col} {direction}{limit_sql}"
+            )
+        else:
             sql = (
                 f"SELECT c.name AS category, {', '.join(sel)} "
                 f"FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id "
                 f"JOIN master.categories c ON c.id = p.category_id{dw} "
                 f"GROUP BY c.id, c.name ORDER BY {ord_col} {direction}{limit_sql}"
-            )
-        else:
-            sql = (
-                f"SELECT p.name AS product, {', '.join(sel)} "
-                f"FROM dashboard_cache.daily_products dp JOIN master.products p ON p.id = dp.product_id{dw} "
-                f"GROUP BY p.id, p.name ORDER BY {ord_col} {direction}{limit_sql}"
             )
         return validate_sql(sql), scope + f" {spec['metric_label']} (không VAT, đã trừ trả hàng)."
 

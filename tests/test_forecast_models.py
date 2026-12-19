@@ -149,7 +149,7 @@ class ModelTests(unittest.TestCase):
             (root/'artifacts/ml/future-test-current.json').write_text(json.dumps(pointer), encoding='utf-8')
             self.assertIsNone(locked_evaluation_end(root))
 
-    def test_seasonal_yoy_weekday_recovers_monthly_multiplier(self):
+    def test_lgbm_recovers_monthly_multiplier(self):
         start = date(2023, 1, 1)
         history = []
         for i in range(1095):
@@ -157,10 +157,10 @@ class ModelTests(unittest.TestCase):
             mult = 1.4 if day.month in (11, 12) else 1.0
             history.append((day, 100.0 * mult))
         nov_days = [date(2025, 11, 1) + timedelta(days=i) for i in range(28)]
-        # Feed through Oct 31 only; seasonal_yoy_weekday should still anticipate Nov 1.4x lift
+        # Feed through Oct 31 only; LightGBM with monthly features should anticipate Nov 1.4x lift
         oct_end = [x for x in history if x[0] <= date(2025, 10, 31)]
-        preds = forecast(oct_end, nov_days, 'seasonal_yoy_weekday')
-        self.assertGreater(preds[0], 130.0)
+        preds = forecast(oct_end, nov_days, 'lgbm_l1')
+        self.assertGreater(preds[0], 125.0)
 
     def test_cash_stress_accounts_for_week1_obligations(self):
         from retail_app.forecast import build

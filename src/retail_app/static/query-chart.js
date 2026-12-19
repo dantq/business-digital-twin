@@ -5,6 +5,7 @@
   const format = value => new Intl.NumberFormat('vi-VN', {maximumFractionDigits: 2}).format(value);
   const labels = {
     day: 'Ngày', month: 'Tháng', date: 'Ngày', week: 'Tuần', ending: 'Đến ngày', group_name: 'Nhóm',
+    year: 'Năm', quarter: 'Quý', period: 'Kỳ', hour_of_day: 'Khung giờ',
     store: 'Cửa hàng', channel: 'Kênh', product: 'Sản phẩm', name: 'Tên', supplier_name: 'Nhà cung cấp',
     net_sales: 'Doanh thu thuần', gross_profit: 'Lợi nhuận gộp', cogs: 'Giá vốn',
     gross_sales: 'Doanh thu gộp', period_1: 'Kỳ 1', period_2: 'Kỳ 2', diff_amount: 'Chênh lệch',
@@ -25,7 +26,7 @@
     return_net: 'Giá trị trả hàng', return_qty: 'Số lượng trả', return_lines: 'Số dòng trả',
     available_qty: 'Tồn khả dụng', inventory_value: 'Giá trị tồn',
     historical_qty: 'Tồn kho lịch sử', historical_value: 'Giá trị tồn lịch sử',
-    orders: 'Số đơn', count: 'Số lượng', units: 'Số lượng', units_sold: 'Số lượng bán', quantity: 'Số lượng',
+    orders: 'Số đơn', count: 'Số lượng', units: 'Số lượng', units_sold: 'Số lượng bán', sold_units: 'Số lượng bán ròng', quantity: 'Số lượng',
     amount: 'Số tiền', outstanding: 'Còn phải thu / trả', value: 'Giá trị',
     forecast: 'Dự báo doanh thu', forecast_units: 'Lượng bán dự báo',
     low: 'Dải dưới', high: 'Dải trên', asymmetric_low: 'Dải dưới bất đối xứng', asymmetric_high: 'Dải trên bất đối xứng',
@@ -36,7 +37,7 @@
     known_in: 'Thu đã biết', known_out: 'Chi đã biết', known_balance: 'Số dư theo nghĩa vụ',
     trend_balance: 'Số dư theo xu hướng', stress_balance: 'Số dư kịch bản căng thẳng'
   };
-  const preferred = ['day','month','date','ending','week','group_name','store','channel','product','supplier_name','customer','employee','category','name'];
+  const preferred = ['day','month','date','ending','week','quarter','year','period','hour_of_day','group_name','store','channel','product','supplier_name','customer','employee','category','name'];
   const moneyRe = /sales|profit|cogs|amount|cash|balance|value|outstanding|overdue_amount|avg_order_value|delta_po_cost|return_net|expenses|opex|depreciation|fees|bad_debt|loss|recovery|clv_90d|revenue_at_risk|po_cost|ebitda|working_capital|known_in|known_out|period_1|period_2|diff_amount|^forecast$|^(low|high|asymmetric_low|asymmetric_high)$/i;
 
   function niceTicks(rawMin, rawMax, targetCount = 5) {
@@ -56,8 +57,11 @@
     return {min, max, ticks};
   }
 
-  function fmtDateLabel(value) {
+  function fmtDateLabel(value, colName = '') {
     const text = String(value ?? '');
+    if (colName === 'hour_of_day' && /^\d+$/.test(text)) {
+      return `${text.padStart(2, '0')}:00`;
+    }
     if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
       const [y, m, d] = text.slice(0, 10).split('-');
       return `${d}/${m}/${y}`;
@@ -72,16 +76,20 @@
   window.renderQueryChart = (rows, source) => {
     if (!Array.isArray(rows) || rows.length < 2 || rows.length > 100) return '';
     const columns = Object.keys(rows[0]);
-    const hasStoreChannel = columns.includes('store') && columns.includes('channel')
-      && rows.every(r => r.store != null && r.channel != null);
+    const numericDimSet = new Set(['year', 'nam', 'quarter', 'hour_of_day']);
+    const validRows = rows.filter(row => columns.every(key => key in row));
+    if (validRows.length < 2) return '';
 
-    let x = preferred.find(key => columns.includes(key) && rows.every(row => row[key] != null && typeof row[key] !== 'number'))
-      || columns.find(key => rows.every(row => row[key] != null && typeof row[key] !== 'number'));
-    if (!x || rows.some(row => columns.some(key => !(key in row)))) return '';
+    const hasStoreChannel = columns.includes('store') && columns.includes('channel')
+      && validRows.every(r => r.store != null && r.channel != null);
+
+    let x = preferred.find(key => columns.includes(key) && validRows.every(row => row[key] != null && (typeof row[key] !== 'number' || numericDimSet.has(key))))
+      || columns.find(key => validRows.every(row => row[key] != null && (typeof row[key] !== 'number' || numericDimSet.has(key))));
+    if (!x) return '';
 
     const measureLimit = columns.includes('profit_before_income_tax') ? 4 : 3;
-    let measures = columns.filter(key => !/^(id|.*_id|line_no)$/i.test(key)
-      && rows.every(row => typeof row[key] === 'number' && Number.isFinite(row[key])));
+    let measures = columns.filter(key => !/^(id|.*_id|line_no|year|nam|hour_of_day)$/i.test(key)
+      && validRows.some(row => typeof row[key] === 'number' && Number.isFinite(row[key])));
     const moneyMeasures = measures.filter(key => moneyRe.test(key));
     if (moneyMeasures.length && moneyMeasures.length < measures.length) {
       measures = moneyMeasures;
@@ -89,15 +97,25 @@
     measures = measures.slice(0, measureLimit);
     if (!measures.length) return '';
 
-    let points = rows.map(r => (hasStoreChannel ? {...r, __label: `${r.store} · ${r.channel}`} : r));
-    const labelKey = hasStoreChannel ? '__label' : x;
+    const cleanRows = validRows.filter(row => measures.some(key => typeof row[key] === 'number' && Number.isFinite(row[key])));
+    if (cleanRows.length < 2) return '';
 
-    const temporalSet = new Set(['day','month','date','week','ending','occurred_at']);
+    let points = cleanRows.map(r => {
+      const normalized = { ...r };
+      measures.forEach(k => { if (typeof normalized[k] !== 'number' || !Number.isFinite(normalized[k])) normalized[k] = 0; });
+      if (hasStoreChannel) normalized.__label = `${r.store} · ${r.channel}`;
+      else if (x === 'hour_of_day' && typeof r[x] === 'number') normalized.__label = `${String(Math.trunc(r[x])).padStart(2, '0')}:00`;
+      else if ((x === 'year' || x === 'nam') && typeof r[x] === 'number') normalized.__label = String(Math.trunc(r[x]));
+      return normalized;
+    });
+    const labelKey = (hasStoreChannel || ((x === 'hour_of_day' || x === 'year' || x === 'nam') && typeof cleanRows[0][x] === 'number')) ? '__label' : x;
+
+    const temporalSet = new Set(['day','month','date','week','ending','occurred_at','year','quarter']);
     if (temporalSet.has(x)
-      && points.every(row => /^\d{4}-\d{2}(-\d{2})?/.test(String(row[x])))) {
+      && points.every(row => /^\d{4}(-\d{2}(-\d{2})?)?$/.test(String(row[x])))) {
       points.sort((a,b) => String(a[x]).localeCompare(String(b[x])));
     }
-    const temporal = temporalSet.has(x);
+    const temporal = new Set(['day','month','date','week','ending','occurred_at']).has(x);
     let truncated = false;
     if (!temporal && points.length > 30) return '';
     if (!temporal && points.length > 20) {
@@ -113,10 +131,10 @@
     const allPct = !money && measures.every(k => /_pct$/.test(k));
     const unitLabel = money ? (scale === 1e9 ? 'tỷ VND' : 'triệu VND') : allDays ? 'ngày' : allPct ? '%' : '';
 
-    const nt = niceTicks(Math.min(0, ...rawValues) / scale, Math.max(1, ...rawValues) / scale, 5);
+    const nt = niceTicks(Math.min(0, ...rawValues) / scale, Math.max(money ? scale : 1, ...rawValues) / scale, 5);
     const min = nt.min * scale, max = nt.max * scale;
 
-    const w = 780, left = temporal ? 76 : 98, right = 18, top = 20, plotH = 154;
+    const w = 780, left = temporal ? 76 : 112, right = 18, top = 20, plotH = 154;
     const px = i => points.length === 1 ? (left + w - right) / 2 : left + i * (w - left - right) / (points.length - 1);
     const py = value => top + (max - value) / (max - min || 1) * plotH;
     const colors = ['#287451','#bd8b3e','#4d78a6','#b95f51'];
@@ -151,10 +169,10 @@
       const tickCount = Math.min(points.length, 6);
       const idxs = new Set(Array.from({length: tickCount}, (_, i) => Math.round(i * (points.length - 1) / Math.max(1, tickCount - 1))));
       xLabels = [...idxs].sort((a, b) => a - b).map(i =>
-        `<text x="${px(i)}" y="${top + plotH + 20}" text-anchor="${i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}" font-size="10" fill="#4a5c66">${escapeHtml(fmtDateLabel(points[i][x]))}</text>`
+        `<text x="${px(i)}" y="${top + plotH + 20}" text-anchor="${i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}" font-size="10" fill="#4a5c66">${escapeHtml(fmtDateLabel(points[i][x], x))}</text>`
       ).join('');
     } else {
-      const maxChars = points.length > 14 ? 16 : points.length > 9 ? 20 : 24;
+      const maxChars = points.length > 10 ? 15 : 20;
       xLabels = points.map((row, i) => {
         const cx = left + (i + 0.5) * (w - left - right) / points.length;
         const rawLbl = String(row[labelKey] ?? '');
@@ -163,7 +181,7 @@
       }).join('');
     }
 
-    const viewHeight = temporal ? 218 : 284;
+    const viewHeight = temporal ? 218 : 296;
     const timeRange = temporal ? `Kỳ: ${fmtDateLabel(points[0][x])} → ${fmtDateLabel(points.at(-1)[x])}` : '';
     const note = (source === 'forecast'
       ? 'Biểu đồ dựa trên chuỗi dự báo; xem bảng và giả định để đối chiếu.'

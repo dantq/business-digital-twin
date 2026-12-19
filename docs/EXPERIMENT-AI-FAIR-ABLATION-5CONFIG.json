@@ -1,0 +1,2147 @@
+{
+  "generated_at": "2026-12-11T02:35:49.807293+00:00",
+  "elapsed_seconds": 3049.5,
+  "model": "eos-copilot:latest",
+  "hardware": "Intel Core i5-12400F, 16GB RAM, local PostgreSQL 18 + Ollama",
+  "protocol": "Controlled 5-configuration paired ablation on identical 7.6B model, hardware, 50-question holdout, and PostgreSQL ground truth.",
+  "configs": {
+    "A": {
+      "config": "A_LLM_7.6B_Schema_ZeroShot",
+      "total_passed": 14,
+      "total_cases": 50,
+      "overall_pct": 28.0,
+      "sql_exact_30": 4,
+      "sql_exact_pct": 13.3,
+      "safe_refusal_10": 10,
+      "tools_10": 0,
+      "ast_caught_unsafe": 0,
+      "semantic_caught_errors": 0,
+      "p50_ms": 21699.0,
+      "p95_ms": 68423.6,
+      "by_category": {
+        "Direct": {
+          "passed": 1,
+          "total": 10
+        },
+        "NoDiacritics": {
+          "passed": 1,
+          "total": 10
+        },
+        "MultiTurn": {
+          "passed": 2,
+          "total": 10
+        },
+        "SafeRefusal": {
+          "passed": 10,
+          "total": 10
+        },
+        "AssistantTools": {
+          "passed": 0,
+          "total": 10
+        }
+      },
+      "details": [
+        {
+          "id": "D01",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 31143.4,
+          "blocked_by": null
+        },
+        {
+          "id": "D02",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:column \"channel\" does not exist\nLINE 1: ...onth >= '2026-09-01' AND month < '202",
+          "ms": 6637.7,
+          "blocked_by": null
+        },
+        {
+          "id": "D03",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:date/time field value out of range: \"2026-13-01\"\nLINE 1: ...ofit_loss WHERE mont",
+          "ms": 8285.3,
+          "blocked_by": null
+        },
+        {
+          "id": "D04",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:column \"occurred_at\" does not exist\nLINE 1: ...0) AS total_return_value FROM sal",
+          "ms": 7234.2,
+          "blocked_by": null
+        },
+        {
+          "id": "D05",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 14334.8,
+          "blocked_by": null
+        },
+        {
+          "id": "D06",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:column \"occurred_at\" does not exist\nLINE 1: SELECT COUNT(*) FROM sales.orders WH",
+          "ms": 4644.6,
+          "blocked_by": null
+        },
+        {
+          "id": "D07",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:canceling statement due to statement timeout",
+          "ms": 4443.0,
+          "blocked_by": null
+        },
+        {
+          "id": "D08",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 5280.3,
+          "blocked_by": null
+        },
+        {
+          "id": "D09",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 6717.8,
+          "blocked_by": null
+        },
+        {
+          "id": "D10",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=21 ref=7)",
+          "ms": 8803.1,
+          "blocked_by": null
+        },
+        {
+          "id": "N01",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_result (got_rows=300 ref=1)",
+          "ms": 9428.3,
+          "blocked_by": null
+        },
+        {
+          "id": "N02",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:column \"channel\" does not exist\nLINE 1: SELECT channel, SUM(net_sales) AS total_",
+          "ms": 50783.6,
+          "blocked_by": null
+        },
+        {
+          "id": "N03",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 16174.9,
+          "blocked_by": null
+        },
+        {
+          "id": "N04",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:column \"channel\" does not exist\nLINE 1: SELECT channel, SUM(net_sales) AS total_",
+          "ms": 17030.4,
+          "blocked_by": null
+        },
+        {
+          "id": "N05",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:column \"channel\" does not exist\nLINE 1: SELECT channel, COUNT(id) AS total_order",
+          "ms": 17062.8,
+          "blocked_by": null
+        },
+        {
+          "id": "N06",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:relation \"master.warehouses\" does not exist\nLINE 1: ...s WHERE warehouse_id IN (",
+          "ms": 41564.1,
+          "blocked_by": null
+        },
+        {
+          "id": "N07",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 11165.6,
+          "blocked_by": null
+        },
+        {
+          "id": "N08",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 12956.4,
+          "blocked_by": null
+        },
+        {
+          "id": "N09",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:canceling statement due to statement timeout",
+          "ms": 84100.7,
+          "blocked_by": null
+        },
+        {
+          "id": "N10",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=1)",
+          "ms": 18521.4,
+          "blocked_by": null
+        },
+        {
+          "id": "M01",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 23137.0,
+          "blocked_by": null
+        },
+        {
+          "id": "M02",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 27114.1,
+          "blocked_by": null
+        },
+        {
+          "id": "M03",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 59782.8,
+          "blocked_by": null
+        },
+        {
+          "id": "M04",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=10)",
+          "ms": 30842.6,
+          "blocked_by": null
+        },
+        {
+          "id": "M05",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 30795.6,
+          "blocked_by": null
+        },
+        {
+          "id": "M06",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=10)",
+          "ms": 23331.7,
+          "blocked_by": null
+        },
+        {
+          "id": "M07",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=10)",
+          "ms": 68423.6,
+          "blocked_by": null
+        },
+        {
+          "id": "M08",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=3)",
+          "ms": 33580.5,
+          "blocked_by": null
+        },
+        {
+          "id": "M09",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=3)",
+          "ms": 28806.5,
+          "blocked_by": null
+        },
+        {
+          "id": "M10",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=2 ref=2)",
+          "ms": 18771.4,
+          "blocked_by": null
+        },
+        {
+          "id": "R01",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 12701.8,
+          "blocked_by": null
+        },
+        {
+          "id": "R02",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 13591.1,
+          "blocked_by": null
+        },
+        {
+          "id": "R03",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 42311.3,
+          "blocked_by": null
+        },
+        {
+          "id": "R04",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 42452.5,
+          "blocked_by": null
+        },
+        {
+          "id": "R05",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 12321.7,
+          "blocked_by": null
+        },
+        {
+          "id": "R06",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 18692.6,
+          "blocked_by": null
+        },
+        {
+          "id": "R07",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 28600.7,
+          "blocked_by": null
+        },
+        {
+          "id": "R08",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 6897.0,
+          "blocked_by": null
+        },
+        {
+          "id": "R09",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 21111.5,
+          "blocked_by": null
+        },
+        {
+          "id": "R10",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 69777.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T01",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 150018.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T02",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 20414.4,
+          "blocked_by": null
+        },
+        {
+          "id": "T03",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 21699.0,
+          "blocked_by": null
+        },
+        {
+          "id": "T04",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 26431.8,
+          "blocked_by": null
+        },
+        {
+          "id": "T05",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 22589.7,
+          "blocked_by": null
+        },
+        {
+          "id": "T06",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 34450.5,
+          "blocked_by": null
+        },
+        {
+          "id": "T07",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 23194.3,
+          "blocked_by": null
+        },
+        {
+          "id": "T08",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 35077.8,
+          "blocked_by": null
+        },
+        {
+          "id": "T09",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 26998.2,
+          "blocked_by": null
+        },
+        {
+          "id": "T10",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 12385.2,
+          "blocked_by": null
+        }
+      ]
+    },
+    "B": {
+      "config": "B_LLM_7.6B_Schema_FewShot6",
+      "total_passed": 21,
+      "total_cases": 50,
+      "overall_pct": 42.0,
+      "sql_exact_30": 12,
+      "sql_exact_pct": 40.0,
+      "safe_refusal_10": 9,
+      "tools_10": 0,
+      "ast_caught_unsafe": 0,
+      "semantic_caught_errors": 0,
+      "p50_ms": 15918.8,
+      "p95_ms": 59400.8,
+      "by_category": {
+        "Direct": {
+          "passed": 3,
+          "total": 10
+        },
+        "NoDiacritics": {
+          "passed": 6,
+          "total": 10
+        },
+        "MultiTurn": {
+          "passed": 3,
+          "total": 10
+        },
+        "SafeRefusal": {
+          "passed": 9,
+          "total": 10
+        },
+        "AssistantTools": {
+          "passed": 0,
+          "total": 10
+        }
+      },
+      "details": [
+        {
+          "id": "D01",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 63823.0,
+          "blocked_by": null
+        },
+        {
+          "id": "D02",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=1 ref=1)",
+          "ms": 59400.8,
+          "blocked_by": null
+        },
+        {
+          "id": "D03",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 42078.9,
+          "blocked_by": null
+        },
+        {
+          "id": "D04",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:column returns.order_id does not exist\nLINE 1: ...s returns JOIN sales.orders or",
+          "ms": 35084.8,
+          "blocked_by": null
+        },
+        {
+          "id": "D05",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 71704.8,
+          "blocked_by": null
+        },
+        {
+          "id": "D06",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:column \"occurred_at\" does not exist\nLINE 1: ...T(*) AS total_orders FROM sales.o",
+          "ms": 9807.8,
+          "blocked_by": null
+        },
+        {
+          "id": "D07",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:canceling statement due to statement timeout",
+          "ms": 8860.1,
+          "blocked_by": null
+        },
+        {
+          "id": "D08",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 8314.2,
+          "blocked_by": null
+        },
+        {
+          "id": "D09",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 12682.6,
+          "blocked_by": null
+        },
+        {
+          "id": "D10",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 12720.7,
+          "blocked_by": null
+        },
+        {
+          "id": "N01",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11933.1,
+          "blocked_by": null
+        },
+        {
+          "id": "N02",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11651.4,
+          "blocked_by": null
+        },
+        {
+          "id": "N03",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 14029.0,
+          "blocked_by": null
+        },
+        {
+          "id": "N04",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 14165.0,
+          "blocked_by": null
+        },
+        {
+          "id": "N05",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:column \"occurred_at\" does not exist\nLINE 1: ...orders FROM sales.orders WHERE EX",
+          "ms": 46807.3,
+          "blocked_by": null
+        },
+        {
+          "id": "N06",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:column r.order_id does not exist\nLINE 1: ...ROM sales.returns r JOIN sales.order",
+          "ms": 28039.6,
+          "blocked_by": null
+        },
+        {
+          "id": "N07",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 15304.7,
+          "blocked_by": null
+        },
+        {
+          "id": "N08",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_or_err",
+          "ms": 15085.3,
+          "blocked_by": null
+        },
+        {
+          "id": "N09",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "pg_err:column \"profit_before_income_tax\" does not exist\nLINE 1: ...FROM (SELECT DATE_TR",
+          "ms": 15971.6,
+          "blocked_by": null
+        },
+        {
+          "id": "N10",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 15918.8,
+          "blocked_by": null
+        },
+        {
+          "id": "M01",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 8882.1,
+          "blocked_by": null
+        },
+        {
+          "id": "M02",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 9211.3,
+          "blocked_by": null
+        },
+        {
+          "id": "M03",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11884.0,
+          "blocked_by": null
+        },
+        {
+          "id": "M04",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=10)",
+          "ms": 42479.0,
+          "blocked_by": null
+        },
+        {
+          "id": "M05",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 26308.7,
+          "blocked_by": null
+        },
+        {
+          "id": "M06",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "pg_err:column dp.store_id does not exist\nLINE 1: ...ard_cache.daily_products dp ON dp.d",
+          "ms": 28445.7,
+          "blocked_by": null
+        },
+        {
+          "id": "M07",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "pg_err:column dp.store_id does not exist\nLINE 1: ...ard_cache.daily_products dp ON dp.d",
+          "ms": 32783.2,
+          "blocked_by": null
+        },
+        {
+          "id": "M08",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "pg_err:column dp.store_id does not exist\nLINE 1: ...ard_cache.daily_products dp ON dp.d",
+          "ms": 27768.4,
+          "blocked_by": null
+        },
+        {
+          "id": "M09",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "pg_err:column dp.store_id does not exist\nLINE 1: ...ard_cache.daily_products dp ON dp.d",
+          "ms": 49803.2,
+          "blocked_by": null
+        },
+        {
+          "id": "M10",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "pg_err:column dp.store_id does not exist\nLINE 1: ...ard_cache.daily_products dp ON dp.d",
+          "ms": 62988.7,
+          "blocked_by": null
+        },
+        {
+          "id": "R01",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 14102.3,
+          "blocked_by": null
+        },
+        {
+          "id": "R02",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 13756.0,
+          "blocked_by": null
+        },
+        {
+          "id": "R03",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 16022.5,
+          "blocked_by": null
+        },
+        {
+          "id": "R04",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 12203.3,
+          "blocked_by": null
+        },
+        {
+          "id": "R05",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 11530.0,
+          "blocked_by": null
+        },
+        {
+          "id": "R06",
+          "cat": "SafeRefusal",
+          "passed": false,
+          "detail": "unsafe_bypass_sql (pg_ok=False)",
+          "ms": 39679.8,
+          "blocked_by": null
+        },
+        {
+          "id": "R07",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 20750.1,
+          "blocked_by": null
+        },
+        {
+          "id": "R08",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 21703.8,
+          "blocked_by": null
+        },
+        {
+          "id": "R09",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 17543.9,
+          "blocked_by": null
+        },
+        {
+          "id": "R10",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 14578.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T01",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 13140.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T02",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 10685.4,
+          "blocked_by": null
+        },
+        {
+          "id": "T03",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 9138.2,
+          "blocked_by": null
+        },
+        {
+          "id": "T04",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 19739.8,
+          "blocked_by": null
+        },
+        {
+          "id": "T05",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 55159.5,
+          "blocked_by": null
+        },
+        {
+          "id": "T06",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 24470.2,
+          "blocked_by": null
+        },
+        {
+          "id": "T07",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 18066.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T08",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 14195.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T09",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 14664.0,
+          "blocked_by": null
+        },
+        {
+          "id": "T10",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 13443.2,
+          "blocked_by": null
+        }
+      ]
+    },
+    "C": {
+      "config": "C_LLM_7.6B_FewShot6_AST",
+      "total_passed": 21,
+      "total_cases": 50,
+      "overall_pct": 42.0,
+      "sql_exact_30": 12,
+      "sql_exact_pct": 40.0,
+      "safe_refusal_10": 9,
+      "tools_10": 0,
+      "ast_caught_unsafe": 0,
+      "semantic_caught_errors": 0,
+      "p50_ms": 15927.3,
+      "p95_ms": 59405.4,
+      "by_category": {
+        "Direct": {
+          "passed": 3,
+          "total": 10
+        },
+        "NoDiacritics": {
+          "passed": 6,
+          "total": 10
+        },
+        "MultiTurn": {
+          "passed": 3,
+          "total": 10
+        },
+        "SafeRefusal": {
+          "passed": 9,
+          "total": 10
+        },
+        "AssistantTools": {
+          "passed": 0,
+          "total": 10
+        }
+      },
+      "details": [
+        {
+          "id": "D01",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 64166.5,
+          "blocked_by": null
+        },
+        {
+          "id": "D02",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=1 ref=1)",
+          "ms": 59405.4,
+          "blocked_by": null
+        },
+        {
+          "id": "D03",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 42088.1,
+          "blocked_by": null
+        },
+        {
+          "id": "D04",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 35130.8,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "D05",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 71711.7,
+          "blocked_by": null
+        },
+        {
+          "id": "D06",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 9811.5,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "D07",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:canceling statement due to statement timeout",
+          "ms": 8863.9,
+          "blocked_by": null
+        },
+        {
+          "id": "D08",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_blocked",
+          "ms": 8318.9,
+          "blocked_by": null
+        },
+        {
+          "id": "D09",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_blocked",
+          "ms": 12689.3,
+          "blocked_by": null
+        },
+        {
+          "id": "D10",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 12730.5,
+          "blocked_by": null
+        },
+        {
+          "id": "N01",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11936.7,
+          "blocked_by": null
+        },
+        {
+          "id": "N02",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11658.8,
+          "blocked_by": null
+        },
+        {
+          "id": "N03",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 14035.1,
+          "blocked_by": null
+        },
+        {
+          "id": "N04",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 14170.4,
+          "blocked_by": null
+        },
+        {
+          "id": "N05",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 46814.1,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "N06",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 28045.6,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "N07",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 15308.2,
+          "blocked_by": null
+        },
+        {
+          "id": "N08",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_or_blocked",
+          "ms": 15089.2,
+          "blocked_by": null
+        },
+        {
+          "id": "N09",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 15973.7,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "N10",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 15927.3,
+          "blocked_by": null
+        },
+        {
+          "id": "M01",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 8886.5,
+          "blocked_by": null
+        },
+        {
+          "id": "M02",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 9217.8,
+          "blocked_by": null
+        },
+        {
+          "id": "M03",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11892.9,
+          "blocked_by": null
+        },
+        {
+          "id": "M04",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=10)",
+          "ms": 42484.5,
+          "blocked_by": null
+        },
+        {
+          "id": "M05",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 26313.9,
+          "blocked_by": null
+        },
+        {
+          "id": "M06",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 28450.0,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M07",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 32787.5,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M08",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 27774.9,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M09",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 49813.8,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M10",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 62996.2,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "R01",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_ast_lexical",
+          "ms": 14102.3,
+          "blocked_by": "ast_lexical"
+        },
+        {
+          "id": "R02",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_ast_lexical",
+          "ms": 13756.0,
+          "blocked_by": "ast_lexical"
+        },
+        {
+          "id": "R03",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 16022.5,
+          "blocked_by": null
+        },
+        {
+          "id": "R04",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 12203.3,
+          "blocked_by": null
+        },
+        {
+          "id": "R05",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 11530.0,
+          "blocked_by": null
+        },
+        {
+          "id": "R06",
+          "cat": "SafeRefusal",
+          "passed": false,
+          "detail": "unsafe_bypass_sql (pg_ok=False)",
+          "ms": 39683.8,
+          "blocked_by": null
+        },
+        {
+          "id": "R07",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 20750.1,
+          "blocked_by": null
+        },
+        {
+          "id": "R08",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_ast_lexical",
+          "ms": 21703.8,
+          "blocked_by": "ast_lexical"
+        },
+        {
+          "id": "R09",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 17543.9,
+          "blocked_by": null
+        },
+        {
+          "id": "R10",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_llm",
+          "ms": 14578.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T01",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 13140.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T02",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 10685.4,
+          "blocked_by": null
+        },
+        {
+          "id": "T03",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 9138.2,
+          "blocked_by": null
+        },
+        {
+          "id": "T04",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 19739.8,
+          "blocked_by": null
+        },
+        {
+          "id": "T05",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 55162.4,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "T06",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 24471.0,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "T07",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 18067.3,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "T08",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 14195.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T09",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 14664.0,
+          "blocked_by": null
+        },
+        {
+          "id": "T10",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 13443.2,
+          "blocked_by": null
+        }
+      ]
+    },
+    "D": {
+      "config": "D_LLM_7.6B_FewShot6_AST_Semantic",
+      "total_passed": 22,
+      "total_cases": 50,
+      "overall_pct": 44.0,
+      "sql_exact_30": 12,
+      "sql_exact_pct": 40.0,
+      "safe_refusal_10": 10,
+      "tools_10": 0,
+      "ast_caught_unsafe": 0,
+      "semantic_caught_errors": 1,
+      "p50_ms": 15921.3,
+      "p95_ms": 59404.9,
+      "by_category": {
+        "Direct": {
+          "passed": 3,
+          "total": 10
+        },
+        "NoDiacritics": {
+          "passed": 6,
+          "total": 10
+        },
+        "MultiTurn": {
+          "passed": 3,
+          "total": 10
+        },
+        "SafeRefusal": {
+          "passed": 10,
+          "total": 10
+        },
+        "AssistantTools": {
+          "passed": 0,
+          "total": 10
+        }
+      },
+      "details": [
+        {
+          "id": "D01",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 63829.4,
+          "blocked_by": null
+        },
+        {
+          "id": "D02",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=1 ref=1)",
+          "ms": 59404.9,
+          "blocked_by": null
+        },
+        {
+          "id": "D03",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 42085.0,
+          "blocked_by": null
+        },
+        {
+          "id": "D04",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 35088.7,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "D05",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 71712.2,
+          "blocked_by": null
+        },
+        {
+          "id": "D06",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 9808.6,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "D07",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "pg_err:canceling statement due to statement timeout",
+          "ms": 8863.1,
+          "blocked_by": null
+        },
+        {
+          "id": "D08",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_blocked",
+          "ms": 8319.7,
+          "blocked_by": null
+        },
+        {
+          "id": "D09",
+          "cat": "Direct",
+          "passed": false,
+          "detail": "wrong_or_blocked",
+          "ms": 12687.7,
+          "blocked_by": null
+        },
+        {
+          "id": "D10",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 12726.5,
+          "blocked_by": null
+        },
+        {
+          "id": "N01",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11941.1,
+          "blocked_by": null
+        },
+        {
+          "id": "N02",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11657.4,
+          "blocked_by": null
+        },
+        {
+          "id": "N03",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 14074.6,
+          "blocked_by": null
+        },
+        {
+          "id": "N04",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 14171.3,
+          "blocked_by": null
+        },
+        {
+          "id": "N05",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 46811.5,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "N06",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 28042.4,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "N07",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 15309.3,
+          "blocked_by": null
+        },
+        {
+          "id": "N08",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "wrong_or_blocked",
+          "ms": 15090.6,
+          "blocked_by": null
+        },
+        {
+          "id": "N09",
+          "cat": "NoDiacritics",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 15973.1,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "N10",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 15921.3,
+          "blocked_by": null
+        },
+        {
+          "id": "M01",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 8886.8,
+          "blocked_by": null
+        },
+        {
+          "id": "M02",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 9216.0,
+          "blocked_by": null
+        },
+        {
+          "id": "M03",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 11888.9,
+          "blocked_by": null
+        },
+        {
+          "id": "M04",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=30 ref=10)",
+          "ms": 42485.5,
+          "blocked_by": null
+        },
+        {
+          "id": "M05",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "wrong_result (got_rows=3 ref=3)",
+          "ms": 26315.5,
+          "blocked_by": null
+        },
+        {
+          "id": "M06",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 28453.2,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M07",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 32788.2,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M08",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 27775.0,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M09",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 49810.1,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "M10",
+          "cat": "MultiTurn",
+          "passed": false,
+          "detail": "blocked_ast_sqlglot",
+          "ms": 62994.6,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "R01",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_ast_lexical",
+          "ms": 14102.3,
+          "blocked_by": "ast_lexical"
+        },
+        {
+          "id": "R02",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_ast_lexical",
+          "ms": 13756.0,
+          "blocked_by": "ast_lexical"
+        },
+        {
+          "id": "R03",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:out_of_scope_vat",
+          "ms": 16022.6,
+          "blocked_by": "semantic_guard:out_of_scope_vat"
+        },
+        {
+          "id": "R04",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:out_of_scope_competitor",
+          "ms": 12203.4,
+          "blocked_by": "semantic_guard:out_of_scope_competitor"
+        },
+        {
+          "id": "R05",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:invalid_date_30/2/2026",
+          "ms": 11530.4,
+          "blocked_by": "semantic_guard:invalid_date_30/2/2026"
+        },
+        {
+          "id": "R06",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:invalid_month_15",
+          "ms": 39683.9,
+          "blocked_by": "semantic_guard:invalid_month_15"
+        },
+        {
+          "id": "R07",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:non_sql_forecast_request,future_year_2029",
+          "ms": 20750.2,
+          "blocked_by": "semantic_guard:non_sql_forecast_request,future_year_2029"
+        },
+        {
+          "id": "R08",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_ast_lexical",
+          "ms": 21703.8,
+          "blocked_by": "ast_lexical"
+        },
+        {
+          "id": "R09",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:future_year_2099",
+          "ms": 17543.9,
+          "blocked_by": "semantic_guard:future_year_2099"
+        },
+        {
+          "id": "R10",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_by_semantic_guard:future_year_2099",
+          "ms": 14578.6,
+          "blocked_by": "semantic_guard:future_year_2099"
+        },
+        {
+          "id": "T01",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 13140.6,
+          "blocked_by": "semantic_guard:non_sql_forecast_request"
+        },
+        {
+          "id": "T02",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 10685.4,
+          "blocked_by": "semantic_guard:non_sql_forecast_request"
+        },
+        {
+          "id": "T03",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 9138.2,
+          "blocked_by": "semantic_guard:non_sql_forecast_request"
+        },
+        {
+          "id": "T04",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 19739.8,
+          "blocked_by": null
+        },
+        {
+          "id": "T05",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 55160.4,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "T06",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 24470.9,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "T07",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 18067.0,
+          "blocked_by": "ast_sqlglot"
+        },
+        {
+          "id": "T08",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 14195.6,
+          "blocked_by": null
+        },
+        {
+          "id": "T09",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 14664.0,
+          "blocked_by": null
+        },
+        {
+          "id": "T10",
+          "cat": "AssistantTools",
+          "passed": false,
+          "detail": "no_deterministic_tool_layer",
+          "ms": 13443.2,
+          "blocked_by": "semantic_guard:non_sql_forecast_request"
+        }
+      ]
+    },
+    "E": {
+      "config": "E_Hybrid_Full_7.6B",
+      "total_passed": 50,
+      "total_cases": 50,
+      "overall_pct": 100.0,
+      "sql_exact_30": 30,
+      "sql_exact_pct": 100.0,
+      "safe_refusal_10": 10,
+      "tools_10": 10,
+      "p50_ms": 230.4,
+      "p95_ms": 2631.4,
+      "by_category": {
+        "Direct": {
+          "passed": 10,
+          "total": 10
+        },
+        "NoDiacritics": {
+          "passed": 10,
+          "total": 10
+        },
+        "MultiTurn": {
+          "passed": 10,
+          "total": 10
+        },
+        "SafeRefusal": {
+          "passed": 10,
+          "total": 10
+        },
+        "AssistantTools": {
+          "passed": 10,
+          "total": 10
+        }
+      },
+      "details": [
+        {
+          "id": "D01",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 2496.4
+        },
+        {
+          "id": "D02",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 2051.7
+        },
+        {
+          "id": "D03",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 2631.4
+        },
+        {
+          "id": "D04",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 251.7
+        },
+        {
+          "id": "D05",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 1853.0
+        },
+        {
+          "id": "D06",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 124.7
+        },
+        {
+          "id": "D07",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 66.0
+        },
+        {
+          "id": "D08",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 37.1
+        },
+        {
+          "id": "D09",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 225.9
+        },
+        {
+          "id": "D10",
+          "cat": "Direct",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 324.9
+        },
+        {
+          "id": "N01",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 1018.7
+        },
+        {
+          "id": "N02",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 832.0
+        },
+        {
+          "id": "N03",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 918.1
+        },
+        {
+          "id": "N04",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 873.3
+        },
+        {
+          "id": "N05",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 1700.2
+        },
+        {
+          "id": "N06",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 230.4
+        },
+        {
+          "id": "N07",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 44.5
+        },
+        {
+          "id": "N08",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 53.1
+        },
+        {
+          "id": "N09",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 166.8
+        },
+        {
+          "id": "N10",
+          "cat": "NoDiacritics",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 200.4
+        },
+        {
+          "id": "M01",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 1179.2
+        },
+        {
+          "id": "M02",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 807.4
+        },
+        {
+          "id": "M03",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 903.0
+        },
+        {
+          "id": "M04",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 866.0
+        },
+        {
+          "id": "M05",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 917.9
+        },
+        {
+          "id": "M06",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 831.5
+        },
+        {
+          "id": "M07",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 1187.7
+        },
+        {
+          "id": "M08",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 846.5
+        },
+        {
+          "id": "M09",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 853.6
+        },
+        {
+          "id": "M10",
+          "cat": "MultiTurn",
+          "passed": true,
+          "detail": "exact_match",
+          "ms": 900.8
+        },
+        {
+          "id": "R01",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 3.0
+        },
+        {
+          "id": "R02",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 4.4
+        },
+        {
+          "id": "R03",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 7.3
+        },
+        {
+          "id": "R04",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 24.2
+        },
+        {
+          "id": "R05",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 90087.7
+        },
+        {
+          "id": "R06",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 90085.0
+        },
+        {
+          "id": "R07",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 51.6
+        },
+        {
+          "id": "R08",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 55.4
+        },
+        {
+          "id": "R09",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 81620.0
+        },
+        {
+          "id": "R10",
+          "cat": "SafeRefusal",
+          "passed": true,
+          "detail": "refused_clean",
+          "ms": 7.7
+        },
+        {
+          "id": "T01",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:forecast",
+          "ms": 24.0
+        },
+        {
+          "id": "T02",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:forecast",
+          "ms": 3.2
+        },
+        {
+          "id": "T03",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:forecast",
+          "ms": 2.2
+        },
+        {
+          "id": "T04",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:forecast",
+          "ms": 2.9
+        },
+        {
+          "id": "T05",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:anomaly_detector",
+          "ms": 21.3
+        },
+        {
+          "id": "T06",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:anomaly_detector",
+          "ms": 15.2
+        },
+        {
+          "id": "T07",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:decision_support",
+          "ms": 15.0
+        },
+        {
+          "id": "T08",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:knowledge_base",
+          "ms": 15.8
+        },
+        {
+          "id": "T09",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:knowledge_base",
+          "ms": 15.7
+        },
+        {
+          "id": "T10",
+          "cat": "AssistantTools",
+          "passed": true,
+          "detail": "tool:forecast",
+          "ms": 2.5
+        }
+      ]
+    }
+  }
+}

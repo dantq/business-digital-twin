@@ -43,7 +43,7 @@ CORE_SNAPSHOT_KEYS=(
 )
 
 def _enrich_business_snapshot(data):
-    """Compute forecast, customer BG/NBD CLV, expiry rescue, supplier PO, CCC, and MLOps SLA."""
+    """Compute forecast, LightGBM-CLV, expiry rescue, supplier PO, CCC, and MLOps SLA."""
     data.setdefault('combos', [])
     data.setdefault('store_pnl', [])
     data.setdefault('shrinkage', [])
@@ -128,16 +128,17 @@ def restore_snapshot():
         data['ai_mode']='Ollama: '+os.environ['RETAIL_AI_MODEL'] if os.getenv('RETAIL_AI_MODEL') else 'Chatbot SQL theo mẫu (chưa cấu hình LLM)'
         # Recompute metrics & executive enrichments under current code and holdout cutoff.
         _enrich_business_snapshot(data)
-        CACHE['data']=data
-        CACHE['source_as_of']=data['as_of']
-        CACHE['last_refresh_at']=data['generated_at']
         duration=data.get('refresh_duration_seconds')
         if duration is None:
             try:
                 duration=max(0.0,(datetime.fromtimestamp(SNAPSHOT_FILE.stat().st_mtime)-datetime.fromisoformat(data['generated_at'])).total_seconds())
             except (OSError,ValueError,TypeError):
                 duration=None
-        CACHE['last_refresh_seconds']=duration
+        with LOCK:
+            CACHE['data']=data
+            CACHE['source_as_of']=data['as_of']
+            CACHE['last_refresh_at']=data['generated_at']
+            CACHE['last_refresh_seconds']=duration
     except (OSError,ValueError,TypeError):
         logging.info('No usable saved dashboard snapshot')
 
@@ -217,6 +218,7 @@ def _read_snapshot_query(key,query,snapshot_id,role_name='retail_dashboard_reade
                 conn.execute(psql.SQL('SET TRANSACTION SNAPSHOT {}').format(psql.Literal(snapshot_id)))
                 conn.execute(psql.SQL('SET LOCAL ROLE {}').format(psql.Identifier(role_name)))
                 conn.execute("SET LOCAL statement_timeout='90s'")
+                conn.execute("SET LOCAL work_mem='64MB'")
                 conn.execute("SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh'")
                 cur=conn.execute(query)
                 rows=[dict(zip([c.name for c in cur.description],row)) for row in cur.fetchall()]
@@ -585,10 +587,10 @@ def _route_tool_with_session(question, data=None, session_id=None):
 
 
 def answer(question,data=None,session_id=None):
-    tool_answer=_route_tool_with_session(question,data,session_id=session_id)
-    if tool_answer is not None:return tool_answer
     from .sql_chat import record_clarification_turn, sql_answer
     try:
+        tool_answer=_route_tool_with_session(question,data,session_id=session_id)
+        if tool_answer is not None:return tool_answer
         return sql_answer(question,session_id=session_id) if session_id else sql_answer(question)
     except ValueError as exc:
         message=str(exc)
@@ -608,10 +610,10 @@ def answer(question,data=None,session_id=None):
                 suggestions=proactive['suggestions'],guidance=proactive['guidance'])
 
 def prepare_answer(question,data=None,session_id=None):
-    tool_answer=_route_tool_with_session(question,data,session_id=session_id)
-    if tool_answer is not None:return tool_answer
     from .sql_chat import prepare_sql_plan, record_clarification_turn
     try:
+        tool_answer=_route_tool_with_session(question,data,session_id=session_id)
+        if tool_answer is not None:return tool_answer
         return prepare_sql_plan(question,session_id=session_id)
     except ValueError as exc:
         message=str(exc)
@@ -680,7 +682,21 @@ def sales_breakdown(date_from, date_to):
     if start>end:
         raise ValueError('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
     with LOCK:
-        snapshot_as_of=(CACHE.get('data') or {}).get('as_of') or ''
+        snap=CACHE.get('data') or {}
+        snapshot_as_of=snap.get('as_of') or ''
+        full_start=str(snap.get('start_date') or '')[:10]
+        full_end=str(snap.get('as_of') or '')[:10]
+    if snap and full_start and full_end and str(start)==full_start and str(end)==full_end:
+        return dict(
+            date_from=str(start),date_to=str(end),as_of=snap.get('as_of'),
+            read_model=snap.get('read_model','incremental_rollups'),
+            stores=list(snap.get('stores') or []),
+            channels=list(snap.get('channels') or []),
+            products=list(snap.get('products') or []),
+            store_pnl=list(snap.get('store_pnl') or []),
+            store_pnl_error=False,
+            cache_hit=True,
+        )
     cache_key=f'{snapshot_as_of}|{start}|{end}'
     cached=BREAKDOWN_CACHE.get(cache_key)
     if cached is not None:
@@ -747,11 +763,12 @@ def sales_breakdown(date_from, date_to):
                     cur=c2.execute('''WITH rev AS (
                         SELECT d.store_id,SUM(d.net_sales) AS net_sales,SUM(d.cogs) AS cogs
                         FROM dashboard_cache.daily_retail d WHERE d.day >= %s AND d.day <= %s GROUP BY d.store_id),
-                        opex AS (SELECT fe.store_id,SUM(fe.amount) AS opex FROM finance.expenses fe JOIN simulation.events e ON e.id=fe.id WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day') GROUP BY fe.store_id),
+                        ev AS MATERIALIZED (SELECT id FROM simulation.events WHERE occurred_at >= %s::date AND occurred_at < (%s::date + INTERVAL '1 day')),
+                        opex AS (SELECT fe.store_id,SUM(fe.amount) AS opex FROM finance.expenses fe JOIN ev ON ev.id=fe.id GROUP BY fe.store_id),
                         depr AS (SELECT a.store_id,SUM(dp.amount) AS depr FROM accounting.depreciation dp JOIN accounting.assets a ON a.id=dp.asset_id WHERE dp.period >= %s AND dp.period <= %s GROUP BY a.store_id),
-                        fees AS (SELECT o.store_id,SUM(st.fee) AS fees FROM finance.settlements st JOIN finance.receipts rc ON rc.id=st.receipt_id JOIN sales.invoices i ON i.id=rc.invoice_id JOIN sales.orders o ON o.id=i.order_id JOIN simulation.events e ON e.id=st.settled_by WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day') GROUP BY o.store_id),
-                        bd AS (SELECT o.store_id,SUM(w.amount) AS bad_debt FROM finance.writeoffs w JOIN sales.invoices i ON i.id=w.invoice_id JOIN sales.orders o ON o.id=i.order_id JOIN simulation.events e ON e.id=w.id WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day') GROUP BY o.store_id),
-                        adj AS (SELECT a.warehouse_id AS store_id,SUM(ABS(a.value)) AS shrink_loss FROM inventory.adjustments a JOIN simulation.events e ON e.id=a.id WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day') GROUP BY a.warehouse_id)
+                        fees AS (SELECT o.store_id,SUM(st.fee) AS fees FROM finance.settlements st JOIN ev ON ev.id=st.settled_by JOIN finance.receipts rc ON rc.id=st.receipt_id JOIN sales.invoices i ON i.id=rc.invoice_id JOIN sales.orders o ON o.id=i.order_id GROUP BY o.store_id),
+                        bd AS (SELECT o.store_id,SUM(w.amount) AS bad_debt FROM finance.writeoffs w JOIN ev ON ev.id=w.id JOIN sales.invoices i ON i.id=w.invoice_id JOIN sales.orders o ON o.id=i.order_id GROUP BY o.store_id),
+                        adj AS (SELECT a.warehouse_id AS store_id,SUM(ABS(a.value)) AS shrink_loss FROM inventory.adjustments a JOIN ev ON ev.id=a.id GROUP BY a.warehouse_id)
                         SELECT s.name AS store,COALESCE(r.net_sales,0) AS net_sales,COALESCE(r.cogs,0) AS cogs,
                             COALESCE(r.net_sales,0)-COALESCE(r.cogs,0) AS gross_profit,
                             COALESCE(op.opex,0) AS opex,COALESCE(dp.depr,0) AS depreciation,
@@ -763,7 +780,7 @@ def sales_breakdown(date_from, date_to):
                             ROUND(((COALESCE(r.net_sales,0)-COALESCE(r.cogs,0))-(COALESCE(op.opex,0)+COALESCE(dp.depr,0)+COALESCE(f.fees,0)+COALESCE(b.bad_debt,0)+COALESCE(j.shrink_loss,0)))*100.0/NULLIF(r.net_sales,0),2) AS net_margin_pct
                         FROM master.stores s LEFT JOIN rev r ON r.store_id=s.id LEFT JOIN opex op ON op.store_id=s.id LEFT JOIN depr dp ON dp.store_id=s.id
                         LEFT JOIN fees f ON f.store_id=s.id LEFT JOIN bd b ON b.store_id=s.id LEFT JOIN adj j ON j.store_id=s.id
-                        ORDER BY profit_before_income_tax DESC''',(start,end,start,end,start,end,start,end,start,end,start,end))
+                        ORDER BY profit_before_income_tax DESC''',(start,end,start,end,start,end))
                     cols=[c.name for c in cur.description]
                     store_pnl=enrich_store_pnl_ebitda([dict(zip(cols,row)) for row in cur.fetchall()])
             except psycopg.Error:
@@ -846,7 +863,7 @@ class Handler(BaseHTTPRequestHandler):
             },200 if data and not error else 503);return
         if path=='/api/sessions':
             self.send_json(
-                {'error':'Không cho phép liệt kê chéo danh sách phiên hội thoại để bảo vệ dữ liệu cá nhân (Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP).'},
+                {'error':'Không cho phép liệt kê chéo danh sách phiên hội thoại để bảo vệ cô lập phiên cục bộ.'},
                 403,
             );return
         if path.startswith('/api/sessions/'):
@@ -947,10 +964,82 @@ class Handler(BaseHTTPRequestHandler):
                     logging.debug('Client disconnected while receiving pre-encoded /api/data')
                 return
             self.send_json(result);return
-        if path in ('/','/chat','/app.js','/style.css','/query-chart.js'):
-            filename={'/':'index.html','/chat':'chat.html','/app.js':'app.js','/style.css':'style.css','/query-chart.js':'query-chart.js'}[path]
+        if path=='/favicon.ico':
+            self.send_response(204);self._send_security_headers(is_html=False);self.send_header('Content-Length','0');self.end_headers();return
+        if path=='/api/vn-text2sql/health':
+            from .vn_text2sql_bridge import get_service
+            try:
+                self.send_json(get_service().health())
+            except Exception:
+                logging.exception('Unable to query VN-Text2SQL health')
+                self.send_json({'error':'Không kiểm tra được trạng thái VN-Text2SQL.'},503)
+            return
+        if path=='/api/vn-text2sql/schema':
+            from .vn_text2sql_bridge import get_service
+            try:
+                self.send_json(get_service().schema())
+            except Exception:
+                logging.exception('Unable to read VN-Text2SQL schema')
+                self.send_json({'error':'Không tải được lược đồ VN-Text2SQL.'},500)
+            return
+        if path=='/api/vn-text2sql/schema/join-path':
+            from .vn_text2sql_bridge import get_service
+            qs=parse_qs(parsed.query)
+            src=(qs.get('src') or [''])[0].strip()
+            dst=(qs.get('dst') or [''])[0].strip()
+            if not src or not dst:
+                self.send_json({'error':'Thiếu tham số src hoặc dst.'},400);return
+            try:
+                self.send_json(get_service().join_path(src,dst))
+            except LookupError as exc:
+                self.send_json({'error':str(exc)},404)
+            except Exception:
+                logging.exception('Unable to compute VN-Text2SQL join path')
+                self.send_json({'error':'Không tìm được đường nối FK.'},500)
+            return
+        if path=='/api/vn-text2sql/history':
+            from .vn_text2sql_bridge import get_service
+            qs=parse_qs(parsed.query)
+            raw_lim=(qs.get('limit') or ['40'])[0]
+            try:
+                lim=max(1,min(200,int(raw_lim)))
+                self.send_json(get_service().history(limit=lim))
+            except ValueError:
+                self.send_json({'error':'Tham số limit không hợp lệ.'},400)
+            except Exception:
+                logging.exception('Unable to read VN-Text2SQL query history')
+                self.send_json({'error':'Không tải được lịch sử truy vấn VN-Text2SQL.'},500)
+            return
+        if path=='/api/vn-text2sql/eval/summary':
+            from .vn_text2sql_bridge import get_service
+            try:
+                self.send_json(get_service().eval_summary())
+            except Exception:
+                logging.exception('Unable to read VN-Text2SQL evaluation summary')
+                self.send_json({'error':'Không tải được báo cáo đánh giá VN-Text2SQL.'},500)
+            return
+        if path in ('/text2sql','/text2sql/'):
+            from .vn_text2sql_bridge import render_studio_html
+            try:
+                content=render_studio_html()
+                self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self._send_security_headers(is_html=True);self.send_header('Content-Length',str(len(content)));self.end_headers();self.wfile.write(content)
+            except FileNotFoundError:
+                self.send_json({'error':'Không tìm thấy giao diện VN-Text2SQL.'},404)
+            return
+        if path.startswith('/text2sql/static/'):
+            from .vn_text2sql_bridge import read_studio_asset
+            asset_name=path.rsplit('/',1)[-1]
+            asset=read_studio_asset(asset_name)
+            if asset is None:
+                self.send_json({'error':'Not found'},404);return
+            content,ctype=asset
+            self.send_response(200);self.send_header('Content-Type',ctype);self.send_header('Cache-Control','no-store');self._send_security_headers(is_html=False);self.send_header('Content-Length',str(len(content)));self.end_headers();self.wfile.write(content);return
+        if path=='/chat.html':
+            self.send_response(302);self.send_header('Location','/chat');self._send_security_headers(is_html=False);self.send_header('Content-Length','0');self.end_headers();return
+        if path in ('/','/chat','/app.js','/style.css','/query-chart.js','/unified-text2sql.js','/unified-text2sql.css'):
+            filename={'/':'index.html','/chat':'chat.html','/app.js':'app.js','/style.css':'style.css','/query-chart.js':'query-chart.js','/unified-text2sql.js':'unified-text2sql.js','/unified-text2sql.css':'unified-text2sql.css'}[path]
             content=(ROOT/'src/retail_app/static'/filename).read_bytes()
-            self.send_response(200);self.send_header('Content-Type',{'/':'text/html; charset=utf-8','/chat':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/query-chart.js':'text/javascript; charset=utf-8','/style.css':'text/css; charset=utf-8'}[path]);self.send_header('Cache-Control','no-store');self._send_security_headers(is_html=path in ('/','/chat'));self.send_header('Content-Length',str(len(content)));self.end_headers();self.wfile.write(content);return
+            self.send_response(200);self.send_header('Content-Type',{'/':'text/html; charset=utf-8','/chat':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/query-chart.js':'text/javascript; charset=utf-8','/unified-text2sql.js':'text/javascript; charset=utf-8','/style.css':'text/css; charset=utf-8','/unified-text2sql.css':'text/css; charset=utf-8'}[path]);self.send_header('Cache-Control','no-store');self._send_security_headers(is_html=path in ('/','/chat'));self.send_header('Content-Length',str(len(content)));self.end_headers();self.wfile.write(content);return
         self.send_json({'error':'Not found'},404)
     def do_OPTIONS(self):
         self.send_response(204);self.send_header('Content-Length','0');self.end_headers()
@@ -976,8 +1065,11 @@ class Handler(BaseHTTPRequestHandler):
         path=parsed.path
         if path.startswith('/api/sessions/'):
             session_id=path.rsplit('/',1)[-1].strip()
-            if not session_id:
+            if not session_id or not re.fullmatch(r'[A-Za-z0-9_.:-]{1,128}',session_id):
                 self.send_json({'error':'Session id không hợp lệ.'},400);return
+            header_sid=(self.headers.get('X-Session-Id') or '').strip()
+            if header_sid!=session_id:
+                self.send_json({'error':'Thiếu hoặc sai X-Session-Id để xóa phiên này.'},403);return
             from .sql_chat import clear_session
             clear_session(session_id)
             self.send_json({'ok':True});return
@@ -1028,6 +1120,38 @@ class Handler(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 logging.exception('Unable to manage decision audit ledger')
                 self.send_json({'error':'Không cập nhật được sổ kiểm toán cục bộ.'},500)
+            return
+        if self.path=='/api/decisions/simulate-execution':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                if not isinstance(payload,dict):
+                    raise ValueError('Yêu cầu mô phỏng thực thi phải là đối tượng JSON.')
+                dtype=str(payload.get('decision_type') or '').strip()
+                scope_target=str(payload.get('scope_target') or '').strip()
+                decision_uid=str(payload.get('decision_uid') or '').strip()
+                late_days=max(0,min(14,int(payload.get('late_days') or 0)))
+                run_full=bool(payload.get('run_full_checks',False))
+                snap=CACHE.get('data') or {}
+                rep=((snap.get('forecast') or {}).get('replenishment') or [])
+                if not rep:
+                    self.send_json({'error':'Chưa có bản chụp đề xuất đặt hàng trên máy chủ.'},503);return
+                from .closed_loop_sim import simulate_decision_execution
+                from .decisions import record_execution_audit
+                res=simulate_decision_execution(
+                    dtype,rep,scope_target=scope_target,late_days=late_days,
+                    run_full_checks=run_full,decision_id=decision_uid or None,
+                )
+                record_execution_audit(res,decision_uid=decision_uid)
+                self.send_json(res,200)
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except (psycopg.Error,sqlite3.Error):
+                logging.exception('Unable to run closed-loop execution simulation')
+                self.send_json({'error':'Không thực thi được mô phỏng ghi sổ trên PostgreSQL.'},500)
             return
         if self.path=='/api/feedback':
             content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
@@ -1167,6 +1291,77 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(answer(question,data,session_id=session_id) if session_id else answer(question,data))
             except (ValueError,TypeError):self.send_json({'error':'Yêu cầu câu hỏi không hợp lệ.'},400)
             return
+        if self.path=='/api/vn-text2sql/chat':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                from .vn_text2sql_bridge import handle_chat_payload
+                with LOCK:snap=CACHE['data']
+                self.send_json(handle_chat_payload(payload,snapshot_data=snap))
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except Exception:
+                logging.exception('Unable to execute VN-Text2SQL chat')
+                self.send_json({'error':'Không xử lý được câu hỏi VN-Text2SQL.'},500)
+            return
+        if self.path=='/api/vn-text2sql/prepare':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                from .vn_text2sql_bridge import handle_prepare_payload
+                with LOCK:snap=CACHE['data']
+                self.send_json(handle_prepare_payload(payload,snapshot_data=snap))
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except Exception:
+                logging.exception('Unable to prepare VN-Text2SQL plan')
+                self.send_json({'error':'Không phân tích được câu hỏi VN-Text2SQL.'},500)
+            return
+        if self.path=='/api/vn-text2sql/execute':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                from .vn_text2sql_bridge import handle_execute_payload
+                self.send_json(handle_execute_payload(payload))
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except Exception:
+                logging.exception('Unable to execute confirmed VN-Text2SQL plan')
+                self.send_json({'error':'Không thực thi được truy vấn VN-Text2SQL đã xác nhận.'},500)
+            return
+        if self.path=='/api/vn-text2sql/session/reset':
+            try:
+                raw_bytes=self.rfile.read(size) if size>0 else b'{}'
+                payload=json.loads(raw_bytes.decode('utf-8'))
+                from .vn_text2sql_bridge import handle_reset_session_payload
+                self.send_json(handle_reset_session_payload(payload))
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            return
+        if self.path=='/api/vn-text2sql/sql/run':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                from .vn_text2sql_bridge import handle_sql_run_payload
+                self.send_json(handle_sql_run_payload(payload))
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except Exception:
+                logging.exception('Unable to execute VN-Text2SQL SQL viewer query')
+                self.send_json({'error':'Không thực thi được câu lệnh SQL.'},500)
+            return
         self.send_json({'error':'Not found'},404)
 
 class HighBacklogHTTPServer(ThreadingHTTPServer):
@@ -1176,9 +1371,11 @@ class HighBacklogHTTPServer(ThreadingHTTPServer):
 def main():
     port=int(os.environ.get('RETAIL_PORT','8765'))
     logging.basicConfig(filename=ROOT/'.venv/analytics.log',level=logging.INFO)
-    restore_snapshot()
     server=HighBacklogHTTPServer(('127.0.0.1',port),Handler)
-    threading.Thread(target=auto_refresh,daemon=True).start()
+    def _boot_bg():
+        restore_snapshot()
+        auto_refresh()
+    threading.Thread(target=_boot_bg,daemon=True).start()
     print(f'Analytics: http://127.0.0.1:{port}',flush=True)
     server.serve_forever()
 

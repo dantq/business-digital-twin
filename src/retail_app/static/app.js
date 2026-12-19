@@ -194,22 +194,73 @@ function compactMoney(value,unit){
  const n=Math.abs(value);
  return n>=1e9?fmt(value/1e9)+' tỷ':n>=1e6?fmt(value/1e6)+' triệu':money(value);
 }
-function renderNav(){
- const icons=['◫','↗','♙','▦','◇','⇄','⌁','✧'];
- $('#title').textContent=tabs.find(t=>t[0]===active)[1];
- $('#nav').innerHTML=tabs.map(([id,name],i)=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} onclick="navigate('${id}')"><span class="nav-icon" aria-hidden="true">${icons[i]}</span>${name}</button>`).join('');
-}
 function renderLoading(){
  $('#stamp').textContent='Doanh thu, lợi nhuận, dòng tiền và tồn kho.';
- $('#content').innerHTML='<div class="cards">'+['Doanh thu thuần','Lợi nhuận trước thuế','Tiền sẵn dùng','Giá trị hàng tồn'].map(n=>'<div class="card"><div class="label">'+n+'</div><div class="skeleton"></div><small>Chờ dữ liệu tổng hợp</small></div>').join('')+'</div><div class="panel loading-panel"><div class="loading-symbol" aria-hidden="true"></div><h2>Đang chuẩn bị báo cáo</h2><p>Dữ liệu được tổng hợp tại cùng một mốc để các chỉ số nhất quán. Bạn có thể <a href="/chat">mở trợ lý SQL</a> để hỏi dữ liệu trong lúc chờ.</p></div>';
- if(active==='assistant')$('#content').innerHTML='<div class="panel loading-panel"><h2>Trợ lý dữ liệu tiếng Việt</h2><p>Hỏi doanh thu, đơn hàng hoặc số dư và nhận kết quả kèm SQL.</p><p><a href="/chat">Mở chatbot SQL ↗</a></p></div>';
+ $('#content').innerHTML='<div class="cards">'+['Doanh thu thuần','Lợi nhuận trước thuế','Tiền sẵn dùng','Giá trị hàng tồn'].map(n=>'<div class="card"><div class="label">'+n+'</div><div class="skeleton"></div><small>Chờ dữ liệu tổng hợp</small></div>').join('')+'</div><div class="panel loading-panel"><div class="loading-symbol" aria-hidden="true"></div><h2>Đang chuẩn bị báo cáo</h2><p>Dữ liệu được tổng hợp tại cùng một mốc để các chỉ số nhất quán. Bạn có thể chuyển sang <button type="button" class="briefing-link-btn" onclick="navigate(\'assistant\')">✧ Hỏi đáp Text-to-SQL</button> để truy vấn ngay trong lúc chờ.</p></div>';
 }
 const $=s=>document.querySelector(s),esc=x=>String(x??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>x==null?'—':new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format(x),money=x=>fmt(Math.round(x||0));
 const sum=(a,k)=>a.reduce((s,r)=>s+Number(r[k]||0),0);
-const tabs=[["overview","Tổng quan"],["sales","Phân tích bán hàng"],["customers","Khách hàng"],["inventory","Quản trị tồn kho"],["suppliers","Nhà cung cấp"],["cash","Dòng tiền"],["forecast","Dự báo & kế hoạch"],["assistant","Trợ lý dữ liệu"]];
+const T2S_ENDPOINTS={prepare:'/api/vn-text2sql/prepare',execute:'/api/vn-text2sql/execute',chat:'/api/vn-text2sql/chat'};
+const T2S_TABS=new Set(['assistant','sql_viewer','data_explorer','schema_explorer','eval_dashboard']);
+const ENG_ONLY_TABS=new Set(['sql_viewer','data_explorer','schema_explorer','eval_dashboard']);
+const HASH_TO_TAB={chat:'assistant',sql:'sql_viewer',data:'data_explorer',schema:'schema_explorer',eval:'eval_dashboard'};
+const tabs=[
+ ["assistant","Trợ lý Hỏi đáp AI"],
+ ["sql_viewer","SQL Viewer & Kiểm định"],
+ ["data_explorer","Bảng dữ liệu & Lịch sử"],
+ ["schema_explorer","Schema 68 Bảng & Từ điển"],
+ ["eval_dashboard","Dashboard Thực nghiệm"],
+ ["overview","Tổng quan"],
+ ["sales","Phân tích bán hàng"],
+ ["customers","Khách hàng"],
+ ["inventory","Quản trị tồn kho"],
+ ["suppliers","Nhà cung cấp"],
+ ["cash","Dòng tiền"],
+ ["forecast","Dự báo & kế hoạch"]
+];
 const initTab=(typeof location!=='undefined'&&location&&location.search&&typeof URLSearchParams!=='undefined')?new URLSearchParams(location.search).get('tab'):'';
-let D=null,active=tabs.some(t=>t[0]===initTab)?initTab:"overview",timer=null,tableId=0,chartId=0;
+const initHash=(typeof location!=='undefined'&&location&&location.hash)?HASH_TO_TAB[location.hash.replace(/^#/,'').trim()]:'';
+let D=null,active=tabs.some(t=>t[0]===initTab)?initTab:(initHash&&tabs.some(t=>t[0]===initHash)?initHash:"overview"),timer=null,tableId=0,chartId=0;
+let engineerMode=ENG_ONLY_TABS.has(active);
+try{if(!engineerMode&&typeof localStorage!=='undefined'&&localStorage)engineerMode=localStorage.getItem('ro_engineer_mode')==='1';}catch{}
+function syncEngineerBodyAttr(){
+ if(typeof document!=='undefined'&&document.body){
+  document.body.dataset.engineerMode=engineerMode?'1':'0';
+  document.body.dataset.tabKind=T2S_TABS.has(active)?'t2s':'biz';
+ }
+ const btn=$('#engineer-mode-btn');
+ if(btn){
+  btn.textContent=engineerMode?'🔬 Kỹ sư SQL: BẬT':'🔬 Chế độ Kỹ sư SQL';
+  btn.setAttribute('aria-pressed',engineerMode?'true':'false');
+ }
+}
+window.toggleEngineerMode=()=>{
+ engineerMode=!engineerMode;
+ try{if(typeof localStorage!=='undefined'&&localStorage)localStorage.setItem('ro_engineer_mode',engineerMode?'1':'0');}catch{}
+ if(!engineerMode&&ENG_ONLY_TABS.has(active))active='assistant';
+ render();
+ window.scrollTo(0,0);
+};
+function renderNav(){
+ syncEngineerBodyAttr();
+ const icons={
+  assistant:'✧',sql_viewer:'⌘',data_explorer:'▤',schema_explorer:'◈',eval_dashboard:'📊',
+  overview:'◫',sales:'↗',customers:'♙',inventory:'▦',suppliers:'◇',cash:'⇄',forecast:'⌁'
+ };
+ $('#title').textContent=(tabs.find(t=>t[0]===active)||tabs[0])[1];
+ const btnHtml=([id,name])=>`<button class="${active===id?'active':''}" ${active===id?'aria-current="page"':''} onclick="navigate('${id}')"><span class="nav-icon" aria-hidden="true">${icons[id]||'•'}</span>${name}</button>`;
+ if(engineerMode){
+  const t2sBtns=tabs.filter(([id])=>T2S_TABS.has(id)).map(btnHtml).join('');
+  const bizBtns=tabs.filter(([id])=>!T2S_TABS.has(id)).map(btnHtml).join('');
+  $('#nav').innerHTML=`<div class="aside-group-label" style="margin-top:6px">TEXT-TO-SQL &amp; NGHIÊN CỨU</div>${t2sBtns}<div class="aside-group-label">ĐIỀU HÀNH DOANH NGHIỆP</div>${bizBtns}`;
+ }else{
+  const bizOrder=['overview','assistant','sales','customers','inventory','suppliers','cash','forecast'];
+  const tabMap=new Map(tabs);
+  const bizBtns=bizOrder.filter(id=>tabMap.has(id)).map(id=>btnHtml([id,tabMap.get(id)])).join('');
+  $('#nav').innerHTML=`<div class="aside-group-label" style="margin-top:6px">ĐIỀU HÀNH DOANH NGHIỆP</div>${bizBtns}`;
+ }
+}
 let salesBreakdownCache={},salesBreakdownPending='';
 function loadSalesBreakdown(from,to,key){
  if(salesBreakdownPending===key)return;
@@ -231,7 +282,7 @@ function loadSalesBreakdown(from,to,key){
 }
 const labels={"smape":"sMAPE","bias_pct":"Thiên lệch (%)","evaluation_cutoff":"Mốc khóa đánh giá","validation_wape":"WAPE validation (tỷ lệ)","test_wape":"WAPE test (tỷ lệ)","prediction":"Dự báo","target":"Chỉ tiêu","model":"Mô hình","selected_model":"Mô hình chọn","mae":"MAE","rmse":"RMSE","wape":"WAPE","naive_wape":"WAPE tuần trước","training_days":"Ngày lịch sử","holdout_days":"Ngày đánh giá","selection_folds":"Số cửa sổ chọn","status":"Trạng thái","evaluation_horizon":"Chân trời đánh giá","holdout_start":"Đánh giá từ","holdout_end":"Đánh giá đến","stock":"Giá trị tồn kho","receivables":"Phải thu","payables":"Phải trả NCC","cash":"Tiền sẵn dùng","older_60d":"SL tồn ≥ 60 ngày","expires_30d":"SL hết hạn ≤ 30 ngày","forecast_units":"SL bán dự báo","behavior_group":"Nhóm hành vi","group":"Nhóm","customers":"Số khách","name":"Tên","id":"Mã / chứng từ","month":"Tháng","day":"Ngày","net_sales":"Doanh thu thuần","cogs":"Giá vốn","expenses":"Chi phí khác","profit_before_income_tax":"LN trước thuế","gross_profit":"Lợi nhuận gộp","channel":"Kênh","units":"SL thuần","segment":"Phân khúc","purchases":"Lần mua","net_spend":"Giá trị mua thuần","last_purchase":"Lần mua gần nhất","recency_days":"Ngày chưa mua","warehouse_id":"Mã kho","store":"Cửa hàng","product_id":"Mã SP","product":"Sản phẩm","quantity":"Số lượng","reserved":"Đang giữ","value":"Giá trị tồn","available":"Khả dụng","sold_28d":"Bán 28 ngày","incoming":"Đang đặt","purchase_multiple":"SL/kiện","received_at":"Ngày nhận","expires_on":"Hết hạn","age_days":"Tuổi lô (ngày)","days_to_expiry":"Ngày tới hết hạn","affected_order_lines":"Dòng thiếu hàng","affected_orders":"Đơn liên quan","short_units":"SL thiếu","terms_days":"Hạn trả (ngày)","purchase_lines":"Dòng mua","completed_lines":"Đã nhận đủ","late_completed_lines":"Nhận đủ trễ","overdue_open_lines":"Chưa đủ quá hạn","split_lines":"Nhận nhiều đợt","outstanding":"Còn phải trả / thu","overdue":"Quá hạn","kind":"Loại","due_at":"Đến hạn","activity":"Hoạt động","amount":"Số tiền","occurred_at":"Thời điểm","customer":"Khách hàng","net":"Tiền hàng","tax":"Thuế","cost":"Giá vốn","forecast":"Dự báo","low":"Dải dưới","high":"Dải trên","daily_units":"SL/ngày","cover_days":"Ngày đủ hàng","suggested_units":"Gợi ý nhập","week":"Tuần","ending":"Đến ngày","known_in":"Thu đã biết","known_out":"Chi đã biết","known_balance":"Tiền theo nghĩa vụ","trend_balance":"Tiền theo xu hướng","stress_balance":"Tiền khi căng thẳng","till_cash":"Tiền quỹ","bank":"Tiền ngân hàng","pending_settlement":"Chờ đối soát","loan_principal":"Dư nợ vay"};
 Object.assign(labels,{
- lead_week:'Tuần chân trời',calibration_observations:'Residual calibration',holdout_days:'Ngày holdout',
+  lead_week:'Tuần chân trời',calibration_observations:'Số quan sát hiệu chuẩn',holdout_days:'Ngày kiểm chứng',
  half_width:'Nửa độ rộng dải',interval_half_width:'Nửa độ rộng dải',lower_offset:'Biên dưới',upper_offset:'Biên trên',
  holdout_coverage:'Độ bao phủ holdout',asymmetric_low:'Dải dưới bất đối xứng',asymmetric_high:'Dải trên bất đối xứng',
  direction:'Hướng dòng tiền',
@@ -264,7 +315,7 @@ Object.assign(labels,{
  dio_days:'DIO (ngày tồn)',dso_days:'DSO (ngày thu)',dpo_days:'DPO (ngày trả)',ccc_days:'CCC (ngày tiền mặt)',
  net_working_capital:'Vốn lưu động ròng',
  pipeline_target:'Luồng dự báo',wape_pct:'WAPE (%)',naive_wape_pct:'WAPE mốc tuần (%)',skill_gain_pct:'Cải thiện (%)',
- cqr_coverage_pct:'Bao phủ CQR (%)',aci_coverage_pct:'Bao phủ ACI (%)',sla_status:'Trạng thái chuẩn',
+ quantile_coverage_90_pct:'Bao phủ phân vị 90% (%)',winkler_90:'Điểm Winkler (90%)',sla_status:'Trạng thái chuẩn',
  decision_id:'Mã duyệt',created_at_display:'Thời điểm duyệt',as_of_display:'Mốc dữ liệu',
  decision_type_label:'Loại quyết định',impact_label:'Bản chất tài chính',scope_target:'Phạm vi áp dụng',actor_label:'Vai trò duyệt',
  status_label:'Trạng thái',estimated_amount:'Giá trị tài chính (VND)',item_count:'Số dòng / ĐV',note:'Ghi chú chỉ đạo'
@@ -343,7 +394,7 @@ window.goTablePage=(id,page)=>{const t=window.tableRows?.[id];if(!t)return;t.pag
 window.setTablePageSize=(id,size)=>{const t=window.tableRows?.[id];if(!t)return;t.pageSize=Math.max(10,Number(size)||25);t.page=1;renderTablePage(id);};
 window.showMoreTable=id=>{const t=window.tableRows?.[id];if(!t)return;t.pageSize=Math.min(t.filtered.length||25,t.pageSize+25);renderTablePage(id);};
 window.filterTable=(id,q)=>{const t=window.tableRows?.[id];if(!t)return;const ql=q.toLocaleLowerCase('vi');const matched=t.rows.filter(r=>Object.entries(r).some(([c,v])=>String(v??'').toLocaleLowerCase('vi').includes(ql)||String(formatCell(c,v)).toLocaleLowerCase('vi').includes(ql)));t.filtered=matched;t.page=1;renderTablePage(id);};
-window.downloadTable=id=>{const t=window.tableRows[id];if(!t)return;const rows=t.filtered||t.rows,cols=t.cols,headers=cols.map(c=>labels[c]||c);const cell=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';const csv='\ufeff'+[headers,...rows.map(r=>cols.map(c=>r[c]))].map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`bao-cao-${active}-${id}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+window.downloadTable=id=>{const t=window.tableRows[id];if(!t)return;const rows=t.filtered||t.rows,cols=t.cols,headers=cols.map(c=>labels[c]||c);const cell=x=>'"'+String(x??'').replace(/^[\s\t\r]*[=+@-]/,"'$&").replaceAll('"','""')+'"';const csv='\ufeff'+[headers,...rows.map(r=>cols.map(c=>r[c]))].map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`bao-cao-${active}-${id}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 function formatChartDate(value,axisKey){
  const text=String(value??'');
  if(axisKey==='month'&&/^\d{4}-\d{2}(-\d{2})?$/.test(text)){const [y,m]=text.slice(0,7).split('-');return `Tháng ${m}/${y}`;}
@@ -429,7 +480,7 @@ function chart(title,rows,x,keys,names,scale=1e6,unit="tr",opts={}){
  const colors=['#327958','#c79b4f','#4d78a6','#b85c45'];
  const rawVals=chronological.flatMap(r=>keys.map(k=>Number(r[k]||0)));
  const sc=autoMoneyScale(rawVals,scale,unit);
- const rawMin=Math.min(0,...rawVals),rawMax=Math.max(1,...rawVals);
+ const rawMin=Math.min(0,...rawVals),rawMax=Math.max(sc.scale,...rawVals);
  const nt=niceTicks(rawMin/sc.scale,rawMax/sc.scale,5,Boolean(opts.integerOnly));
  const min=nt.min*sc.scale,max=nt.max*sc.scale;
  const w=780,h=264,left=76,right=14,top=20,bottom=48;
@@ -551,7 +602,9 @@ function forecastBandChart(title,forecastRows,historyRows,opts={}){
  const actualLine=actuals.length>=2?`<polyline class="chart-line" fill="none" stroke="#536b78" stroke-width="2.4" points="${actuals.map((_,i)=>`${px(i)},${py(combined[i].actual)}`).join(' ')}"/>`:'';
  const connector=(actuals.length>=1&&fcPts.length>=1)?`<line x1="${px(fcStart-1)}" y1="${py(combined[fcStart-1].actual)}" x2="${px(fcStart)}" y2="${py(combined[fcStart].val)}" stroke="#21735a" stroke-width="2" stroke-dasharray="4 4"/>`:'';
  const fcLine=fcPts.length>=2?`<polyline class="chart-line" fill="none" stroke="#21735a" stroke-width="3" stroke-linecap="round" points="${fcPts.map(([xPos,r])=>`${xPos},${py(r.val)}`).join(' ')}"/>`:'';
- const divider=actuals.length>0?`<line x1="${px(fcStart-0.5)}" y1="${top}" x2="${px(fcStart-0.5)}" y2="${h-bottom}" stroke="#8a7445" stroke-width="1.3" stroke-dasharray="4 3"/><text x="${px(fcStart-0.5)+5}" y="${top+11}" class="chart-axis" fill="#6b4608">Bắt đầu dự báo</text>`:'';
+ const dividerAnchor=px(fcStart-0.5)>w-125?'end':'start';
+ const dividerLabelX=dividerAnchor==='end'?px(fcStart-0.5)-5:px(fcStart-0.5)+5;
+ const divider=actuals.length>0?`<line x1="${px(fcStart-0.5)}" y1="${top}" x2="${px(fcStart-0.5)}" y2="${h-bottom}" stroke="#8a7445" stroke-width="1.3" stroke-dasharray="4 3"/><text x="${dividerLabelX}" y="${top+11}" text-anchor="${dividerAnchor}" class="chart-axis" fill="#6b4608">Bắt đầu dự báo</text>`:'';
  const fcVals=forecastRows.map(r=>Number(r[yField]||0));
  const totalFc=fcVals.reduce((s,v)=>s+v,0),peakFc=Math.max(...fcVals);
  const fStart=formatChartDate(forecastRows[0].day,'day'),fEnd=formatChartDate(forecastRows.at(-1).day,'day');
@@ -642,7 +695,7 @@ function rankedBarChart(title,rows,labelKey,valueKey,opts={}){
  const rawMin=Math.min(0,...rawVals),rawMax=Math.max(0,...rawVals);
  const nt=niceTicks(rawMin/sc.scale,rawMax/sc.scale,5,integerOnly);
  const min=nt.min*sc.scale,max=nt.max*sc.scale;
- const width=840,left=232,right=92,top=22,rowHeight=31,bottom=30;
+ const width=840,left=232,right=112,top=22,rowHeight=31,bottom=30;
  const height=top+ranked.length*rowHeight+bottom;
  const x=value=>left+(value-min)/(max-min||1)*(width-left-right),zero=x(0);
  const grid=nt.ticks.map(tv=>{
@@ -655,8 +708,8 @@ function rankedBarChart(title,rows,labelKey,valueKey,opts={}){
   const fullName=String(row[labelKey]??'—'),shortName=fullName.length>34?fullName.slice(0,33)+'…':fullName;
   const sharePct=totalAll>0&&value>=0?(value/totalAll*100):null;
   const valStr=fmt(value/sc.scale)+(showShare&&sharePct!==null?` (${fmt(sharePct)}%)`:'');
-  const labelX=value>=0?Math.min(width-right+4,end+7):Math.max(left-4,end-7);
-  const anchor=value>=0?'start':'end';
+  const labelX=value>=0?Math.min(width-right+4,end+7):(end<left+82?zero+6:end-7);
+  const anchor=value>=0?'start':(end<left+82?'start':'end');
   const fill=typeof colorFn==='function'?colorFn(row,index):color;
   const extra=typeof detailFn==='function'?detailFn(row):'';
   const tip=`<strong>${esc(fullName)}</strong><div><i style="background:${esc(fill)}"></i>Giá trị: <b>${esc(fmt(value/sc.scale))} ${esc(sc.shortUnit)}</b></div>`+(sharePct!==null?`<div><i style="background:${esc(fill)}"></i>Tỷ trọng: <b>${esc(fmt(sharePct))}%</b></div>`:'')+(extra?`<small>${esc(extra)}</small>`:'');
@@ -706,29 +759,16 @@ function bindCharts(){
   });
  });
 }
-let execRole='ceo',execStore='',piiMasked=false;
+let execRole='ceo',execStore='';
 let decisionLedgerCache={loaded:false,decisions:[],total_logged:0,approved_count:0,po_outflow_total:0,protected_value_total:0,approved_amount_total:0,toast:'',open:false};
 let whatIf={demandPct:0,leadDelayDays:0,costPct:0,collectPct:100};
-const ROLE_LABELS={ceo:'Chủ doanh nghiệp (Toàn quyền)',cfo:'Giám đốc Tài chính (CFO)',supply:'Quản lý Kho & Mua hàng',store_mgr:'Cửa hàng trưởng (Theo chi nhánh)'};
-function maskPiiName(val,idVal){
- const s=String(val??'').trim();
- if(!s||s==='—'||s==='Khách lẻ')return s||'—';
- const parts=s.split(/\s+/);
- const masked=parts.length===1?(parts[0][0]+'***'):parts.map((w,i)=>i===0?w:(w[0]+'*'.repeat(Math.min(3,Math.max(2,w.length-1))))).join(' ');
- return idVal!=null&&idVal!==''?`${masked} (#${idVal})`:masked;
-}
-function maskPiiRows(rows,field='name'){
- if(!piiMasked||!Array.isArray(rows))return rows||[];
- return rows.map(r=>({...r,[field]:maskPiiName(r[field],r.id??r.customer_id)}));
-}
-window.togglePiiMask=()=>{piiMasked=!piiMasked;render();};
+const ROLE_LABELS={ceo:'Góc nhìn Chủ doanh nghiệp',cfo:'Góc nhìn Tài chính (CFO)',supply:'Góc nhìn Kho & Mua hàng',store_mgr:'Góc nhìn Cửa hàng trưởng'};
 window.setExecRole=role=>{
  if(!ROLE_LABELS[role])return;
  const prev=execRole;
  execRole=role;
  if(role==='store_mgr'&&!execStore&&D?.stores?.length)execStore=D.stores[0].name;
  else if(role!=='store_mgr'&&prev==='store_mgr')execStore='';
- piiMasked=(role!=='ceo');
  render();
 };
 window.setExecStore=st=>{execStore=st||'';if(execRole==='store_mgr'&&!execStore&&D?.stores?.length)execStore=D.stores[0].name;render();};
@@ -741,7 +781,7 @@ window.exportDraftPoCsv=(urgentOnly=false)=>{
  const sorted=[...scoped].sort((a,b)=>String(a.po_priority||'').localeCompare(String(b.po_priority||''),'vi')||String(a.supplier_name||'').localeCompare(String(b.supplier_name||''),'vi')||Number(b.estimated_po_cost||0)-Number(a.estimated_po_cost||0));
  const cols=['po_priority','supplier_name','supplier_late_pct','store','product','available','incoming','daily_units','shelf_life_days','suggested_units','unit_cost','estimated_po_cost','policy_mode'];
  const headers=cols.map(c=>labels[c]||c);
- const cell=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const cell=x=>'"'+String(x??'').replace(/^[\s\t\r]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
  const csv='\ufeff'+[headers,...sorted.map(r=>cols.map(c=>r[c]??''))].map(r=>r.map(cell).join(',')).join('\r\n');
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -754,7 +794,7 @@ window.exportSupplierPoCsv=()=>{
  if(!rows.length)return;
  const cols=['supplier_name','store_count','sku_store_lines','urgent_lines','total_units','urgent_po_cost','total_po_cost','late_rate_pct','overdue_payable','terms_days','procurement_status'];
  const headers=cols.map(c=>labels[c]||c);
- const cell=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const cell=x=>'"'+String(x??'').replace(/^[\s\t\r]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
  const csv='\ufeff'+[headers,...rows.map(r=>cols.map(c=>r[c]??''))].map(r=>r.map(cell).join(',')).join('\r\n');
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
@@ -769,26 +809,22 @@ function renderRoleControls(){
   ?stores.map(s=>`<option value="${esc(s)}" ${execStore===s?'selected':''}>🏪 ${esc(s)}</option>`).join('')
   :`<option value="" ${!execStore?'selected':''}>🏢 Toàn chuỗi (${stores.length||10} CH)</option>`+stores.map(s=>`<option value="${esc(s)}" ${execStore===s?'selected':''}>📍 ${esc(s)}</option>`).join('');
  const storeSel=stores.length?`<select class="role-select" aria-label="Bộ lọc chi nhánh toàn cục" onchange="setExecStore(this.value)">${storeOpts}</select>`:'';
- const piiBtn=`<button type="button" class="role-select ${piiMasked?'pii-active':''}" onclick="togglePiiMask()" title="Bảo vệ dữ liệu cá nhân theo Luật BVDLCN 91/2025/QH15 & NĐ 356/2025/NĐ-CP">${piiMasked?'🔒 Đang che PII':'🔓 Hiện PII'}</button>`;
- bar.innerHTML=`<select class="role-select" aria-label="Góc nhìn vai trò điều hành" onchange="setExecRole(this.value)">${Object.entries(ROLE_LABELS).map(([k,lbl])=>`<option value="${k}" ${execRole===k?'selected':''}>👤 ${esc(lbl)}</option>`).join('')}</select>${storeSel}${piiBtn}`;
+ bar.innerHTML=`<select class="role-select" aria-label="Góc nhìn hiển thị nghiệp vụ" onchange="setExecRole(this.value)">${Object.entries(ROLE_LABELS).map(([k,lbl])=>`<option value="${k}" ${execRole===k?'selected':''}>👤 ${esc(lbl)}</option>`).join('')}</select>${storeSel}`;
 }
 function renderRoleBanner(){
  const parts=[];
  if(execRole==='store_mgr'){
-  parts.push(`🏪 <b>Chế độ Cửa hàng trưởng: ${esc(execStore||'Chi nhánh')}</b> — Đã khóa dữ liệu theo chi nhánh phụ trách, tự động ẩn số dư ngân hàng trung tâm và bật bảo mật PII.`);
+  parts.push(`🏪 <b>Góc nhìn Cửa hàng trưởng: ${esc(execStore||'Chi nhánh')}</b> — Đang lọc hiển thị riêng theo chi nhánh được chọn (bộ lọc trình bày phía trình duyệt trên dữ liệu mô phỏng).`);
  }else if(execRole==='cfo'){
-  parts.push('💼 <b>Góc nhìn Giám đốc Tài chính (CFO)</b> — Trọng tâm CCC (DIO/DSO/DPO), Store EBITDA, kịch bản thanh khoản 13 tuần và kiểm soát công nợ.');
+  parts.push('💼 <b>Góc nhìn Tài chính (CFO)</b> — Ưu tiên hiển thị vốn lưu động, Store EBITDA, dòng tiền 13 tuần và công nợ.');
  }else if(execRole==='supply'){
-  parts.push('📦 <b>Góc nhìn Quản lý Kho & Mua hàng</b> — Trọng tâm Newsvendor FEFO (tính trễ hạn NCC), gom đơn PO theo NCC và điều chuyển bảo ôn cận hạn.');
+  parts.push('📦 <b>Góc nhìn Kho & Mua hàng</b> — Ưu tiên hiển thị đặt hàng PPO–FEFO, gom đơn PO theo NCC và xử lý hàng cận hạn.');
  }
  if(execStore&&execRole!=='store_mgr'){
   parts.push(`📍 <b>Đang lọc chi nhánh: ${esc(execStore)}</b> — Bảng P&L cửa hàng, tồn kho, PO, lô cận hạn và hao hụt chỉ hiển thị riêng chi nhánh này.`);
  }
- if(piiMasked){
-  parts.push('🔒 <b>Chế độ Bảo mật PII (Luật 91/2025 & NĐ 356/2025)</b>: Đã ẩn danh họ tên khách hàng trên bảng và CSV.');
- }
  if(!parts.length)return '';
- return `<div class="role-banner"><span>${parts.join(' · ')}</span><button type="button" onclick="execStore='';piiMasked=false;setExecRole('ceo')">Đặt lại mặc định</button></div>`;
+ return `<div class="role-banner"><span>${parts.join(' · ')}</span><button type="button" onclick="execStore='';setExecRole('ceo')">Đặt lại mặc định</button></div>`;
 }
 function getDecisionCatalog(){
  const f=D?.forecast||{};
@@ -823,10 +859,10 @@ function getDecisionCatalog(){
   },
   vip_rescue:{
    dtype:'vip_rescue',title:`Kích hoạt Chiến dịch Giữ chân ${hotCnt} Khách VIP Nóng`,
-   impactLabel:'Doanh thu 90 ngày bảo vệ (BG/NBD)',verb:'Bảo vệ',
+   impactLabel:'Doanh thu 90 ngày bảo vệ (LightGBM–CLV)',verb:'Bảo vệ',
    amount:Math.round(hotAmt),count:hotCnt,unitLbl:'khách VIP Nóng',
    scope:'Tệp Khách VIP Nóng (25–90 ngày)',targetTab:'customers',targetTabLabel:'Khách hàng',
-   preview:(D?.vip_at_risk||[]).slice(0,4).map(r=>`${piiMasked?maskPiiName(r.name,r.id):r.name}: ngưng ${r.recency_days} ngày · rủi ro ${compactMoney(r.revenue_at_risk||0,'VND')} VND`),
+   preview:(D?.vip_at_risk||[]).slice(0,4).map(r=>`${r.name}: ngưng ${r.recency_days} ngày · rủi ro ${compactMoney(r.revenue_at_risk||0,'VND')} VND`),
   },
  };
 }
@@ -846,7 +882,13 @@ function renderDecisionLedgerTable(rows){
    const cls=isNum?(r.impact_group==='protected'&&c==='estimated_amount'?'num positive':'num'):'';
    return `<td class="${cls}">${esc(formatCell(c,v))}</td>`;
   }).join('');
-  const act=r.status==='approved'?`<button type="button" class="btn-revoke-inline" onclick="revokeExecutiveDecision('${esc(r.decision_uid||r.decision_id)}')">↩ Thu hồi</button>`:'<span class="note">—</span>';
+  const simBtn=(r.status==='approved'&&(r.decision_type==='po_urgent'||r.decision_type==='po_supplier'))
+   ?`<button type="button" class="btn-decision" style="margin-right:4px;padding:3px 7px;font-size:11px" onclick="runDecisionSimExecution('${esc(r.decision_type)}','${esc(r.decision_uid||r.decision_id)}','${esc(r.scope_target||'')}')">▶ Mô phỏng ghi sổ</button>`
+   :'';
+  const execBadge=(r.status==='approved'&&r.latest_execution)
+   ?`<div class="note" style="color:#154c39;margin-top:2px">✓ Đã ghi sổ sandbox #${esc(r.latest_execution.execution_id)}: ${fmt(r.latest_execution.po_count)} PO/Lô FEFO · Đáp ứng ${Number(r.latest_execution.fill_rate_before).toFixed(1)}%→${Number(r.latest_execution.fill_rate_after).toFixed(1)}% (${fmt(r.latest_execution.checks_passed)}/${fmt(r.latest_execution.checks_total)} kiểm tra)</div>`
+   :'';
+  const act=r.status==='approved'?`${simBtn}<button type="button" class="btn-revoke-inline" onclick="revokeExecutiveDecision('${esc(r.decision_uid||r.decision_id)}')">↩ Thu hồi</button>${execBadge}`:'<span class="note">—</span>';
   return `<tr>${tds}<td>${act}</td></tr>`;
  }).join('')+'</tbody></table>';
 }
@@ -969,6 +1011,28 @@ window.revokeExecutiveDecision=async decisionUid=>{
   refreshDecisionCockpitDom();
  }
 };
+window.runDecisionSimExecution=async(dtype,decisionUid,scopeTarget)=>{
+ try{
+  decisionLedgerCache.toast='Đang chạy mô phỏng ghi sổ kép PO -> Lô FEFO trên sandbox PostgreSQL...';
+  refreshDecisionCockpitDom();
+  const r=await fetch('/api/decisions/simulate-execution',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({decision_type:dtype,decision_uid:decisionUid||'',scope_target:scopeTarget||'',late_days:0,run_full_checks:false}),
+  });
+  const body=await r.json();
+  if(!r.ok||!body.ok)throw Error(body.error||('HTTP '+r.status));
+  const s=body.executed_summary||{};
+  const rec=body.ledger_reconciliation||{};
+  const ev=body.post_decision_evaluation||{};
+  decisionLedgerCache.open=true;
+  decisionLedgerCache.toast=`Thực thi sandbox #${body.execution_id}: ${fmt(s.po_count)} PO/GR/Lô FEFO (${fmt(s.total_units)} đv, Nợ=Có ${compactMoney(s.gross_amount_vnd,'VND')} VND) · Đáp ứng ${Number(ev.fill_rate_before_pct||0).toFixed(1)}% → ${Number(ev.fill_rate_after_pct||0).toFixed(1)}% · Kiểm tra ${rec.checks_passed}/${rec.checks_total} ĐẠT (đã hoàn tác an toàn).`;
+  await loadDecisionLedger();
+ }catch(e){
+  decisionLedgerCache.toast='Lỗi mô phỏng ghi sổ: '+e.message;
+  refreshDecisionCockpitDom();
+ }
+};
 window.clearDecisionHistory=async keepActive=>{
  try{
   const r=await fetch('/api/decisions/manage',{
@@ -1080,7 +1144,7 @@ function renderWhatIfPanel(f,l){
  const isModified=whatIf.demandPct!==0||whatIf.leadDelayDays!==0||whatIf.costPct!==0||whatIf.collectPct!==100;
  if(!isModified)minSimCash=baseMinTrend;
  const fefoSub=(isModified&&fefoCappedCnt>0)?` · ${fmt(fefoCappedCnt)} dòng chạm trần FEFO`:'';
- return `<div class="whatif-panel"><div class="whatif-head"><div><h2>🎛 Mô phỏng Kịch bản Điều hành (Bản sao Số)</h2><div class="chart-meta"><span class="chart-badge">Độ nhạy bậc nhất & Gộp phương sai √(L+R)</span><span class="chart-badge">Ràng buộc trần hạn dùng FEFO ≤ 65%</span></div><p class="note">Mô phỏng đồng thời biên lãi gộp 28 ngày, tồn an toàn Newsvendor dưới độ trễ giao hàng ngẫu nhiên (chặn trần FEFO để không đặt dư hàng tươi sống gây hủy) và dòng tiền 13 tuần.</p></div>${isModified?'<button type="button" onclick="resetWhatIf()">↺ Đặt lại mặc định</button>':''}</div>
+ return `<div class="whatif-panel"><div class="whatif-head"><div><h2>🎛 Mô phỏng Kịch bản Điều hành (Bản sao Số)</h2><div class="chart-meta"><span class="chart-badge">Độ nhạy bậc nhất & Gộp phương sai √(L+R)</span><span class="chart-badge">Ràng buộc trần hạn dùng FEFO ≤ 65%</span></div><p class="note">Mô phỏng đồng thời biên lãi gộp 28 ngày, đề xuất tồn kho PPO–FEFO dưới độ trễ giao hàng ngẫu nhiên (chặn trần hạn dùng để không đặt dư hàng tươi sống gây hủy) và dòng tiền 13 tuần.</p></div>${isModified?'<button type="button" onclick="resetWhatIf()">↺ Đặt lại mặc định</button>':''}</div>
  <div class="whatif-sliders">
   <div class="whatif-ctrl"><label for="wi-demand"><span>Sức mua thị trường</span><b>${whatIf.demandPct>=0?'+':''}${whatIf.demandPct}%</b></label><input id="wi-demand" type="range" min="-30" max="50" step="5" value="${whatIf.demandPct}" oninput="this.previousElementSibling.querySelector('b').textContent=(Number(this.value)>=0?'+':'')+this.value+'%'" onchange="setWhatIf('demandPct',this.value)"><small>Mùa cao điểm Tết / suy giảm sức mua</small></div>
   <div class="whatif-ctrl"><label for="wi-delay"><span>Nhà cung cấp giao trễ thêm</span><b>+${whatIf.leadDelayDays} ngày</b></label><input id="wi-delay" type="range" min="0" max="10" step="1" value="${whatIf.leadDelayDays}" oninput="this.previousElementSibling.querySelector('b').textContent='+'+this.value+' ngày'" onchange="setWhatIf('leadDelayDays',this.value)"><small>Đứt gãy vận tải / kẹt kho đầu mối</small></div>
@@ -1094,7 +1158,32 @@ function renderWhatIfPanel(f,l){
   ['Đáy tiền mặt 13 tuần (Mô phỏng)',Math.round(minSimCash),'VND',minSimCash<0?'CẢNH BÁO ÂM THANH KHOẢN':(isModified?`${cashDelta>=0?'+':''}${compactMoney(cashDelta,'VND')} VND so với đáy gốc`:'Đủ vùng đệm thanh khoản')]
  ])}</div>`;
 }
-function render(){renderNav();renderRoleControls();if(!D){renderLoading();return;}tableId=0;window.tableRows={};$('#title').textContent=tabs.find(t=>t[0]===active)[1];const checkpoint=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(D.as_of));const startVi=formatChartDate(D.start_date,'day'),asOfDayVi=formatChartDate(D.as_of.slice(0,10),'day');$('#stamp').textContent='Kỳ dữ liệu: '+startVi+' → '+asOfDayVi+' · Cập nhật '+checkpoint+' ICT';let html=renderRoleBanner();const l=D.liquidity?.[0]||{bank:0,till_cash:0,pending_settlement:0,loan_principal:0},f=D.forecast;const isStoreMgr=execRole==='store_mgr'&&Boolean(execStore);const hasStoreFilter=Boolean(execStore);const byStore=rows=>hasStoreFilter?(rows||[]).filter(r=>(r.store||r.name)===execStore):(rows||[]);
+function render(){
+ renderNav();
+ renderRoleControls();
+ const execActs=$('#exec-header-actions');
+ const eyebrow=$('#page-eyebrow');
+ const isT2S=T2S_TABS.has(active);
+ if(execActs)execActs.style.display=isT2S?'none':'flex';
+ if(eyebrow)eyebrow.textContent=isT2S?(engineerMode?'TEXT-TO-SQL TIẾNG VIỆT · RAG LƯỢC ĐỒ & XÁC THỰC AST':'TRỢ LÝ PHÂN TÍCH KINH DOANH · HỎI ĐÁP TIẾNG VIỆT'):'ĐIỀU HÀNH BÁN LẺ · HIỆU QUẢ & KẾ HOẠCH';
+ if(isT2S){
+  $('#title').textContent=(active==='assistant'&&!engineerMode)?'Trợ lý Dữ liệu Bán lẻ':(tabs.find(t=>t[0]===active)||tabs[0])[1];
+  if(D&&D.as_of){
+   const checkpoint=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(D.as_of));
+   $('#stamp').textContent=engineerMode
+    ?`Hệ thống Text-to-SQL Tiếng Việt (68 bảng/view · 86 cạnh FK · 22 thuật ngữ) · Mốc dữ liệu ${checkpoint} ICT`
+    :`Hỏi đáp trực tiếp số liệu doanh thu, lợi nhuận, tồn kho và dự báo · Mốc ${checkpoint} ICT`;
+  }else{
+   $('#stamp').textContent=engineerMode
+    ?'Hệ thống Text-to-SQL Tiếng Việt · Đọc trực tiếp PostgreSQL twin (68 bảng/view · Xác thực AST 3 tầng).'
+    :'Hỏi đáp số liệu kinh doanh bằng tiếng Việt tự nhiên.';
+  }
+  if(window.VNUnifiedStudio){
+   window.VNUnifiedStudio.mount(active,$('#content'));
+  }
+  return;
+ }
+ if(!D){renderLoading();return;}tableId=0;window.tableRows={};$('#title').textContent=tabs.find(t=>t[0]===active)[1];const checkpoint=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(D.as_of));const startVi=formatChartDate(D.start_date,'day'),asOfDayVi=formatChartDate(D.as_of.slice(0,10),'day');$('#stamp').textContent='Kỳ dữ liệu: '+startVi+' → '+asOfDayVi+' · Cập nhật '+checkpoint+' ICT';let html=renderRoleBanner();const l=D.liquidity?.[0]||{bank:0,till_cash:0,pending_settlement:0,loan_principal:0},f=D.forecast;const isStoreMgr=execRole==='store_mgr'&&Boolean(execStore);const hasStoreFilter=Boolean(execStore);const byStore=rows=>hasStoreFilter?(rows||[]).filter(r=>(r.store||r.name)===execStore):(rows||[]);
 if(active==='overview'){
  const invFiltered=byStore(D.inventory||[]);
  const invVal=sum(invFiltered,'value');
@@ -1128,7 +1217,7 @@ if(active==='overview'){
       ['Tiền sẵn dùng hiện tại',l.bank+l.till_cash,'VND',wcObj?`Chu kỳ tiền mặt CCC: ${fmt(wcObj.ccc_days)} ngày`:'Quỹ + ngân hàng (không gồm tiền chờ đối soát)'],
       ['Giá trị hàng tồn hiện tại',invVal,'VND',`Ảnh chụp 10 kho tại ${asOfDayVi}`]
      ]);
- html+=periodPanel()+'<div id="overview-briefing" class="briefing-strip-host"></div>'+renderDecisionActionBar(byStore(f.replenishment||[]),byStore(D.expiry_rescue||[]))+'<div class="section-heading"><h2>Quy mô lũy kế toàn kỳ ('+esc(startVi)+' → '+esc(asOfDayVi)+') & Vị thế tài chính hiện tại</h2><span>Độc lập với bộ lọc khoảng ngày phía trên · VND</span></div>'+finCards+'<div class="grid">'+chart('Doanh thu và kết quả kinh doanh theo tháng',D.monthly,'month',['net_sales','profit_before_income_tax'],['Doanh thu thuần','LN trước thuế'],1e6,'tr',{key:'ov_pnl',allowWindow:D.monthly.length>8}) +chart('Biến động vốn lưu động cuối tháng',D.balance_history,'month',['stock','receivables','payables'],['Tồn kho','Phải thu','Phải trả NCC'],1e6,'tr',{key:'ov_wc',allowWindow:D.balance_history.length>8,partialLast:false,timeBadge:`Số dư cuối tháng: ${formatChartDate(D.balance_history[0]?.month,'month')} → ${formatChartDate(D.balance_history.at(-1)?.month,'month')}`,note:D.notes.balance_history})+'</div>'+table('Số dư tiền, kho và công nợ theo tháng',D.balance_history,'balance_history',null,true)+table('Báo cáo kết quả theo tháng',D.monthly,'monthly',null,true)+table('Chứng từ bán hàng gần nhất',maskPiiRows(byStore(D.invoices),'customer'),'invoices');
+ html+=periodPanel()+'<div id="overview-briefing" class="briefing-strip-host"></div>'+renderDecisionActionBar(byStore(f.replenishment||[]),byStore(D.expiry_rescue||[]))+'<div class="section-heading"><h2>Quy mô lũy kế toàn kỳ ('+esc(startVi)+' → '+esc(asOfDayVi)+') & Vị thế tài chính hiện tại</h2><span>Độc lập với bộ lọc khoảng ngày phía trên · VND</span></div>'+finCards+'<div class="grid">'+chart('Doanh thu và kết quả kinh doanh theo tháng',D.monthly,'month',['net_sales','profit_before_income_tax'],['Doanh thu thuần','LN trước thuế'],1e6,'tr',{key:'ov_pnl',allowWindow:D.monthly.length>8}) +chart('Biến động vốn lưu động cuối tháng',D.balance_history,'month',['stock','receivables','payables'],['Tồn kho','Phải thu','Phải trả NCC'],1e6,'tr',{key:'ov_wc',allowWindow:D.balance_history.length>8,partialLast:false,timeBadge:`Số dư cuối tháng: ${formatChartDate(D.balance_history[0]?.month,'month')} → ${formatChartDate(D.balance_history.at(-1)?.month,'month')}`,note:D.notes.balance_history})+'</div>'+table('Số dư tiền, kho và công nợ theo tháng',D.balance_history,'balance_history',null,true)+table('Báo cáo kết quả theo tháng',D.monthly,'monthly',null,true)+table('Chứng từ bán hàng gần nhất',byStore(D.invoices),'invoices');
 }
 if(active==='sales'){
  const days=D.daily.map(r=>String(r.day).slice(0,10)).sort();const earliest=days[0]||'',latest=days.at(-1)||'';const from=periodView.from||earliest,to=periodView.to||latest;const isFiltered=Boolean(days.length&&(from!==earliest||to!==latest));const bdKey=`${D.as_of}|${from}|${to}`;const bd=isFiltered?salesBreakdownCache[bdKey]:null;if(isFiltered&&!bd)loadSalesBreakdown(from,to,bdKey);const sRows=byStore(bd?bd.stores:D.stores),cRows=bd?bd.channels:D.channels,pRows=bd?bd.products:D.products,pnlRows=byStore((bd&&bd.store_pnl?.length)?bd.store_pnl:(D.store_pnl||[]));const fromVi=formatChartDate(from,'day'),toVi=formatChartDate(to,'day');const spanBadge=`${bd?'Kỳ lọc':'Lũy kế'}: ${fromVi} → ${toVi}`;const secTitle=bd?`Đóng góp & Lãi/Lỗ thực tế theo chiều bán hàng (${esc(from===to?fromVi:`${fromVi} → ${toVi}`)})`:'Đóng góp & Lãi/Lỗ thực tế lũy kế theo chiều bán hàng';const secNote=bd?'Đã lọc theo khoảng ngày phía trên':isFiltered?`Đang tải số liệu khoảng ${esc(fromVi)} → ${esc(toVi)}…`:'Toàn bộ kỳ dữ liệu · chọn ngày phía trên để lọc chi tiết';
@@ -1138,22 +1227,21 @@ if(active==='sales'){
  html+=periodPanel()+`<div class="section-heading"><h2>${secTitle}</h2><span>${secNote}</span></div>`+'<div class="grid sales-rank-grid">'+storePnlChart+donutChart('Cơ cấu doanh thu thuần theo kênh',cRows,'channel','net_sales',{key:'sales_channel',scale:1e6,unit:'triệu VND',timeBadge:spanBadge,showShare:true,entity:'kênh'})+'</div>'+rankedRevenueChart('Top sản phẩm theo doanh thu thuần',pRows,'name','sản phẩm',10,{key:'sales_prod',timeBadge:spanBadge,allowLimit:true})+(pnlRows.length?table('Báo cáo Lãi/Lỗ ròng đầy đủ theo cửa hàng (Tách bạch Store EBITDA & EBT)',pnlRows,'store_pnl',['store','net_sales','gross_profit','opex','payment_fees','shrink_loss','bad_debt','ebitda','ebitda_margin_pct','depreciation','profit_before_income_tax','net_margin_pct'],false):'')+combosHtml+table('Doanh thu & lãi gộp theo cửa hàng',sRows,'stores',null,true)+table('Hiệu quả từng kênh',cRows,'channels',null,true)+table('Sản phẩm bán tốt và biên lợi nhuận',pRows,'products',null,true);
 }
 if(active==='customers'){
- const custMasked=maskPiiRows(D.customers,'name');
- const buyers=custMasked.filter(r=>r.purchases>0),risk=buyers.filter(r=>r.recency_days>=60);
- const clvSum=D.clv_summary||{},vipRisk=maskPiiRows(D.vip_at_risk||[],'name');
+ const custRows=D.customers||[];
+ const buyers=custRows.filter(r=>r.purchases>0),risk=buyers.filter(r=>r.recency_days>=60);
+ const clvSum=D.clv_summary||{},vipRisk=D.vip_at_risk||[];
  const recencyBuckets=[{label:'0–7 ngày',count:0,risk:0},{label:'8–30 ngày',count:0,risk:0},{label:'31–59 ngày',count:0,risk:0},{label:'60–89 ngày',count:0,risk:1},{label:'≥ 90 ngày',count:0,risk:2}];
  for(const r of buyers){const d=Number(r.recency_days||0);if(d<=7)recencyBuckets[0].count++;else if(d<=30)recencyBuckets[1].count++;else if(d<=59)recencyBuckets[2].count++;else if(d<=89)recencyBuckets[3].count++;else recencyBuckets[4].count++;}
  const snapDay=asOfDayVi;const spanFull=`${startVi} → ${snapDay}`;
  const custCols=['id','name','segment','clv_segment','purchases','net_spend','p_alive','pred_orders_90d','clv_90d','last_purchase','recency_days'];
- const chainNote=hasStoreFilter?`<p class="note"><b>Phạm vi dữ liệu CRM:</b> Tệp 20.000 khách hàng mua sắm đa kênh (POS, Online, B2B) trên toàn chuỗi nên được quản lý tập trung toàn hệ thống${piiMasked?' · Đã tự động ẩn danh PII':''}.</p>`:'';
- const bgp=clvSum.bgnbd_params;
- const clvSciHtml=bgp?`<div class="sci-note"><strong>Phương pháp luận Kinh tế lượng Khách hàng (BG/NBD & Gamma–Gamma):</strong> Ước lượng Hợp lý Cực đại có phạt L2 (L-BFGS-B) hội tụ trên tệp định danh với tham số thực nghiệm <code>r = ${fmt(bgp.r)}</code>, <code>α = ${fmt(bgp.alpha)} ngày</code> (phân phối Gamma của tốc độ mua lặp), <code>a = ${fmt(bgp.a)}</code>, <code>b = ${fmt(bgp.b)}</code> (phân phối Beta của xác suất rời bỏ sau mỗi đơn). Giá trị kỳ vọng mỗi đơn ước lượng độc lập qua phân phối Gamma–Gamma${clvSum.gamma_gamma_fitted?' (đã hội tụ)':''}.</div>`:'';
+ const chainNote=hasStoreFilter?`<p class="note"><b>Phạm vi dữ liệu khách hàng:</b> Tệp 20.000 khách hàng mô phỏng mua sắm đa kênh (POS, Online, B2B) được tổng hợp toàn hệ thống.</p>`:'';
+ const clvSciHtml=`<details class="sci-disclosure"${engineerMode?' open':''}><summary>🔬 Phương pháp mô hình Khách hàng &amp; Giá trị vòng đời (${esc(clvSum.model_family||'LightGBM-CLV')})</summary><div class="sci-note"><strong>Mô hình Học máy Giá trị Khách hàng (${esc(clvSum.model_family||'LightGBM-CLV')}):</strong> Dự báo đồng thời xác suất tiếp tục mua, số đơn kỳ vọng 90 ngày và chi tiêu từng đơn dựa trên 12 đặc trưng RFMT và tần suất hồi quy (mẫu huấn luyện n = ${fmt(clvSum.n_train_subsample||0)}).</div></details>`;
  html+=chainNote+cards([
   ['Khách định danh',D.customers.length,'Khách',`Xác suất còn mua TB: ${fmt(clvSum.mean_p_alive_pct||0)}%`],
-  ['Chi tiêu kỳ vọng 90 ngày (CLV 90N)',Number(clvSum.predicted_90d_clv_total||0),'VND',`Dự kiến ~${fmt(Math.round(clvSum.predicted_90d_orders_total||0))} đơn lặp lại (BG/NBD)`],
+  ['Chi tiêu kỳ vọng 90 ngày (CLV 90N)',Number(clvSum.predicted_90d_clv_total||0),'VND',`Dự kiến ~${fmt(Math.round(clvSum.predicted_90d_orders_total||0))} đơn lặp lại (ML-CLV)`],
   ['VIP Nóng cần gọi ngay (25–90 ngày)',Number(clvSum.hot_vip_at_risk_count??clvSum.vip_at_risk_count??0),'Khách VIP vừa ngắt mạch mua',`Tổng VIP suy giảm (gồm > 90 ngày): ${fmt(clvSum.vip_at_risk_count||0)}`],
   ['Doanh thu VIP Nóng rủi ro',Number(clvSum.hot_vip_revenue_at_risk??clvSum.vip_revenue_at_risk??0),'VND',`Tổng rủi ro toàn nhóm VIP: ${compactMoney(clvSum.vip_revenue_at_risk||0,'VND')} VND`]
- ])+clvSciHtml+'<div class="grid sales-rank-grid">'+donutChart('Phân bố thời gian chưa quay lại (Recency)',recencyBuckets,'label','count',{key:'cust_recency',scale:1,unit:'khách',sortDesc:false,limit:5,integerOnly:true,showShare:true,timeBadge:`Ảnh chụp tại ${snapDay}`,entity:'nhóm thời gian',colorFn:row=>row.risk===2?'#b85c45':row.risk===1?'#c79b4f':'#21735a',note:'Màu xanh: khách còn hoạt động (< 60 ngày) · Vàng/Đỏ: nhóm cần chăm sóc lại (≥ 60 ngày).'})+(vipRisk.length?rankedBarChart('Top Khách VIP Nóng có Doanh thu Rủi ro 90 ngày cao nhất (BG/NBD)',vipRisk,'name','revenue_at_risk',{key:'cust_vip_risk',scale:1e6,unit:'triệu VND',color:'#b85c45',limit:10,allowLimit:true,showShare:true,timeBadge:`Ưu tiên nhóm Nóng 25–90 ngày tại ${snapDay}`,entity:'khách VIP',detailFn:r=>`${r.risk_tier||''} · Chu kỳ cũ ~${fmt(r.avg_cycle_days||0)} ngày · Đã nghỉ ${r.recency_days} ngày`}):rankedBarChart('Top khách hàng theo giá trị mua thuần',buyers,'name','net_spend',{key:'cust_top',scale:1e6,unit:'triệu VND',limit:10,allowLimit:true,showShare:true,totalValue:sum(buyers,'net_spend'),timeBadge:`Lũy kế ${spanFull}`,entity:'khách hàng',detailFn:r=>`${r.purchases} đơn · ${r.recency_days} ngày chưa mua`}))+'</div>'+(vipRisk.length?table('Danh sách Khách VIP Nguy cơ Rời bỏ — Ưu tiên Nhóm Nóng (25–90 ngày) lên đầu',vipRisk,'vip_at_risk',['id','name','risk_tier','purchases','avg_cycle_days','recency_days','net_spend','p_alive','revenue_at_risk','recommended_action']):'')+table('Nhóm hành vi khách hàng',D.customer_groups,'customer_groups')+table('Giá trị vòng đời CLV & Xác suất còn mua toàn tệp khách hàng',custMasked,'customers',custCols)+table('Khách lâu chưa quay lại (≥ 60 ngày)',risk.sort((a,b)=>b.recency_days-a.recency_days),'customers',custCols,true);
+ ])+clvSciHtml+'<div class="grid sales-rank-grid">'+donutChart('Phân bố thời gian chưa quay lại (Recency)',recencyBuckets,'label','count',{key:'cust_recency',scale:1,unit:'khách',sortDesc:false,limit:5,integerOnly:true,showShare:true,timeBadge:`Ảnh chụp tại ${snapDay}`,entity:'nhóm thời gian',colorFn:row=>row.risk===2?'#b85c45':row.risk===1?'#c79b4f':'#21735a',note:'Màu xanh: khách còn hoạt động (< 60 ngày) · Vàng/Đỏ: nhóm cần chăm sóc lại (≥ 60 ngày).'})+(vipRisk.length?rankedBarChart('Top Khách VIP Nóng có Doanh thu Rủi ro 90 ngày cao nhất (LightGBM-CLV)',vipRisk,'name','revenue_at_risk',{key:'cust_vip_risk',scale:1e6,unit:'triệu VND',color:'#b85c45',limit:10,allowLimit:true,showShare:true,timeBadge:`Ưu tiên nhóm Nóng 25–90 ngày tại ${snapDay}`,entity:'khách VIP',detailFn:r=>`${r.risk_tier||''} · Chu kỳ cũ ~${fmt(r.avg_cycle_days||0)} ngày · Đã nghỉ ${r.recency_days} ngày`}):rankedBarChart('Top khách hàng theo giá trị mua thuần',buyers,'name','net_spend',{key:'cust_top',scale:1e6,unit:'triệu VND',limit:10,allowLimit:true,showShare:true,totalValue:sum(buyers,'net_spend'),timeBadge:`Lũy kế ${spanFull}`,entity:'khách hàng',detailFn:r=>`${r.purchases} đơn · ${r.recency_days} ngày chưa mua`}))+'</div>'+(vipRisk.length?table('Danh sách Khách VIP Nguy cơ Rời bỏ — Ưu tiên Nhóm Nóng (25–90 ngày) lên đầu',vipRisk,'vip_at_risk',['id','name','risk_tier','purchases','avg_cycle_days','recency_days','net_spend','p_alive','revenue_at_risk','recommended_action']):'')+table('Nhóm hành vi khách hàng',D.customer_groups,'customer_groups')+table('Giá trị vòng đời CLV & Xác suất còn mua toàn tệp khách hàng',custRows,'customers',custCols)+table('Khách lâu chưa quay lại (≥ 60 ngày)',risk.sort((a,b)=>b.recency_days-a.recency_days),'customers',custCols,true);
 }
 if(active==='inventory'){
  const invRows=byStore(D.inventory||[]),agingRows=byStore(D.aging||[]),lotRows=byStore(D.lots||[]),rescueRows=byStore(D.expiry_rescue||[]),shrinkRows=byStore(D.shrinkage||[]),repRows=byStore(f.replenishment||[]);
@@ -1169,12 +1257,12 @@ if(active==='inventory'){
  const rescueRisk14d=sum(rescueRows,'at_risk_value');
  html+=cards([
   ['Giá trị tồn hiện tại',sum(invRows,'value'),'VND',`${invRows.filter(r=>r.available<=0).length} vị trí hết tồn khả dụng`],
-  ['Vốn hàng cận hạn ≤ 7 ngày',risk7dVal,'VND',`${fmt(risk7dLots)} lô toàn phạm vi (không cắt 500 dòng)`],
+  ['Vốn hàng cận hạn ≤ 7 ngày',risk7dVal,'VND',`${fmt(risk7dLots)} lô toàn phạm vi (toàn bộ lô tồn)`],
   ['Đơn mua khẩn cấp (≤ 7 ngày)',urgentPoBudget,'VND',`${fmt(urgentRows.length)} dòng cần đặt ngay · Tổng đơn mua định kỳ: ${compactMoney(poBudget,'VND')} VND`],
   ['Thu hồi ròng xử lý cận hạn (≤ 14 ngày)',sum(rescueRows,'expected_recovery'),'VND',`${fmt(rescueRows.length)} lô dư (vốn rủi ro ${compactMoney(rescueRisk14d,'VND')} VND, phí bảo ôn ${compactMoney(totalFee,'VND')} VND)`]
- ])+'<div class="sci-note"><strong>Mô hình Vận trù học Tồn kho Khả hoại (Perishable Newsvendor + FEFO):</strong> Phân vị tối ưu <code>q* = (p − c) / (p − c + h_lưu + c_hủy)</code> kết hợp phương sai gộp khi nhà cung cấp giao trễ <code>σ_L+R = √[(L_eff + R)σ_d² + μ_d²σ_L²]</code> và chặn trần bảo toàn hạn dùng <code>≤ 65% vòng đời</code>; điều chuyển bảo ôn nội thành (<code>180.000 VND/chuyến</code>) chỉ kích hoạt khi giá trị thu hồi ròng vượt phương án giảm giá tại chỗ.</div><div class="grid sales-rank-grid">'+rankedBarChart('Giá trị tồn kho theo cửa hàng / kho',storeInv,'store','value',{key:'inv_store',scale:1e6,unit:'triệu VND',limit:10,allowLimit:true,showShare:true,timeBadge:`Ảnh chụp tồn tại ${snapDay}`,entity:'kho / cửa hàng'})+(shrinkRows.length?rankedBarChart('Radar Hao hụt Tồn kho (Hủy hết hạn & Lệch kiểm kê) theo cửa hàng',shrinkRows,'store','total_shrink_loss',{key:'inv_shrink',scale:1e6,unit:'triệu VND',color:'#b85c45',limit:10,allowLimit:true,showShare:true,timeBadge:`Lũy kế ${spanFull}`,entity:'cửa hàng',detailFn:r=>`Tỷ lệ hao hụt ${fmt(r.shrink_rate_pct)}% DT · Tỷ lệ trả hàng ${fmt(r.return_rate_pct)}%`}):rankedBarChart('Sản phẩm thiếu hàng (mất cơ hội bán)',D.lost,'name','short_units',{key:'inv_lost',scale:1,unit:'đơn vị',color:'#b85c45',limit:10,allowLimit:true,integerOnly:true,showShare:true,timeBadge:`Lũy kế ${spanFull}`,entity:'sản phẩm',detailFn:r=>`${fmt(r.affected_orders)} đơn bị ảnh hưởng`}))+'</div>'
+ ])+`<details class="sci-disclosure"${engineerMode?' open':''}><summary>🔬 Phương pháp tối ưu Tồn kho &amp; Trần hạn dùng FEFO 65%</summary><div class="sci-note"><strong>Chính sách Học tăng cường Tồn kho Dễ hỏng (PPO–FEFO):</strong> Tác nhân PPO tách hai nhánh Actor–Critic trên trạng thái 10 chiều kết hợp giới hạn hạn dùng <code>≤ 65% vòng đời</code> và làm tròn kiện bảo vệ hàng tươi; điều chuyển bảo ôn nội thành (<code>180.000 VND/chuyến</code>) chỉ kích hoạt khi giá trị thu hồi ròng vượt phương án giảm giá tại chỗ.</div></details><div class="grid sales-rank-grid">`+rankedBarChart('Giá trị tồn kho theo cửa hàng / kho',storeInv,'store','value',{key:'inv_store',scale:1e6,unit:'triệu VND',limit:10,allowLimit:true,showShare:true,timeBadge:`Ảnh chụp tồn tại ${snapDay}`,entity:'kho / cửa hàng'})+(shrinkRows.length?rankedBarChart('Radar Hao hụt Tồn kho (Hủy hết hạn & Lệch kiểm kê) theo cửa hàng',shrinkRows,'store','total_shrink_loss',{key:'inv_shrink',scale:1e6,unit:'triệu VND',color:'#b85c45',limit:10,allowLimit:true,showShare:true,timeBadge:`Lũy kế ${spanFull}`,entity:'cửa hàng',detailFn:r=>`Tỷ lệ hao hụt ${fmt(r.shrink_rate_pct)}% DT · Tỷ lệ trả hàng ${fmt(r.return_rate_pct)}%`}):rankedBarChart('Sản phẩm thiếu hàng (mất cơ hội bán)',D.lost,'name','short_units',{key:'inv_lost',scale:1,unit:'đơn vị',color:'#b85c45',limit:10,allowLimit:true,integerOnly:true,showShare:true,timeBadge:`Lũy kế ${spanFull}`,entity:'sản phẩm',detailFn:r=>`${fmt(r.affected_orders)} đơn bị ảnh hưởng`}))+'</div>'
  +(rescueRows.length?table('Kế hoạch Xử lý Hàng Cận hạn: Luân chuyển Bảo ôn Liên Chi nhánh & Xả Tồn (≤ 14 ngày)',rescueRows,'expiry_rescue',['store','product','days_to_expiry','quantity','surplus_units','transfer_units','target_store','transfer_fee','markdown_pct','at_risk_value','expected_recovery','recommended_action']):'')
- +table('Gợi ý bổ sung hàng Newsvendor FEFO (Có tính Rủi ro giao trễ) — Ưu tiên sắp đứt kệ',repRows.filter(r=>Number(r.suggested_units||0)>0),'replenishment',['po_priority','store','product','supplier_name','supplier_late_pct','available','incoming','daily_units','cover_days','shelf_life_days','suggested_units','unit_cost','estimated_po_cost','policy_mode'])
+ +table('Gợi ý bổ sung hàng PPO–FEFO (Có tính Rủi ro giao trễ) — Ưu tiên sắp đứt kệ',repRows.filter(r=>Number(r.suggested_units||0)>0),'replenishment',['po_priority','store','product','supplier_name','supplier_late_pct','available','incoming','daily_units','cover_days','shelf_life_days','suggested_units','unit_cost','estimated_po_cost','policy_mode'])
  +(shrinkRows.length?table('Radar Kiểm soát Hao hụt Tồn kho & Trả hàng theo Cửa hàng',shrinkRows,'shrinkage',['store','net_sales','expiry_loss','stocktake_loss','total_shrink_loss','shrink_rate_pct','return_count','return_net','return_rate_pct'],true):'')
  +table('Tồn kho chi tiết theo sản phẩm / cửa hàng',invRows,'inventory',['store','product','available','incoming','sold_28d','shelf_life_days','unit_cost','value','purchase_multiple','supplier_name'],true)
  +table('Tuổi tồn & Định giá rủi ro hạn dùng — Toàn bộ lô',agingRows,'aging',['store','product','quantity','older_60d','expires_7d','expires_30d','at_risk_7d_value','at_risk_30d_value'],true)
@@ -1190,7 +1278,7 @@ if(active==='suppliers'){
   ['Nhà cung cấp đang mua',D.suppliers.length,'Đơn vị',`${fmt(supSum.credit_hold_suppliers||0)} NCC có cảnh báo nợ quá hạn`],
   ['Công nợ phải trả NCC',sum(D.suppliers,'outstanding'),'VND',`Quá hạn: ${compactMoney(sum(D.suppliers,'overdue'),'VND')} VND`],
   ['PO Khẩn cấp gom theo NCC',Number(supSum.urgent_po_cost||0),'VND',`Tổng PO định kỳ: ${compactMoney(supSum.total_po_cost||0,'VND')} VND`],
-  ['Dòng mua nhận đủ trễ',sum(D.suppliers,'late_completed_lines'),'Dòng mua','Đã đưa vào phương sai tồn an toàn Newsvendor']
+  ['Dòng mua nhận đủ trễ',sum(D.suppliers,'late_completed_lines'),'Dòng mua','Đã đưa vào trạng thái độ trễ của chính sách PPO–FEFO']
  ])+'<div class="grid sales-rank-grid">'+stackedSupplierDebtChart('Công nợ phải trả theo nhà cung cấp',D.suppliers,{key:'sup_debt',timeBadge:`Ảnh chụp công nợ tại ${snapDay}`})+rankedBarChart('Tỷ lệ giao hàng trễ theo nhà cung cấp',lateRows,'name','late_pct',{key:'sup_late',scale:1,unit:'%',color:'#c79b4f',limit:10,allowLimit:true,timeBadge:`Lũy kế ${spanFull}`,entity:'nhà cung cấp',detailFn:r=>`${fmt(r.late_completed_lines)} / ${fmt(r.completed_lines)} dòng giao trễ`,note:'Tỷ lệ dòng mua nhận đủ nhưng trễ hạn trên tổng số dòng đã nhận đủ.'})+'</div>'+(supPo.length?table('Tổng hợp Đơn mua hàng (PO) theo Nhà cung cấp — Kiểm tra MOV (15 tr) & Cảnh báo Giữ đơn (Credit Hold)',supPo,'supplier_po',['supplier_name','store_count','sku_store_lines','urgent_lines','total_units','urgent_po_cost','total_po_cost','late_rate_pct','overdue_payable','terms_days','procurement_status']):'')+table('Chất lượng giao hàng và công nợ',D.suppliers,'suppliers')+table('Chứng từ phải trả nhà cung cấp',D.obligations.filter(r=>r.kind==='SUPPLIER').map(r=>({...r,direction:'Phải chi (-)',amount:Math.abs(Number(r.outstanding||0))})),'obligations',['kind','direction','id','due_at','amount']);
 }
 if(active==='cash'){
@@ -1207,28 +1295,24 @@ if(active==='cash'){
   ]):'';
   const cashScopeNote=hasStoreFilter?'<p class="note"><b>Phạm vi Ngân quỹ & Dòng tiền:</b> Tài khoản ngân hàng, hạn mức tín dụng và dòng tiền được quản lý tập trung (Cash Sweep) tại Hội sở cho toàn bộ 10 chi nhánh.</p>':'';
   const wcMathLine=wc?`<p class="note"><b>Đẳng thức Vốn lưu động & Tốc độ quay vòng (90 ngày đủ gần nhất):</b> Doanh thu TB <code>${compactMoney(wc.daily_sales_90d,'VND')} VND/ngày</code> · Giá vốn TB <code>${compactMoney(wc.daily_cogs_90d,'VND')} VND/ngày</code> · Vốn lưu động ròng <code>NWC = Tồn kho + Phải thu − Phải trả = ${wc.net_working_capital<0?'-':''}${compactMoney(Math.abs(wc.net_working_capital),'VND')} VND</code> (<code>CCC = ${fmt(wc.dio_days)} + ${fmt(wc.dso_days)} − ${fmt(wc.dpo_days)} = ${fmt(wc.ccc_days)} ngày</code>).</p>`:'<p class="note">Các khoản này giúp chủ doanh nghiệp và CFO đối chiếu chênh lệch giữa lợi nhuận kế toán, chu kỳ tiền mặt CCC và tiền thực có trong tài khoản.</p>';
-  html+=cashScopeNote+cards([['Tiền sẵn dùng',l.bank+l.till_cash,'VND',Number(l.till_cash||0)===0?'Đã nộp quỹ cuối ngày về NH (Cash Sweep)':'Tiền quỹ + ngân hàng'],['Tiền chờ đối soát',l.pending_settlement,'VND','Thẻ / ví / sàn chưa giải ngân'],['Phải thu khách hàng',sum(D.receivables,'outstanding'),'VND','Công nợ hóa đơn mở'],['Dư nợ vay',l.loan_principal,'VND',Number(l.loan_principal||0)===0?'Không phát sinh nợ vay tín dụng':'Dư nợ gốc vay ngân hàng']])+wcCards+'<div class="panel"><h2>Tiền nằm ở đâu? & Cấu trúc Thanh khoản</h2><p>Ngân hàng: <b>'+money(l.bank)+' VND</b> · Quỹ tại quầy: <b>'+money(l.till_cash)+' VND</b> (kết chuyển cuối ngày về ngân hàng) · Hàng tồn: <b>'+money(sum(D.inventory,'value'))+' VND</b> · Phải thu: <b>'+money(sum(D.receivables,'outstanding'))+' VND</b> · Chờ đối soát: <b>'+money(l.pending_settlement)+' VND</b>.</p>'+wcMathLine+'</div>'+chart('Dòng tiền thuần theo hoạt động từng tháng',cashflowSeries,'month',['operating','investing','financing'],['Vận hành','Đầu tư','Tài chính'],1e6,'tr',{key:'cash_flow',allowWindow:cashflowSeries.length>8,defaultMode:'line',note:D.notes.cashflow})+(wcHist.length?table('Diễn biến Vốn lưu động & Chu kỳ chuyển đổi tiền mặt (CCC = DIO + DSO − DPO) 12 tháng gần nhất',wcHist,'working_capital',['month','dio_days','dso_days','dpo_days','ccc_days','stock','receivables','payables','net_working_capital'],true):'')+table('Lưu chuyển tiền theo hoạt động',D.cashflow,'cashflow')+table('Công nợ khách hàng',maskPiiRows(D.receivables,'customer'),'receivables')+table('Toàn bộ nghĩa vụ thu / chi đã biết',obligationRows,'obligations',['kind','direction','id','due_at','amount']);
+  html+=cashScopeNote+cards([['Tiền sẵn dùng',l.bank+l.till_cash,'VND',Number(l.till_cash||0)===0?'Đã nộp quỹ cuối ngày về NH (Cash Sweep)':'Tiền quỹ + ngân hàng'],['Tiền chờ đối soát',l.pending_settlement,'VND','Thẻ / ví / sàn chưa giải ngân'],['Phải thu khách hàng',sum(D.receivables,'outstanding'),'VND','Công nợ hóa đơn mở'],['Dư nợ vay',l.loan_principal,'VND',Number(l.loan_principal||0)===0?'Không phát sinh nợ vay tín dụng':'Dư nợ gốc vay ngân hàng']])+wcCards+'<div class="panel"><h2>Tiền nằm ở đâu? & Cấu trúc Thanh khoản</h2><p>Ngân hàng: <b>'+money(l.bank)+' VND</b> · Quỹ tại quầy: <b>'+money(l.till_cash)+' VND</b> (kết chuyển cuối ngày về ngân hàng) · Hàng tồn: <b>'+money(sum(D.inventory,'value'))+' VND</b> · Phải thu: <b>'+money(sum(D.receivables,'outstanding'))+' VND</b> · Chờ đối soát: <b>'+money(l.pending_settlement)+' VND</b>.</p>'+wcMathLine+'</div>'+chart('Dòng tiền thuần theo hoạt động từng tháng',cashflowSeries,'month',['operating','investing','financing'],['Vận hành','Đầu tư','Tài chính'],1e6,'tr',{key:'cash_flow',allowWindow:cashflowSeries.length>8,defaultMode:'line',note:D.notes.cashflow})+(wcHist.length?table('Diễn biến Vốn lưu động & Chu kỳ chuyển đổi tiền mặt (CCC = DIO + DSO − DPO) 12 tháng gần nhất',wcHist,'working_capital',['month','dio_days','dso_days','dpo_days','ccc_days','stock','receivables','payables','net_working_capital'],true):'')+table('Lưu chuyển tiền theo hoạt động',D.cashflow,'cashflow')+table('Công nợ khách hàng',D.receivables,'receivables')+table('Toàn bộ nghĩa vụ thu / chi đã biết',obligationRows,'obligations',['kind','direction','id','due_at','amount']);
  }
 }
-if(active==='forecast'){const tNames={revenue:'Doanh thu',units:'Lượng bán',orders:'Số đơn',cash_in:'Tiền thu',cash_out:'Tiền chi'},mNames={seasonal_naive:'Lặp tuần trước',weekday_mean:'TB theo thứ',weighted_weekday:'TB thứ có trọng số',weekday_trend:'Xu hướng thứ giảm dần',holt_winters_damped:'Holt-Winters giảm dần',seasonal_yoy_weekday:'Thứ theo mùa vụ năm',auto_ets_damped:'Auto-ETS giảm dần',croston_sba:'Croston-SBA (ngắt quãng)',monthday_hybrid:'Lai ngày trong tháng',adaptive_ensemble:'Tổ hợp thích nghi',evaluated:'Đã kiểm định'},pct=v=>v==null?'—':fmt(v*100)+'%',evalRows=Object.entries(f.models||{}).map(([target,m])=>({target:tNames[target]||target,model:mNames[m.model]||m.model,training_days:m.metrics.training_days,holdout_days:m.metrics.holdout_days,mae:m.metrics.mae,rmse:m.metrics.rmse,wape:pct(m.metrics.wape),smape:pct(m.metrics.smape),naive_wape:pct(m.metrics.naive_wape),bias_pct:m.metrics.bias_pct==null?'—':fmt(m.metrics.bias_pct)+'%',status:mNames[m.metrics.status]||m.metrics.status})),candRows=Object.entries(f.models||{}).flatMap(([target,m])=>m.candidates.map(c=>({target:tNames[target]||target,model:mNames[c.model]||c.model,mae:c.mae,rmse:c.rmse,wape:pct(c.wape),smape:pct(c.smape),bias_pct:c.bias_pct==null?'—':fmt(c.bias_pct)+'%'})));const m=f.metrics,coverage=m.holdout_interval_coverage,aciCov=m.aci_coverage;const completeEnd=String(D.as_of).slice(0,10);const completeHist=(D.daily||[]).filter(r=>String(r.day).slice(0,10)<completeEnd);const cashBadge=f.cash.length?`Chân trời: ${formatChartDate(f.cash[0].ending,'day')} → ${formatChartDate(f.cash.at(-1).ending,'day')} (${f.cash.length} tuần)`:'Kế hoạch 13 tuần';const repScoped=byStore(f.replenishment||[]);const mhRows=(D.model_health||[]).map(r=>({...r,selected_model:mNames[r.selected_model]||r.selected_model})),mhSum=D.model_health_summary||{};const lockText=String(mhSum.holdout_lock_status||'Đã khóa kiểm chứng').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1');const fcScopeNote=hasStoreFilter?`<p class="note"><b>Phạm vi Dự báo & Đặt hàng:</b> Mô hình chuỗi thời gian vĩ mô huấn luyện trên toàn hệ thống; danh sách Gợi ý bổ sung hàng Newsvendor FEFO và Cứu cận hạn đã được lọc riêng cho <b>${esc(execStore)}</b>.</p>`:'';const ensComp=(m.ensemble_components||[]).map(c=>`${mNames[c.model]||c.model} (${fmt(c.weight*100)}%)`).join(' · ');
-const asymCovTxt=m.asym_holdout_interval_coverage!=null?` · Bao phủ dải bất đối xứng đơn điệu: <code>${fmt(m.asym_holdout_interval_coverage*100)}%</code>`:'';
-const fcSciNote=`<div class="sci-note"><strong>Hiệu chuẩn Conformal Hữu hạn Mẫu & Thích nghi Trực tuyến (Split-Conformal + Gibbs–Candès ACI):</strong> Bậc lượng tử hữu hạn mẫu <code>⌈(n + 1)(1 − α)⌉ / n</code> trên <code>n = ${fmt(m.interval_calibration_observations||0)}</code> phần dư walk-forward độc lập (ép đơn điệu không giảm theo tuần chân trời${asymCovTxt}); tham số thích nghi trực tuyến ACI hội tụ tại <code>α_T = ${fmt(m.aci_final_alpha??0.1)}</code> (khởi tạo <code>α₀ = 0,10</code>, bước học <code>γ = 0,05</code>).${ensComp?` Trọng số tổ hợp nghịch đảo bình phương MAE validation: ${esc(ensComp)}.`:''}</div>`;
-html+=fcScopeNote+cards([['Ngày lịch sử hoàn chỉnh',f.metrics.training_days,'Ngày',lockText],['Giai đoạn đánh giá',f.metrics.holdout_days,'Ngày cuối, tách khỏi huấn luyện',mhSum.overall_sla||'Giám sát chuẩn vận hành'],['Sai số WAPE',f.metrics.wape==null?'Chưa đủ dữ liệu':fmt(f.metrics.wape*100)+'%','Càng thấp càng tốt'],['WAPE mốc tuần trước',f.metrics.naive_wape==null?'Chưa đủ dữ liệu':fmt(f.metrics.naive_wape*100)+'%','Mốc đối chiếu cơ sở']])+cards([['Độ bao phủ thực tế của dải 90% (Holdout)',coverage==null?'Chưa đủ dữ liệu':fmt(coverage*100)+'%','Kiểm chứng độc lập',`${m.holdout_interval_days}/${m.holdout_days} ngày`],['Độ bao phủ thích nghi (ACI)',aciCov==null?'Chưa đủ dữ liệu':fmt(aciCov*100)+'%','Mục tiêu ~90%','Hiệu chỉnh trực tuyến theo thời gian'],['Ngân sách mua hàng bổ sung đề xuất',sum(repScoped,'estimated_po_cost'),'VND',`${fmt(repScoped.filter(r=>r.suggested_units>0).length)} dòng đặt hàng Newsvendor FEFO`],['Vốn cận hạn cứu được ròng',sum(byStore(D.expiry_rescue||[]),'expected_recovery'),'VND','Đã trừ phí vận chuyển bảo ôn nội bộ']])+fcSciNote+renderWhatIfPanel(f,l)+(mhRows.length?table(`Giám sát Sức khỏe và Hiệu chuẩn Mô hình Vận hành (${mhSum.healthy_pipelines||0}/${mhSum.total_pipelines||mhRows.length} luồng đạt chuẩn · ${lockText})`,mhRows,'model_health',['pipeline_target','selected_model','wape_pct','naive_wape_pct','skill_gain_pct','bias_pct','cqr_coverage_pct','aci_coverage_pct','sla_status']):'')+forecastBandChart('Dự báo doanh thu 28 ngày',f.sales,completeHist,{key:'fc_sales28'})+table('Chi tiết dự báo doanh thu',f.sales,null,null,true)+(!isStoreMgr?chart('Ba kịch bản số dư tiền 13 tuần',f.cash,'ending',['known_balance','trend_balance','stress_balance'],['Nghĩa vụ đã biết','Ngoại suy lịch sử','Kịch bản căng thẳng'],1e9,'tỷ VND',{key:'fc_cash13',modes:[['line','Đường'],['area','Vùng'],['bar','Cột']],timeBadge:cashBadge,summaryFn:(rows,sc,cu)=>{const minStress=Math.min(...rows.map(r=>Number(r.stress_balance||0)));const endTrend=Number(rows.at(-1)?.trend_balance||0);return `<span>Chân trời: <b>${rows.length} tuần</b></span><span>Đáy căng thẳng: <b class="${minStress<0?'negative':''}">${esc(fmt(minStress/sc.scale))} ${esc(cu)}</b></span><span>Cuối tuần ${rows.length} (Xu hướng): <b class="${endTrend<0?'negative':''}">${esc(fmt(endTrend/sc.scale))} ${esc(cu)}</b></span>`;}})+table('Kế hoạch dòng tiền 13 tuần',f.cash,null,null,true):'')+table('Gợi ý bổ sung hàng (Newsvendor có Trần Hạn Dùng FEFO & Rủi ro giao trễ — Ưu tiên sắp đứt kệ)',repScoped,'replenishment',['po_priority','store','product','supplier_name','supplier_late_pct','available','incoming','daily_units','cover_days','shelf_life_days','suggested_units','unit_cost','estimated_po_cost','policy_mode'])+table('Độ bao phủ dải dự báo theo tuần chân trời',f.metrics.interval_by_lead_week||[],null,null,true)+table('Đánh giá mô hình trên giai đoạn chưa dùng để chọn',evalRows)+table('So sánh mô hình trên các cửa sổ chọn mô hình',candRows,'',null,true)+`<div class="panel"><h2>Giả định và cách đọc</h2>${f.notes.map(n=>'<p class="note">'+esc(n)+'</p>').join('')}<p class="note"><b>Phạm vi ngày:</b> Dự báo doanh thu và lượng bán bắt đầu từ mốc dữ liệu ${esc(asOfDayVi)}; ngày này có thể chưa hoàn chỉnh và không được dùng để huấn luyện. Kế hoạch dòng tiền bắt đầu từ ngày tiếp theo.</p></div>`+mlForecast()}
-if(active==='assistant'){html+=`<div class="panel"><div class="assistant-head"><div><h2>Hỏi dữ liệu bằng tiếng Việt</h2><p><b>${esc(D.ai_mode)}</b></p></div><div class="assistant-actions"><a class="btn-chat-full" href="/chat">✧ Mở không gian /chat đầy đủ ↗</a><button type="button" onclick="resetAssistantSession()">Hội thoại mới</button></div></div><p>Hỏi bằng tiếng Việt → 24 công cụ phân tích đơn định hoặc truy vấn SQL chỉ đọc (xác nhận 2 bước), giữ ngữ cảnh nhiều lượt, dự báo, CLV khách hàng, gom đơn mua theo nhà cung cấp, chu kỳ tiền mặt CCC hoặc xử lý hàng cận hạn.</p><form id="ask" class="question"><input id="question" aria-label="Câu hỏi" placeholder="Doanh thu tháng 10/2026 theo cửa hàng và kênh?" maxlength="1000" required><button>Hỏi trợ lý</button></form><div class="assistant-controls"><label><input type="checkbox" id="assistant-confirm" ${assistantConfirmMode?'checked':''}> Xác nhận SQL trước khi chạy (2 bước)</label><small id="assistant-session-label">Phiên: ${esc(assistantSessionId)}</small></div><div class="chips">${['Gom đơn PO theo nhà cung cấp','Chu kỳ chuyển đổi tiền mặt CCC','Khách VIP nào có nguy cơ rời bỏ theo BG/NBD?','Kế hoạch luân chuyển và xả hàng cận hạn','Sức khỏe mô hình dự báo','Cửa hàng nào hao hụt kho cao nhất?','Gợi ý combo sản phẩm hay mua kèm','Lãi lỗ tháng 10/2026 theo cửa hàng'].map(q=>`<button type="button" class="example">${esc(q)}</button>`).join('')}</div><div id="answer"></div><div id="assistant-briefing" class="assistant-briefing"></div></div>`}
-// Note: archive mlForecast rendered inside collapsible details below operational forecast
+if(active==='forecast'){const tNames={revenue:'Doanh thu',units:'Lượng bán',orders:'Số đơn',cash_in:'Tiền thu',cash_out:'Tiền chi'},mNames={naive_7d:'Lặp tuần trước (Naive 7d)',lgbm_l1:'LightGBM (L1)',xgb_l1:'XGBoost (L1)',dlinear_torch:'PyTorch DLinear',gru_torch:'PyTorch GRU',ml_dl_ensemble:'Tổ hợp ML+DL',evaluated:'Đã kiểm định'},pct=v=>v==null?'—':fmt(v*100)+'%',evalRows=Object.entries(f.models||{}).map(([target,m])=>({target:tNames[target]||target,model:mNames[m.model]||m.model,training_days:m.metrics.training_days,holdout_days:m.metrics.holdout_days,mae:m.metrics.mae,rmse:m.metrics.rmse,wape:pct(m.metrics.wape),smape:pct(m.metrics.smape),naive_wape:pct(m.metrics.naive_wape),bias_pct:m.metrics.bias_pct==null?'—':fmt(m.metrics.bias_pct)+'%',status:mNames[m.metrics.status]||m.metrics.status})),candRows=Object.entries(f.models||{}).flatMap(([target,m])=>m.candidates.map(c=>({target:tNames[target]||target,model:mNames[c.model]||c.model,mae:c.mae,rmse:c.rmse,wape:pct(c.wape),smape:pct(c.smape),bias_pct:c.bias_pct==null?'—':fmt(c.bias_pct)+'%'})));const m=f.metrics,coverage=m.quantile_coverage_90??m.holdout_interval_coverage,winklerVal=m.winkler_90;const completeEnd=String(D.as_of).slice(0,10);const completeHist=(D.daily||[]).filter(r=>String(r.day).slice(0,10)<completeEnd);const cashBadge=f.cash.length?`Chân trời: ${formatChartDate(f.cash[0].ending,'day')} → ${formatChartDate(f.cash.at(-1).ending,'day')} (${f.cash.length} tuần)`:'Kế hoạch 13 tuần';const repScoped=byStore(f.replenishment||[]);const mhRows=(D.model_health||[]).map(r=>({...r,selected_model:mNames[r.selected_model]||r.selected_model})),mhSum=D.model_health_summary||{};const lockText=String(mhSum.holdout_lock_status||'Đã khóa kiểm chứng').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1');const fcScopeNote=hasStoreFilter?`<p class="note"><b>Phạm vi Dự báo & Đặt hàng:</b> Mô hình chuỗi thời gian vĩ mô huấn luyện trên toàn hệ thống; danh sách Gợi ý bổ sung hàng PPO-FEFO và Cứu cận hạn đã được lọc riêng cho <b>${esc(execStore)}</b>.</p>`:'';const ensComp=(m.ensemble_components||[]).map(c=>`${mNames[c.model]||c.model} (${fmt(c.weight*100)}%)`).join(' · ');
+const asymCovTxt=m.asym_holdout_interval_coverage!=null?` · Bao phủ thực tế [q05, q95]: <code>${fmt(m.asym_holdout_interval_coverage*100)}%</code>`:'';
+const fcSciNote=`<details class="sci-disclosure"${engineerMode?' open':''}><summary>🔬 Phương pháp Dự báo Đa mô hình ML/DL &amp; Khoảng tin cậy 90%</summary><div class="sci-note"><strong>Dự báo Đa mô hình ML + Deep Learning & Phân vị Trực tiếp Pinball [q05, q95]:</strong> Lựa chọn giữa LightGBM (L1), XGBoost (L1), PyTorch DLinear và PyTorch GRU; khoảng bất định 90% hiệu chuẩn từ phân vị Pinball trên <code>n = ${fmt(m.interval_calibration_observations||0)}</code> quan sát validation (${asymCovTxt}).${ensComp?` Trọng số tổ hợp nghịch đảo bình phương MAE: ${esc(ensComp)}.`:''}</div></details>`;
+html+=fcScopeNote+cards([['Ngày lịch sử hoàn chỉnh',f.metrics.training_days,'Ngày',lockText],['Giai đoạn đánh giá',f.metrics.holdout_days,'Ngày cuối, tách khỏi huấn luyện',mhSum.overall_sla||'Giám sát chuẩn vận hành'],['Sai số WAPE',f.metrics.wape==null?'Chưa đủ dữ liệu':fmt(f.metrics.wape*100)+'%','Càng thấp càng tốt'],['WAPE mốc tuần trước',f.metrics.naive_wape==null?'Chưa đủ dữ liệu':fmt(f.metrics.naive_wape*100)+'%','Mốc đối chiếu cơ sở']])+cards([['Độ bao phủ thực tế của dải 90% (Holdout)',coverage==null?'Chưa đủ dữ liệu':fmt(coverage*100)+'%','Kiểm chứng độc lập',`${m.holdout_interval_days}/${m.holdout_days} ngày`],['Điểm Winkler 90%',winklerVal==null?'—':fmt(winklerVal),'Càng nhỏ khoảng dự báo càng gọn','Hàm mất mát Pinball 5%–95%'],['Ngân sách mua hàng bổ sung đề xuất',sum(repScoped,'estimated_po_cost'),'VND',`${fmt(repScoped.filter(r=>r.suggested_units>0).length)} dòng đặt hàng PPO-FEFO`],['Vốn cận hạn cứu được ròng',sum(byStore(D.expiry_rescue||[]),'expected_recovery'),'VND','Đã trừ phí vận chuyển bảo ôn nội bộ']])+fcSciNote+renderWhatIfPanel(f,l)+(mhRows.length?table(`Giám sát Sức khỏe và Hiệu chuẩn Mô hình Vận hành (${mhSum.healthy_pipelines||0}/${mhSum.total_pipelines||mhRows.length} luồng đạt chuẩn · ${lockText})`,mhRows,'model_health',['pipeline_target','selected_model','wape_pct','naive_wape_pct','skill_gain_pct','bias_pct','quantile_coverage_90_pct','winkler_90','sla_status']):'')+forecastBandChart('Dự báo doanh thu 28 ngày',f.sales,completeHist,{key:'fc_sales28'})+table('Chi tiết dự báo doanh thu',f.sales,null,null,true)+(!isStoreMgr?chart('Ba kịch bản số dư tiền 13 tuần',f.cash,'ending',['known_balance','trend_balance','stress_balance'],['Nghĩa vụ đã biết','Ngoại suy lịch sử','Kịch bản căng thẳng'],1e9,'tỷ VND',{key:'fc_cash13',modes:[['line','Đường'],['area','Vùng'],['bar','Cột']],timeBadge:cashBadge,summaryFn:(rows,sc,cu)=>{const minStress=Math.min(...rows.map(r=>Number(r.stress_balance||0)));const endTrend=Number(rows.at(-1)?.trend_balance||0);return `<span>Chân trời: <b>${rows.length} tuần</b></span><span>Đáy căng thẳng: <b class="${minStress<0?'negative':''}">${esc(fmt(minStress/sc.scale))} ${esc(cu)}</b></span><span>Cuối tuần ${rows.length} (Xu hướng): <b class="${endTrend<0?'negative':''}">${esc(fmt(endTrend/sc.scale))} ${esc(cu)}</b></span>`;}})+table('Kế hoạch dòng tiền 13 tuần',f.cash,null,null,true):'')+table('Gợi ý bổ sung hàng (Học tăng cường PPO-FEFO có Trần Hạn Dùng 65% — Ưu tiên sắp đứt kệ)',repScoped,'replenishment',['po_priority','store','product','supplier_name','supplier_late_pct','available','incoming','daily_units','cover_days','shelf_life_days','suggested_units','unit_cost','estimated_po_cost','policy_mode'])+table('Độ bao phủ dải dự báo theo tuần chân trời',f.metrics.interval_by_lead_week||[],null,null,true)+table('Đánh giá mô hình trên giai đoạn chưa dùng để chọn',evalRows)+table('So sánh mô hình trên các cửa sổ chọn mô hình',candRows,'',null,true)+`<div class="panel"><h2>Giả định và cách đọc</h2>${f.notes.map(n=>'<p class="note">'+esc(n)+'</p>').join('')}<p class="note"><b>Phạm vi ngày:</b> Dự báo doanh thu và lượng bán bắt đầu từ mốc dữ liệu ${esc(asOfDayVi)}; ngày này có thể chưa hoàn chỉnh và không được dùng để huấn luyện. Kế hoạch dòng tiền bắt đầu từ ngày tiếp theo.</p></div>`+mlForecast()}
+// Note: T2S_TABS mounted cleanly via window.VNUnifiedStudio inside render()
 if(active==='forecast'){/* holdout & ACI cards already rendered cleanly above */}
-$('#content').innerHTML=html;bindPeriod();bindCharts();if(active==='overview'){loadBriefingInto('#overview-briefing');loadDecisionLedger();}if(active==='assistant'){$('#ask').onsubmit=e=>{e.preventDefault();ask()};const cBox=$('#assistant-confirm');if(cBox)cBox.onchange=()=>{assistantConfirmMode=Boolean(cBox.checked)};document.querySelectorAll('.example').forEach(b=>b.onclick=()=>{$('#question').value=b.textContent;ask()});loadBriefingInto('#assistant-briefing');}}
+$('#content').innerHTML=html;bindPeriod();bindCharts();if(active==='overview'){loadBriefingInto('#overview-briefing');loadDecisionLedger();}
+}
 
-let assistantSessionId='dash-'+Math.random().toString(36).slice(2,10);
-let assistantConfirmMode=true;
 let briefingCache={as_of:'',data:null};
 let activeBriefingModalId=null;
 let briefingHistoryFilter='all';
 let briefingHistoryMem=[];
 const BRIEFING_HISTORY_KEY='retail_briefing_history_v1';
 const briefingMemDismissed=new Map();
-let pendingSqlPrep=null;
-let lastAssistantRows=[];
 function briefingStorageKey(asOf){return 'retail_briefing_dismissed_'+(asOf||'default');}
 function formatSeenStampVi(dt){
  try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(dt);}catch{return 'vừa xong';}
@@ -1363,8 +1447,7 @@ function renderBriefingDetails(it){
    return `<div class="briefing-detail-row"><b>${esc(row.day_display||formatChartDate(row.day,'day'))}</b><span>Thực tế ${compactMoney(row.actual,'VND')} VND vs TB ${compactMoney(row.baseline,'VND')} VND (${esc(chg)})</span></div>`;
   }
   if(it.id==='customers'){
-   const nm=piiMasked?maskPiiName(row.name):row.name;
-   return `<div class="briefing-detail-row"><b>${esc(nm)}</b> · ${esc(row.risk_tier||'VIP')}<span>Ngưng ${fmt(row.recency_days||0)} ngày (chu kỳ cũ ~${fmt(row.avg_cycle_days||0)} ngày) · Rủi ro ${compactMoney(row.revenue_at_risk||0,'VND')} VND</span></div>`;
+   return `<div class="briefing-detail-row"><b>${esc(row.name)}</b> · ${esc(row.risk_tier||'VIP')}<span>Ngưng ${fmt(row.recency_days||0)} ngày (chu kỳ cũ ~${fmt(row.avg_cycle_days||0)} ngày) · Rủi ro ${compactMoney(row.revenue_at_risk||0,'VND')} VND</span></div>`;
   }
   return '';
  }).filter(Boolean).join('');
@@ -1548,11 +1631,14 @@ if(typeof document!=='undefined'&&typeof document.addEventListener==='function')
 }
 window.askFromBriefing=question=>{
  if(!question)return;
+ if(window.VNUnifiedStudio){
+  window.VNUnifiedStudio.askQuestion(question);
+  window.scrollTo(0,0);
+  return;
+ }
  active='assistant';
  render();
  window.scrollTo(0,0);
- const qInput=$('#question');
- if(qInput){qInput.value=question;ask();}
 };
 async function loadBriefingInto(selector){
  const box=$(selector);if(!box||!D)return;
@@ -1569,119 +1655,22 @@ function formatStampVi(value){
  if(!value)return '—';
  try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(value))+' ICT';}catch{return String(value);}
 }
-window.askAssistantChip=q=>{const el=$('#question');if(el){el.value=q;ask();}};
-function maskAssistantProse(text,rawRows){
- if(!piiMasked||!text||!Array.isArray(rawRows)||!rawRows.length)return text;
- let out=String(text);
- for(const r of rawRows){
-  for(const k of ['customer','employee','name']){
-   if(!(k in r))continue;
-   if(k==='name'&&!('recency_days'in r||'p_alive'in r||'revenue_at_risk'in r||'clv_90d'in r))continue;
-   const raw=String(r[k]??'').trim();
-   if(raw.length>=3&&raw!=='Khách lẻ'&&!/^Công ty|^Cửa hàng/i.test(raw)){
-    out=out.split(raw).join(maskPiiName(raw,r.customer_id??r.employee_id??r.id));
-   }
-  }
- }
- return out;
-}
-function localizeAssistantText(txt){
- if(!txt)return '';
- return String(txt)
-  .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1')
-  .replace(/giới hạn bởi checkpoint/gi,'giới hạn theo mốc dữ liệu')
-  .replace(/đến checkpoint/gi,'đến mốc dữ liệu')
-  .replace(/không VAT/g,'chưa gồm thuế GTGT')
-  .replace(/Deterministic fallback\s*->\s*SQL(?:\s*\(Ollama unavailable\))?/gi,'Biên dịch ngữ nghĩa đơn định → SQL');
-}
-function renderAssistantResult(a){
- if(a.column_labels)Object.assign(labels,a.column_labels);
- if(a.history_count!==undefined&&a.history_count!==null&&$('#assistant-session-label')){
-  $('#assistant-session-label').textContent=`Phiên: ${assistantSessionId} (${a.history_count} lượt nhớ)`;
- }
- const rawRows=Array.isArray(a.rows)?a.rows:[];
- const rows=piiMasked?rawRows.map(r=>{const next={...r};if('customer'in next)next.customer=maskPiiName(next.customer,next.customer_id);if('employee'in next)next.employee=maskPiiName(next.employee,next.employee_id);if('name'in next&&('recency_days'in next||'p_alive'in next||'revenue_at_risk'in next||'clv_90d'in next))next.name=maskPiiName(next.name,next.id);return next;}):rawRows;
- lastAssistantRows=rows;
- const ctxBanner=a.used_context&&a.effective_question?`<p class="note"><strong>Đã nối ngữ cảnh hội thoại:</strong> "${esc(a.effective_question)}"</p>`:'';
- const sources=a.sources?.length?`<p class="note">Nguồn: ${a.sources.map(s=>esc(s.source)+(s.section?' · '+esc(s.section):'')).join(' | ')}</p>`:'';
- const sql=a.sql?`<details open><summary>SQL nguồn — chỉ đọc</summary><pre>${esc(a.sql)}</pre></details>`:'';
- const truncBadge=a.total_available_rows&&a.total_available_rows>rows.length?` <span class="note">· Hiển thị ${rows.length} / ${fmtInt(a.total_available_rows)} dòng ưu tiên</span>`:'';
- const csvBtn=rows.length?`<div class="assistant-actions" style="margin:10px 0"><button type="button" onclick="downloadAssistantCsv()">Xuất CSV kết quả</button>${truncBadge}</div>`:'';
- const suggHtml=Array.isArray(a.suggestions)&&a.suggestions.length?`<div class="chips" style="margin:10px 0">${a.suggestions.map(s=>`<button type="button" data-q="${esc(s)}" onclick="askAssistantChip(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`:'';
- return `${ctxBanner}<p style="white-space:pre-line">${esc(localizeAssistantText(maskAssistantProse(a.answer,rawRows)))}</p><p class="note">${esc(localizeAssistantText(a.mode||'Trợ lý'))} · Mốc ${esc(formatStampVi(a.as_of||D?.as_of))}</p>${sources}${suggHtml}${window.renderQueryChart?.((piiMasked&&Array.isArray(a.chart_rows))?a.chart_rows.map(r=>{const nx={...r};if('customer'in nx)nx.customer=maskPiiName(nx.customer);if('employee'in nx)nx.employee=maskPiiName(nx.employee);if('name'in nx&&('recency_days'in nx||'p_alive'in nx||'revenue_at_risk'in nx||'clv_90d'in nx))nx.name=maskPiiName(nx.name);return nx;}):(a.chart_rows??rows),a.source)||''}${csvBtn}<div class="tablewrap">${tableBody(rows,rows.length?Object.keys(rows[0]):[])}</div>${sql}`;
-}
-window.downloadAssistantCsv=()=>{
- if(!lastAssistantRows.length)return;
- const cols=Object.keys(lastAssistantRows[0]),headers=cols.map(c=>labels[c]||c);
- const cell=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
- const csv='\ufeff'+[headers,...lastAssistantRows.map(r=>cols.map(c=>r[c]))].map(r=>r.map(cell).join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='assistant-result.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-window.confirmAssistantSql=async()=>{
- if(!pendingSqlPrep)return;
- const dest=$('#answer'),prep=pendingSqlPrep;pendingSqlPrep=null;
- dest.textContent='Đang thực thi truy vấn đã xác nhận…';
- try{
-  const r=await fetch('/api/execute',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_id:prep.plan_id})});
-  const a=await r.json();if(!r.ok||a.error||a.error_code==='query_not_executed')throw Error(a.error||a.answer||('HTTP '+r.status));
-  dest.innerHTML=renderAssistantResult(a);
- }catch(e){dest.textContent=e.message;}
-};
-window.cancelAssistantSql=()=>{pendingSqlPrep=null;const dest=$('#answer');if(dest)dest.innerHTML='<p class="note">Đã hủy thực thi truy vấn.</p>';};
-window.resetAssistantSession=async()=>{
- const prev=assistantSessionId;
- assistantSessionId='dash-'+Math.random().toString(36).slice(2,10);
- pendingSqlPrep=null;lastAssistantRows=[];
- if($('#assistant-session-label'))$('#assistant-session-label').textContent='Phiên: '+assistantSessionId;
- if($('#answer'))$('#answer').innerHTML='<p class="note">Đã bắt đầu hội thoại mới.</p>';
- try{await fetch('/api/session/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:prev})});}catch{}
-};
-async function ask(){
- const dest=$('#answer');if(!dest)return;
- const q=($('#question')?.value||'').trim();if(!q)return;
- pendingSqlPrep=null;lastAssistantRows=[];
- dest.textContent='Đang đối chiếu…';
- const confirmMode=Boolean($('#assistant-confirm')?.checked);
- assistantConfirmMode=confirmMode;
- try{
-  if(confirmMode){
-   const r=await fetch('/api/prepare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,session_id:assistantSessionId})});
-   const a=await r.json();
-   if(!r.ok||a.error||a.error_code==='query_not_executed'){
-    const gTitle=a.guidance?.title?`<div style="font-weight:700;margin-bottom:4px">🧭 ${esc(a.guidance.title)}</div>`:'';
-    const gTip=a.guidance?.how_to_fix?`<div class="note" style="margin-top:6px;background:#fff8e6;border:1px solid #eed180;padding:7px 10px;border-radius:8px;color:#5c4200">${esc(a.guidance.how_to_fix)}</div>`:'';
-    const sHtml=Array.isArray(a.suggestions)&&a.suggestions.length?`<div class="chips" style="margin-top:8px">${a.suggestions.map(s=>`<button type="button" data-q="${esc(s)}" onclick="askAssistantChip(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`:'';
-    dest.innerHTML=`${gTitle}<p class="note"><strong>⚠️ Chưa thực thi:</strong> ${esc(localizeAssistantText(a.error||a.answer||('HTTP '+r.status)))}</p>${gTip}${sHtml}`;
-    return;
-   }
-   if(a.plan_id&&a.answer_type!=='tool'){
-    pendingSqlPrep=a;
-    dest.innerHTML=`<div class="assistant-confirm-box"><h3>Xác nhận truy vấn SQL trước khi chạy</h3><p class="note">${esc(localizeAssistantText(a.interpretation?.summary||a.scope||a.mode||'Truy vấn SQL chỉ đọc'))}</p>${a.sql?`<pre>${esc(a.sql)}</pre>`:''}<div class="assistant-actions"><button type="button" class="btn-chat-full" onclick="confirmAssistantSql()">Xác nhận chạy truy vấn</button><button type="button" onclick="cancelAssistantSql()">Hủy</button></div></div>`;
-    return;
-   }
-   dest.innerHTML=renderAssistantResult(a);
-   return;
-  }
-  const r=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,session_id:assistantSessionId})});
-  const a=await r.json();
-  if(!r.ok||a.error||a.error_code==='query_not_executed'){
-   const gTitle=a.guidance?.title?`<div style="font-weight:700;margin-bottom:4px">🧭 ${esc(a.guidance.title)}</div>`:'';
-   const gTip=a.guidance?.how_to_fix?`<div class="note" style="margin-top:6px;background:#fff8e6;border:1px solid #eed180;padding:7px 10px;border-radius:8px;color:#5c4200">${esc(a.guidance.how_to_fix)}</div>`:'';
-   const sHtml=Array.isArray(a.suggestions)&&a.suggestions.length?`<div class="chips" style="margin-top:8px">${a.suggestions.map(s=>`<button type="button" data-q="${esc(s)}" onclick="askAssistantChip(this.dataset.q)">${esc(s)}</button>`).join('')}</div>`:'';
-   dest.innerHTML=`${gTitle}<p class="note"><strong>⚠️ Chưa thực thi:</strong> ${esc(localizeAssistantText(a.error||a.answer||('HTTP '+r.status)))}</p>${gTip}${sHtml}`;
-   return;
-  }
-  dest.innerHTML=renderAssistantResult(a);
- }catch(e){dest.textContent=e.message;}
-}
-window.navigate=id=>{active=id;render();window.scrollTo(0,0)};
+window.navigate=id=>{if(ENG_ONLY_TABS.has(id)&&!engineerMode){engineerMode=true;document.body.dataset.engineerMode='1';try{localStorage.setItem('ro_engineer_mode','1');}catch{}}active=id;render();window.scrollTo(0,0)};
 function updateView(){
+ if(T2S_TABS.has(active)){
+  if(D&&D.as_of){
+   const checkpoint=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(D.as_of));
+   $('#stamp').textContent=engineerMode
+    ?`Hệ thống Text-to-SQL Tiếng Việt (68 bảng/view · 86 cạnh FK · 22 thuật ngữ) · Mốc dữ liệu ${checkpoint} ICT`
+    :`Hỏi đáp trực tiếp số liệu doanh thu, lợi nhuận, tồn kho và dự báo · Mốc ${checkpoint} ICT`;
+  }
+  if(window.VNUnifiedStudio)window.VNUnifiedStudio.onSnapshotReady();
+  return;
+ }
  const scroll=window.scrollY;
- const question=$('#question')?.value,answer=$('#answer')?.innerHTML,cChecked=$('#assistant-confirm')?.checked;
  const filters=[...document.querySelectorAll('.tabletools input')].map(e=>e.value);
  render();
  document.querySelectorAll('.tabletools input').forEach((e,i)=>{if(filters[i]){e.value=filters[i];e.dispatchEvent(new Event('input'))}});
- if(active==='assistant'){if($('#question'))$('#question').value=question||'';if(typeof cChecked==='boolean'&&$('#assistant-confirm')){$('#assistant-confirm').checked=cChecked;assistantConfirmMode=cChecked;}if(answer&&$('#answer'))$('#answer').innerHTML=answer;}
  window.scrollTo(0,scroll);
 }
 async function load(){
@@ -1693,12 +1682,13 @@ async function load(){
    if(full.data){D=full.data;updateView();}
   }
   const isStale=Boolean(state.source_as_of&&D&&state.source_as_of!==D.as_of);
-  const statusState=state.error?'error':state.refreshing?'refreshing':isStale?'stale':D?'ok':'loading';
+  const bgRefreshWarm=Boolean(D&&!isStale&&state.refreshing);
+  const statusState=state.error?'error':(state.refreshing&&!bgRefreshWarm)?'refreshing':isStale?'stale':D?'ok':'loading';
   $('#status').dataset.state=statusState;
   const systemState=$('.system-state');
   if(systemState){
    systemState.dataset.state=statusState;
-   systemState.textContent=state.error?'● Lỗi đồng bộ':state.refreshing?'● Đang đồng bộ':isStale?'● Dữ liệu đang chậm':D?'● Dữ liệu sẵn sàng':'● Đang tải dữ liệu';
+   systemState.textContent=state.error?'● Lỗi đồng bộ':(state.refreshing&&!bgRefreshWarm)?'● Đang đồng bộ':isStale?'● Dữ liệu đang chậm':D?'● Dữ liệu sẵn sàng':'● Đang tải dữ liệu';
   }
   const displayStamp=value=>value?new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(value))+' ICT':'chưa có';
   const snapshotInfo=D?`Bản đang hiển thị đến ${displayStamp(D.as_of)}.`:'Chưa có snapshot sẵn dùng.';
@@ -1706,11 +1696,11 @@ async function load(){
   const refreshSeconds=state.refresh_started_at?Math.max(0,Math.floor((Date.now()-new Date(state.refresh_started_at).getTime())/1000)):0;
   $('#status').textContent=state.error
    ?`Làm mới thất bại: ${state.error} ${snapshotInfo}${sourceBehind} Hệ thống sẽ tự thử lại.`
-   :state.refreshing
+   :(state.refreshing&&!bgRefreshWarm)
     ?`Đang làm mới báo cáo (${refreshSeconds}s). ${snapshotInfo}${sourceBehind}`
     :state.source_as_of&&D&&state.source_as_of!==D.as_of
      ?`Dữ liệu dashboard đang chậm hơn checkpoint. ${snapshotInfo}${sourceBehind} Đang chờ làm mới.`
-     :`● Dữ liệu cập nhật đến ${displayStamp(D?.as_of)} · Tự kiểm tra mỗi 60 giây`;
+     :`● Dữ liệu sẵn sàng đến ${displayStamp(D?.as_of)} · Tự kiểm tra nền`;
   if(!D&&state.error){const heading=$('.loading-panel h2');if(heading)heading.textContent='Chưa tải được báo cáo';const spinner=$('.loading-symbol');if(spinner)spinner.style.animation='none';}
  }catch(e){$('#status').dataset.state='error';$('#status').textContent='Mất kết nối máy chủ · Tự kết nối lại sau 5 giây.';const systemState=$('.system-state');if(systemState){systemState.dataset.state='error';systemState.textContent='● Mất kết nối dữ liệu'}}
  finally{timer=setTimeout(load,5000)}

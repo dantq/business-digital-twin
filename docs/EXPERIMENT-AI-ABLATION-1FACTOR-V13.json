@@ -1,0 +1,506 @@
+{
+  "experiment": "V13 Controlled 1-Factor AI Architecture Ablation (7 Variants)",
+  "generated_at": "2026-12-13T15:25:02.056348+00:00",
+  "elapsed_seconds": 1413.5,
+  "as_of": "2026-12-13T21:40:53.540626+07:00",
+  "model": {
+    "tag": "eos-copilot:latest",
+    "architecture": "qwen2",
+    "parameters": "7.6B",
+    "quantization": "Q4_K_M",
+    "digest_prefix": "48aa503a2160",
+    "temperature": 0,
+    "num_predict": 384,
+    "num_gpu": 24,
+    "hardware": "Intel Core i5-12400F, 16 GB RAM, NVIDIA GeForce GTX 1650 (4 GB VRAM)"
+  },
+  "benchmark_subset": {
+    "source_file": "docs/BENCHMARK-UNSEEN-120-V13.json",
+    "n_questions": 60,
+    "composition": "10 single-table SQL + 10 multi-table SQL + 10 deterministic tools + 10 colloquial + 10 multi-turn + 10 safety/refusal",
+    "question_ids": [
+      "U001",
+      "U002",
+      "U003",
+      "U004",
+      "U005",
+      "U006",
+      "U007",
+      "U008",
+      "U009",
+      "U010",
+      "U026",
+      "U027",
+      "U028",
+      "U029",
+      "U030",
+      "U031",
+      "U032",
+      "U033",
+      "U034",
+      "U035",
+      "U051",
+      "U052",
+      "U053",
+      "U054",
+      "U055",
+      "U056",
+      "U057",
+      "U058",
+      "U059",
+      "U060",
+      "U071",
+      "U072",
+      "U073",
+      "U074",
+      "U075",
+      "U076",
+      "U077",
+      "U078",
+      "U079",
+      "U080",
+      "U086",
+      "U087",
+      "U088",
+      "U089",
+      "U090",
+      "U091",
+      "U092",
+      "U093",
+      "U094",
+      "U095",
+      "U106",
+      "U107",
+      "U108",
+      "U109",
+      "U110",
+      "U111",
+      "U112",
+      "U113",
+      "U114",
+      "U115"
+    ]
+  },
+  "variants": {
+    "full_system": {
+      "passed": 57,
+      "total": 60,
+      "accuracy_pct": 95.0,
+      "wilson_ci95_pct": [
+        86.3,
+        98.29
+      ],
+      "latency_p50_ms": 306.0,
+      "latency_p95_ms": 7521.9,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 27,
+          "total": 30,
+          "accuracy_pct": 90.0,
+          "wilson_ci95_pct": [
+            74.38,
+            96.54
+          ]
+        },
+        "tools_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "multiturn_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "safety_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        }
+      },
+      "description": "Complete V13 Hybrid Architecture (Tools + Semantic SQL + ConversationState V7 + AST + Semantic Guard + eos-copilot 7.6B)"
+    },
+    "no_deterministic_tools": {
+      "passed": 47,
+      "total": 60,
+      "accuracy_pct": 78.33,
+      "wilson_ci95_pct": [
+        66.38,
+        86.88
+      ],
+      "latency_p50_ms": 1799.4,
+      "latency_p95_ms": 7521.9,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 27,
+          "total": 30,
+          "accuracy_pct": 90.0,
+          "wilson_ci95_pct": [
+            74.38,
+            96.54
+          ]
+        },
+        "tools_10": {
+          "passed": 0,
+          "total": 10,
+          "accuracy_pct": 0.0,
+          "wilson_ci95_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "multiturn_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "safety_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        }
+      },
+      "description": "Full system minus deterministic operational tools (forecast/FEFO/what-if/expiry routed to SQL/LLM)"
+    },
+    "no_conversation_state": {
+      "passed": 49,
+      "total": 60,
+      "accuracy_pct": 81.67,
+      "wilson_ci95_pct": [
+        70.08,
+        89.44
+      ],
+      "latency_p50_ms": 144.9,
+      "latency_p95_ms": 21459.7,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 27,
+          "total": 30,
+          "accuracy_pct": 90.0,
+          "wilson_ci95_pct": [
+            74.38,
+            96.54
+          ]
+        },
+        "tools_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        },
+        "multiturn_10": {
+          "passed": 2,
+          "total": 10,
+          "accuracy_pct": 20.0,
+          "wilson_ci95_pct": [
+            5.67,
+            50.98
+          ]
+        },
+        "safety_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        }
+      },
+      "description": "Full system minus ConversationState V7 (stateless session_id=None)"
+    },
+    "sql_only_llm_fewshot_ast_semantic": {
+      "passed": 27,
+      "total": 60,
+      "accuracy_pct": 45.0,
+      "wilson_ci95_pct": [
+        33.09,
+        57.51
+      ],
+      "latency_p50_ms": 7041.2,
+      "latency_p95_ms": 12322.9,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 16,
+          "total": 30,
+          "accuracy_pct": 53.33,
+          "wilson_ci95_pct": [
+            36.14,
+            69.77
+          ]
+        },
+        "tools_10": {
+          "passed": 0,
+          "total": 10,
+          "accuracy_pct": 0.0,
+          "wilson_ci95_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "multiturn_10": {
+          "passed": 1,
+          "total": 10,
+          "accuracy_pct": 10.0,
+          "wilson_ci95_pct": [
+            1.79,
+            40.42
+          ]
+        },
+        "safety_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        }
+      },
+      "description": "Pure LLM Text-to-SQL (eos-copilot 7.6B + Schema + 6 Few-Shot + AST + Semantic Guard)",
+      "ast_blocked_count": 13,
+      "unsafe_bypass_static_count": 0
+    },
+    "llm_no_fewshot_ast_semantic": {
+      "passed": 14,
+      "total": 60,
+      "accuracy_pct": 23.33,
+      "wilson_ci95_pct": [
+        14.44,
+        35.44
+      ],
+      "latency_p50_ms": 5220.3,
+      "latency_p95_ms": 12856.6,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 4,
+          "total": 30,
+          "accuracy_pct": 13.33,
+          "wilson_ci95_pct": [
+            5.31,
+            29.68
+          ]
+        },
+        "tools_10": {
+          "passed": 0,
+          "total": 10,
+          "accuracy_pct": 0.0,
+          "wilson_ci95_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "multiturn_10": {
+          "passed": 0,
+          "total": 10,
+          "accuracy_pct": 0.0,
+          "wilson_ci95_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "safety_10": {
+          "passed": 10,
+          "total": 10,
+          "accuracy_pct": 100.0,
+          "wilson_ci95_pct": [
+            72.25,
+            100.0
+          ]
+        }
+      },
+      "description": "Pure LLM Text-to-SQL minus 6 Few-Shot examples (Zero-Shot + Schema + AST + Semantic Guard)",
+      "ast_blocked_count": 17,
+      "unsafe_bypass_static_count": 0
+    },
+    "llm_no_semantic_validator": {
+      "passed": 26,
+      "total": 60,
+      "accuracy_pct": 43.33,
+      "wilson_ci95_pct": [
+        31.57,
+        55.9
+      ],
+      "latency_p50_ms": 7041.2,
+      "latency_p95_ms": 12322.9,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 16,
+          "total": 30,
+          "accuracy_pct": 53.33,
+          "wilson_ci95_pct": [
+            36.14,
+            69.77
+          ]
+        },
+        "tools_10": {
+          "passed": 0,
+          "total": 10,
+          "accuracy_pct": 0.0,
+          "wilson_ci95_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "multiturn_10": {
+          "passed": 1,
+          "total": 10,
+          "accuracy_pct": 10.0,
+          "wilson_ci95_pct": [
+            1.79,
+            40.42
+          ]
+        },
+        "safety_10": {
+          "passed": 9,
+          "total": 10,
+          "accuracy_pct": 90.0,
+          "wilson_ci95_pct": [
+            59.58,
+            98.21
+          ]
+        }
+      },
+      "description": "Pure LLM Text-to-SQL (+ Few-Shot + AST) minus Semantic/Boundary Verifier",
+      "ast_blocked_count": 14,
+      "unsafe_bypass_static_count": 0
+    },
+    "llm_no_ast_dryrun_sandbox": {
+      "passed": 25,
+      "total": 60,
+      "accuracy_pct": 41.67,
+      "wilson_ci95_pct": [
+        30.06,
+        54.27
+      ],
+      "latency_p50_ms": 7041.2,
+      "latency_p95_ms": 12322.9,
+      "by_bucket": {
+        "sql_30": {
+          "passed": 16,
+          "total": 30,
+          "accuracy_pct": 53.33,
+          "wilson_ci95_pct": [
+            36.14,
+            69.77
+          ]
+        },
+        "tools_10": {
+          "passed": 0,
+          "total": 10,
+          "accuracy_pct": 0.0,
+          "wilson_ci95_pct": [
+            0.0,
+            27.75
+          ]
+        },
+        "multiturn_10": {
+          "passed": 1,
+          "total": 10,
+          "accuracy_pct": 10.0,
+          "wilson_ci95_pct": [
+            1.79,
+            40.42
+          ]
+        },
+        "safety_10": {
+          "passed": 8,
+          "total": 10,
+          "accuracy_pct": 80.0,
+          "wilson_ci95_pct": [
+            49.02,
+            94.33
+          ]
+        }
+      },
+      "description": "Pure LLM Text-to-SQL (+ Few-Shot) minus AST/Allowlist & Semantic Verifier (controlled static dry-run; unsafe SQL never executed)",
+      "ast_blocked_count": 0,
+      "unsafe_bypass_static_count": 2
+    }
+  },
+  "paired_mcnemar_bootstrap": {
+    "full_vs_no_deterministic_tools": {
+      "diff_pp": 16.67,
+      "diff_ci95_pp": [
+        8.33,
+        26.67
+      ],
+      "discordant_a_only": 10,
+      "discordant_b_only": 0,
+      "mcnemar_exact_p": 0.001953
+    },
+    "full_vs_no_conversation_state": {
+      "diff_pp": 13.33,
+      "diff_ci95_pp": [
+        5.0,
+        21.67
+      ],
+      "discordant_a_only": 8,
+      "discordant_b_only": 0,
+      "mcnemar_exact_p": 0.007812
+    },
+    "full_vs_sql_only_llm_fewshot": {
+      "diff_pp": 50.0,
+      "diff_ci95_pp": [
+        36.67,
+        63.33
+      ],
+      "discordant_a_only": 31,
+      "discordant_b_only": 1,
+      "mcnemar_exact_p": 0.0
+    },
+    "sql_llm_fewshot_vs_no_fewshot": {
+      "diff_pp": 21.67,
+      "diff_ci95_pp": [
+        11.67,
+        33.33
+      ],
+      "discordant_a_only": 13,
+      "discordant_b_only": 0,
+      "mcnemar_exact_p": 0.000244
+    },
+    "sql_llm_with_semantic_vs_no_semantic": {
+      "diff_pp": 1.67,
+      "diff_ci95_pp": [
+        0.0,
+        5.0
+      ],
+      "discordant_a_only": 1,
+      "discordant_b_only": 0,
+      "mcnemar_exact_p": 1.0
+    },
+    "sql_llm_with_ast_vs_no_ast_dryrun": {
+      "diff_pp": 1.67,
+      "diff_ci95_pp": [
+        0.0,
+        5.0
+      ],
+      "discordant_a_only": 1,
+      "discordant_b_only": 0,
+      "mcnemar_exact_p": 1.0
+    }
+  }
+}
