@@ -318,7 +318,7 @@ Bên cạnh phép bật dần, Bảng~\ref{tab:b2_loo_3b} và Hình~\ref{fig:b2_
 
 Hai kết quả ở Bảng~\ref{tab:b2_adjacent_strict_ex} và Bảng~\ref{tab:b2_loo_3b} bổ sung ba nhận định quan trọng về mặt phương pháp luận: (1) trên cả ba kích thước mô hình, bước \texttt{B0 \(\to\) B1} (bổ sung \(4\) ví dụ Few-Shot đối xứng) đều tăng \texttt{Strict EX} có ý nghĩa thống kê (\(p \le 0{,}00781\)), và trong \textit{Leave-One-Out} của \texttt{3B B5}, \texttt{Few-Shot} cũng là thành phần duy nhất gây suy giảm có ý nghĩa khi tháo bỏ (\(37{,}88\% \to 24{,}24\%\), \texttt{Valid SQL} rơi xuống \(71{,}21\%\), \(p = 0{,}0352\)); (2) trên \texttt{7B}, cặp Từ điển + ValueLink (\texttt{B2 \(\to\) B3}) tăng thêm \(+9{,}09\) đ\% có ý nghĩa (\(6\text{--}0\), \(p = 0{,}03125\)); (3) riêng ở \texttt{3B B5 - FK}, việc tắt mở rộng khóa ngoại khi đã bật đủ Từ điển, ValueLink và Few-Shot lại nhích nhẹ \(+3{,}03\) đ\% (\(3\text{--}1\), \(p = 0{,}625\), không có ý nghĩa) vì bớt vài bảng phụ trong cửa sổ ngữ cảnh ngắn của \texttt{3B} ở các câu đơn giản -- một kết quả âm/trung tính cần ghi nhận trung thực dù đồ thị FK vẫn thiết yếu cho độ phủ đa bước (\texttt{R1 \(\to\) R2}).
 
-\subsection{Phân tích \(41\) câu chưa chính xác của mô hình \(3\text{B}\) trên tập phát triển và kết quả sau sửa}
+\subsection{Phân tích \texorpdfstring{\(41\)}{41} câu chưa chính xác của mô hình \texorpdfstring{\(3\text{B}\)}{3B} trên tập phát triển và kết quả sau sửa}
 
 Thay vì chỉnh sửa cảm tính, đề tài đọc từng câu trong \(41\) ca chưa chính xác của \texttt{qwen2.5-coder:3b B5} trên tập phát triển (\(79\) câu). Kết quả phát hiện bốn lỗi gốc lặp đi lặp lại: dùng \texttt{EXTRACT(MONTH/WEEK)} trả về số rời thay vì mốc ngày, đếm nhầm số không của đơn vị \textit{tỷ/triệu}, thiếu điều kiện lọc \texttt{HAVING} hoặc chép nhầm bộ lọc kênh từ ví dụ mẫu, và dùng sai cột \texttt{units} thay cho \texttt{sold\_units}. Bốn nâng cấp tổng quát tương ứng ở bộ mở rộng đồ thị khóa ngoại, bộ liên kết giá trị và bộ luật ngữ nghĩa (\texttt{Rule 1d}, \texttt{Rule 3b}, \texttt{Rule 9}, \texttt{Rule 14b}) đã đem lại chuyển biến mạnh trên tập phát triển (Hình~\ref{fig:val_3b_before_after} và Bảng~\ref{tab:val_before_after}).
 
@@ -400,7 +400,7 @@ An toàn \& Hỏi lại & \(10\) & \(10/10\) (\(100{,}00\%\)) & \(10/10\) (\(100
 }
 \end{table}
 
-\subsection{Sáu tình huống thực tế: Trường hợp sửa thành công và giới hạn của mô hình \(3\text{B}\)}
+\subsection{Sáu tình huống thực tế: Trường hợp sửa thành công và giới hạn của mô hình \texorpdfstring{\(3\text{B}\)}{3B}}
 
 Dưới đây là ba trường hợp điển hình đã sửa đúng từ tập phát triển và ba trường hợp mô hình \(3\text{B}\) cục bộ vẫn chưa giải quyết hoàn chỉnh:
 
@@ -435,7 +435,7 @@ Dưới đây là ba trường hợp điển hình đã sửa đúng từ tập 
 }
 \end{table}
 
-\section{Trả lời RQ3: So sánh mô hình \(1{,}5\text{B}\), \(3\text{B}\), \(7\text{B}\) và bài học thử nghiệm âm}
+\section{Trả lời RQ3: So sánh mô hình \texorpdfstring{\(1{,}5\text{B}\)}{1,5B}, \texorpdfstring{\(3\text{B}\)}{3B}, \texorpdfstring{\(7\text{B}\)}{7B} và bài học thử nghiệm âm}
 \label{sec:rq3_results}
 
 Hình~\ref{fig:model_scaling} và Bảng~\ref{tab:rq3_model_comparison} tổng hợp đầy đủ bức tranh đối sánh ba kích thước tham số, đồng thời Hình~\ref{fig:latency_accuracy_tradeoff} minh họa rõ sự đánh đổi giữa độ chính xác và thời gian chờ thực tế trên hai cấu hình phần cứng \(4\,\text{GB}\) VRAM và \(16\,\text{GB}\) VRAM.
@@ -511,7 +511,7 @@ Bốn kết luận chính rút ra cho câu hỏi \(\mathrm{RQ3}\):
 
 Kết quả ở Bảng~\ref{tab:3b_qlora_v3_ablation} mang lại một bằng chứng thực nghiệm rõ ràng cho \(\mathrm{RQ3}\): ngay cả sau khi được huấn luyện theo định dạng \texttt{Dual-Mode}, ở mô hình kích cỡ \(3\text{B}\), nhánh xuất SQL trực tiếp \textbf{\texttt{B6\_direct}} vẫn vượt xa nhánh lập luận JSON dài \texttt{B6\_mixed\_v2} (\(52{,}56\%\) so với \(38{,}46\%\); \(0\%\) vi phạm thực thi), nâng mạnh \texttt{SubtableEX} lên \(\mathbf{60{,}61\%}\) và \texttt{Exact Match} lên \(\mathbf{27{,}27\%}\) (gấp \(2{,}57\) lần bản gốc); đặc biệt nhóm truy vấn con / CTE / cửa sổ tăng từ \(0/10\) (\(0\%\)) lên \(\mathbf{4/10}\) (\(\mathbf{40{,}0\%}\)) và nối nhiều bảng đạt \(\mathbf{8/10}\) (\(\mathbf{80{,}0\%}\)). Tuy nhiên, do nhóm quy tắc nghiệp vụ tiếng Việt giảm còn \(2/11\) (\(18{,}18\%\)) và chênh lệch tổng thể \(+5{,}13\) điểm \% chưa đạt ý nghĩa thống kê với \(n=78\) (\(11\text{--}15\), Exact McNemar \(p = 0{,}5572\)), khóa luận báo cáo khách quan cả ưu điểm lẫn hạn chế; đồng thời lưu ý đây là kết quả đánh giá adapter trên Kaggle T4 (NF4), không phải bản chạy cục bộ GTX 1650.
 
-\subsection{Phân rã \(8\) nhóm nghiệp vụ trên tập kiểm chứng hồi quy và nhật ký huấn luyện QLoRA}
+\subsection{Phân rã \texorpdfstring{\(8\)}{8} nhóm nghiệp vụ trên tập kiểm chứng hồi quy và nhật ký huấn luyện QLoRA}
 \label{sec:rq3_category_matrix}
 
 Để giải thích rõ nguồn gốc sự khác biệt giữa các cỡ mô hình và hai chiến lược QLoRA, Hình~\ref{fig:test_category_heatmap} trực quan hóa bản đồ nhiệt độ chính xác của cả \(8\) nhóm nghiệp vụ, còn Bảng~\ref{tab:test_by_category_matrix} trình bày đầy đủ phân số đúng/tổng và cơ cấu lỗi tương ứng.
@@ -654,7 +654,7 @@ Bảng~\ref{tab:selective_answering_b11} định lượng mức tăng \texttt{St
 
 Đáng chú ý, đường cong trên tập \texttt{test} giảm nhẹ dưới ngưỡng \(50\%\) tỷ lệ trả lời (\(53{,}33\% \to 42{,}31\%\)): điều này phản ánh trung thực rằng một số câu đơn bảng vẫn mắc lỗi sai ngữ nghĩa thầm lặng dù vượt AST với \(0\) vòng tự sửa. Do đó, cơ chế trả lời có chọn lọc hiệu quả nhất ở vùng vận hành \(70\text{--}90\%\) (nâng \texttt{Strict EX} thêm \(+10\) đến \(+15\) điểm phần trăm trên câu được trả lời).
 
-\subsection{Chẩn đoán truy vấn hợp lệ trả về \(0\) dòng (\texttt{valid\_empty\_diagnostic}, \(n=20\))}
+\subsection{Chẩn đoán truy vấn hợp lệ trả về \texorpdfstring{\(0\)}{0} dòng (\texttt{valid\_empty\_diagnostic}, \texorpdfstring{\(n=20\)}{n=20})}
 \label{sec:valid_empty_results}
 
 Bảng~\ref{tab:valid_empty_results} đánh giá khả năng xử lý các câu hỏi đúng nghiệp vụ nhưng thực tế không có bản ghi phù hợp trên PostgreSQL \texttt{twin}. Phát hiện quan trọng là trên mô hình cục bộ \texttt{3B}, cấu hình \texttt{B5} giữ đúng \(\mathbf{11/20}\) (\(\mathbf{55{,}0\%}\)) kết quả rỗng có căn cứ (\texttt{0} lần sửa sai kết quả rỗng); trong khi đó \texttt{B5\_plus} rơi xuống chỉ còn \(\mathbf{6/20}\) (\(\mathbf{30{,}0\%}\)) vì cơ chế \textit{empty-result repair} tự động kích hoạt \(6\) lần và biến truy vấn rỗng hợp lệ thành câu sai ngữ nghĩa khác rỗng (\(3 \to 8\) lỗi).
@@ -680,7 +680,7 @@ Bảng~\ref{tab:valid_empty_results} đánh giá khả năng xử lý các câu 
 }
 \end{table}
 
-\section{Trả lời RQ4: Tổng quát hóa sang câu hỏi mới và \(20\) CSDL ngoài bán lẻ}
+\section{Trả lời RQ4: Tổng quát hóa sang câu hỏi mới và \texorpdfstring{\(20\)}{20} CSDL ngoài bán lẻ}
 \label{sec:rq4_results}
 
 Để kiểm chứng hệ thống không bị quá khớp trên \(420\) câu hỏi gốc, phần này tách riêng hai bảng đánh giá theo đúng giao thức và mẫu số của từng hệ quản trị: tập giữ kín mới trên PostgreSQL (\(n=48\), Bảng~\ref{tab:rq4_holdout_pg}) và bộ dữ liệu \texttt{MultiSpider-VI} trên \(20\) CSDL SQLite ngoài miền (Bảng~\ref{tab:rq4_msvi_sqlite}), minh họa tổng quan tại Hình~\ref{fig:generalization_holdout_msvi}.
@@ -786,7 +786,7 @@ Cần lưu ý hai phát hiện nổi bật cho \(\mathrm{RQ4}\):
 }
 \end{table}
 
-\subsection{Phân tích phân tầng và lỗi thực tế trên \(1.000\) câu \texttt{MultiSpider-VI}}
+\subsection{Phân tích phân tầng và lỗi thực tế trên \texorpdfstring{\(1.000\)}{1.000} câu \texttt{MultiSpider-VI}}
 \label{sec:msvi_1000_deepdive}
 
 Để hiểu rõ giới hạn tổng quát hóa ngoài miền bán lẻ của mô hình \texttt{Qwen2.5-Coder-7B-Instruct (B5\_zs)} trên quy mô lớn (\(n=1.000\), \(20\) CSDL SQLite, tổng \(847.427\) token đầu vào và \(43.867\) token đầu ra), Hình~\ref{fig:msvi_heatmap_ranking} minh họa trực quan ma trận Độ khó \(\times\) Độ dài cùng bảng xếp hạng \(20\) lĩnh vực; chi tiết định lượng được trình bày tại Bảng~\ref{tab:msvi_1000_stratified} và Bảng~\ref{tab:msvi_1000_matrix_err}.
@@ -851,7 +851,7 @@ Bốn ví dụ lỗi điển hình trích từ nhật ký phân tích \(1.000\) 
   \item \textbf{Cổng AST chặn hàm nối chuỗi (\texttt{MSVI\_0456}/\texttt{0458}, \texttt{wta\_1}, \texttt{disallowed\_\allowbreak construct}):} Mô hình gộp tên bằng \texttt{CONCAT(...)} hoặc toán tử \texttt{||} (\texttt{dpipe}) thay vì chọn hai cột rời \texttt{first\_name, last\_name}; chốt AST chỉ đọc chủ động từ chối cả hai để bảo đảm kỷ luật danh sách trắng hàm.
 \end{itemize}
 
-\subsection{Chi tiết \(8\) nhóm nghiệp vụ trên tập giữ kín mới và diễn giải kiểm định thống kê}
+\subsection{Chi tiết \texorpdfstring{\(8\)}{8} nhóm nghiệp vụ trên tập giữ kín mới và diễn giải kiểm định thống kê}
 \label{sec:holdout_breakdown_stats}
 
 Để nhìn rõ mô hình nhỏ \(3\text{B}\) mạnh ở đâu và còn yếu ở đâu khi gặp \(44\) họ câu hỏi bán lẻ hoàn toàn mới, Bảng~\ref{tab:holdout_by_category} bóc tách từng trong \(8\) nhóm nghiệp vụ trên tập giữ kín mới (\(n=48\)) của mô hình cục bộ \texttt{qwen2.5-coder:3b}.

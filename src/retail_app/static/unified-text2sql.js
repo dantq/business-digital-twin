@@ -403,8 +403,8 @@
     if (state.initialized.data_explorer) renderDataExplorer();
   }
 
-  async function refreshHealthStrip() {
-    const root = state.roots.assistant;
+  async function refreshHealthStrip(targetRoot) {
+    const root = targetRoot || state.roots.assistant;
     if (!root) return;
     const strip = root.querySelector("#u-health-note");
     const modSel = root.querySelector("#u-model");
@@ -422,7 +422,7 @@
         : `Ollama đang tắt (cài sẵn: <b>${esc(h.default_model || "qwen2.5:1.5b")}</b>)`;
       strip.innerHTML =
         `<span><span class="u-dot ${dbDot}"></span>DB <b>${esc(h.db_name || "twin")}</b> · <b>${h.audit_summary?.allowed_objects ?? 68}</b>/85 bảng · <b>${h.fk_edges ?? 86}</b> cạnh FK · <b>${h.glossary_terms ?? 22}</b> thuật ngữ</span>` +
-        `<span><span class="u-dot ${olDot}"></span>${olTxt} · Mốc ${esc((h.as_of || "").slice(0, 10))}</span>`;
+        `<span style="margin-left:12px"><span class="u-dot ${olDot}"></span>${olTxt} · Mốc ${esc((h.as_of || "").slice(0, 10))}</span>`;
     } catch (err) {
       strip.innerHTML = `<span><span class="u-dot bad"></span>Không kết nối được /api/vn-text2sql/health: ${esc(err.message)}</span>`;
     }
@@ -1005,7 +1005,7 @@
     });
 
     root._submitQuestion = submitQuestion;
-    refreshHealthStrip();
+    refreshHealthStrip(root);
     loadLearning();
     initQueryBuilder();
     if (typeof window.loadBriefingInto === "function") {

@@ -1082,7 +1082,7 @@ function renderDecisionCockpitInner(repScoped,rescueScoped){
    ?`<button type="button" class="btn-decision btn-decision-done" onclick="openDecisionModal('vip_rescue')">✓ Đã kích hoạt Cứu ${hotCnt} VIP (#${esc(vipActive.decision_id)})</button>`
    :`<button type="button" class="btn-decision" onclick="openDecisionModal('vip_rescue')">💎 Cứu ${hotCnt} VIP Nóng (Bảo vệ ${compactMoney(hotAmt,'VND')} VND)</button>`)
   :'';
- return `<div class="decision-bar"><div><strong>⚡ Chốt Quyết định Vận hành Khép kín (Closed-Loop Digital Twin)</strong><div class="note" style="margin:3px 0 0">Phạm vi: <b>${esc(scopeTxt)}</b> · Xác nhận 2 bước, chống ghi trùng ngân sách & tách bạch Chi mua PO / Giá trị bảo vệ.</div></div><div class="decision-bar-btns">${btnUrg}${btnSup}${btnRes}${btnVip}</div></div><div id="decision-ledger-host">${decisionLedgerCache.loaded?renderDecisionLedgerHtml():''}</div>`;
+ return `<div class="decision-bar"><div><strong>⚡ Chốt Quyết định Vận hành Khép kín (Closed-Loop Operations)</strong><div class="note" style="margin:3px 0 0">Phạm vi: <b>${esc(scopeTxt)}</b> · Xác nhận 2 bước, chống ghi trùng ngân sách & tách bạch Chi mua PO / Giá trị bảo vệ.</div></div><div class="decision-bar-btns">${btnUrg}${btnSup}${btnRes}${btnVip}</div></div><div id="decision-ledger-host">${decisionLedgerCache.loaded?renderDecisionLedgerHtml():''}</div>`;
 }
 function renderDecisionActionBar(repScoped,rescueScoped){
  return `<div id="decision-cockpit-wrap">${renderDecisionCockpitInner(repScoped,rescueScoped)}</div>`;

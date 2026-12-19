@@ -70,7 +70,7 @@ Lưu ý về ngưỡng bảng hạt giống khi kết hợp đồ thị khóa ng
 }
 \end{table}
 
-\section{Đồ thị khóa ngoại \(86\) cạnh và mở rộng cầu nối BFS giữa các cặp bảng}
+\section{Đồ thị khóa ngoại \texorpdfstring{\(86\)}{86} cạnh và mở rộng cầu nối BFS giữa các cặp bảng}
 \label{sec:math_fk_graph}
 
 \textbf{Tại sao chỉ chọn \(10\) bảng điểm cao nhất vẫn hay bị thiếu?} Hãy xét một tình huống thật từ tập phát triển: chủ cửa hàng hỏi về doanh thu và hàng trả lại theo ngày phát sinh. Trong \texttt{twin}, bảng \texttt{sales.orders}, \texttt{sales.invoices} và \texttt{sales.returns} đều \textbf{không tự chứa cột ngày}, mà dùng chung khóa chính \texttt{id} liên kết tới bảng thời gian \texttt{simulation.events}; đồng thời muốn biết sản phẩm nào bị trả lại thì từ \texttt{sales.returns} phải đi qua \texttt{sales.invoice\_items} (khóa kép \texttt{invoice\_id, line\_no}) mới tới được \texttt{master.products}. Nếu chỉ lấy \(10\) bảng điểm từ khóa cao nhất rồi mở rộng các bảng kề cận đại trà (BFS một bước), các bảng bắc cầu ở giữa như \texttt{sales.invoices} hay \texttt{sales.invoice\_items} dễ bị loại bỏ vì hết vị trí giới hạn (Hình~\ref{fig:steiner_bridge}).
@@ -150,7 +150,7 @@ Qua thử nghiệm với mô hình nhỏ \(3\text{B}\), khi đưa ví dụ mẫu
 \end{equation}
 Trong đó \(\Delta(\cdot)\) gồm \(11\) dấu hiệu nghiệp vụ (có nhắc cửa hàng, kênh bán, sản phẩm, ngành hàng, hạn dùng, trả hàng, xu hướng tháng hay không), \(\Sigma(\cdot)\) gồm \(5\) kiểu cấu trúc câu hỏi (lấy top N, xếp hạng, tính tỷ lệ phần trăm, so sánh hai kỳ, tính trung bình giỏ hàng). Số hạng phạt \(-0{,}14\,|\Delta(d_i)\setminus\Delta(q)|\) loại giảm ưu tiên những ví dụ chứa chiều lọc dư thừa mà câu hỏi gốc không nhắc tới; cộng thêm phạt \(-0{,}10\) nếu câu hỏi đơn giản mà ví dụ mẫu lại viết CTE phức tạp. Hệ thống cũng giới hạn mỗi họ câu hỏi (\texttt{query\_family}) chỉ được lấy tối đa \(1\) ví dụ để tối đa \(4\) ví dụ mẫu luôn đa dạng góc nhìn.
 
-\section{Kiểm định cây cú pháp AST hai pha, \(14\) nhóm quy tắc bán lẻ và đối chiếu song tuyến DDPEA}
+\section{Kiểm định cây cú pháp AST hai pha, \texorpdfstring{\(14\)}{14} nhóm quy tắc bán lẻ và đối chiếu song tuyến DDPEA}
 \label{sec:math_ast_ddpea}
 
 Để bảo đảm câu lệnh SQL sinh ra vừa không thể phá hoại dữ liệu, vừa không làm sai lệch số liệu tài chính, tầng kiểm định dùng thư viện \texttt{SQLGlot} \cite{sqlglot2024parser} phân tích mã SQL thành cây cú pháp trừu tượng (AST) rồi kiểm tra tuần tự qua ba vòng (Hình~\ref{fig:ast_ddpea_flow}):
@@ -215,7 +215,7 @@ Nhiều người mới tiếp cận Text-to-SQL thường nghĩ rằng chỉ c�
 
 Dù RAG lược đồ và xác thực AST đã giải quyết phần lớn lỗi chọn bảng, nối sai đường khóa ngoại và bảo mật thực thi, các mô hình gốc chưa từng học trên lược đồ \texttt{twin} vẫn gặp khó khăn khi viết truy vấn lồng nhiều tầng (CTE), hàm cửa sổ hay áp dụng cùng lúc nhiều điều kiện nghiệp vụ. Phần này trình bày đầy đủ cơ sở kỹ thuật, cách kiến tạo tập dữ liệu huấn luyện có giám sát, cơ chế che mặt nạ mất mát và quy trình đóng gói của toàn bộ nhánh tinh chỉnh mô hình trong khóa luận.
 
-\subsection{Lượng tử hóa \(4\)-bit \texttt{NF4} kép và gắn nhánh thích nghi LoRA trên \(7\) phép chiếu}
+\subsection{Lượng tử hóa \texorpdfstring{\(4\)}{4}-bit \texttt{NF4} kép và gắn nhánh thích nghi LoRA trên \texorpdfstring{\(7\)}{7} phép chiếu}
 \label{sec:qlora_architecture}
 
 Nếu tinh chỉnh toàn bộ trọng số (\textit{full fine-tuning}) theo cách truyền thống với độ chính xác \(16\)-bit cùng hai bộ đệm động lượng của thuật toán tối ưu Adam, riêng mô hình \(7\text{B}\) đòi hỏi hơn \(100\,\text{GB}\) VRAM, vượt xa năng lực của GPU đám mây phổ thông Tesla T4 (\(16\,\text{GB}\)). Ngay cả mô hình \(3\text{B}\) cũng rất dễ tràn bộ nhớ khi gặp ngữ cảnh dài \(2.048\) token.
@@ -297,7 +297,7 @@ Tỷ trọng token & Khoảng \(89\%\text{--}91\%\) token đề bài bị gán \
 }
 \end{table}
 
-\subsection{Mặt nạ mất mát chỉ trên phần trả lời, ngân sách \(2.048\) token và trạng thái đóng gói}
+\subsection{Mặt nạ mất mát chỉ trên phần trả lời, ngân sách \texorpdfstring{\(2.048\)}{2.048} token và trạng thái đóng gói}
 \label{sec:qlora_masking_export}
 
 Trong một mẫu huấn luyện Text-to-SQL thông thường, phần mô tả lược đồ và quy tắc hệ thống chiếm tới gần \(90\%\) số token, còn câu lệnh SQL thực sự chỉ khoảng \(90\text{--}95\) token. Nếu tính sai số trên toàn bộ chuỗi, mô hình sẽ lãng phí phần lớn năng lực học để ``đọc chép lại danh sách cột'' thay vì rèn kỹ năng sinh SQL chính xác. Vì vậy, khóa luận áp dụng kỹ thuật \textbf{mặt nạ mất mát chỉ trên phần trả lời} (\textit{Completion-Only Loss Masking}), gán nhãn bỏ qua \(-100\) cho mọi token thuộc chỉ thị hệ thống, lược đồ và câu hỏi trước thẻ mở lời của trợ lý, và chỉ tính hàm sai số cross-entropy trên tập chỉ số \(\mathcal{M}\) của câu trả lời đích:

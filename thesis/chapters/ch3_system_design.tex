@@ -57,7 +57,7 @@ Có thể tóm tắt vai trò cụ thể của bảy giai đoạn dưới góc n
   \item \textbf{Giai đoạn 7 (Chạy chỉ đọc và trình bày tiếng Việt dễ hiểu):} Chạy truy vấn dưới tài khoản bị khóa quyền ghi \texttt{retail\_chat\_reader} (tối đa \(15\) giây), dịch tên cột sang tiếng Việt (\texttt{net\_sales} thành \textit{Doanh thu thuần}), vẽ biểu đồ SVG tương tác, tính nhanh tóm tắt số liệu và gợi ý \(3\text{--}4\) câu hỏi tiếp theo cho chủ cửa hàng.
 \end{enumerate}
 
-\section{Gói thông tin giữa các tầng và Từ điển nghiệp vụ \(22\) thuật ngữ}
+\section{Gói thông tin giữa các tầng và Từ điển nghiệp vụ \texorpdfstring{\(22\)}{22} thuật ngữ}
 \label{sec:core_modules}
 
 Để dễ hình dung cách tầng đầu vào (Giai đoạn 1) và tầng phân tích cây cú pháp AST (Giai đoạn 5) bảo vệ hệ thống trước khi chạm dữ liệu thật, Bảng~\ref{tab:stage1_routing_cases} tóm tắt ba nhánh rẽ của bộ phân loại ý định (tương ứng \(370\) câu viết SQL, \(35\) câu từ chối và \(15\) câu hỏi lại trong \texttt{VN-RetailSQL}), còn Hình~\ref{fig:ast_tree_compare} minh họa cách \texttt{SQLGlot} bóc tách câu lệnh hợp lệ so với câu lệnh chứa mã độc đối kháng.
