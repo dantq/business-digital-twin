@@ -1,6 +1,6 @@
 # THESIS CLAIMS VERIFICATION MATRIX — `thesis-final-text2sql-2026-12-18.pdf`
 
-Bảng kiểm toán đối chiếu 1:1 giữa từng nhận định khoa học trong khóa luận [`thesis-final-text2sql-2026-12-18.pdf`](../thesis-final-text2sql-2026-12-18.pdf) (`121` trang, `fatal=0`, `undef_refs=0`, `undef_cites=0`, `bib_err=0`, `Overfull \hbox >= 12pt: 0`) với tệp bằng chứng JSON/kiểm thử tương ứng.
+Bảng kiểm toán đối chiếu 1:1 giữa từng nhận định khoa học trong khóa luận [`thesis-final-text2sql-2026-12-18.pdf`](../thesis-final-text2sql-2026-12-18.pdf) (`122` trang, `fatal=0`, `undef_refs=0`, `undef_cites=0`, `bib_err=0`, `Overfull \hbox >= 12pt: 0`, max `8.17pt`) với tệp bằng chứng JSON/kiểm thử tương ứng.
 
 | STT | Nhận định chính trong khóa luận | Nguồn JSON / Mã nguồn kiểm chứng | Trạng thái | Ghi chú hiệu chuẩn trung thực |
 |---|---|---|---|---|
@@ -18,4 +18,4 @@ Bảng kiểm toán đối chiếu 1:1 giữa từng nhận định khoa học t
 | 12 | Độ trễ lặp 5 lần không cache (`B10`): `3B` cold `8.707,3 ms` / warm `P50=807,5 ms` (`IQR=424,1 ms`, `P95=6.658,7 ms`) | `experiments/vn_retailsql/b1_b2_b9_b10_rigor_results.json` | VERIFIED | Đã gỡ bỏ tuyên bố cố định giảm `-25%..-38%` độ trễ đơn lượt khỏi phần kết luận thực tiễn. |
 | 13 | `MultiSpider-VI`: `77,0%` EX (`n=100`, `B6_mixed_v2_plus_zs`, `p=0,7905`) & `65,30%` EX (`653/1.000`, `7B B5_zs`) | `experiments/vn_retailsql/eval_multispider_vi_100_tier123_7b_v2.json`, `eval_multispider_vi_1000_Qwen_Qwen2.5-Coder-7B-Instruct_dev.json` | VERIFIED | Không đồng nhất EX với EM (`67,1%` EM của Dou et al. 2023). |
 | 14 | Kiểm thử tự động `143/143` + Giấy phép `Qwen2.5-Coder-3B = qwen-research` + `0` PII thật | `tests_vn_text2sql/`, `thesis/chapters/appendix.tex` | VERIFIED | Chưa có khảo sát người dùng thật (SUS) và chưa có kiểm thử xâm nhập bởi bên thứ ba. |
-| 15 | Khóa toàn vẹn định dạng: `0` Unicode cấm, `0` `---` văn xuôi, `0` chuỗi Digital Twin/Bản sao Số, `Mẫu 13` khớp từng byte, `5` SHA-256 nguyên vẹn | `scripts/compile_thesis_pdf.py`, `thesis/main.log`, `backups/pre_peer_review_v4_20261219/thesis/chapters/frontmatter.tex` | VERIFIED | Đã kiểm tra trực quan PNG (`p1, p2, p5, p6, p7, p8, p12, p15, p66, p75, p76, p77, p78, p92, p93, p94, p121`). |
+| 15 | Khóa toàn vẹn định dạng: `0` Unicode cấm, `0` `---` văn xuôi, `0` chuỗi Digital Twin/Bản sao Số, `Mẫu 13` khớp từng byte, `5` SHA-256 nguyên vẹn, `thesis-overleaf.zip` đồng bộ | `scripts/compile_thesis_pdf.py`, `thesis/main.log`, `backups/pre_peer_review_v4_20261219/thesis/chapters/frontmatter.tex` | VERIFIED | Đã kiểm tra trực quan toàn bộ `15/15` biểu đồ vector và các trang PDF trọng yếu; `0` Overfull >= 12pt. |

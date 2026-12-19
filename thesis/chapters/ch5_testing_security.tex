@@ -238,16 +238,17 @@ Bảng~\ref{tab:deployment_profiles} so sánh ba hồ sơ triển khai thực t�
 {\fontsize{7.9pt}{9.7pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.6cm}L{2.3cm}R{1.6cm}R{1.8cm}R{1.8cm}L{3.5cm}@{}}
+\begin{tabular}{@{}L{2.5cm}L{2.2cm}R{1.5cm}R{2.3cm}R{1.9cm}L{3.5cm}@{}}
 \toprule
-\textbf{Hồ sơ} & \textbf{Phần cứng} & \textbf{VRAM / Đĩa} & \textbf{\texttt{test} / \texttt{holdout}} & \textbf{\(p_{50}\) (giây)} & \textbf{Khuyến nghị sử dụng} \\
+\textbf{Hồ sơ} & \textbf{Phần cứng} & \textbf{VRAM} & \textbf{Strict EX (\texttt{test/HO})} & \textbf{\(p_{50}\) (giây)} & \textbf{Khuyến nghị sử dụng} \\
 \midrule
-\texttt{1.5B B5} (Nhẹ) & GTX 1650 cục bộ & \(\approx 1{,}0\,\text{GB}\) & \(33{,}3\% / 25{,}0\%\) & \(1{,}91\text{--}4{,}71\) & Phù hợp máy cấu hình thấp hoặc tra cứu đơn giản \\
-\textbf{\texttt{3B B5} (Mặc định)} & GTX 1650 cục bộ & \(\approx 2{,}2\,\text{GB}\) & \(47{,}4\% / 52{,}1\%\) & \(5{,}36\text{--}9{,}08\) & \textbf{Đang chạy mặc định trên web \texttt{8765}} (ngoại tuyến) \\
-\texttt{7B B6\_mixed\_v2} & Tesla T4 đám mây & \(\approx 6{,}5\,\text{GB}\) & \(66{,}7\% / \text{--}\) & \(35{,}62\) & Nghiên cứu / đánh giá chất lượng cao trên GPU \(16\,\text{GB}\) \\
+\texttt{1.5B B5} (Nhẹ) & GTX 1650 cục bộ & \(\approx 1{,}0\,\text{GB}\) & \(21{,}2\% / 15{,}0\%\) & \(1{,}91\text{--}4{,}71\)\textsuperscript{*} & Phù hợp máy cấu hình thấp hoặc tra cứu đơn giản \\
+\textbf{\texttt{3B B5} (Mặc định)} & GTX 1650 cục bộ & \(\approx 2{,}2\,\text{GB}\) & \(37{,}9\% / 47{,}5\%\) & \(5{,}36\text{--}9{,}08\)\textsuperscript{*} & \textbf{Đang chạy mặc định trên web \texttt{8765}} (ngoại tuyến) \\
+\texttt{7B B6\_mixed\_v2} & Tesla T4 đám mây & \(\approx 6{,}5\,\text{GB}\) & \(60{,}6\% / \text{--}\) & \(35{,}62\) & Nghiên cứu / đánh giá chất lượng cao trên GPU \(16\,\text{GB}\) \\
 \bottomrule
 \end{tabular}
 }
+\par\vspace{2pt}{\raggedright\noindent\fontsize{7.4pt}{9.2pt}\selectfont\textsuperscript{*}Độ trễ trung vị đơn phiên toàn bộ benchmark (trạng thái nóng lặp \(5\) lần \texttt{B10}: \(p_{50} = 0{,}64\,\text{s}\) với \texttt{1.5B} và \(0{,}81\,\text{s}\) với \texttt{3B}, \(p_{95} = 6{,}66\,\text{s}\)). Điểm \texttt{Overall} tương ứng: \texttt{1.5B} \(33{,}3\%/25{,}0\%\), \texttt{3B} \(47{,}4\%/52{,}1\%\), \texttt{7B} \(66{,}7\%\).\par}
 \end{table}
 
 \section{Tiểu kết chương và giới hạn đánh giá người dùng}

@@ -42,7 +42,11 @@ python scripts/vn_text2sql/run_retrieval_baselines_and_selective.py
 # 4. Ablation 3B day du B0..B5 va nhan tu Safety vs AST
 python scripts/vn_text2sql/run_3b_full_and_factorial.py
 
-# 5. Mo nguyen mau web noi bo http://127.0.0.1:8765/
+# 5. Kiem dinh B1 (pre/post), B2 (adjacent + LOO), B9 (do ben TV), B10 (do tre)
+python scripts/vn_text2sql/run_b1_b2_b9_b10_ollama.py
+python scripts/vn_text2sql/complete_b1_b2_exact.py
+
+# 6. Mo nguyen mau web noi bo http://127.0.0.1:8765/
 python scripts/start_analytics.py
 \end{lstlisting}
 

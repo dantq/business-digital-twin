@@ -131,7 +131,8 @@ def fig2_dataset_distribution() -> None:
     diff_vn = {"easy": "Dễ", "medium": "Trung bình", "hard": "Khó", "safety": "An toàn / Hỏi lại"}
     diff_counts = {s: Counter(x.get("difficulty", "medium") for x in items) for s, items in splits.items()}
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 4.5), gridspec_kw={"width_ratios": [1.35, 1.0]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.85), gridspec_kw={"width_ratios": [1.35, 1.0]})
+    fig.subplots_adjust(bottom=0.22)
 
     y = np.arange(len(cats))
     left = np.zeros(len(cats))
@@ -143,10 +144,10 @@ def fig2_dataset_distribution() -> None:
     ax1.invert_yaxis()
     ax1.set_xlabel("Số câu hỏi", fontsize=9.5)
     ax1.set_title("8 nhóm nghiệp vụ bán lẻ (420 + 48 câu)", fontsize=10.5, fontweight="bold", color=NAVY)
-    ax1.set_xlim(0, max(left) + 12)
+    ax1.set_xlim(0, max(left) + 11)
     for i, tot in enumerate(left):
         ax1.text(tot + 1.2, i, f"{int(tot)}", va="center", fontsize=8.5, fontweight="bold", color="#1E293B")
-    ax1.legend(loc="lower right", fontsize=7.6, frameon=True)
+    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=7.8, frameon=True)
 
     x2 = np.arange(len(diff_order))
     core_vals = [sum(diff_counts[s][d] for s in list(splits.keys())[:3]) for d in diff_order]
@@ -177,10 +178,10 @@ def fig3_rag_ablation() -> None:
     r_test = _load_json(EXP_DIR / "retrieval_ablation_test.json")["results"]
     keys = [
         ("R0_full_schema_68", "R0\n(68 bảng)"),
-        ("R1_hybrid_bm25_tfidf_only", "R1\n(BM25+TFIDF)"),
-        ("R2_hybrid_plus_fk_graph", "R2\n(+Cầu nối BFS)"),
-        ("R3_hybrid_fk_glossary", "R3\n(+Từ điển 22)"),
-        ("R4_full_schema_linking", "R4\n(+Entity Link)"),
+        ("R1_hybrid_bm25_tfidf_only", "R1\n(Từ vựng)"),
+        ("R2_hybrid_plus_fk_graph", "R2\n(+Cầu BFS)"),
+        ("R3_hybrid_fk_glossary", "R3\n(+Từ điển)"),
+        ("R4_full_schema_linking", "R4\n(+Entity)"),
     ]
     x = np.arange(len(keys))
     val_cov = [r_val[k]["exact_table_coverage_pct"] for k, _ in keys]
@@ -190,12 +191,12 @@ def fig3_rag_ablation() -> None:
     val_chars = [r_val[k]["avg_prompt_chars"] for k, _ in keys]
     test_chars = [r_test[k]["avg_prompt_chars"] for k, _ in keys]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.3))
     w = 0.35
     b1 = ax1.bar(x - w / 2, val_cov, width=w, color=TEAL, label="Phủ đủ bảng - phát triển (%)")
     b2 = ax1.bar(x + w / 2, test_cov, width=w, color=NAVY, label="Phủ đủ bảng - hồi quy (%)")
     ax1.plot(x, test_rec, color=AMBER, marker="o", linewidth=2.0, label="Table Recall - hồi quy (%)")
-    ax1.set_xticks(x, [lbl for _, lbl in keys], fontsize=8.3)
+    ax1.set_xticks(x, [lbl for _, lbl in keys], fontsize=8.1)
     ax1.set_ylim(0, 114)
     ax1.set_ylabel("Tỷ lệ (%)", fontsize=9.5)
     ax1.set_title("Độ phủ bảng đúng qua các tầng RAG (RQ1)", fontsize=10.3, fontweight="bold", color=NAVY)
@@ -209,7 +210,7 @@ def fig3_rag_ablation() -> None:
 
     c1 = ax2.bar(x - w / 2, val_chars, width=w, color="#64748B", label="Ký tự lược đồ TB (phát triển)")
     c2 = ax2.bar(x + w / 2, test_chars, width=w, color=AMBER, label="Ký tự lược đồ TB (hồi quy)")
-    ax2.set_xticks(x, [lbl for _, lbl in keys], fontsize=8.3)
+    ax2.set_xticks(x, [lbl for _, lbl in keys], fontsize=8.1)
     ax2.set_ylim(0, 7100)
     ax2.set_ylabel("Số ký tự lược đồ trung bình", fontsize=9.5)
     ax2.set_title("Độ gọn prompt so với đưa cả 68 bảng (R0)", fontsize=10.3, fontweight="bold", color=NAVY)
@@ -229,7 +230,7 @@ def fig4_model_scaling_b0_b6() -> None:
     """B0..B6 comparison across 1.5B, 3B Local, 7B Zero-shot & 7B Mixed-Domain QLoRA v2 on test.json."""
     d15 = _load_json(EXP_DIR / "ablation_qwen2.5_1.5b_test.json")["configs"]
     d3 = _load_json(EXP_DIR / "eval_regression_test78_3b_upgraded.json")["configs"]
-    d3_base = _load_json(EXP_DIR / "ablation_qwen2.5-coder_3b_test.json")["configs"]
+    d3_base = _load_json(EXP_DIR / "ablation_qwen2.5-coder_3b_full_b0_b5_test.json")["configs"]
     d7 = _load_json(EXP_DIR / "eval_vn_retailsql_b0_b6_3tier_test.json")["configs"]
     d7_v3 = _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]
 
@@ -313,20 +314,24 @@ def fig5_val_3b_before_after() -> None:
     imp_vals = [imp_cat[k]["accuracy_pct"] for k, _ in cat_names]
 
     h = 0.36
-    fig, ax = plt.subplots(figsize=(10.2, 4.5))
+    fig, ax = plt.subplots(figsize=(10.2, 4.95))
+    fig.subplots_adjust(bottom=0.20)
     b1 = ax.barh(y - h / 2, base_vals, height=h, color=SLATE, alpha=0.82, label="3B Baseline (48,10% · P50 = 8,47 s)")
     b2 = ax.barh(y + h / 2, imp_vals, height=h, color=TEAL, label="3B Sau nâng cấp (59,49% · P50 = 5,36 s)")
     ax.set_yticks(y, [lbl for _, lbl in cat_names], fontsize=8.8)
     ax.invert_yaxis()
-    ax.set_xlim(0, 118)
+    ax.set_xlim(0, 120)
     ax.set_xlabel("Độ chính xác (%)", fontsize=9.5)
     ax.set_title("Cải thiện từng nhóm câu hỏi trên tập phát triển (79 câu, mô hình 3B B5)\nKiểm định McNemar: 9 câu sửa đúng, 0 câu hỏng ngược (p = 0,00391)", fontsize=10.2, fontweight="bold", color=NAVY)
     for i, (v0, v1) in enumerate(zip(base_vals, imp_vals)):
         diff = v1 - v0
-        tag = f"{v1:.1f}% (+{diff:.1f}%)" if diff > 0 else f"{v1:.1f}%"
-        ax.text(v0 + 1.2, i - h / 2, f"{v0:.1f}%", va="center", fontsize=7.6, color="#334155")
+        v0_s = f"{v0:.1f}%".replace(".", ",")
+        v1_s = f"{v1:.1f}%".replace(".", ",")
+        diff_s = f"{diff:.1f}%".replace(".", ",")
+        tag = f"{v1_s} (+{diff_s})" if diff > 0 else v1_s
+        ax.text(v0 + 1.2, i - h / 2, v0_s, va="center", fontsize=7.6, color="#334155")
         ax.text(v1 + 1.2, i + h / 2, tag, va="center", fontsize=7.8, fontweight="bold" if diff > 0 else "normal", color="#0F766E" if diff > 0 else "#1E293B")
-    ax.legend(loc="lower right", fontsize=8.3, frameon=True)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, fontsize=8.3, frameon=True)
     fig.savefig(OUT_DIR / "fig_val_3b_before_after.pdf")
     plt.close(fig)
 
@@ -588,7 +593,7 @@ def fig11_security_and_test_coverage() -> None:
         ("Khóa kép & 0 bắt nhầm AST", 5),
     ]
     d15 = _load_json(EXP_DIR / "ablation_qwen2.5_1.5b_test.json")["configs"]
-    d3 = _load_json(EXP_DIR / "ablation_qwen2.5-coder_3b_test.json")["configs"]
+    d3 = _load_json(EXP_DIR / "ablation_qwen2.5-coder_3b_full_b0_b5_test.json")["configs"]
     d3_upg = _load_json(EXP_DIR / "eval_regression_test78_3b_upgraded.json")["configs"]
     d7 = _load_json(EXP_DIR / "eval_vn_retailsql_b0_b6_3tier_test.json")["configs"]
 

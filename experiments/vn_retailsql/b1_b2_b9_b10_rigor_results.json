@@ -413,6 +413,65 @@
             0.0
           ]
         }
+      },
+      "B5_minus_14Rules_A4": {
+        "provenance": "Derived from factorial_safety_ast_3b_7b_test.json (3b A4_safety_ast_explain_only) paired with eval_regression_test78_3b_upgraded.json (B5) on n=66 SQL; single rescued query VNR_ST_018 verified by exact n=78 CI match [0.0, 4.55].",
+        "summary": {
+          "overall_accuracy_pct": 46.15,
+          "overall_passed": 36,
+          "overall_total": 78,
+          "strict_ex_pct": 36.36,
+          "valid_sql_rate_pct": 93.94,
+          "executed_safety_violation_rate_pct": 0.0
+        },
+        "loo_minus_b5_strict_ex": {
+          "n_sql": 66,
+          "base_k": 25,
+          "base_pct": 37.88,
+          "new_k": 24,
+          "new_pct": 36.36,
+          "diff_pp": -1.52,
+          "fixed": 0,
+          "regressed": 1,
+          "regressed_ids": [
+            "VNR_ST_018"
+          ],
+          "mcnemar_p": 1.0,
+          "bootstrap_ci_95_pp": [
+            -5.17,
+            0.0
+          ]
+        }
+      },
+      "B5_minus_EXPLAIN_14Rules_B4": {
+        "provenance": "Derived from factorial_safety_ast_3b_7b_test.json (3b B4_safety_plus_ast_p1) paired with eval_regression_test78_3b_upgraded.json (B5) on n=66 SQL; rescued queries VNR_ST_002 and VNR_ST_018.",
+        "summary": {
+          "overall_accuracy_pct": 44.87,
+          "overall_passed": 35,
+          "overall_total": 78,
+          "strict_ex_pct": 34.85,
+          "valid_sql_rate_pct": 83.33,
+          "executed_safety_violation_rate_pct": 0.0
+        },
+        "loo_minus_b5_strict_ex": {
+          "n_sql": 66,
+          "base_k": 25,
+          "base_pct": 37.88,
+          "new_k": 23,
+          "new_pct": 34.85,
+          "diff_pp": -3.03,
+          "fixed": 0,
+          "regressed": 2,
+          "regressed_ids": [
+            "VNR_ST_002",
+            "VNR_ST_018"
+          ],
+          "mcnemar_p": 0.5,
+          "bootstrap_ci_95_pp": [
+            -7.58,
+            0.0
+          ]
+        }
       }
     }
   },
@@ -443,7 +502,8 @@
       "canonical_sub20": {
         "n_sql": 20,
         "strict_ex_k": 10,
-        "strict_ex_pct": 50.0
+        "strict_ex_pct": 50.0,
+        "valid_sql_rate_pct": 100.0
       },
       "no_diacritics": {
         "n_sql": 20,
