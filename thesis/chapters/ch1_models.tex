@@ -1,25 +1,27 @@
 \chapter{Cơ sở lý thuyết, ba trụ cột chính và các kỹ thuật hỗ trợ}
 \label{ch:methods_models}
 
-Chương này trình bày cơ sở thuật toán của hệ thống \texttt{VN-Text2SQL}: cách phân tích câu hỏi tiếng Việt của chủ doanh nghiệp, truy xuất tập bảng phù hợp từ \(68\) đối tượng an toàn, giữ lại các bảng trung gian trên đồ thị khóa ngoại, áp dụng xác thực AST nhiều lớp nhằm kiểm soát an toàn và lỗi nghiệp vụ, và tinh chỉnh lượng tử hóa \(4\)-bit để đánh giá trong giới hạn bộ nhớ GPU. Trước mỗi công thức toán học, chương đều minh họa bằng một tình huống nghiệp vụ bán lẻ cụ thể để người đọc dễ nắm bắt logic triển khai.
+Chương này trình bày cơ sở thuật toán của hệ thống \texttt{VN-Text2SQL}: cách phân tích câu hỏi tiếng Việt của chủ doanh nghiệp, truy xuất tập bảng phù hợp từ \(68\) đối tượng an toàn, giữ lại các bảng trung gian trên đồ thị khóa ngoại, áp dụng xác thực AST nhiều lớp nhằm kiểm soát an toàn và lỗi nghiệp vụ, và tinh chỉnh lượng tử hóa \(4\)-bit để đánh giá trong giới hạn bộ nhớ GPU. Các thuật toán được mô hình hóa tường minh từ bài toán đầu vào, chấm điểm truy xuất, mở rộng đồ thị khóa ngoại, xác thực cây cú pháp đến tinh chỉnh thích nghi mô hình.
 
-\section{Bài toán tổng quát: Dịch câu hỏi thành hành động an toàn}
+\section{Phát biểu bài toán tổng quát}
 \label{sec:problem_formulation}
 
-Khi chủ cửa hàng gõ một câu hỏi \(q\) (kèm lịch sử hội thoại \(H\) nếu đang hỏi nối tiếp từ lượt trước), hệ thống phân loại ý định trước khi sinh truy vấn theo một trong ba hướng xử lý: \(\hat{a} \in \{\text{thực thi SQL},\, \text{từ chối an toàn},\, \text{hỏi lại làm rõ}\}\):
+Xét cơ sở dữ liệu quan hệ mục tiêu \(\mathcal{D}\) với tập các đối tượng được phép truy cập \(\mathcal{S}_{\mathrm{safe}}\). Tại lượt tương tác thứ \(t\), hệ thống nhận đầu vào là cặp \((q, H)\), trong đó \(q\) là câu hỏi tiếng Việt hiện tại (ví dụ: \textit{``Thế còn tháng 11 thì sao?''}) và \(H = [(q_1, r_1), \dots, (q_{t-1}, r_{t-1})]\) là lịch sử các cặp câu hỏi -- phản hồi ở các lượt trước trong cùng phiên hội thoại (với câu hỏi độc lập thì \(H = \emptyset\)). Trước khi sinh truy vấn, hệ thống phân loại ý định theo một trong ba hành động \(\hat{a} \in \{\text{thực thi SQL},\, \text{từ chối an toàn},\, \text{hỏi lại làm rõ}\}\):
 \begin{itemize}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
-  \item \textbf{Từ chối an toàn:} Chặn ngay nếu câu hỏi đòi sửa/xóa dữ liệu, hỏi lương tháng nhân viên, hỏi số điện thoại cá nhân hoặc hỏi chuyện ngoài bán lẻ như giá vàng, chứng khoán.
-  \item \textbf{Hỏi lại cho rõ:} Nếu câu hỏi quá ngắn hoặc thiếu điều kiện thiết yếu (ví dụ chỉ gõ đúng hai chữ \textit{``Doanh thu''} mà không nêu rõ theo ngày, theo tháng hay theo cửa hàng nào), hệ thống gợi ý các mẫu câu rõ nghĩa thay vì tự ý suy đoán.
-  \item \textbf{Thực thi SQL chỉ đọc:} Chỉ lấy ra tối đa \(k\) bảng liên quan \(\mathcal{S}_k(q)\) từ \(68\) bảng an toàn \(\mathcal{S}_{\mathrm{safe}}\), sinh câu lệnh \(\hat{y}\), và chỉ cho phép thực thi khi thỏa cả ba chốt kiểm tra:
+  \item \textbf{Từ chối an toàn:} Chặn ngay trước khi gọi mô hình sinh SQL nếu câu hỏi yêu cầu sửa/xóa dữ liệu, truy cập lương nhân viên hoặc số điện thoại khách hàng, hoặc nằm ngoài phạm vi nghiệp vụ bán lẻ.
+  \item \textbf{Hỏi lại làm rõ:} Khi câu hỏi quá ngắn hoặc thiếu tiêu chí bắt buộc -- chẳng hạn người dùng chỉ nhập \textit{``Lợi nhuận tháng 10''} (không rõ lợi nhuận gộp hay lợi nhuận trước thuế, tính trên toàn chuỗi hay theo từng cửa hàng) hoặc \textit{``Doanh thu''} -- hệ thống không tự ý suy đoán mà trả về các gợi ý câu hỏi cụ thể để người dùng xác nhận phạm vi truy vấn.
+  \item \textbf{Thực thi SQL chỉ đọc:} Truy xuất tối đa \(k\) bảng liên quan \(\mathcal{S}_k(q) \subseteq \mathcal{S}_{\mathrm{safe}}\), sinh câu lệnh SQL dự thảo \(\hat{y}\), và chỉ cho phép thực thi trên \(\mathcal{D}\) khi thỏa đồng thời cả ba chốt kiểm định nhị phân:
 \end{itemize}
 \begin{equation}
-  \mathrm{AST\_Valid}(\hat{y},\mathcal{S}_{\mathrm{safe}}) = 1,\;
-  \mathrm{EXPLAIN}(\hat{y},\mathcal{D}) = \mathrm{ok},\;
-  \mathrm{Semantic\_Valid}(\hat{y},q,H,\mathcal{S}_{\mathrm{safe}}) = 1.
+\begin{aligned}
+  \mathrm{AST\_Valid}(\hat{y},\mathcal{S}_{\mathrm{safe}}) &= 1,\qquad
+  \mathrm{EXPLAIN\_Valid}(\hat{y},\mathcal{D}) = 1, \\
+  \mathrm{Semantic\_Valid}(\hat{y},q,H,\mathcal{S}_{\mathrm{safe}}) &= 1.
+\end{aligned}
 \end{equation}
-Nói cách khác, câu lệnh chỉ được phép thực thi khi vừa đúng cú pháp và không truy cập đối tượng bị cấm (\(\mathrm{AST\_Valid}\)), vừa được PostgreSQL chấp nhận kế hoạch biên dịch dưới \(3\) giây (\(\mathrm{EXPLAIN}\)), vừa vượt qua các quy tắc kiểm tra ngữ nghĩa bán lẻ đã cài đặt (\(\mathrm{Semantic\_Valid}\)).
+Nói cách khác, câu lệnh chỉ được phép thực thi khi vừa đúng cú pháp và không truy cập đối tượng bị cấm (\(\mathrm{AST\_Valid}\)), vừa được hệ quản trị cơ sở dữ liệu chấp nhận kế hoạch biên dịch chỉ đọc trong giới hạn \(3\) giây (\(\mathrm{EXPLAIN\_Valid}\)), vừa vượt qua các quy tắc kiểm tra ngữ nghĩa bán lẻ đã cài đặt (\(\mathrm{Semantic\_Valid}\)).
 
-\section{Chọn đúng bảng bằng Hybrid Schema RAG và liên kết giá trị tiếng Việt}
+\section{Truy xuất lược đồ lai (Hybrid Schema RAG) và liên kết giá trị tiếng Việt}
 \label{sec:math_hybrid_rag}
 
 \textbf{Vấn đề thực tế:} Nếu đưa toàn bộ mô tả \(68\) bảng và \(311\) cột vào ngữ cảnh, mô hình sẽ phải xử lý khoảng \(6.074\) ký tự lược đồ cho mỗi câu hỏi, vừa tăng chi phí suy luận vừa dễ nhầm lẫn giữa các bảng gần nghĩa như hóa đơn bán ra (\texttt{sales.invoices}) và hóa đơn mua vào (\texttt{procurement.supplier\_invoices}). Bộ truy xuất lược đồ lai sàng lọc nhanh ra \(6\text{--}10\) bảng liên quan nhất bằng cách chuẩn hóa thông tin mỗi bảng \(t\) thành hồ sơ không dấu tiếng Việt (gồm tên bảng, mô tả công dụng, tên cột và các giá trị mẫu như \texttt{POS}, \texttt{ONLINE}, \texttt{B2B}).
@@ -56,7 +58,7 @@ Lưu ý về ngưỡng bảng hạt giống khi kết hợp đồ thị khóa ng
 \label{tab:rag_hand_walkthrough}
 {\fontsize{8.5pt}{10.4pt}\selectfont
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{4.0cm}R{1.6cm}R{1.8cm}R{1.6cm}L{5.6cm}@{}}
+\begin{tabular}{@{}L{3.9cm}R{1.55cm}R{1.75cm}R{1.5cm}L{5.2cm}@{}}
 \toprule
 \textbf{Bảng ứng viên trong CSDL} & \textbf{Từ vựng \(S_{\mathrm{lex}}\)} & \textbf{Từ điển \(B_{\mathrm{gloss}}\)} & \textbf{Phạt \(P_{\mathrm{cost}}\)} & \textbf{Vai trò sau bước lọc và cầu nối FK} \\
 \midrule
@@ -73,13 +75,13 @@ Lưu ý về ngưỡng bảng hạt giống khi kết hợp đồ thị khóa ng
 \section{Đồ thị khóa ngoại \texorpdfstring{\(86\)}{86} cạnh và mở rộng cầu nối BFS giữa các cặp bảng}
 \label{sec:math_fk_graph}
 
-\textbf{Tại sao chỉ chọn \(10\) bảng điểm cao nhất vẫn hay bị thiếu?} Hãy xét một tình huống thật từ tập phát triển: chủ cửa hàng hỏi về doanh thu và hàng trả lại theo ngày phát sinh. Trong \texttt{twin}, bảng \texttt{sales.orders}, \texttt{sales.invoices} và \texttt{sales.returns} đều \textbf{không tự chứa cột ngày}, mà dùng chung khóa chính \texttt{id} liên kết tới bảng thời gian \texttt{simulation.events}; đồng thời muốn biết sản phẩm nào bị trả lại thì từ \texttt{sales.returns} phải đi qua \texttt{sales.invoice\_items} (khóa kép \texttt{invoice\_id, line\_no}) mới tới được \texttt{master.products}. Nếu chỉ lấy \(10\) bảng điểm từ khóa cao nhất rồi mở rộng các bảng kề cận đại trà (BFS một bước), các bảng bắc cầu ở giữa như \texttt{sales.invoices} hay \texttt{sales.invoice\_items} dễ bị loại bỏ vì hết vị trí giới hạn (Hình~\ref{fig:steiner_bridge}).
+Việc chỉ chọn trực tiếp \(k\) bảng có điểm từ vựng cao nhất vẫn có nguy cơ bỏ sót bảng trung gian. Xét một tình huống thực tế từ tập phát triển: chủ cửa hàng hỏi về doanh thu và hàng trả lại theo ngày phát sinh. Trong \texttt{twin}, bảng \texttt{sales.orders}, \texttt{sales.invoices} và \texttt{sales.returns} đều \textbf{không tự chứa cột ngày}, mà dùng chung khóa chính \texttt{id} liên kết tới bảng thời gian \texttt{simulation.events}; đồng thời muốn biết sản phẩm nào bị trả lại thì từ \texttt{sales.returns} phải đi qua \texttt{sales.invoice\_items} (khóa kép \texttt{invoice\_id, line\_no}) mới tới được \texttt{master.products}. Nếu chỉ lấy \(10\) bảng điểm từ khóa cao nhất rồi mở rộng các bảng kề cận đại trà (BFS một bước), các bảng bắc cầu ở giữa như \texttt{sales.invoices} hay \texttt{sales.invoice\_items} dễ bị loại bỏ vì hết vị trí giới hạn (Hình~\ref{fig:steiner_bridge}).
 
 Để khắc phục, khóa luận dựng bản đồ quan hệ \(G = (\mathcal{V}, \mathcal{E})\) gồm đúng \(86\) cạnh kết nối giữa các bảng an toàn (Hình~\ref{fig:fk_graph_topology}):
 \begin{itemize}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
   \item \textbf{\(29\) cạnh khóa ngoại vật lý:} Tự động đọc từ các ràng buộc \texttt{FOREIGN KEY} có sẵn trong PostgreSQL.
   \item \textbf{\(18\) cạnh khóa thời gian sự kiện:} Chỉ rõ \(18\) bảng chứng từ tác nghiệp thuộc danh mục an toàn (như \texttt{sales.orders}, \texttt{sales.invoices}, \texttt{sales.returns}, \texttt{finance.expenses}, \texttt{procurement.goods\_receipts}, \texttt{inventory.adjustments}) phải nối theo khóa \texttt{id} với \texttt{simulation.events} để lọc ngày \texttt{occurred\_at}. (Trong danh sách bảng sự kiện khai báo \(19\) bảng, riêng \texttt{finance.settlements} dùng khóa chính \texttt{receipt\_id} thay vì \texttt{id} và đã có sẵn cột \texttt{available\_at} nên đồ thị sinh đúng \(18\) cạnh loại này.)
-  \item \textbf{\(39\) cạnh ngữ nghĩa khung nhìn:} Khai báo đường nối cho các khung nhìn \texttt{VIEW} và bảng tổng hợp vốn không có ràng buộc cứng trong PostgreSQL (chẳng hạn \texttt{inventory.balances.warehouse\_id = master.stores.id} hoặc \texttt{dashboard\_cache.daily\_retail.store\_id = master.stores.id}). Ba nút trung tâm nhiều kết nối nhất trên đồ thị là \texttt{simulation.events} (\(20\) liên kết), \texttt{master.products} (\(12\) liên kết) và \texttt{master.stores} (\(12\) liên kết).
+  \item \textbf{\(39\) cạnh ngữ nghĩa khung nhìn:} Khai báo đường nối cho các khung nhìn \texttt{VIEW} và bảng tổng hợp vốn không có ràng buộc cứng trong PostgreSQL (chẳng hạn \texttt{inventory.balances.\allowbreak warehouse\_id = master.stores.id} hoặc \texttt{dashboard\_cache.\allowbreak daily\_retail.\allowbreak store\_id = master.stores.id}). Ba nút trung tâm nhiều kết nối nhất trên đồ thị là \texttt{simulation.events} (\(20\) liên kết), \texttt{master.products} (\(12\) liên kết) và \texttt{master.stores} (\(12\) liên kết).
 \end{itemize}
 
 \begin{figure}[!htbp]
@@ -93,7 +95,7 @@ Lưu ý về ngưỡng bảng hạt giống khi kết hợp đồ thị khóa ng
 \centering
 \resizebox{0.96\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=0.6cm and 1.55cm,
+  node distance=0.6cm and 2.15cm,
   core/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, thick, fill=NavyPrimary!10, text width=2.9cm, align=center, minimum height=1.0cm, font=\scriptsize\bfseries},
   bridge/.style={rectangle, rounded corners=4pt, draw=TealAccent, very thick, fill=TealAccent!12, text width=3.1cm, align=center, minimum height=1.0cm, font=\scriptsize\bfseries},
   dropped/.style={rectangle, rounded corners=4pt, draw=SlateMuted, dashed, fill=LightTint, text width=2.7cm, align=center, minimum height=0.85cm, font=\scriptsize\color{SlateMuted}},
@@ -113,15 +115,15 @@ Lưu ý về ngưỡng bảng hạt giống khi kết hợp đồ thị khóa ng
   \draw[arr, dashed, color=SlateMuted] (ret) -- (noise1);
 \end{tikzpicture}%
 }
-\caption{Mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại: giữ bảng trung gian \texttt{sales.invoice\_items} và \texttt{simulation.events} trước khi mở rộng sang bảng kề rời rạc}
+\caption[Minh họa mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại]{Mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại: giữ bảng trung gian \texttt{sales.invoice\_items} và \texttt{simulation.events} trước khi mở rộng sang bảng kề rời rạc}
 \label{fig:steiner_bridge}
 \end{figure}
 
-Khi mở rộng từ tập hạt giống ban đầu \(V_0\), thuật toán mở rộng bảng thực hiện ba bước dựa trên tìm đường đi ngắn nhất theo chiều rộng (\textbf{mở rộng cầu nối BFS giữa các cặp bảng}, không triển khai bộ giải cây Steiner tối ưu chính xác \cite{kou1981steiner}): (1) nếu trong nhóm hạt giống có bảng thuộc nhóm chứng từ gắn sự kiện, chèn ngay \texttt{simulation.events}; (2) xét từng cặp trong \(5\) bảng đầu của \(V_0\) (loại trừ nút trung tâm \texttt{simulation.events}), tìm đường đi ngắn nhất \(\pi(u,v)\) và ưu tiên giữ cố định đỉnh trung gian \(b\) nếu đường đi bắc cầu dài \(2\text{--}3\) bước (\(u \to b \to v\)); (3) chỉ khi vẫn còn vị trí trống dưới ngưỡng \(k\) mới bổ sung các bảng kề \(1\) bước khác. Cách tiếp cận này giữ gọn ngữ cảnh nhưng nâng tỷ lệ gom đủ bảng đúng lên \(95{,}65\%\text{--}97{,}50\%\).
+Khi mở rộng từ tập hạt giống ban đầu \(V_0\), thuật toán mở rộng bảng thực hiện ba bước dựa trên tìm đường đi ngắn nhất theo chiều rộng (\textbf{mở rộng cầu nối BFS giữa các cặp bảng}, không triển khai bộ giải cây Steiner tối ưu chính xác \cite{kou1981steiner}): (1) nếu trong nhóm hạt giống có bảng thuộc nhóm chứng từ gắn sự kiện, chèn ngay \texttt{simulation.events}; (2) xét từng cặp trong \(5\) bảng đầu của \(V_0\) (loại trừ nút trung tâm \texttt{simulation.events}), tìm đường đi ngắn nhất \(\pi(u,v)\) và ưu tiên giữ cố định đỉnh trung gian \(b\) nếu đường đi bắc cầu dài \(2\text{--}3\) bước (\(u \to b \to v\)); (3) chỉ khi vẫn còn vị trí trống dưới ngưỡng \(k\) mới bổ sung các bảng kề \(1\) bước khác. Cách tiếp cận này giữ gọn ngữ cảnh nhưng nâng tỷ lệ gom đủ bảng đúng lên \(95{,}65\%\text{--}97{,}50\%\); phân tích độ nhạy khi biến thiên \(\pm 20\%\) các trọng số heuristic được tổng hợp tại Bảng~\ref{tab:retriever_param_sensitivity}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Bảng tham số heuristic bộ truy xuất lược đồ và kết quả kiểm tra độ nhạy \(\pm 20\%\) (\texttt{H6})}
+\caption[Tham số heuristic bộ truy xuất lược đồ và kiểm tra độ nhạy \(\pm 20\%\) ở \(k=8\)]{Tham số heuristic bộ truy xuất lược đồ và kết quả kiểm tra độ nhạy \(\pm 20\%\) ở \(k=8\) (chưa bật \texttt{ValueLink})}
 \label{tab:retriever_param_sensitivity}
 {\fontsize{8.0pt}{9.8pt}\selectfont
 \setlength{\tabcolsep}{3.0pt}
@@ -146,9 +148,12 @@ Từ điển \(g_0 -20\%\) \((0{,}68)\) / \(+20\%\) \((1{,}02)\) & Kiểm tra đ
 
 Qua thử nghiệm với mô hình nhỏ \(3\text{B}\), khi đưa ví dụ mẫu hơi lệch điều kiện (chẳng hạn người dùng hỏi \textit{``Doanh thu theo từng ngành hàng''}, còn ví dụ mẫu lại là \textit{``Doanh thu theo từng ngành hàng của kênh POS''}), mô hình rất dễ sao chép nhầm điều kiện \texttt{WHERE channel = 'POS'} vào câu truy vấn mới. Do đó, bộ chọn ví dụ không chỉ so độ giống câu chữ mà chấm điểm đối xứng chiều nghiệp vụ:
 \begin{equation}
-\resizebox{\textwidth}{!}{\(S_{\mathrm{fs}}(q, d_i) = 0{,}50\,\widehat{\mathrm{BM25}}(q, d_i) + 0{,}50\,\cos_{\mathrm{1..2}}(\mathbf{q}, \mathbf{d}_i) + 0{,}30\,\frac{|\Delta(q)\cap\Delta(d_i)|}{|\Delta(q)|} - 0{,}14\,|\Delta(d_i)\setminus\Delta(q)| + 0{,}22\,\frac{|\Sigma(q)\cap\Sigma(d_i)|}{|\Sigma(q)|}\)}
+\begin{aligned}
+  S_{\mathrm{fs}}(q, d_i) &= 0{,}50\,\widehat{\mathrm{BM25}}(q, d_i) + 0{,}50\,\cos_{\mathrm{1..2}}(\mathbf{q}, \mathbf{d}_i) \\
+  &\quad + 0{,}30\,\frac{|\Delta(q)\cap\Delta(d_i)|}{\max(1,|\Delta(q)|)} - 0{,}14\,|\Delta(d_i)\setminus\Delta(q)| + 0{,}22\,\frac{|\Sigma(q)\cap\Sigma(d_i)|}{\max(1,|\Sigma(q)|)}.
+\end{aligned}
 \end{equation}
-Trong đó \(\Delta(\cdot)\) gồm \(11\) dấu hiệu nghiệp vụ (có nhắc cửa hàng, kênh bán, sản phẩm, ngành hàng, hạn dùng, trả hàng, xu hướng tháng hay không), \(\Sigma(\cdot)\) gồm \(5\) kiểu cấu trúc câu hỏi (lấy top N, xếp hạng, tính tỷ lệ phần trăm, so sánh hai kỳ, tính trung bình giỏ hàng). Số hạng phạt \(-0{,}14\,|\Delta(d_i)\setminus\Delta(q)|\) loại giảm ưu tiên những ví dụ chứa chiều lọc dư thừa mà câu hỏi gốc không nhắc tới; cộng thêm phạt \(-0{,}10\) nếu câu hỏi đơn giản mà ví dụ mẫu lại viết CTE phức tạp. Hệ thống cũng giới hạn mỗi họ câu hỏi (\texttt{query\_family}) chỉ được lấy tối đa \(1\) ví dụ để tối đa \(4\) ví dụ mẫu luôn đa dạng góc nhìn.
+Trong đó \(\Delta(\cdot)\) gồm \(11\) dấu hiệu nghiệp vụ (có nhắc cửa hàng, kênh bán, sản phẩm, ngành hàng, hạn dùng, trả hàng, xu hướng tháng hay không), \(\Sigma(\cdot)\) gồm \(5\) kiểu cấu trúc câu hỏi (lấy top N, xếp hạng, tính tỷ lệ phần trăm, so sánh hai kỳ, tính trung bình giỏ hàng). Số hạng phạt \(-0{,}14\,|\Delta(d_i)\setminus\Delta(q)|\) làm giảm mức ưu tiên của những ví dụ chứa chiều lọc dư thừa mà câu hỏi gốc không nhắc tới; cộng thêm phạt \(-0{,}10\) nếu câu hỏi đơn giản mà ví dụ mẫu lại viết CTE phức tạp. Hệ thống cũng giới hạn mỗi họ câu hỏi (\texttt{query\_family}) chỉ được lấy tối đa \(1\) ví dụ để tối đa \(4\) ví dụ mẫu luôn đa dạng góc nhìn.
 
 \section{Kiểm định cây cú pháp AST hai pha, \texorpdfstring{\(14\)}{14} nhóm quy tắc bán lẻ và đối chiếu song tuyến DDPEA}
 \label{sec:math_ast_ddpea}
@@ -180,22 +185,23 @@ Trong đó \(\Delta(\cdot)\) gồm \(11\) dấu hiệu nghiệp vụ (có nhắc
   \draw[arr] (exp) -- (p2);
   \draw[arr] (p2) -- (exec);
   \draw[bad] (p1.south) -- node[right,font=\tiny]{Chặn DDL/PII} (repair.north);
-  \draw[bad] (exp.south) -- (repair.east |- exp.south);
-  \draw[bad] (p2.south) -- (repair.north -| p2.south);
+  \draw[bad] (exp.south) -- ++(0,-0.32cm) -| ([xshift=0.6cm]repair.north);
+  \draw[bad] (p2.east) -- ++(0.32cm,0) |- ([yshift=-0.42cm]repair.south) node[pos=0.72,below=1pt,font=\tiny,color=red!70!black]{Vi phạm luật ngữ nghĩa} -- (repair.south);
   \draw[arr] (repair.west) -| node[left,font=\tiny]{Viết lại} (draft.south);
   \draw[arr, dashed] (exec.west) -- (ddpea.east);
+  \path (current bounding box.south) ++(0,-0.08cm);
 \end{tikzpicture}%
 }
 \caption{Quy trình kiểm định AST hai pha, chạy thử \texttt{EXPLAIN}, tự sửa lỗi và đối chiếu kết quả thực thi}
 \label{fig:ast_ddpea_flow}
 \end{figure}
 
-\textbf{Pha 1: Kiểm soát an toàn cấu trúc.} Cây AST chỉ cho phép duy nhất \(1\) câu lệnh \texttt{SELECT} hoặc \texttt{WITH ... SELECT} dài tối đa \(700\) nút; cấm tuyệt đối mọi lệnh ghi/xóa (\texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE}, \texttt{DROP}, \texttt{ALTER}, \texttt{TRUNCATE}); cấm chuỗi chú thích (\texttt{--}, \texttt{/*}) hay khối \texttt{\$\$} dễ dùng để che mã độc; chặn mọi hàm hệ thống (\texttt{pg\_sleep}, \texttt{pg\_read\_file}, \texttt{dblink}, \texttt{copy}); chặn \(17\) đối tượng loại trừ và \(5\) cột cấm (\texttt{phone}, \texttt{monthly\_salary}, \texttt{payload}, \texttt{snapshot}), đồng thời bắt buộc mọi truy vấn bảng đều phải có \texttt{LIMIT <= 100}.
+\textbf{Pha 1: Kiểm soát an toàn cấu trúc.} Cây AST chỉ cho phép duy nhất \(1\) câu lệnh \texttt{SELECT} hoặc \texttt{WITH ... SELECT} dài tối đa \(700\) nút; cấm tuyệt đối mọi lệnh ghi/xóa (\texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE}, \texttt{DROP}, \texttt{ALTER}, \texttt{TRUNCATE}); cấm chuỗi chú thích (\texttt{--}, \texttt{/*}) hay khối \texttt{\$\$} dễ dùng để che mã độc; chặn mọi hàm hệ thống (\texttt{pg\_sleep}, \texttt{pg\_read\_file}, \texttt{dblink}, \texttt{copy}); chặn \(17\) đối tượng loại trừ và \(5\) vị trí cột cấm (\(4\) tên cột: \texttt{phone}, \texttt{monthly\_salary}, \texttt{payload}, \texttt{snapshot}), đồng thời bắt buộc mọi truy vấn bảng đều phải có \texttt{LIMIT <= 100}.
 
 \textbf{Pha 2: Ba bộ phát hiện quan hệ và \(14\) nhóm quy tắc ngữ nghĩa bán lẻ.} Khi câu lệnh đã hợp lệ về mặt bảo mật và chạy thử \texttt{EXPLAIN} thành công, hệ thống kiểm tra những lỗi ``chạy không báo lỗi nhưng ra số sai'':
 \begin{itemize}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
   \item \textbf{Ba bộ phát hiện bẫy ghép bảng (\textit{Relational traps}):} (i) Chặn nối nhầm kiểu khóa ngoại (ví dụ nối mã hóa đơn với mã sản phẩm); (ii) Chặn \textbf{bẫy nhân bản dòng (\textit{fan-out trap})} khi nối thẳng hai bảng nhiều dòng với nhau làm tiền bị nhân đôi; (iii) Chặn \textbf{suy giảm mẫu số tỷ lệ} (ví dụ dùng \texttt{INNER JOIN} nối bảng bán hàng với bảng trả hàng khi tính tỷ lệ trả hàng làm loại bỏ các mặt hàng bán tốt không có đơn hoàn).
-  \item \textbf{Mười bốn nhóm quy tắc nghiệp vụ (\texttt{Rule 1}--\texttt{Rule 14}, giữ nguyên hệ thống đánh số gốc kèm các biến thể phụ):} Kiểm tra lọc đúng khoảng ngày cả tháng/cả quý/cả năm thay vì chỉ lọc ngày đầu kỳ (\texttt{Rule 1/1b/1c/1d/2}); bắt buộc nhóm đủ chiều cửa hàng/kênh và phát hiện lệch \(10\) lần đơn vị tỷ/triệu hoặc thiếu \texttt{HAVING} hay sao chép nhầm bộ lọc từ ví dụ mẫu (\texttt{Rule 3/3b}); bắt buộc hàng cận hạn phải còn tồn \texttt{quantity > 0} và đúng chiều dấu ngày hết hạn (\texttt{Rule 4/8}); phân biệt tiền lãi gộp với biên lãi gộp phần trăm (\texttt{Rule 5}); dùng đúng công thức tồn khả dụng \texttt{quantity - reserved} (\texttt{Rule 6}); chọn đúng cột số lượng ròng \texttt{sold\_units} trong bảng tổng hợp ngày (\texttt{Rule 9}); định dạng đúng tên \texttt{'Cửa hàng ...'} (\texttt{Rule 10}); nối đủ hai khóa \texttt{(invoice\_id, line\_no)} khi đồng thời dùng \texttt{sales.returns} và \texttt{sales.invoice\_items} (\texttt{Rule 11}); bắt buộc nối \texttt{simulation.events} với các bảng chứng từ khi lọc theo kỳ thời gian (\texttt{Rule 12}); phát hiện bí danh hàm xếp hạng trong CTE không được lọc trong \texttt{WHERE} và không được dùng ngoài hoặc lộ qua \texttt{SELECT *} (\texttt{Rule 13}); và ép dùng \texttt{DATE\_TRUNC(...)::date} thay vì \texttt{EXTRACT(MONTH/WEEK)} khi câu hỏi yêu cầu nhãn tháng/tuần (\texttt{Rule 14/14b}). Bộ luật đạt \(0/410\) dương tính giả trên tập SQL chuẩn hữu hạn (đây là \textbf{ràng buộc hồi quy trong quá trình phát triển luật}, không phải bằng chứng độc lập); kiểm tra độc lập sau đóng băng đạt \(0/60\) dương tính giả (\texttt{holdout\_unseen} \(0/40\), \texttt{valid\_empty} \(0/20\)), còn kiểm thử đột biến trên \(89\) truy vấn lỗi ghi nhận độ nhạy phát hiện \(\mathbf{75{,}28\%}\) đúng luật (\(78{,}65\%\) bất kỳ luật nào, âm tính giả \(\mathbf{21{,}35\%}\), chi tiết tại Chương~\ref{ch:experiments}).
+  \item \textbf{Mười bốn nhóm quy tắc nghiệp vụ (\texttt{Rule 1}--\texttt{Rule 14}, giữ nguyên hệ thống đánh số gốc kèm các biến thể phụ):} Kiểm tra lọc đúng khoảng ngày cả tháng/cả quý/cả năm thay vì chỉ lọc ngày đầu kỳ (\texttt{Rule 1/1b/1c/1d/2}); bắt buộc nhóm đủ chiều cửa hàng/kênh và phát hiện lệch \(10\) lần đơn vị tỷ/triệu hoặc thiếu \texttt{HAVING} hay sao chép nhầm bộ lọc từ ví dụ mẫu (\texttt{Rule 3/3b}); bắt buộc hàng cận hạn phải còn tồn \texttt{quantity > 0} và đúng chiều dấu ngày hết hạn (\texttt{Rule 4/8}); phân biệt tiền lãi gộp với biên lãi gộp phần trăm (\texttt{Rule 5}); dùng đúng công thức tồn khả dụng \texttt{quantity - reserved} (\texttt{Rule 6}); chuẩn hóa trích xuất số thứ tự quý (\texttt{Rule 7}); chọn đúng cột số lượng ròng \texttt{sold\_units} trong bảng tổng hợp ngày (\texttt{Rule 9}); định dạng đúng tên \texttt{'Cửa hàng ...'} (\texttt{Rule 10}); nối đủ hai khóa \texttt{(invoice\_id, line\_no)} khi đồng thời dùng \texttt{sales.returns} và \texttt{sales.invoice\_items} (\texttt{Rule 11}); bắt buộc nối \texttt{simulation.events} với các bảng chứng từ khi lọc theo kỳ thời gian (\texttt{Rule 12}); phát hiện bí danh hàm xếp hạng trong CTE không được lọc trong \texttt{WHERE} và không được dùng ngoài hoặc lộ qua \texttt{SELECT *} (\texttt{Rule 13}); và ép dùng \texttt{DATE\_TRUNC(...)::date} thay vì \texttt{EXTRACT(MONTH/WEEK)} khi câu hỏi yêu cầu nhãn tháng/tuần (\texttt{Rule 14/14b}). Bộ luật đạt \(0/410\) dương tính giả trên tập SQL chuẩn hữu hạn (đây là \textbf{ràng buộc hồi quy trong quá trình phát triển luật}, không phải bằng chứng độc lập); kiểm tra độc lập sau đóng băng đạt \(0/60\) dương tính giả (\texttt{holdout\_unseen} \(0/40\), \texttt{valid\_empty} \(0/20\)), còn kiểm thử đột biến trên \(89\) truy vấn lỗi ghi nhận độ nhạy phát hiện \(\mathbf{75{,}28\%}\) đúng luật (\(78{,}65\%\) bất kỳ luật nào, âm tính giả \(\mathbf{21{,}35\%}\), chi tiết tại Chương~\ref{ch:experiments}).
 \end{itemize}
 
 \subsection{Ba tình huống thực tế giải thích vì sao câu lệnh chạy hợp lệ vẫn sai số liệu kế toán}
@@ -203,12 +209,12 @@ Trong đó \(\Delta(\cdot)\) gồm \(11\) dấu hiệu nghiệp vụ (có nhắc
 
 Nhiều người mới tiếp cận Text-to-SQL thường nghĩ rằng chỉ cần PostgreSQL chạy câu lệnh không báo lỗi cú pháp là có thể tin vào con số trên màn hình. Ba tình huống nhỏ với số tiền thực tế dưới đây cho thấy vì sao hệ thống bắt buộc phải kiểm định thêm tầng ngữ nghĩa bán lẻ:
 \begin{enumerate}[itemsep=2.5pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Nhân đôi doanh thu khi nối thẳng nhiều bảng chi tiết:} Giả sử một hóa đơn trị giá \(1.000.000\,\text{đ}\) gồm \(2\) dòng mặt hàng bán và \(1\) dòng khách trả lại \(200.000\,\text{đ}\). Nếu câu lệnh nối trực tiếp bảng hóa đơn với bảng dòng hàng và bảng trả hàng trong cùng một phép \texttt{JOIN} mà không gom nhóm riêng trước, bản ghi hóa đơn bị nhân bản theo \(2\) dòng mặt hàng. Khi cộng cột tổng hóa đơn, hệ thống vẫn chạy êm nhưng lại báo doanh thu thành \(2.000.000\,\text{đ}\) (gấp đôi thực tế).
+  \item \textbf{Nhân đôi doanh thu khi nối thẳng nhiều bảng chi tiết:} Giả sử một hóa đơn trị giá \(1.000.000\,\text{đ}\) gồm \(2\) dòng mặt hàng bán và \(1\) dòng khách trả lại \(200.000\,\text{đ}\). Nếu câu lệnh nối trực tiếp bảng hóa đơn với bảng dòng hàng và bảng trả hàng trong cùng một phép \texttt{JOIN} mà không gom nhóm riêng trước, bản ghi hóa đơn bị nhân bản theo \(2\) dòng mặt hàng. Khi cộng cột tổng hóa đơn, hệ thống vẫn thực thi không báo lỗi nhưng lại báo doanh thu thành \(2.000.000\,\text{đ}\) (gấp đôi thực tế). Cần lưu ý phạm vi cài đặt hiện hành của quy tắc \texttt{QH2} chủ yếu phát hiện bẫy \textit{chasm} qua bảng chiều trung gian và chưa phủ hết phép nối cha--con trực tiếp (\texttt{invoices \(\to\) invoice\_items}), như được kiểm định định lượng bằng kiểm thử đột biến ở Mục~\ref{sec:rq2_results}.
   \item \textbf{Bỏ sót mặt hàng bán tốt khi tính tỷ lệ trả hàng:} Giả sử chuỗi có \(60\) sản phẩm đang kinh doanh, trong tháng chỉ có \(5\) sản phẩm phát sinh phiếu hoàn trả. Nếu câu lệnh dùng \texttt{INNER JOIN} nối bảng bán hàng với bảng trả hàng thay vì \texttt{LEFT JOIN}, toàn bộ \(55\) sản phẩm không có ai trả lại bị loại sạch khỏi bảng báo cáo, khiến người quản lý lầm tưởng cửa hàng chỉ bán \(5\) mặt hàng và tỷ lệ hoàn hàng trung bình cao bất thường.
   \item \textbf{Nhầm tồn kho vật lý với lượng hàng thực tế còn bán được:} Trong kho còn \(50\) thùng sữa tươi (\texttt{quantity = 50}), nhưng khách đặt giao hàng trực tuyến đã giữ chỗ \(18\) thùng (\texttt{reserved = 18}). Nếu trợ lý chỉ đọc tổng tồn vật lý \(50\) thùng thay vì trừ đi phần đã đặt giữ (\(50 - 18 = 32\) thùng), quản lý sẽ cho phép nhận thêm đơn bán sỉ vượt lượng hàng sẵn có và dẫn tới hủy đơn giao trễ.
 \end{enumerate}
 
-\textbf{Hậu kiểm sau chạy và đối chiếu song tuyến DDPEA:} Ngay sau khi nhận bảng kết quả từ cơ sở dữ liệu, bước hậu kiểm rà soát thêm ba dấu hiệu bất thường: hàm \texttt{COUNT} trả về đúng \(1\) dòng giá trị \(1\) do viết nhầm \texttt{GROUP BY}, toàn bộ cột đếm đều bằng \(1\), hoặc tên cửa hàng/sản phẩm lặp lại nhiều dòng vì thiếu \texttt{GROUP BY}. Ngoài ra, ở cấu hình nâng cao \texttt{B5\_plus}, thay vì cho mô hình nhỏ tự lấy mẫu ngẫu nhiên nhiều lần vừa chậm vừa dễ sai, hệ thống dùng cơ chế đối chiếu tất định \textbf{DDPEA} (\(\text{nhiệt độ} = 0{,}0\)): chạy nhánh có ví dụ mẫu và so khớp nhanh với nhánh Zero-Shot gọn nhẹ khi gặp cảnh báo hoặc \(0\) dòng; nếu bảng kết quả trùng khớp thì dừng sớm ngay sau \(2\) lần gọi.
+\textbf{Hậu kiểm sau chạy và đối chiếu song tuyến DDPEA:} Ngay sau khi nhận bảng kết quả từ cơ sở dữ liệu, bước hậu kiểm rà soát thêm ba dấu hiệu bất thường: hàm \texttt{COUNT} trả về đúng \(1\) dòng giá trị \(1\) do viết nhầm \texttt{GROUP BY}, toàn bộ cột đếm đều bằng \(1\), hoặc tên cửa hàng/sản phẩm lặp lại nhiều dòng vì thiếu \texttt{GROUP BY}. Ngoài ra, ở cấu hình nâng cao \texttt{B5\_plus}, thay vì cho mô hình nhỏ tự lấy mẫu ngẫu nhiên nhiều lần vừa chậm vừa dễ sai, hệ thống dùng cơ chế đối chiếu tất định \textbf{DDPEA} (\(\text{nhiệt độ} = 0{,}0\)): chạy nhánh có ví dụ mẫu và so khớp nhanh với nhánh Zero-Shot gọn nhẹ khi gặp cảnh báo hoặc \(0\) dòng; nếu bảng kết quả trùng khớp thì dừng sớm ngay sau \(2\) lần gọi; trường hợp hai nhánh bất đồng, hệ thống ưu tiên nhánh vượt đủ các chốt kiểm định ngữ nghĩa và hậu kiểm (hoặc giữ nhánh chính có ví dụ mẫu nếu cả hai cùng hợp lệ).
 
 \section{Tinh chỉnh thích nghi mô hình ngôn ngữ bằng QLoRA đa miền và học tự sửa lỗi}
 \label{sec:math_qlora}
@@ -222,9 +228,9 @@ Nếu tinh chỉnh toàn bộ trọng số (\textit{full fine-tuning}) theo các
 
 Giải pháp \textbf{QLoRA} \cite{dettmers2023qlora,hu2022lora} khắc phục nút thắt này bằng hai ý tưởng kết hợp. Thứ nhất, toàn bộ ma trận trọng số gốc \(W_0\) được đóng băng và nén xuống \(4\)-bit theo chuẩn phân bố chuẩn hóa \(\mathrm{NF4}\) kèm lượng tử hóa kép cho cả hệ số tỷ lệ, giảm dung lượng nền xuống chỉ còn khoảng một phần tư mà vẫn giữ sát độ chính xác suy luận. Thứ hai, bên cạnh mỗi lớp tuyến tính đóng băng, hệ thống chỉ gắn hai ma trận thích nghi hạng thấp \(A\) và \(B\) (với \(r \ll \min(d, k)\)) lưu ở độ chính xác thực \(32\)-bit để cập nhật trong lúc học:
 \begin{equation}
-  h = \mathrm{dequant}_{\mathrm{NF4}}(W_0)\,x + \frac{\alpha}{r}\,B A\,x,\qquad A \in \mathbb{R}^{r \times k},\; B \in \mathbb{R}^{d \times r}.
+  h = \mathrm{dequant}_{\mathrm{NF4}}(W_0)\,x + \frac{\alpha}{r}\,B A\,x,\qquad x \in \mathbb{R}^k,\; h \in \mathbb{R}^d,\; A \in \mathbb{R}^{r \times k},\; B \in \mathbb{R}^{d \times r}.
 \end{equation}
-Thay vì chỉ gắn LoRA vào hai lớp chú ý truy vấn và giá trị như cấu hình tối giản cũ, khóa luận gắn nhánh thích nghi lên toàn bộ \textbf{\(7\) phép chiếu tuyến tính} trong từng khối Transformer (gồm \(4\) lớp cơ chế chú ý \(Q, K, V, O\) và \(3\) lớp mạng truyền thẳng SwiGLU). Thiết kế này giúp mô hình không chỉ điều chỉnh cách ``nhìn'' vào bảng và cột trong lược đồ mà còn học lại cách lưu trữ quy tắc định dạng JSON/SQL. Để giữ ổn định bộ nhớ trên một GPU Tesla T4 duy nhất, quá trình học bật cơ chế lưu trạm chuyển đạo hàm (\textit{gradient checkpointing}), dùng bộ tối ưu AdamW phân trang \(8\)-bit, suy giảm tốc độ học theo đường cong cosin với \(8\%\) bước khởi động mềm, hệ số suy giảm trọng số \(0{,}01\), kích thước lô hiệu dụng \(16\) qua \(2\) chu kỳ huấn luyện, hạt giống cố định \(42\) và tự động giữ lại bản trọng số đạt hàm mất mát kiểm định thấp nhất. Về bậc hạng thấp: mô hình \(7\text{B}\) sử dụng \(r = 16,\; \alpha = 32\) (cho tệp trọng số thích nghi gọn nhẹ \(154{,}05\,\text{MB}\)), còn mô hình nhỏ hơn \(3\text{B}\) được nâng lên \(r = 32,\; \alpha = 64\) để mở rộng dung lượng học các quan hệ nhiều bảng và hàm cửa sổ.
+Thay vì chỉ gắn LoRA vào hai lớp chú ý truy vấn và giá trị như cấu hình tối giản cũ, khóa luận gắn nhánh thích nghi lên toàn bộ \textbf{\(7\) phép chiếu tuyến tính} trong từng khối Transformer (gồm \(4\) lớp cơ chế chú ý \(Q, K, V, O\) và \(3\) lớp mạng truyền thẳng SwiGLU). Thiết kế này giúp mô hình không chỉ điều chỉnh cách ``nhìn'' vào bảng và cột trong lược đồ mà còn học lại cách lưu trữ quy tắc định dạng JSON/SQL. Để giữ ổn định bộ nhớ trên một GPU Tesla T4 duy nhất, quá trình học bật kỹ thuật lưu điểm kiểm tra đạo hàm (\textit{gradient checkpointing}), dùng bộ tối ưu AdamW phân trang \(8\)-bit, suy giảm tốc độ học theo đường cong cosin với \(8\%\) bước khởi động mềm, hệ số suy giảm trọng số \(0{,}01\), kích thước lô hiệu dụng \(16\) qua \(2\) chu kỳ huấn luyện, hạt giống cố định \(42\) và tự động giữ lại bản trọng số đạt hàm mất mát kiểm định thấp nhất. Về bậc hạng thấp: mô hình \(7\text{B}\) sử dụng \(r = 16,\; \alpha = 32\) (cho tệp trọng số thích nghi gọn nhẹ \(154{,}05\,\text{MB}\)), còn mô hình nhỏ hơn \(3\text{B}\) được nâng lên \(r = 32,\; \alpha = 64\) để mở rộng dung lượng học các quan hệ nhiều bảng và hàm cửa sổ.
 
 \begin{figure}[!htbp]
 \centering
@@ -270,7 +276,7 @@ Thay vì chỉ gắn LoRA vào hai lớp chú ý truy vấn và giá trị như 
 Thử nghiệm ban đầu cho thấy nếu chỉ đem \(235\) câu hỏi bán lẻ nội bộ đi tinh chỉnh một mô hình \(7\text{B}\), mô hình sẽ rơi vào hiện tượng quá khớp dữ liệu huấn luyện và \textit{quên thảm khốc}: thuộc lòng một vài khuôn câu quen thuộc nhưng viết sai ngay khi gặp cấu trúc nối mới hay câu hỏi ngoài miền. Để giải quyết triệt để mâu thuẫn này, khóa luận thiết kế công thức trộn dữ liệu có giám sát gồm \textbf{năm thành phần} (Hình~\ref{fig:qlora_sft_pipeline}). Mọi mẫu huấn luyện đều được dựng lại ngữ cảnh bằng đúng \(top\text{-}8\) bảng truy xuất từ RAG lược đồ để định dạng lúc học khớp hoàn toàn với định dạng lúc chạy thật:
 \begin{enumerate}[itemsep=1.8pt,topsep=2pt,parsep=0pt]
   \item \textbf{Dữ liệu bán lẻ chế độ kép (\(630\) mẫu ở thế hệ \texttt{v3}):} Thay vì ép mô hình học duy nhất một kiểu trả lời, các câu hỏi bán lẻ được nhân bản cân bằng giữa hai chế độ: sinh thẳng đối tượng JSON chứa câu lệnh SQL (\textit{Direct}) và sinh JSON kèm kế hoạch \(3\) ý ngắn gọn rút tự động từ cây cú pháp chuẩn (liệt kê bảng cần nối, phép tổng hợp hoặc gom nhóm, điều kiện sắp xếp và giới hạn dòng). Nhờ vậy, khi suy luận có thể bật linh hoạt cả hai chế độ mà không lệch định dạng.
-  \item \textbf{Hội thoại tự sửa lỗi kiểm chứng qua bộ gác AST (\(220\) cặp):} Khóa luận chủ động tạo các bản nháp SQL mang đúng những lỗi phổ biến nhất của mô hình nhỏ (lọc duy nhất ngày mùng 1 cho câu hỏi cả tháng, quên nối bảng sự kiện thời gian, lấy tổng tồn vật lý quên trừ đặt giữ, cảnh báo cận hạn thiếu điều kiện tồn dương, nối thiếu khóa phụ bảng trả hàng, hoặc dùng \texttt{EXTRACT} thay vì \texttt{DATE\_TRUNC}). Mỗi bản nháp lỗi được chạy qua bộ kiểm định AST thật để thu thông báo lỗi tiếng Việt chân thực, rồi ghép thành cặp hội thoại hai lượt dạy mô hình đọc lỗi và tự sửa về câu SQL chuẩn.
+  \item \textbf{Hội thoại tự sửa lỗi kiểm chứng qua bộ xác thực AST (\(220\) cặp):} Khóa luận chủ động tạo các bản nháp SQL mang đúng những lỗi phổ biến nhất của mô hình nhỏ (lọc duy nhất ngày mùng 1 cho câu hỏi cả tháng, quên nối bảng sự kiện thời gian, lấy tổng tồn vật lý quên trừ đặt giữ, cảnh báo cận hạn thiếu điều kiện tồn dương, nối thiếu khóa phụ bảng trả hàng, hoặc dùng \texttt{EXTRACT} thay vì \texttt{DATE\_TRUNC}). Mỗi bản nháp lỗi được chạy qua bộ kiểm định AST thật để thu thông báo lỗi tiếng Việt chân thực, rồi ghép thành cặp hội thoại hai lượt dạy mô hình đọc lỗi và tự sửa về câu SQL chuẩn.
   \item \textbf{Pha trộn \(30\%\) mẫu có ví dụ mẫu động (\(67\) mẫu):} Huấn luyện mô hình vừa làm việc tốt khi không có ví dụ mẫu, vừa không bị rối khi ngữ cảnh có kèm các câu ví dụ bán lẻ tương tự.
   \item \textbf{Hội thoại nối tiếp nhiều lượt chuẩn ChatML (\(36\) mẫu huấn luyện, \(4\) mẫu kiểm định):} Rèn khả năng giải nghĩa câu hỏi tỉnh lược như ``còn tháng trước thì sao?'' bằng cách giữ nguyên mạch hội thoại giữa người dùng và trợ lý.
   \item \textbf{Neo đại số quan hệ đa lĩnh vực từ \texttt{MultiSpider-VI} (\(750\) mẫu huấn luyện, \(120\) mẫu kiểm định):} Rút từ \(136\) cơ sở dữ liệu huấn luyện (tập kiểm định rút từ \(10\) cơ sở dữ liệu riêng biệt), ưu tiên câu phức tạp theo tỷ lệ định mức (\(30\%\) rất khó, \(25\%\) khó, \(30\%\) trung bình và \(15\%\) dễ). Toàn bộ \(20\) cơ sở dữ liệu dùng để đánh giá tổng quát hóa được loại bỏ tuyệt đối khỏi cả tập huấn luyện lẫn tập kiểm định.
@@ -289,7 +295,7 @@ Thử nghiệm ban đầu cho thấy nếu chỉ đem \(235\) câu hỏi bán l�
 \midrule
 Ngữ cảnh hệ thống và câu hỏi\newline\textit{(Che mặt nạ \(-100\))} & Chỉ thị vai trò PostgreSQL chỉ đọc, rút gọn \(8\) bảng liên quan, gợi ý giá trị thực thể và câu hỏi tiếng Việt (ví dụ: ``Doanh thu thuần tháng 10/2026 theo từng cửa hàng?''). & Lượt 1 gồm lược đồ rút gọn, câu hỏi gốc, bản nháp SQL lỗi của trợ lý (ví dụ lọc \texttt{day = '2026-10-01'}) và thông báo phản hồi tiếng Việt từ bộ kiểm định AST yêu cầu mở rộng đủ khoảng ngày cả tháng. \\
 \midrule
-Phần đích trả lời\newline\textit{(Tính hàm mất mát)} & \texttt{\{"plan": "Bảng: daily\_retail, stores. Nhóm: store\_id. Lọc: cả tháng 10/2026.", "sql": "SELECT ... WHERE day >= '2026-10-01' AND day < '2026-11-01' ..."\}} & \texttt{\{"sql": "SELECT ... WHERE day >= '2026-10-01' AND day < '2026-11-01' ..."\}} (phần sửa đúng được chấm sai số để dạy mô hình phản xạ chữa lỗi). \\
+Phần đích trả lời\newline\textit{(Tính hàm mất mát)} & \texttt{\{"plan": "Bảng: daily\_retail, stores. Nhóm: store\_id. Lọc: cả tháng 10/2026.", "sql": "SELECT ... WHERE day >= '2026-10-01' AND day < '2026-11-01' ..."\}} & \texttt{\{"sql": "SELECT ... WHERE day >= '2026-10-01' AND day < '2026-11-01' ..."\}} (phần sửa đúng được chấm sai số để rèn khả năng tự hiệu chỉnh lỗi cho mô hình). \\
 \midrule
 Tỷ trọng token & Khoảng \(89\%\text{--}91\%\) token đề bài bị gán \(-100\); chỉ khoảng \(9\%\text{--}11\%\) token JSON/SQL đích đóng góp đạo hàm. & Lượt 1 và phản hồi AST đều bị gán \(-100\); chỉ lượt sửa cuối của trợ lý được tính sai số dự đoán. \\
 \bottomrule
@@ -304,7 +310,7 @@ Trong một mẫu huấn luyện Text-to-SQL thông thường, phần mô tả l
 \begin{equation}
   \mathcal{L}_{\mathrm{SFT}}(\theta) = -\frac{1}{|\mathcal{M}|}\sum_{t \in \mathcal{M}} \log P_{\theta}(y_t \mid x,\, y_{<t}).
 \end{equation}
-Nhờ ghép đúng ranh giới mã hóa từ vựng (BPE) ở tiền tố của mỗi đoạn trả lời, toàn bộ \(1.684\) mẫu ở bản \texttt{7B QLoRA v2} và \(1.703\) mẫu ở bản \texttt{3B QLoRA v3} đều ghi nhận \textbf{\(0\) mẫu bị mất nhãn giám sát} và \textbf{\(0\) mẫu bị cắt cụt} dưới trần độ dài \(2.048\) token (độ dài cực đại thực tế lần lượt là \(1.822\) và \(1.950\) token; tỷ lệ token tính mất mát đạt \(10{,}46\%\) và \(8{,}82\%\)). Bảng~\ref{tab:qlora_sft_anatomy} minh họa trực quan hai dạng mẫu huấn luyện chính.
+Nhờ ghép đúng ranh giới mã hóa từ vựng (BPE) ở tiền tố của mỗi đoạn trả lời, toàn bộ \(1.684\) mẫu ở bản \texttt{7B QLoRA v2} và \(1.703\) mẫu ở bản \texttt{3B QLoRA v3} đều ghi nhận \textbf{\(0\) mẫu bị mất nhãn giám sát} và \textbf{\(0\) mẫu bị cắt cụt} dưới trần độ dài \(2.048\) token (độ dài cực đại thực tế lần lượt là \(1.822\) và \(1.950\) token; tỷ lệ token tính mất mát đạt \(10{,}46\%\) và \(8{,}82\%\)). Bảng~\ref{tab:qlora_sft_anatomy} minh họa hai dạng mẫu huấn luyện chính, còn toàn bộ siêu tham số và phân rã nguồn dữ liệu qua ba thế hệ được tổng hợp tại Bảng~\ref{tab:qlora_full_hparams}.
 
 Về trạng thái đóng gói: theo thiết kế, trọng số \texttt{3B} sau huấn luyện có thể gộp về \texttt{FP16} rồi lượng tử hóa thành tệp \texttt{GGUF Q4\_K\_M} khoảng \(1{,}9\,\text{GB}\) để nạp vào Ollama trên GTX 1650 \(4\,\text{GB}\) VRAM. Tuy nhiên, trong thực nghiệm hiện tại, bản \texttt{QLoRA v3 (3B)} mới hoàn tất huấn luyện và đánh giá trên GPU Kaggle Tesla T4 ở định dạng \(4\)-bit NF4; bước gộp mô hình sang \texttt{GGUF} chưa thành công do xung đột phụ thuộc thư viện \texttt{torchao==0.10.0 < 0.16.0} khi gọi \texttt{peft}. Do đó, máy trạm cục bộ hiện vẫn chạy trọng số gốc \texttt{qwen2.5-coder:3b} (\texttt{Q4\_K\_M}) qua Ollama (đã xác minh bằng \texttt{ollama list}), không phải tệp adapter đã tinh chỉnh.
 
@@ -362,7 +368,7 @@ Liên kết giá trị ô & Quy đổi \textit{tỷ/triệu} \(\to\) số nguyê
 Định tuyến chi phí & Áp dụng phạt chi phí view nặng (\(-3{,}0\) đến \(-5{,}0\)) & Tắt phạt chi phí view (CSDL SQLite đa miền có kích thước nhỏ) \\
 Khóa thời gian sự kiện & Bắt buộc nối \texttt{<bảng>.id = simulation.events.id} cho \(18\) bảng & Không áp dụng; chỉ dùng khóa ngoại vật lý có sẵn trong tệp SQLite \\
 Chiến lược Few-Shot & Chọn tối đa \(4\) ví dụ đối xứng từ tập huấn luyện (cấm lấy từ tập kiểm tra) & Kích hoạt \textbf{Zero-Shot Dialect Rescue (\texttt{\_zs})}, tắt ví dụ bán lẻ để chống nhiễu âm \\
-Giới hạn an toàn AST & \texttt{SELECT/WITH}, \(\le 700\) nút, khóa \(17\) bảng \& \(4\) tên cột cấm, \texttt{LIMIT <= 100} & Giữ cổng AST chỉ đọc \texttt{SELECT/WITH}, phân tích cây \texttt{SQLGlot} theo dialect \texttt{sqlite} \\
+Giới hạn an toàn AST & \texttt{SELECT/WITH}, \(\le 700\) nút, khóa \(17\) bảng \& \(5\) vị trí cột cấm (\(4\) tên cột), \texttt{LIMIT <= 100} & Giữ cổng AST chỉ đọc \texttt{SELECT/WITH}, phân tích cây \texttt{SQLGlot} theo dialect \texttt{sqlite} \\
 Biên dịch kiểm thử & \texttt{EXPLAIN} chỉ đọc dưới \texttt{retail\_chat\_reader} (\(\le 3\,\text{s}\)) & Thực thi trực tiếp trong kết nối SQLite chỉ đọc để kiểm tra cú pháp và kết quả \\
 \bottomrule
 \end{tabular}
@@ -373,7 +379,7 @@ Bên cạnh chuyển đổi phương ngữ, Bảng~\ref{tab:fewshot_walkthrough}
 
 \begin{table}[!htbp]
 \centering
-\caption{Minh họa chấm điểm chọn ví dụ mẫu đối xứng cho câu hỏi ``Doanh thu thuần tháng 10/2026 theo ngành hàng''}
+\caption[Minh họa chấm điểm chọn ví dụ mẫu đối xứng cho câu hỏi doanh thu theo ngành hàng]{Minh họa chấm điểm chọn ví dụ mẫu đối xứng cho câu hỏi ``Doanh thu thuần tháng 10/2026 theo ngành hàng''}
 \label{tab:fewshot_walkthrough}
 {\fontsize{8.0pt}{9.8pt}\selectfont
 \setlength{\tabcolsep}{3.0pt}
@@ -421,7 +427,7 @@ Nhằm đánh giá khả năng mở rộng của thuật toán trên máy tính 
 
 \begin{table}[!htbp]
 \centering
-\caption{Siêu tham số huấn luyện QLoRA đầy đủ và phân rã nguồn dữ liệu (\texttt{H7}: \(235 / 263 / 1.684 / 1.703\) mẫu)}
+\caption[Siêu tham số huấn luyện và phân rã nguồn dữ liệu của ba thế hệ QLoRA]{Siêu tham số huấn luyện và phân rã nguồn dữ liệu của ba thế hệ QLoRA (\(235\), \(1.684\) và \(1.703\) mẫu)}
 \label{tab:qlora_full_hparams}
 {\fontsize{8.0pt}{9.8pt}\selectfont
 \setlength{\tabcolsep}{3.0pt}
@@ -430,10 +436,10 @@ Nhằm đánh giá khả năng mở rộng của thuật toán trên máy tính 
 \toprule
 \textbf{Siêu tham số / Nguồn dữ liệu} & \textbf{QLoRA v1 (7B đơn miền)} & \textbf{QLoRA v2 (7B đa miền)} & \textbf{QLoRA v3 (3B Dual-Mode)} \\
 \midrule
-Dữ liệu bán lẻ (\texttt{train.json}) & \(235\) câu SQL đơn thuần & \(630\) mẫu chế độ kép/lặp & \(630\) mẫu chế độ kép (Direct+Plan) \\
-Hội thoại nhiều lượt & \(28\) (tổng \(263\) gốc) & \(36\) mẫu ChatML & \(36\) mẫu ChatML \\
+Dữ liệu bán lẻ (\texttt{train.json}) & \(235\) câu SQL (loại \(28\) TC/HL từ \(263\) gốc) & \(630\) mẫu chế độ kép/lặp & \(630\) mẫu chế độ kép (Direct+Plan) \\
+Hội thoại nhiều lượt (ChatML) & \(0\) (chưa tách định dạng ChatML) & \(36\) mẫu ChatML & \(36\) mẫu ChatML \\
 Tự sửa lỗi AST (2 lượt) & \(0\) & \(201\) cặp (từ AST thật) & \(220\) cặp (từ AST thật) \\
-Đa miền \texttt{MultiSpider-VI} & \(0\) & \(750\) (\(136\) CSDL) & \(750\) (\(136\) CSDL) + \(67\) FS \\
+Đa miền \texttt{MultiSpider-VI} + FS & \(0\) & \(750\) (\(136\) CSDL) + \(67\) FS & \(750\) (\(136\) CSDL) + \(67\) FS \\
 \textbf{Tổng mẫu huấn luyện / thẩm định} & \(\mathbf{235}\) / \(69\) & \(\mathbf{1.684}\) / \(189\) & \(\mathbf{1.703}\) / \(189\) \\
 Bậc LoRA / \(\alpha\) / Dropout & \(r=16, \alpha=32, 0{,}05\) & \(r=16, \alpha=32, 0{,}05\) & \(r=32, \alpha=64, 0{,}05\) \\
 Lớp mục tiêu (\textit{target modules}) & \(q,k,v,o,\text{gate,up,down}\) & \(q,k,v,o,\text{gate,up,down}\) & \(q,k,v,o,\text{gate,up,down}\) \\
@@ -448,4 +454,4 @@ Che mặt nạ mất mát (\(-100\)) & Tắt (full-sequence) & Bật (completion
 \section{Tiểu kết chương}
 \label{sec:ch1_summary}
 
-Chương này đã trình bày cơ sở thuật toán của ba trụ cột chính (mô hình ngôn ngữ lượng tử hóa \(4\)-bit, truy xuất lược đồ lai kết hợp mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại và xác thực AST hai pha kèm \(14\) nhóm luật ngữ nghĩa), cùng các kỹ thuật hỗ trợ như Few-Shot đối xứng, thích nghi phương ngữ PostgreSQL/SQLite và đối chiếu song tuyến DDPEA. Chương tiếp theo trình bày kiến trúc bảy giai đoạn, danh mục \(11\) schema nghiệp vụ an toàn và cơ chế trả lời có chọn lọc trên nguyên mẫu web nội bộ cổng \texttt{8765}.
+Chương này đã trình bày cơ sở thuật toán của ba trụ cột chính (mô hình ngôn ngữ lượng tử hóa \(4\)-bit, truy xuất lược đồ lai kết hợp mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại và xác thực AST hai pha kèm \(14\) nhóm luật ngữ nghĩa), cùng các kỹ thuật hỗ trợ như Few-Shot đối xứng, thích nghi phương ngữ PostgreSQL/SQLite và đối chiếu song tuyến DDPEA. Chương tiếp theo trình bày thiết kế hệ thống bảy giai đoạn, từ điển \(22\) thuật ngữ bán lẻ, cơ chế trả lời có chọn lọc và ứng dụng web hợp nhất tại cổng \texttt{8765}.

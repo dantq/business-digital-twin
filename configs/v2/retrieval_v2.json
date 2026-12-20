@@ -1,0 +1,38 @@
+{
+  "version": "2.0",
+  "description": "Externalized weights and ablation toggles for VN-Text2SQL v2 Business-Aware Hybrid RAG.",
+  "weights": {
+    "w_lexical": 0.45,
+    "w_semantic": 0.20,
+    "w_business": 0.85,
+    "w_value": 0.55,
+    "w_join": 0.35
+  },
+  "ablation_flags": {
+    "enable_lexical": true,
+    "enable_semantic": true,
+    "enable_business_knowledge": true,
+    "enable_value_linking": true,
+    "enable_join_scoring": true,
+    "enable_column_pitfalls": true,
+    "enable_temporal_rules": true,
+    "enable_slow_view_penalties": true,
+    "allow_fast_receivables_view": false
+  },
+  "budgets": {
+    "top_k_tables": 10,
+    "seed_tables": 7,
+    "max_business_concepts": 5,
+    "max_column_pitfalls": 6,
+    "max_value_candidates": 10,
+    "max_join_paths": 6,
+    "max_join_hops": 4,
+    "max_context_chars": 6500
+  },
+  "join_scoring": {
+    "hop_penalty": 0.22,
+    "fanout_risk_penalty": 0.35,
+    "intent_bridge_bonus": 0.30,
+    "verified_fk_bonus": 0.25
+  }
+}

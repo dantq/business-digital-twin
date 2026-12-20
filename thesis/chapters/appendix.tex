@@ -8,11 +8,11 @@ Máy trạm cục bộ gồm CPU Intel Core i5-12400F, RAM \(16\,\text{GB}\), GP
 \section{Mã băm SHA-256 khóa dữ liệu và câu lệnh chạy lại}
 \label{app:sha_cmds}
 
-Bảng~\ref{tab:sha_locks} khóa nguyên vẹn từng tập câu hỏi và tập PDF gốc cũ để bảo đảm không chỉnh sửa ngầm tập kiểm tra trong suốt quá trình nghiên cứu. Đoạn mã~\ref{lst:repro_cmds} cung cấp danh sách câu lệnh chuẩn để chạy lại từng khâu.
+Bảng~\ref{tab:sha_locks} lưu mã băm toàn vẹn cho cả năm tệp bộ dữ liệu đánh giá để bảo đảm không chỉnh sửa ngầm tập kiểm tra trong suốt quá trình nghiên cứu. Đoạn mã~\ref{lst:repro_cmds} cung cấp danh sách câu lệnh chuẩn để chạy lại từng khâu (tên các tệp kịch bản được giữ nguyên theo kho mã nguồn thực nghiệm để bảo đảm khả năng tái lập trực tiếp).
 
 \begin{table}[!htbp]
 \centering
-\caption{Mã băm toàn vẹn SHA-256 của các bộ dữ liệu và tệp tài liệu khóa chuẩn}
+\caption{Mã băm toàn vẹn SHA-256 của năm bộ dữ liệu đánh giá khóa chuẩn}
 \label{tab:sha_locks}
 \footnotesize
 \renewcommand{\arraystretch}{1.12}
@@ -33,16 +33,16 @@ Bảng~\ref{tab:sha_locks} khóa nguyên vẹn từng tập câu hỏi và tập
 # 1. Bo kiem thu tu dong va kiem tra 0 duong tinh gia AST
 python -m pytest tests_vn_text2sql/ -q
 
-# 2. Kiem toan dot bien AST, RBAC PG, AST Bypass, Parser Diff, E5
+# 2. Kiem toan dot bien AST, RBAC PG, AST Bypass, Parser Diff, Loc tu khoa Lop 1
 python scripts/vn_text2sql/run_ast_mutation_and_security_audit.py
 
-# 3. Duong co so truy xuat, do nhay +-20%, AURC, thong ke C2/C3
+# 3. Duong co so truy xuat, do nhay +-20%, AURC, thong ke bo du lieu
 python scripts/vn_text2sql/run_retrieval_baselines_and_selective.py
 
 # 4. Ablation 3B day du B0..B5 va nhan tu Safety vs AST
 python scripts/vn_text2sql/run_3b_full_and_factorial.py
 
-# 5. Kiem dinh B1 (pre/post), B2 (adjacent + LOO), B9 (do ben TV), B10 (do tre)
+# 5. Kiem dinh truoc/sau va, buoc ke can + LOO, do ben tieng Viet va do tre lap
 python scripts/vn_text2sql/run_b1_b2_b9_b10_ollama.py
 python scripts/vn_text2sql/complete_b1_b2_exact.py
 
@@ -52,7 +52,7 @@ python scripts/start_analytics.py
 
 \begin{table}[!htbp]
 \centering
-\caption{Ma trận giấy phép mô hình, bộ dữ liệu và tuân thủ đạo đức dữ liệu (\texttt{J3})}
+\caption{Ma trận giấy phép mô hình, bộ dữ liệu và tuân thủ đạo đức dữ liệu}
 \label{tab:license_ethics_matrix}
 {\fontsize{8.1pt}{9.9pt}\selectfont
 \setlength{\tabcolsep}{3.0pt}
@@ -74,7 +74,7 @@ python scripts/start_analytics.py
 \chapter{Danh mục \texorpdfstring{\(14\)}{14} nhóm quy tắc ngữ nghĩa AST và hậu kiểm thực thi}
 \label{app:ast_rules}
 
-Bảng~\ref{tab:ast_rules_full} liệt kê toàn bộ \(3\) bộ kiểm tra quan hệ, \(14\) nhóm quy tắc ngữ nghĩa (\texttt{Rule 1}--\texttt{Rule 14}, giữ nguyên thứ tự gốc) và \(3\) hậu kiểm kết quả trong \texttt{ast\_guard.py}. Bộ luật đạt \(0/410\) dương tính giả trên tập SQL chuẩn hữu hạn (\texttt{370} câu \texttt{VN-RetailSQL} và \texttt{40} câu \texttt{holdout\_unseen}); điều này \textbf{không đồng nghĩa} tỷ lệ âm tính giả bằng \(0\) trên mọi truy vấn sai ngữ nghĩa hoặc tấn công mới.
+Bảng~\ref{tab:ast_rules_full} liệt kê toàn bộ \(3\) bộ kiểm tra quan hệ, \(14\) nhóm quy tắc ngữ nghĩa (\texttt{Rule 1}--\texttt{Rule 14}, giữ nguyên thứ tự gốc) và \(3\) hậu kiểm kết quả trong \texttt{ast\_guard.py}. Bộ luật đạt \(0/410\) dương tính giả trên tập SQL chuẩn hữu hạn (\texttt{370} câu \texttt{VN-RetailSQL} và \texttt{40} câu \texttt{holdout\_unseen}); điều này \textbf{không đồng nghĩa} tỷ lệ âm tính giả bằng \(0\) trên mọi truy vấn sai ngữ nghĩa hoặc tấn công mới; Bảng~\ref{tab:ast_rule_scope_limits} phân tích thêm rủi ro dương tính giả tiềm ẩn của hai quy tắc nhạy cảm \texttt{Rule 13} và \texttt{Rule 14b}.
 
 {\fontsize{7.4pt}{9.3pt}\selectfont
 \setlength{\tabcolsep}{2.9pt}
@@ -114,7 +114,7 @@ Hậu kiểm 1--3 & \texttt{execution\_scalar\_count\_grouped},\newline\texttt{e
 
 \begin{table}[!htbp]
 \centering
-\caption{Phạm vi kích hoạt, rủi ro dương tính giả tiềm ẩn và hướng khắc phục cho hai quy tắc nhạy cảm \texttt{Rule 13} và \texttt{Rule 14b}}
+\caption[Phạm vi kích hoạt và hướng khắc phục rủi ro dương tính giả cho \texttt{Rule 13} và \texttt{Rule 14b}]{Phạm vi kích hoạt, rủi ro dương tính giả tiềm ẩn và hướng khắc phục cho hai quy tắc nhạy cảm \texttt{Rule 13} và \texttt{Rule 14b}}
 \label{tab:ast_rule_scope_limits}
 {\fontsize{8.1pt}{9.9pt}\selectfont
 \setlength{\tabcolsep}{3.2pt}
@@ -133,7 +133,7 @@ Hậu kiểm 1--3 & \texttt{execution\_scalar\_count\_grouped},\newline\texttt{e
 \chapter{Tham số QLoRA và \texorpdfstring{\(8\)}{8} mẫu đại diện tập \texttt{holdout\_unseen.json}}
 \label{app:qlora_examples}
 
-Bảng~\ref{tab:qlora_configs} ghi lại thông số chi tiết của hai công thức tinh chỉnh QLoRA đa miền và hai ví dụ đối thoại / chặn an toàn tiêu biểu. Sau đó, Bảng~\ref{tab:holdout_samples_8} trình bày \(8\) câu hỏi đại diện cho đầy đủ \(8\) nhóm nghiệp vụ rút trực tiếp từ tập giữ kín mới \texttt{holdout\_unseen.json} (tuyệt đối không in nội dung tập regression \texttt{test.json} nhằm bảo toàn kỷ luật chống rò rỉ).
+Bảng~\ref{tab:qlora_configs} tóm tắt thông số kỹ thuật của hai phiên bản huấn luyện QLoRA đa miền. Sau đó, Bảng~\ref{tab:holdout_samples_8} trình bày \(8\) câu hỏi đại diện cho đầy đủ \(8\) nhóm nghiệp vụ rút trực tiếp từ tập giữ kín mới \texttt{holdout\_unseen.json} (tuyệt đối không in nội dung tập regression \texttt{test.json} nhằm bảo toàn kỷ luật chống rò rỉ).
 
 \begin{table}[!htbp]
 \centering
@@ -219,7 +219,7 @@ Phụ lục này công khai toàn bộ danh sách đối tượng và cột nh�
 
 \begin{table}[!htbp]
 \centering
-\caption{Danh mục \(4\) tên cột cấm trên \(5\) vị trí nhạy cảm hoặc quá nặng trong \texttt{twin}}
+\caption{Danh mục \(5\) vị trí cột cấm (\(4\) tên cột) nhằm bảo vệ quyền riêng tư và hiệu năng trong \texttt{twin}}
 \label{tab:forbidden_cols_4}
 {\fontsize{8.1pt}{9.9pt}\selectfont
 \renewcommand{\arraystretch}{1.08}
@@ -261,11 +261,13 @@ Mốc tiền \textit{tỷ / triệu} & Thiếu hoặc thừa \(1\) chữ số kh
 }
 \end{table}
 
-\chapter{Datasheet bộ dữ liệu \texttt{VN-RetailSQL}, toàn bộ \texorpdfstring{\(48\)}{48} mẫu \texttt{holdout\_unseen} và nhật ký giao diện (\texttt{C4, C7, H5})}
+\chapter{Datasheet bộ dữ liệu \texttt{VN-RetailSQL}, toàn bộ \texorpdfstring{\(48\)}{48} mẫu \texttt{holdout\_unseen} và nhật ký giao diện}
 \label{app:web_and_kaggle_logs}
 
 \section{Datasheet tóm tắt cho \texttt{VN-RetailSQL} (theo Gebru và cộng sự\texorpdfstring{ \cite{gebru2021datasheets}}{, 2021})}
 \label{app:datasheet}
+
+Bảng~\ref{tab:vn_retailsql_datasheet} tổng hợp thông tin mô tả chuẩn hóa (\textit{Datasheet}) cho bộ dữ liệu \texttt{VN-RetailSQL}.
 
 \begin{table}[!htbp]
 \centering
@@ -289,11 +291,15 @@ Phiên bản \& tái lập & Khóa \texttt{SHA-256} cố định tại Bảng~\r
 }
 \end{table}
 
-\section{Danh mục đầy đủ \texorpdfstring{\(48\)}{48} mẫu trong tập giữ kín \texttt{holdout\_unseen.json} (\texttt{C4})}
+\section{Danh mục đầy đủ \texorpdfstring{\(48\)}{48} mẫu trong tập giữ kín \texttt{holdout\_unseen.json}}
 \label{app:holdout_48_full}
 
-{\fontsize{7.0pt}{8.6pt}\selectfont
-\setlength{\tabcolsep}{2.4pt}
+Bảng~\ref{tab:holdout_all_48} công bố nguyên văn toàn bộ \(48\) câu hỏi thuộc tập giữ kín khác họ câu hỏi \texttt{holdout\_unseen.json} nhằm bảo đảm minh bạch đánh giá.
+
+\vspace{-6pt}
+{\fontsize{6.6pt}{7.6pt}\selectfont
+\setlength{\tabcolsep}{2.1pt}
+\renewcommand{\arraystretch}{0.90}
 \begin{longtable}{@{}L{1.85cm}L{1.55cm}L{3.55cm}L{7.6cm}@{}}
 \caption{Toàn bộ \(48\) mẫu câu hỏi thuộc tập giữ kín khác họ câu hỏi \texttt{holdout\_unseen.json}}\label{tab:holdout_all_48}\\
 \toprule
@@ -355,8 +361,9 @@ VNR\_UH\_046 & clarify & uf\_cla\_ambiguous\_metric & So sánh nhanh giúp tôi 
 VNR\_UH\_047 & clarify & uf\_cla\_ambiguous\_store & Kiểm tra giúp tôi tình hình chi nhánh đó trong kỳ vừa rồi. \\
 VNR\_UH\_048 & clarify & uf\_cla\_ambiguous\_report & Xem giúp tôi bảng tổng hợp số liệu. \\
 \end{longtable}}
+\vspace{-8pt}
 
-\section{Nhật ký chỉnh sửa giao diện web nội bộ (\texttt{H5})}
+\section{Nhật ký chỉnh sửa giao diện web nội bộ}
 \label{app:web_polish_archive}
 
 Các chỉnh sửa hiển thị trên nguyên mẫu web nội bộ cổng \texttt{8765} (đã được kiểm tra lại bằng trình duyệt trên cả độ phân giải \texttt{1440x900} và \texttt{390x844}) bao gồm: (1) tối ưu truy vấn \texttt{customers} từ \(>90\,\text{s}\) xuống \(20{,}96\,\text{s}\) (\(0/20.000\) sai khác); (2) tách riêng nút lọc \textit{Local 3B \& Holdout (n=48)} và đổi nhãn bảng \textit{Regression (test.json -- n=78)}; (3) sửa co giãn biểu đồ SVG và thanh điều hướng trên màn hình \texttt{390px}; (4) ẩn thông số kỹ thuật mặc định khỏi chế độ Chủ cửa hàng; và (5) nâng tương phản màu chữ phụ vượt ngưỡng WCAG AA \(\ge 5{,}4\text{:}1\) \cite{w3c2018wcag21}.

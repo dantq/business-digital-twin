@@ -220,6 +220,8 @@ def _read_snapshot_query(key,query,snapshot_id,role_name='retail_dashboard_reade
                 conn.execute("SET LOCAL statement_timeout='90s'")
                 conn.execute("SET LOCAL work_mem='64MB'")
                 conn.execute("SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh'")
+                if key=='obligations':
+                    conn.execute("SET LOCAL enable_mergejoin=off")
                 cur=conn.execute(query)
                 rows=[dict(zip([c.name for c in cur.description],row)) for row in cur.fetchall()]
         logging.info('Snapshot query complete: %s (%.1fs)',key,time.monotonic()-started)

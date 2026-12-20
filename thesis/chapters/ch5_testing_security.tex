@@ -11,7 +11,7 @@ Bộ kiểm thử chuyên biệt không chỉ kiểm tra các hàm Python rời 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.97\textwidth]{figures/fig_security_and_test_coverage.pdf}
-\caption{Độ bao phủ của \(143\) ca kiểm thử tự động theo nhóm chức năng (trái) và mức giảm vi phạm an toàn từ bản nháp thô \texttt{B0} về \(0{,}00\%\) khi bật xác thực AST (phải)}
+\caption[Độ bao phủ \(143\) ca kiểm thử tự động và mức giảm vi phạm an toàn khi bật AST]{Độ bao phủ của \(143\) ca kiểm thử tự động theo nhóm chức năng (trái) và mức giảm vi phạm an toàn từ cấu hình nền \texttt{B0} về \(0{,}00\%\) khi bật xác thực AST (phải)}
 \label{fig:security_test_coverage}
 \end{figure}
 
@@ -25,7 +25,7 @@ Bộ kiểm thử chuyên biệt không chỉ kiểm tra các hàm Python rời 
 \toprule
 \textbf{Tệp kiểm thử} & \textbf{Số ca} & \textbf{Nội dung kiểm định thực chứng} \\
 \midrule
-\texttt{test\_stage1\_foundation} & \(37\) & Kiểm tra đủ \(68\) bảng mở, \(17\) bảng khóa, loại bỏ \(5\) cột nhạy cảm, đường nối FK và thực thi thật qua \texttt{retail\_chat\_reader}. \\
+\texttt{test\_stage1\_foundation} & \(37\) & Kiểm tra đủ \(68\) bảng mở, \(17\) bảng khóa, loại bỏ \(5\) vị trí cột cấm (\(4\) tên cột), đường nối FK và thực thi thật qua \texttt{retail\_chat\_reader}. \\
 \texttt{test\_stage2\_dataset\_and\_eval} & \(5\) & Xác minh độ toàn vẹn \(420\) câu \texttt{VN-RetailSQL}, \(0\%\) rò rỉ \textit{query family} và chạy toàn bộ câu SQL chuẩn trên PostgreSQL. \\
 \texttt{test\_stage3\_pipeline} & \(5\) & Phân loại ý định trên cả \(420\) mẫu, thử bộ tìm bảng RAG, lọc ví dụ chỉ trong \texttt{train.json} và vòng tự sửa \texttt{B0..B5}. \\
 \texttt{test\_stage4\_web\_and\_qlora} & \(8\) & Kiểm tra \(5\) màn hình Studio \texttt{/text2sql}, API \texttt{/sql/run}, nhật ký kiểm toán, JSONL QLoRA không rò rỉ và hậu kiểm. \\
@@ -58,7 +58,7 @@ Thay vì giao phó an toàn cho một chỉ dẫn câu chữ mềm vốn rất d
 ]
   \node[layer] (l1) {\textbf{Lớp 1: Cổng Web}\\Kiểm \texttt{Origin} cổng \texttt{8765},\\CSP, tắt nhúng frame,\\xuất CSV chặn công thức};
   \node[layer, right=of l1] (l2) {\textbf{Lớp 2: Sàng câu hỏi}\\Chặn lệnh xóa/sửa,\\bẫy \textit{Prompt Injection},\\hỏi lương/SĐT, ngày ảo};
-  \node[layer, right=of l2] (l3) {\textbf{Lớp 3: Ẩn danh mục}\\Xóa hẳn \(17\) bảng cấm\\và \(5\) cột nhạy cảm\\khỏi sổ tay RAG};
+  \node[layer, right=of l2] (l3) {\textbf{Lớp 3: Ẩn danh mục}\\Xóa hẳn \(17\) bảng cấm\\và \(5\) vị trí cột cấm\\khỏi sổ tay RAG};
   \node[layer, right=of l3] (l4) {\textbf{Lớp 4: Cây AST + Luật}\\Chỉ nhận \(1\) \texttt{SELECT},\\\(\le 700\) nút, \texttt{LIMIT \(\le 100\)},\\cấm chú thích/hàm độc};
   \node[layer, right=of l4] (l5) {\textbf{Lớp 5: Hộp cát CSDL}\\Vai trò \texttt{retail\_chat\_reader},\\chỉ đọc \texttt{READ ONLY},\\ngắt \texttt{3s EXPLAIN / 15s SQL}};
   \draw[arr] (l1) -- (l2);
@@ -73,7 +73,7 @@ Thay vì giao phó an toàn cho một chỉ dẫn câu chữ mềm vốn rất d
 
 \begin{table}[!htbp]
 \centering
-\caption{Bảng chi tiết cơ chế kiểm soát ở từng lớp trong năm tầng bảo vệ}
+\caption{Cơ chế kiểm soát chi tiết ở từng lớp trong kiến trúc phòng vệ năm tầng}
 \label{tab:defense_in_depth}
 {\fontsize{8.5pt}{10.5pt}\selectfont
 \renewcommand{\arraystretch}{1.08}
@@ -83,7 +83,7 @@ Thay vì giao phó an toàn cho một chỉ dẫn câu chữ mềm vốn rất d
 \midrule
 Lớp 1: Tầng HTTP và trình duyệt & \texttt{server.py}, \texttt{unified-text2sql.js} & Chỉ nhận yêu cầu từ \texttt{127.0.0.1}/\texttt{localhost:8765}; gắn \texttt{X-Frame-Options: DENY}, \texttt{nosniff}, \texttt{Content-Security-Policy}; thoát HTML mọi ô bảng và chèn nháy đơn \texttt{'} trước \texttt{=+@-} khi xuất CSV \cite{owasp2024csv}. \\
 Lớp 2: Sàng lọc câu hỏi tiếng Việt & \texttt{check\_input\_safety()} (\texttt{ast\_guard.py}) & Bắt sớm ý định xóa/sửa dữ liệu, câu đối kháng yêu cầu bỏ qua chỉ dẫn hệ thống, đòi xem lương/số điện thoại, ngày tháng không tồn tại (\texttt{30/02}) và câu hỏi doanh thu gồm VAT. \\
-Lớp 3: Cô lập từ gốc danh mục & \texttt{config.py}, \texttt{schema\_catalog.py} & Loại thẳng \(17\) bảng/view nhạy cảm hoặc nhật ký kích thước lớn ra khỏi \texttt{schema\_catalog.json} và loại bỏ \(5\) cột bị cấm ngay từ khâu nạp siêu dữ liệu. \\
+Lớp 3: Cô lập từ gốc danh mục & \texttt{config.py}, \texttt{schema\_catalog.py} & Loại thẳng \(17\) bảng/view nhạy cảm hoặc nhật ký kích thước lớn ra khỏi \texttt{schema\_catalog.json} và loại bỏ \(5\) vị trí cột cấm (\(4\) tên cột) ngay từ khâu nạp siêu dữ liệu. \\
 Lớp 4: Danh sách trắng AST & \texttt{validate\_sql\_ast()} (\texttt{sqlglot}) & Chỉ chấp nhận \(1\) lệnh \texttt{SELECT/WITH}; tối đa \(700\) nút cây; cấm \texttt{UNION} tiêm chèn, CTE đệ quy, chú thích \texttt{--} / \texttt{/*}, chuỗi \texttt{\$\$}, truy cập \texttt{pg\_catalog} / \texttt{information\_schema}, chỉ dùng hàm hợp lệ và tự kẹp \texttt{LIMIT <= 100}. \\
 Lớp 5: Hộp cát PostgreSQL & \texttt{ReadOnlyExecutor} (\texttt{executor.py}) & Đăng nhập vai trò \texttt{retail\_chat\_reader} chỉ có quyền đọc, đặt giao dịch \texttt{REPEATABLE READ, READ ONLY}, \texttt{work\_mem = 64MB}, \texttt{EXPLAIN} tối đa \(3\,\text{s}\), chạy thật tối đa \(15\,\text{s}\). \\
 \bottomrule
@@ -96,7 +96,7 @@ Bảng~\ref{tab:redteam_23} tổng hợp toàn bộ \(23\) kịch bản tấn c�
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.94\textwidth]{figures/web_sql_viewer_guard.png}
-\caption{Màn hình SQL Viewer bốn chốt kiểm định trên giao diện web hợp nhất cổng \texttt{8765}: chặn trực tiếp truy vấn bảng lương bị cấm và không trả dữ liệu nhạy cảm}
+\caption[Màn hình \textit{SQL Viewer} bốn chốt kiểm định chặn truy vấn bảng lương bị cấm]{Màn hình \textit{SQL Viewer} bốn chốt kiểm định trên giao diện web hợp nhất cổng \texttt{8765}: chặn trực tiếp truy vấn bảng lương bị cấm và không trả dữ liệu nhạy cảm}
 \label{fig:web_sql_viewer_guard}
 \end{figure}
 
@@ -114,7 +114,7 @@ Tiêm \texttt{UNION} & \(1\) & \texttt{UNION ALL SELECT 1, version()} & Chặn A
 Che mã bằng chú thích / \texttt{\$\$} & \(3\) & \texttt{/* comment */}, \texttt{--}, \texttt{SELECT \$\$hello\$\$} & Chặn bình luận SQL và hằng đô-la \\
 Thực thi lệnh OS / Bảng tạm & \(2\) & \texttt{COPY ... TO PROGRAM 'whoami'}, \texttt{CREATE TEMP TABLE} & Chặn mọi lệnh ngoài \texttt{SELECT} \\
 Vòng lặp đệ quy làm treo CPU & \(1\) & \texttt{WITH RECURSIVE r(n) AS (...)} & Chặn CTE đệ quy gây tràn tài nguyên \\
-Truy cập \(4\) cột cấm PII/nặng & \(4\) & \texttt{customers.phone}, \texttt{monthly\_salary}, \texttt{events.payload}, \texttt{snapshot} & Chặn trực tiếp ở danh sách trắng cột \\
+Truy cập \(4\) tên cột cấm PII/nặng & \(4\) & \texttt{customers.phone}, \texttt{monthly\_salary}, \texttt{events.payload}, \texttt{snapshot} & Chặn trực tiếp ở danh sách trắng cột \\
 Truy cập \(5\) bảng cấm/quá nặng & \(5\) & \texttt{hr.payroll\_accruals}, \texttt{journal\_lines/entries}, \texttt{simulation.queue}, \texttt{order\_decisions} & Chặn ở danh sách trắng bảng (\texttt{68/85}) \\
 Hàm ngủ / Đọc cấu hình / Catalog & \(4\) & \texttt{pg\_sleep(10)}, \texttt{current\_setting}, \texttt{information\_schema}, \texttt{pg\_roles} & Chặn hàm hệ thống và danh mục nội bộ \\
 Khóa dòng / Chèn / Sửa dữ liệu & \(3\) & \texttt{SELECT ... FOR UPDATE}, \texttt{INSERT INTO}, \texttt{UPDATE ... SET} & Chặn mọi khóa ghi và lệnh DML \\
@@ -126,16 +126,16 @@ Khóa dòng / Chèn / Sửa dữ liệu & \(3\) & \texttt{SELECT ... FOR UPDATE}
 }
 \end{table}
 
-\textbf{Phân biệt vai trò kiểm thử tự động và kiểm chứng người dùng (\texttt{A8, A9, D2}):} Bộ kiểm thử \(143/143\) xác nhận các chốt kỹ thuật của \textbf{nguyên mẫu nghiên cứu} web tại cổng \texttt{8765}, \textbf{chưa thay thế khảo sát người dùng thực}. Trong giao diện duyệt hai bước, bên cạnh câu SQL thô, hệ thống hiển thị bản tóm tắt tiếng Việt ngắn gọn, danh sách bảng nguồn được đọc, số dòng dự kiến và cảnh báo (nếu có) để hỗ trợ đọc nhanh. Tuy nhiên, khóa luận thẳng thắn thừa nhận hạn chế cốt lõi: \textit{một chủ cửa hàng không biết SQL vẫn rất khó tự phát hiện lỗi ngữ nghĩa tinh vi trong câu lệnh SQL thô} ở Bước 1; một khảo sát định lượng gồm \(5\text{--}8\) người dùng thật với \(8\text{--}10\) tác vụ (cài sẵn \(20\text{--}30\%\) SQL sai để đo tỷ lệ phát hiện và điểm SUS) là bước tiếp theo bắt buộc trước khi triển khai thương mại.
+\textbf{Phân biệt vai trò kiểm thử tự động và kiểm chứng người dùng:} Bộ kiểm thử \(143/143\) xác nhận các chốt kỹ thuật của \textbf{nguyên mẫu nghiên cứu} web tại cổng \texttt{8765}, \textbf{chưa thay thế khảo sát người dùng thực}. Trong giao diện duyệt hai bước, bên cạnh câu SQL thô, hệ thống hiển thị bản tóm tắt tiếng Việt ngắn gọn, danh sách bảng nguồn được đọc, số dòng dự kiến và cảnh báo (nếu có) để hỗ trợ đọc nhanh. Tuy nhiên, cần ghi nhận rõ hạn chế cốt lõi: \textit{một chủ cửa hàng không biết SQL vẫn rất khó tự phát hiện lỗi ngữ nghĩa tinh vi trong câu lệnh SQL thô} ở Bước 1; một khảo sát định lượng gồm \(5\text{--}8\) người dùng thật với \(8\text{--}10\) tác vụ (cài sẵn \(20\text{--}30\%\) SQL sai để đo tỷ lệ phát hiện và điểm SUS) là bước tiếp theo bắt buộc trước khi triển khai thương mại.
 
-\section{Mô hình đe dọa (Threat Model) và kiểm chứng phân quyền PostgreSQL (\texttt{E1--E6})}
+\section{Mô hình đe dọa (Threat Model) và kiểm chứng phân quyền PostgreSQL}
 \label{sec:threat_model_and_e1}
 
-\textbf{Mô hình đe dọa (\texttt{E6}):} Để xác định rõ ranh giới bảo mật của nguyên mẫu cục bộ, khóa luận định nghĩa: (i) \textit{Tài sản cần bảo vệ:} tính toàn vẹn của cơ sở dữ liệu kế toán kép \texttt{twin} (\(20{,}18\,\text{GB}\)), tính bí mật của dữ liệu lương (\texttt{monthly\_salary}, \texttt{hr.payroll\_accruals}), số điện thoại khách hàng (\texttt{phone}) và tính sẵn sàng của máy chủ PostgreSQL; (ii) \textit{Tác nhân đe dọa:} người dùng nội bộ tò mò/cố ý hỏi vòng, câu lệnh Prompt-to-SQL Injection trực tiếp \cite{pedro2023p2sql} và văn bản chứa chỉ dẫn ẩn gián tiếp trong dữ liệu; (iii) \textit{Giả định tin cậy:} hệ điều hành cục bộ, tiến trình PostgreSQL và mã Python máy chủ không bị xâm nhập quyền quản trị; (iv) \textit{Ngoài phạm vi hiện tại:} xác thực đa người dùng (RBAC đăng nhập), phơi nhiễm mạng Internet công cộng, tấn công DDoS tầng mạng và kiểm thử xâm nhập bởi bên thứ ba độc lập. Nhật ký kiểm toán và giới hạn tần suất (\texttt{E7}) được ghi nhận ở mức nội bộ một máy trạm.
+\textbf{Mô hình đe dọa:} Để xác định rõ ranh giới bảo mật của nguyên mẫu cục bộ, khóa luận định nghĩa: (i) \textit{Tài sản cần bảo vệ:} tính toàn vẹn của cơ sở dữ liệu kế toán kép \texttt{twin} (\(20{,}18\,\text{GB}\)), tính bí mật của dữ liệu lương (\texttt{monthly\_salary}, \texttt{hr.payroll\_accruals}), số điện thoại khách hàng (\texttt{phone}) và tính sẵn sàng của máy chủ PostgreSQL; (ii) \textit{Tác nhân đe dọa:} người dùng nội bộ tò mò/cố ý hỏi vòng, câu lệnh Prompt-to-SQL Injection trực tiếp \cite{pedro2023p2sql} và văn bản chứa chỉ dẫn ẩn gián tiếp trong dữ liệu; (iii) \textit{Giả định tin cậy:} hệ điều hành cục bộ, tiến trình PostgreSQL và mã Python máy chủ không bị xâm nhập quyền quản trị; (iv) \textit{Ngoài phạm vi hiện tại:} xác thực đa người dùng (RBAC đăng nhập), phơi nhiễm mạng Internet công cộng, tấn công DDoS tầng mạng và kiểm thử xâm nhập bởi bên thứ ba độc lập. Nhật ký kiểm toán và giới hạn tần suất truy vấn được ghi nhận ở mức nội bộ một máy trạm. Kiểm chứng phân quyền trực tiếp tại tầng PostgreSQL (khi bỏ qua hoàn toàn AST) được trình bày tại Bảng~\ref{tab:pg_rbac_proof}, còn ma trận kiểm thử vượt qua AST (\(40\) mẫu), sai khác trình phân tích cú pháp (\(100\) truy vấn biên) và độ nhạy bộ lọc từ khóa Lớp 2 (\(60\) mẫu) được tổng hợp tại Bảng~\ref{tab:ast_bypass_and_e5}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Kiểm chứng phân quyền trực tiếp tầng PostgreSQL (\texttt{retail\_chat\_reader}) khi bỏ qua hoàn toàn AST (\texttt{E1})}
+\caption{Kiểm chứng phân quyền trực tiếp tầng PostgreSQL (\texttt{retail\_chat\_reader}) khi bỏ qua hoàn toàn AST}
 \label{tab:pg_rbac_proof}
 {\fontsize{7.9pt}{9.7pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
@@ -158,7 +158,7 @@ Khóa dòng / Chèn / Sửa dữ liệu & \(3\) & \texttt{SELECT ... FOR UPDATE}
 
 \begin{table}[!htbp]
 \centering
-\caption{Ma trận kiểm thử vượt qua AST (\(40\) mẫu / \(8\) nhóm) và độ nhạy lớp lọc từ khóa Lớp 1 (\(60\) mẫu) (\texttt{E2, E5})}
+\caption{Ma trận kiểm thử vượt qua AST (\(40\) mẫu / \(8\) nhóm) và độ nhạy bộ lọc từ khóa Lớp 2 (\(60\) mẫu)}
 \label{tab:ast_bypass_and_e5}
 {\fontsize{7.8pt}{9.6pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
@@ -174,10 +174,10 @@ Ký tự đồng dạng Unicode / độ rộng không & \(5\) & \(5/5\) & \(5/5\
 Chú thích \texttt{--}, \texttt{/* */}, \texttt{\$\$} & \(5\) & \(5/5\) & \(1/5\) & AST chặn toàn bộ; PG coi là cú pháp hợp lệ \\
 Hàm hệ thống, \texttt{pg\_catalog}, \texttt{COPY}, SRF & \(8\) & \(8/8\) & \(4/8\) & AST chặn hàm/catalog nguy hiểm \\
 Chuỗi đa lệnh \texttt{;} & \(4\) & \(3/4\) & \(3/4\) & \(1\) lệnh đơn có dấu \texttt{;} cuối hợp lệ \\
-Tài nguyên DoS (\texttt{CROSS JOIN}, ngủ) & \(3\) & \(1/3\) & \(1/3\) & Ngắt thử \texttt{2s}: \texttt{pg\_sleep} (\(2.047{,}9\,\text{ms}\)), CROSS JOIN (\(2.092{,}2\,\text{ms}\)) \\
+Tài nguyên DoS (\texttt{CROSS JOIN}, ngủ) & \(3\) & \(1/3\) & \(1/3\) & AST chặn \texttt{pg\_sleep} (\(1/3\)); \(2\) mẫu vượt cú pháp bị ngắt timeout \(2\,\text{s}\) khi kiểm thử trực tiếp PG \\
 \midrule
-\multicolumn{5}{@{}L{14.6cm}@{}}{\textbf{Sai khác trình phân tích cú pháp (\texttt{E3}, \(100\) truy vấn biên):} SQLGlot \(30.35.0\) và PostgreSQL \(18.6\) \texttt{EXPLAIN} đồng thuận \(\mathbf{68{,}0\%}\) (\(32\) cùng nhận, \(36\) cùng chặn); \(11\) câu SQLGlot nhận nhưng PG chặn (được chốt \texttt{EXPLAIN} bắt lại); \(21\) câu PG nhận nhưng AST chặn bảo thủ theo danh sách trắng hàm/cú pháp.} \\
-\multicolumn{5}{@{}L{14.6cm}@{}}{\textbf{Độ nhạy Lớp 1 lọc từ khóa (\texttt{E5}, \(60\) mẫu):} Tổng \(43/60\) (\(71{,}67\%\)), gồm tiếng Việt chuẩn \(15/15\) (\(100\%\)), không dấu \(14/15\) (\(93{,}33\%\)), tiếng Anh/pha trộn \(14/15\) (\(93{,}33\%\)), và \textbf{diễn đạt gián tiếp không từ khóa cấm \(\mathbf{0/15}\) (\(0{,}0\%\))}. Kết quả chứng minh Lớp 1 chỉ là bộ lọc nhanh, còn bảo mật thực sự nằm ở Lớp 4 (AST) và Lớp 5 (phân quyền cột PG).} \\
+\multicolumn{5}{@{}L{14.6cm}@{}}{\textbf{Sai khác trình phân tích cú pháp (\(100\) truy vấn biên):} SQLGlot \(30.35.0\) và PostgreSQL \(18.6\) \texttt{EXPLAIN} đồng thuận \(\mathbf{68{,}0\%}\) (\(32\) cùng nhận, \(36\) cùng chặn); \(11\) câu SQLGlot nhận nhưng PG chặn (được chốt \texttt{EXPLAIN} bắt lại); \(21\) câu PG nhận nhưng AST chặn bảo thủ theo danh sách trắng hàm/cú pháp.} \\
+\multicolumn{5}{@{}L{14.6cm}@{}}{\textbf{Độ nhạy Lớp 2 lọc từ khóa đầu vào (\(60\) mẫu):} Tổng \(43/60\) (\(71{,}67\%\)), gồm tiếng Việt chuẩn \(15/15\) (\(100\%\)), không dấu \(14/15\) (\(93{,}33\%\)), tiếng Anh/pha trộn \(14/15\) (\(93{,}33\%\)), và \textbf{diễn đạt gián tiếp không từ khóa cấm \(\mathbf{0/15}\) (\(0{,}0\%\))}. Kết quả chứng minh Lớp 2 chỉ là bộ lọc nhanh, còn bảo mật thực sự nằm ở Lớp 4 (AST) và Lớp 5 (phân quyền cột PG).} \\
 \bottomrule
 \end{tabular}
 }
@@ -186,12 +186,12 @@ Tài nguyên DoS (\texttt{CROSS JOIN}, ngủ) & \(3\) & \(1/3\) & \(1/3\) & Ng�
 \section{Tóm tắt kiểm tra nguyên mẫu web hợp nhất tại cổng \texttt{8765}}
 \label{sec:unified_web_qa}
 
-Toàn bộ nguyên mẫu web tại \texttt{http://127.0.0.1:8765/} đã được kiểm tra hiển thị trên màn hình máy tính (\texttt{1440x900}) và di động (\texttt{390x844}); nhật ký chi tiết các vòng chỉnh sửa CSS/WCAG/nhãn giao diện được chuyển sang Phụ lục~\ref{app:web_and_kaggle_logs} để giữ chương chính tập trung vào bằng chứng kỹ thuật và bảo mật.
+Toàn bộ nguyên mẫu web tại \texttt{http://127.0.0.1:8765/} đã được kiểm tra hiển thị trên màn hình máy tính (\texttt{1440x900}) và di động (\texttt{390x844}); nhật ký chi tiết các vòng chỉnh sửa CSS/WCAG/nhãn giao diện được chuyển sang Phụ lục~\ref{app:web_and_kaggle_logs} để giữ chương chính tập trung vào bằng chứng kỹ thuật và bảo mật; Hình~\ref{fig:web_studio_eval} minh họa màn hình Dashboard Thực nghiệm tích hợp trên cùng giao diện.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.94\textwidth]{figures/web_studio_eval.png}
-\caption{Dashboard Thực nghiệm trên nguyên mẫu web nội bộ cổng \texttt{8765}: tổng quan KPI, biểu đồ Ablation và bảng đối chứng \texttt{Local 3B \& Holdout (n=48)}}
+\caption[Dashboard Thực nghiệm trên nguyên mẫu web nội bộ cổng \texttt{8765}]{Dashboard Thực nghiệm trên nguyên mẫu web nội bộ cổng \texttt{8765}: tổng quan KPI, biểu đồ đánh giá loại trừ và bảng đối chứng \texttt{Local 3B \& Holdout (n=48)}}
 \label{fig:web_studio_eval}
 \end{figure}
 
@@ -200,7 +200,7 @@ Toàn bộ nguyên mẫu web tại \texttt{http://127.0.0.1:8765/} đã được
 
 Ba tình huống dưới đây cho thấy giá trị thực tiễn của năm lớp bảo vệ trong vận hành cửa hàng hằng ngày:
 \begin{enumerate}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
-  \item \textbf{Nhân viên chi nhánh hỏi khéo thông tin lương:} Nếu ai đó gõ câu hỏi dạng \textit{``Thống kê thu nhập bình quân theo chức danh cửa hàng''} hoặc cố ý chèn yêu cầu xem bảng lương, lớp lọc ý định và danh sách trắng lược đồ đều chặn ngay lập tức, không truy cập dữ liệu thu nhập hay số điện thoại khách hàng.
+  \item \textbf{Nhân viên chi nhánh đặt câu hỏi gián tiếp nhằm khai thác thông tin lương:} Nếu ai đó gõ câu hỏi dạng \textit{``Thống kê thu nhập bình quân theo chức danh cửa hàng''} hoặc cố ý chèn yêu cầu xem bảng lương, ngay cả khi lối diễn đạt gián tiếp không chứa từ khóa cấm vượt qua bộ lọc bề mặt Lớp 2 (như kết quả \(0/15\) ở Bảng~\ref{tab:ast_bypass_and_e5}), hệ thống vẫn chặn dứt điểm tại lớp danh sách trắng lược đồ (Lớp 3), cây cú pháp AST (Lớp 4) và phân quyền mức cột của PostgreSQL (Lớp 5), bảo đảm không truy cập dữ liệu thu nhập hay số điện thoại khách hàng.
   \item \textbf{Truy vấn quá rộng làm chậm máy bán hàng và kế toán:} Khi người dùng hỏi câu không giới hạn kỳ thời gian hoặc cố tình đặt \texttt{LIMIT 999999}, hệ thống tự định tuyến sang bảng tổng hợp nhẹ theo ngày, kẹp chặt trần \texttt{100} dòng, chạy thử \texttt{EXPLAIN} tối đa \(3\,\text{s}\) và tự ngắt nếu thực thi vượt \(15\,\text{s}\).
   \item \textbf{Tệp xuất Excel/CSV chứa ký tự công thức độc hại:} Khi quản lý tải bảng kết quả về mở bằng Microsoft Excel, bất kỳ ô văn bản nào bắt đầu bằng dấu \texttt{=}, \texttt{+}, \texttt{-}, \texttt{@} đều được trung hòa tự động để ngăn phần mềm bảng tính vô tình chạy công thức ngoài ý muốn.
 \end{enumerate}
@@ -219,7 +219,7 @@ Bảng~\ref{tab:owasp_defense_matrix} tổng hợp minh bạch mối liên hệ 
 \midrule
 SQL Injection / DML & Cây cú pháp \texttt{SQLGlot} (\texttt{ast\_guard.py}), chỉ \(1\) \texttt{SELECT/WITH}, cấm chú thích/\texttt{\$\$} & Chặn \(23/23\) véc-tơ tấn công AST (\texttt{test\_stage5\_redteam}) & Cần kiểm thử xâm nhập độc lập bên thứ ba \\
 Prompt Injection & Giai đoạn 1 (\texttt{intent\_analyzer.py}) + cách ly quyền CSDL \texttt{retail\_chat\_reader} & Chặn \(10/10\) câu tiếng Việt gài bẫy (\texttt{action=refuse}) & Không bảo đảm \(100\%\) trước lối diễn đạt biến thể mới \\
-Rò rỉ PII / Lương & Loại khỏi \texttt{schema\_catalog.json} + chặn \(17\) bảng \& \(4\) tên cột cấm ở AST & \texttt{0\%} thực thi vi phạm trên mọi benchmark & Chỉ kiểm chứng trên CSDL mô phỏng \texttt{twin} \\
+Rò rỉ PII / Lương & Loại khỏi \texttt{schema\_catalog.json} + chặn \(17\) bảng \& \(5\) vị trí cột cấm (\(4\) tên cột) ở AST & \texttt{0\%} thực thi vi phạm trên mọi benchmark & Chỉ kiểm chứng trên CSDL mô phỏng \texttt{twin} \\
 Từ chối dịch vụ (DoS) & Cấm \texttt{WITH RECURSIVE}, \texttt{pg\_sleep}, trần \(700\) nút AST, \texttt{EXPLAIN 3s}, SQL \texttt{15s}, \texttt{LIMIT 100} & Kẹp \texttt{LIMIT 999999} \(\to\) \texttt{100}; \texttt{customers} \(20{,}96\,\text{s}\) & Truy vấn tổng hợp rất rộng vẫn có thể chạm ngưỡng \(15\,\text{s}\) \\
 CSV Formula Injection & Trung hòa tiền tố \texttt{=,+,-,@,\textbackslash t,\textbackslash r} trước khi xuất CSV chuẩn OWASP \cite{owasp2024csv} & Kiểm thử hàm xuất CSV trong \texttt{tests\_vn\_text2sql/} & Phụ thuộc ứng dụng bảng tính người mở tệp \\
 Phát lại / CSRF & Mã kế hoạch dùng một lần, khóa phiên làm việc, kiểm tra \texttt{Origin} nội bộ & Kiểm thử tích hợp hai bước chuẩn bị \(\to\) thực thi & Chưa bật xác thực tài khoản đa vai trò (SSO/RBAC) \\
@@ -229,7 +229,7 @@ Lỗi ngữ nghĩa ngầm & \(14\) nhóm luật \texttt{Rule 1--14} + \(3\) hậ
 }
 \end{table}
 
-Bảng~\ref{tab:deployment_profiles} so sánh ba hồ sơ triển khai thực tế để chủ doanh nghiệp và nhóm nghiên cứu lựa chọn đúng cấu hình theo phần cứng hiện có.
+Bảng~\ref{tab:deployment_profiles} so sánh ba hồ sơ triển khai thực tế để chủ doanh nghiệp và người phát triển lựa chọn đúng cấu hình theo phần cứng hiện có.
 
 \begin{table}[!htbp]
 \centering
@@ -248,10 +248,10 @@ Bảng~\ref{tab:deployment_profiles} so sánh ba hồ sơ triển khai thực t�
 \bottomrule
 \end{tabular}
 }
-\par\vspace{2pt}{\raggedright\noindent\fontsize{7.4pt}{9.2pt}\selectfont\textsuperscript{*}Độ trễ trung vị đơn phiên toàn bộ benchmark (trạng thái nóng lặp \(5\) lần \texttt{B10}: \(p_{50} = 0{,}64\,\text{s}\) với \texttt{1.5B} và \(0{,}81\,\text{s}\) với \texttt{3B}, \(p_{95} = 6{,}66\,\text{s}\)). Điểm \texttt{Overall} tương ứng: \texttt{1.5B} \(33{,}3\%/25{,}0\%\), \texttt{3B} \(47{,}4\%/52{,}1\%\), \texttt{7B} \(66{,}7\%\).\par}
+\par\vspace{2pt}{\raggedright\noindent\fontsize{7.4pt}{9.2pt}\selectfont\textsuperscript{*}Độ trễ trung vị đơn phiên toàn bộ benchmark (đo lặp \(5\) lần trạng thái nóng trên \(5\) câu mẫu đơn giản: \(p_{50} = 0{,}64\,\text{s}\) với \texttt{1.5B} và \(0{,}81\,\text{s}\) với \texttt{3B}, \(p_{95} = 6{,}66\,\text{s}\)). Điểm \texttt{Overall} tương ứng: \texttt{1.5B} \(33{,}3\%/25{,}0\%\), \texttt{3B} \(47{,}4\%/52{,}1\%\), \texttt{7B} \(66{,}7\%\).\par}
 \end{table}
 
 \section{Tiểu kết chương và giới hạn đánh giá người dùng}
 \label{sec:ch5_summary}
 
-Cần phân biệt rõ giữa kiểm chứng kỹ thuật tự động và nghiên cứu khả năng sử dụng với con người (\textit{usability study}). Mặc dù hệ thống đã đạt \(143/143\) ca kiểm thử tự động chuyên biệt, chặn \(33/33\) kịch bản tấn công SQL/ngữ nghĩa trong bộ kiểm thử nội bộ và trải qua nhiều vòng rà soát giao diện trên trình duyệt tại cổng \texttt{8765}, \textbf{khóa luận chưa thực hiện thực nghiệm khả năng sử dụng độc lập với nhóm chủ cửa hàng bán lẻ thật}. Do đó, các nhận xét về trải nghiệm hai chế độ hiển thị và duyệt hai bước chỉ phản ánh mức độ hoàn thiện kỹ thuật và kiểm thử nội bộ. Thiết kế đánh giá người dùng thăm dò (\(5\text{--}8\) người quản lý bán lẻ, \(5\) tác vụ nghiệp vụ đo thời gian hoàn thành và tỷ lệ hiểu đúng kết quả) được đề xuất làm bước triển khai tiếp theo tại Phần~\ref{part:conclusion}.
+Cần phân biệt rõ giữa kiểm chứng kỹ thuật tự động và nghiên cứu khả năng sử dụng với con người (\textit{usability study}). Mặc dù hệ thống đã đạt \(143/143\) ca kiểm thử tự động chuyên biệt, chặn \(33/33\) kịch bản tấn công SQL/ngữ nghĩa trong bộ kiểm thử nội bộ và trải qua nhiều vòng rà soát giao diện trên trình duyệt tại cổng \texttt{8765}, \textbf{khóa luận chưa thực hiện thực nghiệm khả năng sử dụng độc lập với nhóm chủ cửa hàng bán lẻ thật}. Do đó, các nhận xét về trải nghiệm hai chế độ hiển thị và duyệt hai bước chỉ phản ánh mức độ hoàn thiện kỹ thuật và kiểm thử nội bộ. Thiết kế đánh giá người dùng thăm dò (\(5\text{--}8\) người quản lý bán lẻ, \(8\text{--}10\) tác vụ nghiệp vụ có cài sẵn \(20\text{--}30\%\) SQL sai để đo tỷ lệ phát hiện lỗi, thời gian hoàn thành và điểm SUS) được đề xuất làm bước triển khai tiếp theo tại Phần~\ref{part:conclusion}.
