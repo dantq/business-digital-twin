@@ -68,6 +68,7 @@ class PendingSQLPlan:
     created_at: float
     referenced_tables: list[str] = field(default_factory=list)
     semantic_valid: bool = True
+    query_plan: dict[str, Any] | None = None
 
 
 _PREFERRED_OLLAMA_PREFIXES: tuple[str, ...] = (
@@ -410,9 +411,10 @@ class VNText2SQLService:
             "audit_summary": self.catalog.audit_summary,
             "fk_edges": self.fk_graph.summary()["total_edges"],
             "glossary_terms": len(self.glossary.entries),
-            "presets": list(ABLATION_PRESETS.keys()),
+            "presets": ["V2_E6", "V2_E7", *list(ABLATION_PRESETS.keys())],
             "default_model": default_model,
             "ollama_models": models,
+            "start_date": getattr(self.catalog, "start_date", "2022-01-01"),
         }
 
     def schema(self) -> dict[str, Any]:
@@ -444,12 +446,117 @@ class VNText2SQLService:
             ],
         }
 
+    def _resolve_llm_client(self, model: str | None) -> tuple[BaseLLMClient, str]:
+        if self.fixed_custom_llm:
+            return self.default_llm, self.default_llm.model_name
+        avail = detect_ollama_models() or detect_installed_ollama_manifests()
+        explicit_request = bool(model and str(model).strip())
+        requested = str(model).strip() if explicit_request else self.default_llm.model_name
+        resolved = choose_preferred_ollama_model(
+            avail,
+            requested,
+            allow_incompatible_explicit=explicit_request,
+        )
+        if resolved != self.default_llm.model_name:
+            return OllamaLLMClient(model_name=resolved), resolved
+        return self.default_llm, self.default_llm.model_name
+
+    def _run_v2_pipeline(
+        self,
+        *,
+        config_name: str,
+        model: str | None,
+        question_eff: str,
+        question_id: str,
+        history: list[str],
+        prev_sql: str | None,
+        execute: bool,
+        evidence: str = "",
+        verified_few_shots: list[tuple[str, str]] | None = None,
+    ) -> tuple[Any, str, dict[str, Any] | None]:
+        from .v2.pipeline_v2 import Text2SQLPipelineV2, get_v2_preset
+
+        preset_key = config_name.upper().replace("V2_", "", 1)
+        preset = get_v2_preset(preset_key)
+        llm_client, used_model = self._resolve_llm_client(model)
+        pipe_v2 = Text2SQLPipelineV2(
+            self.catalog,
+            self.fk_graph,
+            self.glossary,
+            llm_client,
+            self.db_executor,
+            train_examples=self.train_examples,
+        )
+        v2_res = pipe_v2.run(
+            question_eff,
+            preset=preset,
+            question_id=question_id,
+            history_questions=history,
+            previous_sql=prev_sql,
+            evidence=evidence,
+            verified_few_shots=verified_few_shots,
+            execute=execute,
+        )
+        qplan_dict = v2_res.query_plan.model_dump(mode="json") if v2_res.query_plan is not None else None
+        ref_tables: list[str] = []
+        if v2_res.sql:
+            try:
+                ast_tmp = validate_sql_ast(v2_res.sql, self.catalog, enforce_limit=False)
+                ref_tables = list(ast_tmp.referenced_tables or [])
+            except Exception:
+                ref_tables = []
+        trace_dicts = [
+            {
+                "attempt": t.attempt,
+                "stage": t.repair_strategy,
+                "ok": bool(t.ast_passed_after and t.explain_passed_after),
+                "error": t.trigger_message,
+            }
+            for t in (v2_res.repair_trace or [])
+        ]
+
+        class _V2Compat:
+            action = v2_res.action
+            sql = v2_res.sql
+            ast_valid = v2_res.ast_valid
+            semantic_valid = not bool(v2_res.blocked_by_guard)
+            sanity_valid = True if v2_res.verification is None else bool(v2_res.verification.valid)
+            sanity_warning = (
+                "; ".join(v2_res.verification.issues)
+                if (v2_res.verification is not None and v2_res.verification.issues and not v2_res.verification.valid)
+                else None
+            )
+            columns = list(v2_res.columns or [])
+            rows = list(v2_res.rows or [])
+            answer_vi = v2_res.answer_vi or ""
+            linked_tables = list(v2_res.linked_tables or [])
+            linked_columns: list[str] = []
+            referenced_tables = ref_tables
+            glossary_terms = [v2_res.query_plan.metric] if (v2_res.query_plan and v2_res.query_plan.metric) else []
+            value_hints = [
+                f"{fl.field} {fl.operator} {fl.value}"
+                for fl in (v2_res.query_plan.filters if v2_res.query_plan else [])
+            ]
+            prompt_chars = 0
+            prompt_tokens = v2_res.prompt_tokens
+            completion_tokens = v2_res.completion_tokens
+            repair_attempts = v2_res.repair_attempts
+            repair_trace = trace_dicts
+            latency_ms = v2_res.latency_ms
+            error_category = v2_res.error_category
+            error_message = v2_res.error_message
+            used_context = bool(history)
+
+        return _V2Compat(), used_model, qplan_dict
+
     def chat(
         self,
         *,
         question: str,
         effective_question: str | None = None,
         learned_rules: list[dict[str, str]] | None = None,
+        extra_evidence: str = "",
+        verified_few_shots: list[tuple[str, str]] | None = None,
         session_id: str | None = None,
         config: str = "B5",
         model: str | None = None,
@@ -472,18 +579,35 @@ class VNText2SQLService:
             history = list(self._sessions.get(sid, []))
             prev_sql = self._session_last_sql.get(sid)
 
-        cfg, active_pipeline, used_model = self._build_runtime(
-            config=config, model=model, top_k=top_k, few_shot_k=few_shot_k
-        )
-
-        res = active_pipeline.run(
-            q_eff,
-            question_id=f"WEB_{uuid.uuid4().hex[:8]}",
-            history_questions=history,
-            previous_sql=prev_sql,
-            execute=True,
-            config=cfg,
-        )
+        cfg_upper = str(config or "B5").strip().upper()
+        qplan_dict: dict[str, Any] | None = None
+        if cfg_upper.startswith("V2_"):
+            res, used_model, qplan_dict = self._run_v2_pipeline(
+                config_name=cfg_upper,
+                model=model,
+                question_eff=q_eff,
+                question_id=f"WEB_{uuid.uuid4().hex[:8]}",
+                history=history,
+                prev_sql=prev_sql,
+                execute=True,
+                evidence=extra_evidence,
+                verified_few_shots=verified_few_shots,
+            )
+            cfg_name = cfg_upper
+        else:
+            cfg, active_pipeline, used_model = self._build_runtime(
+                config=config, model=model, top_k=top_k, few_shot_k=few_shot_k
+            )
+            cfg_name = cfg.name
+            res = active_pipeline.run(
+                q_eff,
+                question_id=f"WEB_{uuid.uuid4().hex[:8]}",
+                history_questions=history,
+                previous_sql=prev_sql,
+                evidence=extra_evidence,
+                execute=True,
+                config=cfg,
+            )
 
         if res.action == "execute_sql" and not res.error_category:
             with self._session_lock:
@@ -504,7 +628,7 @@ class VNText2SQLService:
             self.audit_path,
             source="chat",
             session_id=sid,
-            config_name=cfg.name,
+            config_name=cfg_name,
             model_name=used_model,
             question_vi=q_raw,
             action=res.action,
@@ -523,7 +647,8 @@ class VNText2SQLService:
             "effective_question": q_eff,
             "learned_rules": list(learned_rules or []),
             "as_of": self.catalog.as_of,
-            "config": cfg.name,
+            "start_date": getattr(self.catalog, "start_date", "2022-01-01"),
+            "config": cfg_name,
             "model": used_model,
             "action": res.action,
             "answer_vi": res.answer_vi,
@@ -532,6 +657,7 @@ class VNText2SQLService:
             "semantic_valid": bool(res.semantic_valid),
             "sanity_valid": bool(res.sanity_valid),
             "sanity_warning": res.sanity_warning,
+            "query_plan": qplan_dict,
             "columns": res.columns,
             "rows": res.rows,
             "row_count": len(res.rows),
@@ -556,6 +682,8 @@ class VNText2SQLService:
         question: str,
         effective_question: str | None = None,
         learned_rules: list[dict[str, str]] | None = None,
+        extra_evidence: str = "",
+        verified_few_shots: list[tuple[str, str]] | None = None,
         session_id: str | None = None,
         config: str = "B5",
         model: str | None = None,
@@ -579,25 +707,44 @@ class VNText2SQLService:
             history = list(self._sessions.get(sid, []))
             prev_sql = self._session_last_sql.get(sid)
 
-        cfg, active_pipeline, used_model = self._build_runtime(
-            config=config, model=model, top_k=top_k, few_shot_k=few_shot_k
-        )
-
-        res = active_pipeline.run(
-            q_eff,
-            question_id=f"PREP_{uuid.uuid4().hex[:8]}",
-            history_questions=history,
-            previous_sql=prev_sql,
-            execute=False,
-            config=cfg,
-        )
+        cfg_upper = str(config or "B5").strip().upper()
+        qplan_dict: dict[str, Any] | None = None
+        if cfg_upper.startswith("V2_"):
+            res, used_model, qplan_dict = self._run_v2_pipeline(
+                config_name=cfg_upper,
+                model=model,
+                question_eff=q_eff,
+                question_id=f"PREP_{uuid.uuid4().hex[:8]}",
+                history=history,
+                prev_sql=prev_sql,
+                execute=False,
+                evidence=extra_evidence,
+                verified_few_shots=verified_few_shots,
+            )
+            cfg_name = cfg_upper
+            use_ast_guard = True
+        else:
+            cfg, active_pipeline, used_model = self._build_runtime(
+                config=config, model=model, top_k=top_k, few_shot_k=few_shot_k
+            )
+            cfg_name = cfg.name
+            use_ast_guard = cfg.use_ast_guard
+            res = active_pipeline.run(
+                q_eff,
+                question_id=f"PREP_{uuid.uuid4().hex[:8]}",
+                history_questions=history,
+                previous_sql=prev_sql,
+                evidence=extra_evidence,
+                execute=False,
+                config=cfg,
+            )
 
         rules_list = list(learned_rules or [])
         can_confirm = (
             res.action == "execute_sql"
             and bool(res.sql)
             and res.error_category is None
-            and ((not cfg.use_ast_guard) or res.ast_valid)
+            and ((not use_ast_guard) or res.ast_valid)
         )
 
         if not can_confirm:
@@ -605,7 +752,7 @@ class VNText2SQLService:
                 self.audit_path,
                 source="chat_prepare",
                 session_id=sid,
-                config_name=cfg.name,
+                config_name=cfg_name,
                 model_name=used_model,
                 question_vi=q_raw,
                 action=res.action,
@@ -625,7 +772,8 @@ class VNText2SQLService:
                 "effective_question": q_eff,
                 "learned_rules": rules_list,
                 "as_of": self.catalog.as_of,
-                "config": cfg.name,
+                "start_date": getattr(self.catalog, "start_date", "2022-01-01"),
+                "config": cfg_name,
                 "model": used_model,
                 "action": res.action,
                 "answer_vi": res.answer_vi,
@@ -634,6 +782,7 @@ class VNText2SQLService:
                 "semantic_valid": bool(res.semantic_valid),
                 "sanity_valid": bool(res.sanity_valid),
                 "sanity_warning": res.sanity_warning,
+                "query_plan": qplan_dict,
                 "columns": [],
                 "rows": [],
                 "row_count": 0,
@@ -656,7 +805,7 @@ class VNText2SQLService:
             session_id=sid,
             question=q_raw,
             effective_question=q_eff,
-            config_name=cfg.name,
+            config_name=cfg_name,
             model_name=used_model,
             sql=str(res.sql),
             ast_valid=res.ast_valid,
@@ -675,6 +824,7 @@ class VNText2SQLService:
             created_at=now,
             referenced_tables=list(res.referenced_tables),
             semantic_valid=bool(res.semantic_valid),
+            query_plan=qplan_dict,
         )
         with self._session_lock:
             self._prune_plans_locked(now)
@@ -690,13 +840,15 @@ class VNText2SQLService:
             "effective_question": q_eff,
             "learned_rules": rules_list,
             "as_of": self.catalog.as_of,
-            "config": cfg.name,
+            "start_date": getattr(self.catalog, "start_date", "2022-01-01"),
+            "config": cfg_name,
             "model": used_model,
             "action": "confirm_sql",
-            "answer_vi": "Câu lệnh SQL chỉ đọc đã vượt qua kiểm định AST và EXPLAIN trên PostgreSQL. Vui lòng kiểm tra trước khi thực thi.",
+            "answer_vi": "Hệ thống đã phân tích câu hỏi và kiểm định an toàn câu lệnh chỉ đọc trên PostgreSQL. Vui lòng xác nhận trước khi thực thi.",
             "sql": plan.sql,
             "ast_valid": plan.ast_valid,
             "semantic_valid": plan.semantic_valid,
+            "query_plan": plan.query_plan,
             "linked_tables": plan.linked_tables,
             "linked_columns": plan.linked_columns,
             "referenced_tables": plan.referenced_tables,
@@ -785,6 +937,7 @@ class VNText2SQLService:
             "effective_question": plan.effective_question,
             "learned_rules": plan.learned_rules,
             "as_of": self.catalog.as_of,
+            "start_date": getattr(self.catalog, "start_date", "2022-01-01"),
             "config": plan.config_name,
             "model": plan.model_name,
             "action": "execute_sql",
@@ -794,6 +947,7 @@ class VNText2SQLService:
             "semantic_valid": plan.semantic_valid,
             "sanity_valid": sanity_valid,
             "sanity_warning": sanity_warning,
+            "query_plan": plan.query_plan,
             "columns": exec_res.columns,
             "rows": exec_res.rows,
             "row_count": exec_res.row_count,

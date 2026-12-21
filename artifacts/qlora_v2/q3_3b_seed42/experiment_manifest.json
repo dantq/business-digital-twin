@@ -37,10 +37,12 @@
     "completion_only_loss": true
   },
   "purpose": "Measure full business-aware + cross-domain generalization on 3B (export GGUF Q4_K_M to Ollama)",
-  "checkpoint_dir": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\artifacts\\qlora_v2\\q3_3b_seed42\\adapter_checkpoint",
-  "created_at_utc": "2026-12-20T12:39:26.217282+00:00",
-  "status": "dry_run_validated",
-  "train_runtime_sec": 0.0,
-  "best_eval_loss": null,
-  "export_errors": []
+  "checkpoint_dir": "/content/business-digital-twin/artifacts/qlora_v2/q3_3b_seed42/adapter_checkpoint",
+  "created_at_utc": "2026-12-21T03:20:37.795614+00:00",
+  "status": "completed",
+  "train_runtime_sec": 3594.14,
+  "best_eval_loss": 0.13127,
+  "export_errors": [],
+  "train_loss": 0.13124,
+  "truncated_train_samples": 0
 }

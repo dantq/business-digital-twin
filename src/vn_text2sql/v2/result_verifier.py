@@ -11,6 +11,7 @@ Core guarantee:
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import sqlglot
@@ -22,6 +23,63 @@ from ..schema_catalog import SchemaCatalog
 from .contracts import QueryPlanV2, RetrievalContextV2, VerificationResultV2
 from .fanout_guard import detect_fanout_traps
 from .plan_sql_consistency import check_plan_sql_consistency
+
+_ISO_DATE_LIT_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+
+
+def _fmt_iso_vi(iso_str: str | None, fallback: str) -> str:
+    s = str(iso_str or "").strip()[:10]
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        y, m, d = s.split("-")
+        return f"{d}/{m}/{y}"
+    return fallback
+
+
+def _out_of_coverage_note_vi(
+    sql: str,
+    plan: QueryPlanV2 | None,
+    catalog: SchemaCatalog,
+) -> str:
+    """Return a Vietnamese data-coverage note when a valid empty query filters outside [start_date, as_of]."""
+    start_iso = str(catalog.start_date or "2022-01-01").strip()[:10]
+    as_of_iso = str(catalog.as_of or "2026-12-16").strip()[:10]
+    if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", start_iso) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of_iso)):
+        return ""
+
+    is_before_start = False
+    is_after_as_of = False
+
+    if plan is not None and plan.time_filter is not None:
+        tf = plan.time_filter
+        if tf.start_date and tf.start_date > as_of_iso:
+            is_after_as_of = True
+        if tf.end_date_exclusive and tf.end_date_exclusive <= start_iso:
+            is_before_start = True
+        elif tf.start_date and not tf.end_date_exclusive and tf.start_date < start_iso and tf.kind == "date":
+            is_before_start = True
+
+    if not (is_before_start or is_after_as_of):
+        dates = _ISO_DATE_LIT_RE.findall(sql or "")
+        if dates:
+            if all(d > as_of_iso for d in dates):
+                is_after_as_of = True
+            elif all(d <= start_iso for d in dates) and any(d < start_iso for d in dates):
+                is_before_start = True
+
+    if not (is_before_start or is_after_as_of):
+        return ""
+
+    start_vi = _fmt_iso_vi(start_iso, "01/01/2022")
+    as_of_vi = _fmt_iso_vi(as_of_iso, "16/12/2026")
+    if is_after_as_of:
+        return (
+            f" Lưu ý: dữ liệu trong cơ sở dữ liệu hiện chỉ được ghi nhận từ {start_vi} đến {as_of_vi} "
+            "(chưa phát sinh dữ liệu sau ngày chốt)."
+        )
+    return (
+        f" Lưu ý: dữ liệu trong cơ sở dữ liệu hiện chỉ được ghi nhận từ {start_vi} đến {as_of_vi} "
+        "(không có dữ liệu trước ngày bắt đầu)."
+    )
 
 
 def _is_aggregate_query(sql: str, dialect: str = "postgres") -> bool:
@@ -115,6 +173,7 @@ class ResultVerifierV2:
                 )
             # Valid empty result: filters are consistent with plan -> DO NOT REPAIR!
             conf = self._estimate_confidence(checks=checks, repair_attempts=repair_attempts, context=context, is_empty=True)
+            scope_note = _out_of_coverage_note_vi(sql, plan, self.catalog)
             return VerificationResultV2(
                 valid=True,
                 outcome_kind="valid_empty_no_rows",
@@ -125,6 +184,7 @@ class ResultVerifierV2:
                 confidence=conf,
                 explanation_vi=(
                     "Truy vấn hợp lệ và khớp điều kiện lọc, nhưng không có bản ghi nào thỏa mãn trong cơ sở dữ liệu (0 dòng)."
+                    + scope_note
                 ),
             )
 
@@ -146,11 +206,12 @@ class ResultVerifierV2:
                         confidence=0.25,
                         explanation_vi="Kết quả tổng hợp bằng NULL/0 kèm sai lệch điều kiện lọc so với kế hoạch truy vấn.",
                     )
+                scope_note = _out_of_coverage_note_vi(sql, plan, self.catalog)
                 expl = (
                     "Không có bản ghi thỏa mãn điều kiện lọc nên hàm tổng hợp trả về NULL."
                     if all_null
                     else "Truy vấn tổng hợp hợp lệ và trả về giá trị bằng 0 (không có phát sinh hoặc tổng triệt tiêu bằng 0)."
-                )
+                ) + scope_note
                 conf = self._estimate_confidence(checks=checks, repair_attempts=repair_attempts, context=context, is_empty=True)
                 return VerificationResultV2(
                     valid=True,

@@ -6,11 +6,11 @@
 - **Dataset SHA-256:** `96EFE6A3F2C6D152AB04256B7561E8D30481F11397643F55292BFB4D6499E20E` (`1258` train, `69` val)
 - **Prompt Version:** `vn_text2sql_v2_chatml`
 - **Seed:** `42`
-- **Status:** `dry_run_validated`
+- **Status:** `completed`
 - **LoRA / QLoRA:** `r=32, alpha=64, dropout=0.05, lr=0.00015, epochs=2, max_seq_len=2048, quant=4bit_nf4`
-- **Training Runtime (s):** `0.0`
-- **Best Val Loss:** `None`
-- **Checkpoint Dir:** `C:\Users\Administrator\Desktop\khoaluan\business-digital-twin\artifacts\qlora_v2\q3_3b_seed42\adapter_checkpoint`
+- **Training Runtime (s):** `3594.14`
+- **Best Val Loss:** `0.13127`
+- **Checkpoint Dir:** `/content/business-digital-twin/artifacts/qlora_v2/q3_3b_seed42/adapter_checkpoint`
 
 ## Compliance & Non-Leakage
 - `test.json`, `holdout_unseen.json`, and 20 MultiSpider-VI dev DBs were strictly excluded from training and checkpoint selection.

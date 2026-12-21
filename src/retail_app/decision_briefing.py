@@ -727,7 +727,268 @@ def _build_anomalies_risk_item(data):
     )
 
 
-def build_daily_briefing(data):
+def _build_store_sales_item(data, store_name):
+    pnl_row = next((r for r in (data.get('store_pnl') or []) if r.get('store') == store_name), None)
+    st_row = next((r for r in (data.get('stores') or []) if r.get('name') == store_name), None)
+    net_sales = float((pnl_row or st_row or {}).get('net_sales') or 0)
+    gross_profit = float((pnl_row or st_row or {}).get('gross_profit') or 0)
+    ebitda = float(pnl_row.get('ebitda') or 0) if pnl_row else gross_profit
+    ebitda_pct = float(pnl_row.get('ebitda_margin_pct') or 0) if pnl_row else (gross_profit / net_sales * 100.0 if net_sales > 0 else 0.0)
+    gm_pct = (gross_profit / net_sales * 100.0) if net_sales > 0 else 0.0
+    sev = 'critical' if ebitda < 0 else ('warning' if gm_pct < 18.0 else 'ok')
+    summary = (
+        f"Riêng {store_name}: doanh thu thuần đạt {_fmt_vnd_compact(net_sales)}, "
+        f"lãi gộp {_fmt_vnd_compact(gross_profit)} (biên {gm_pct:.1f}%), "
+        f"Store EBITDA {_fmt_vnd_compact(ebitda)} ({ebitda_pct:.1f}%)."
+    )
+    return _item_base(
+        'sales',
+        f'Hiệu quả kinh doanh · {store_name}',
+        summary,
+        sev,
+        _fmt_vnd_compact(net_sales),
+        f'EBITDA {_fmt_vnd_compact(ebitda)} · Biên gộp {gm_pct:.1f}%',
+        'sales',
+        'Mở Doanh thu & P&L',
+        action_question=f'Thống kê doanh thu thuần và lợi nhuận gộp của {store_name} trong tháng 11/2026.',
+        scope='store',
+    )
+
+
+def _build_store_shrinkage_item(data, store_name):
+    row = next((r for r in (data.get('shrinkage') or []) if r.get('store') == store_name), None)
+    if not row:
+        return None
+    total_shrink = float(row.get('total_shrink_loss') or 0)
+    exp_loss = float(row.get('expiry_loss') or 0)
+    ret_net = float(row.get('return_net') or 0)
+    shrink_pct = float(row.get('shrink_rate_pct') or 0)
+    ret_pct = float(row.get('return_rate_pct') or 0)
+    sev = 'critical' if shrink_pct >= 2.0 else ('warning' if (shrink_pct >= 0.8 or ret_pct >= 1.5) else 'ok')
+    summary = (
+        f"Hao hụt riêng {store_name}: {_fmt_vnd_compact(total_shrink)} ({shrink_pct:.2f}% doanh thu, "
+        f"trong đó hủy cận hạn {_fmt_vnd_compact(exp_loss)}); hàng khách trả lại {_fmt_vnd_compact(ret_net)} ({ret_pct:.2f}%)."
+    )
+    return _item_base(
+        'shrinkage',
+        f'Hao hụt & Trả hàng · {store_name}',
+        summary,
+        sev,
+        f'{shrink_pct:.2f}%',
+        f'Hao hụt {_fmt_vnd_compact(total_shrink)} · Trả hàng {_fmt_vnd_compact(ret_net)}',
+        'inventory',
+        'Mở Tồn kho & Hao hụt',
+        action_question=f'Top 5 sản phẩm bị khách trả lại nhiều nhất tại {store_name} trong tháng 11/2026.',
+        scope='store',
+    )
+
+
+def _build_inter_branch_rescue_item(data, store_name):
+    rescue = data.get('expiry_rescue') or []
+    outbound = [r for r in rescue if r.get('store') == store_name and float(r.get('transfer_units') or 0) > 0]
+    inbound = [r for r in rescue if r.get('target_store') == store_name and float(r.get('transfer_units') or 0) > 0]
+    if not outbound and not inbound:
+        return None
+    out_units = int(sum(float(r.get('transfer_units') or 0) for r in outbound))
+    in_units = int(sum(float(r.get('transfer_units') or 0) for r in inbound))
+    partners = sorted({
+        *(str(r.get('target_store')) for r in outbound if r.get('target_store')),
+        *(str(r.get('store')) for r in inbound if r.get('store')),
+    })
+    parts = []
+    if outbound:
+        parts.append(f"cần điều chuyển đi {out_units:,} đv ({len(outbound)} lô cận hạn)".replace(',', '.'))
+    if inbound:
+        parts.append(f"có thể nhận hỗ trợ {in_units:,} đv ({len(inbound)} lô)".replace(',', '.'))
+    partner_txt = f" Liên quan chi nhánh khác: {', '.join(partners[:3])}." if partners else ''
+    return _item_base(
+        'inter_branch_rescue',
+        '[Ngoại lệ liên chi nhánh] Điều chuyển cứu hàng cận hạn',
+        f"Luân chuyển giữa {store_name} và chi nhánh khác: {'; '.join(parts)}.{partner_txt}",
+        'warning' if outbound else 'info',
+        f'{len(outbound) + len(inbound)} lô',
+        f'Chuyển đi {out_units} · Nhận về {in_units}',
+        'inventory',
+        'Mở Kế hoạch Cứu cận hạn',
+        action_question='Kế hoạch luân chuyển và xả hàng cận hạn',
+        scope='cross_store_exception',
+        details=[
+            {
+                'direction': 'Chuyển đi' if r.get('store') == store_name else 'Nhận về',
+                'product': r.get('product'),
+                'from_store': r.get('store'),
+                'to_store': r.get('target_store'),
+                'transfer_units': int(float(r.get('transfer_units') or 0)),
+                'days_to_expiry': r.get('days_to_expiry'),
+                'expected_recovery': float(r.get('expected_recovery') or 0),
+            }
+            for r in (outbound + inbound)[:4]
+        ],
+    )
+
+
+def _build_store_cash_item(data, store_name, rep_store):
+    pnl_row = next((r for r in (data.get('store_pnl') or []) if r.get('store') == store_name), None)
+    net_sales = float((pnl_row or {}).get('net_sales') or 0)
+    ebitda = float((pnl_row or {}).get('ebitda') or 0)
+    opex = float((pnl_row or {}).get('opex') or 0) + float((pnl_row or {}).get('payment_fees') or 0)
+    shrink_loss = float((pnl_row or {}).get('shrink_loss') or 0)
+    po_cost = sum(float(r.get('estimated_po_cost') or 0) for r in rep_store if float(r.get('suggested_units') or 0) > 0)
+    urg_po_cost = sum(
+        float(r.get('estimated_po_cost') or 0)
+        for r in rep_store
+        if float(r.get('suggested_units') or 0) > 0
+        and (str(r.get('po_priority') or '').startswith('1.') or str(r.get('po_priority') or '').startswith('2.'))
+    )
+    sev = 'critical' if ebitda < 0 else ('warning' if po_cost > max(1.0, ebitda * 0.25) else 'ok')
+    summary = (
+        f"Dòng tiền vận hành riêng {store_name}: Store EBITDA đạt {_fmt_vnd_compact(ebitda)} "
+        f"(doanh thu {_fmt_vnd_compact(net_sales)}, chi vận hành & phí {_fmt_vnd_compact(opex)}); "
+        f"dự chi nhập hàng (PO) tuần này riêng kho {store_name} ước tính {_fmt_vnd_compact(po_cost)} "
+        f"(trong đó PO khẩn cấp ≤ 7 ngày: {_fmt_vnd_compact(urg_po_cost)}). "
+        "(Quỹ tiền gửi ngân hàng chung được quản lý tập trung ở cấp toàn chuỗi)."
+    )
+    return _item_base(
+        'cash',
+        f'Dòng tiền vận hành · {store_name}',
+        summary,
+        sev,
+        _fmt_vnd_compact(ebitda),
+        f'Dự chi PO tuần này: {_fmt_vnd_compact(po_cost)}',
+        'cash',
+        'Mở Dòng tiền chi nhánh',
+        action_question=f'Tổng chi phí hoạt động của {store_name} trong tháng 11/2026 là bao nhiêu?',
+        scope='store',
+        details=[
+            {'label': 'Doanh thu thuần chi nhánh', 'value': _fmt_vnd_compact(net_sales)},
+            {'label': 'Chi vận hành & phí thanh toán', 'value': _fmt_vnd_compact(opex)},
+            {'label': 'Hao hụt kho chi nhánh', 'value': _fmt_vnd_compact(shrink_loss)},
+            {'label': 'Store EBITDA (dòng tiền vận hành)', 'value': _fmt_vnd_compact(ebitda)},
+            {'label': 'Dự chi nhập hàng PO tuần này (riêng kho)', 'value': _fmt_vnd_compact(po_cost)},
+        ],
+    )
+
+
+def _build_store_suppliers_item(data, store_name, rep_store):
+    sup_meta = {str(s.get('name')): s for s in (data.get('suppliers') or []) if s.get('name')}
+    by_sup = {}
+    for r in rep_store:
+        sname = str(r.get('supplier_name') or '').strip()
+        if not sname:
+            continue
+        cur = by_sup.setdefault(sname, {'skus': 0, 'po_skus': 0, 'po_cost': 0.0, 'late_pct': float(r.get('supplier_late_pct') or 0)})
+        cur['skus'] += 1
+        if float(r.get('suggested_units') or 0) > 0:
+            cur['po_skus'] += 1
+            cur['po_cost'] += float(r.get('estimated_po_cost') or 0)
+    if not by_sup:
+        return None
+
+    ranked = []
+    for sname, st in by_sup.items():
+        m = sup_meta.get(sname) or {}
+        comp = float(m.get('completed_lines') or 0)
+        late = float(m.get('late_completed_lines') or 0)
+        late_pct = (late / comp * 100.0) if comp > 0 else st['late_pct']
+        overdue_open = int(m.get('overdue_open_lines') or 0)
+        ranked.append((late_pct, st['po_cost'], sname, st['po_skus'], st['skus'], overdue_open))
+    ranked.sort(key=lambda x: (-x[0], -x[1]))
+
+    top_late_pct, top_po, top_name, top_po_skus, _, top_overdue = ranked[0]
+    total_po_cost = sum(x[1] for x in ranked)
+    high_risk_cnt = sum(1 for x in ranked if x[0] >= 25.0)
+    sev = 'critical' if top_late_pct >= 35.0 else ('warning' if top_late_pct >= 20.0 else 'ok')
+    summary = (
+        f"Có {len(ranked)} nhà cung cấp giao hàng trực tiếp cho kho {store_name} "
+        f"(tổng dự chi PO {_fmt_vnd_compact(total_po_cost)}). "
+        f"Rủi ro trễ giao cao nhất tại {store_name}: {top_name} (trễ {top_late_pct:.1f}%, "
+        f"đang cần đặt {top_po_skus} mã hàng · {_fmt_vnd_compact(top_po)}, {top_overdue} dòng PO mở quá hạn toàn NCC)."
+    )
+    return _item_base(
+        'suppliers',
+        f'Nhà cung cấp giao hàng · {store_name}',
+        summary,
+        sev,
+        f'{high_risk_cnt}/{len(ranked)} NCC trễ',
+        f'Cao nhất: {top_name[:26]} ({top_late_pct:.1f}%)',
+        'suppliers',
+        'Mở Nhà cung cấp chi nhánh',
+        action_question=f'Thống kê tổng giá trị đơn đặt mua hàng theo từng nhà cung cấp tại {store_name} trong tháng 10/2026.',
+        scope='store',
+        details=[
+            {
+                'name': sname,
+                'store': store_name,
+                'po_skus': po_skus,
+                'po_cost': po_cost,
+                'overdue_open_lines': ovd_open,
+                'late_rate_pct': round(late_pct, 1),
+            }
+            for late_pct, po_cost, sname, po_skus, _skus, ovd_open in ranked[:4]
+        ],
+    )
+
+
+def _build_store_anomaly_item(data, store_name, rep_store, lots_store):
+    all_shrink = data.get('shrinkage') or []
+    all_pnl = data.get('store_pnl') or []
+    st_sh = next((r for r in all_shrink if r.get('store') == store_name), None)
+    st_pnl = next((r for r in all_pnl if r.get('store') == store_name), None)
+
+    avg_sh = sum(float(r.get('shrink_rate_pct') or 0) for r in all_shrink) / max(1, len(all_shrink)) if all_shrink else 0.0
+    avg_ret = sum(float(r.get('return_rate_pct') or 0) for r in all_shrink) / max(1, len(all_shrink)) if all_shrink else 0.0
+    avg_ebitda = sum(float(r.get('ebitda_margin_pct') or 0) for r in all_pnl) / max(1, len(all_pnl)) if all_pnl else 0.0
+
+    stockouts = [r for r in rep_store if float(r.get('available') or 0) <= 0 and float(r.get('incoming') or 0) <= 0 and float(r.get('suggested_units') or 0) > 0]
+    exp7 = [l for l in lots_store if l.get('days_to_expiry') is not None and float(l.get('days_to_expiry')) <= 7 and float(l.get('quantity') or 0) > 0]
+
+    signals = []
+    signal_details = []
+    if stockouts:
+        top_so = ', '.join(str(r.get('product'))[:28] for r in stockouts[:2])
+        txt = f'{len(stockouts)} mã hết tồn chưa có PO về ({top_so})'
+        signals.append(txt)
+        signal_details.append({'signal': 'Hết tồn chưa có PO về', 'detail': txt})
+    if exp7:
+        exp_qty = int(sum(float(l.get('quantity') or 0) for l in exp7))
+        txt = f'{len(exp7)} lô cận hạn ≤ 7 ngày ({exp_qty} đv)'
+        signals.append(txt)
+        signal_details.append({'signal': 'Hàng cận hạn ≤ 7 ngày', 'detail': txt})
+    if st_sh and float(st_sh.get('shrink_rate_pct') or 0) > avg_sh * 1.15:
+        txt = f"tỷ lệ hao hụt {float(st_sh['shrink_rate_pct']):.2f}% cao hơn TB chuỗi ({avg_sh:.2f}%)"
+        signals.append(txt)
+        signal_details.append({'signal': 'Hao hụt vượt chuẩn', 'detail': txt})
+    if st_sh and float(st_sh.get('return_rate_pct') or 0) > avg_ret * 1.15:
+        txt = f"tỷ lệ trả hàng {float(st_sh['return_rate_pct']):.2f}% cao hơn TB chuỗi ({avg_ret:.2f}%)"
+        signals.append(txt)
+        signal_details.append({'signal': 'Trả hàng vượt chuẩn', 'detail': txt})
+    if st_pnl and float(st_pnl.get('ebitda_margin_pct') or 0) < avg_ebitda - 0.5:
+        txt = f"biên EBITDA {float(st_pnl['ebitda_margin_pct']):.2f}% thấp hơn TB chuỗi ({avg_ebitda:.2f}%)"
+        signals.append(txt)
+        signal_details.append({'signal': 'Biên EBITDA thấp hơn TB chuỗi', 'detail': txt})
+
+    sev = 'critical' if len(stockouts) >= 3 or len(signals) >= 3 else ('warning' if signals else 'ok')
+    summary = (
+        f"Điểm bất thường phát hiện riêng tại {store_name}: " + '; '.join(signals) + '.'
+        if signals
+        else f"Không phát hiện bất thường nổi bật riêng tại {store_name} (hết tồn, cận hạn, hao hụt & biên EBITDA đều nằm trong ngưỡng ổn định so với toàn chuỗi)."
+    )
+    return _item_base(
+        'anomalies',
+        f'Bất thường vận hành · {store_name}',
+        summary,
+        sev,
+        f'{len(signals)} tín hiệu',
+        f'Riêng {store_name}',
+        'inventory',
+        'Kiểm tra chi tiết chi nhánh',
+        action_question=f'Top 5 sản phẩm bị mất doanh số nhiều nhất tại {store_name} trong tháng 11/2026.',
+        scope='store',
+        details=signal_details,
+    )
+
+
+def build_daily_briefing(data, store_name=None, role=None):
     as_of = data.get('as_of')
     if not isinstance(as_of, str) or len(as_of) < 10:
         raise ValueError('Snapshot is missing a valid checkpoint')
@@ -737,20 +998,88 @@ def build_daily_briefing(data):
     if not isinstance(forecast, dict):
         raise ValueError('Snapshot is missing forecast data')
 
-    inv_item = _build_inventory_item(forecast.get('replenishment') or [])
-    sales_item, window_label = _build_sales_item(data.get('daily') or [], last_complete_day)
-    cust_item = _build_customers_item(data)
-    cash_item = _build_cash_item(forecast.get('cash') or [], data.get('liquidity') or [], data.get('working_capital'))
+    scoped_store = str(store_name or '').strip()
+    scoped_role = str(role or '').strip().lower()
 
-    items = [inv_item, sales_item, cust_item, cash_item]
-    risk_items = [
-        item for item in (
-            _build_expiry_risk_item(data.get('lots') or [], data.get('aging') or [], data.get('expiry_summary')),
-            _build_suppliers_risk_item(data.get('suppliers') or []),
-            _build_anomalies_risk_item(data),
+    if scoped_store:
+        rep_store = [r for r in (forecast.get('replenishment') or []) if r.get('store') == scoped_store]
+        lots_store = [r for r in (data.get('lots') or []) if r.get('store') == scoped_store]
+        inv_item = _build_inventory_item(rep_store)
+        inv_item['title'] = f'Tồn kho & Nhập hàng · {scoped_store}'
+        inv_item['action_question'] = f'Top 5 sản phẩm có tồn kho khả dụng thấp nhất tại {scoped_store} hiện tại.'
+        inv_item['scope'] = 'store'
+
+        sales_item = _build_store_sales_item(data, scoped_store)
+        cash_item = _build_store_cash_item(data, scoped_store, rep_store)
+        shrink_item = _build_store_shrinkage_item(data, scoped_store)
+        window_label = f'Riêng {scoped_store}'
+
+        items = [inv_item, sales_item, cash_item]
+        if shrink_item is not None:
+            items.append(shrink_item)
+
+        exp_item = _build_expiry_risk_item(lots_store, [], None)
+        if exp_item is not None:
+            exp_item['title'] = f'Hàng cận hạn · {scoped_store}'
+            exp_item['action_question'] = f'Liệt kê các lô hàng sắp hết hạn trong 7 ngày tới tại {scoped_store}.'
+            exp_item['scope'] = 'store'
+        sup_item = _build_store_suppliers_item(data, scoped_store, rep_store)
+        anom_item = _build_store_anomaly_item(data, scoped_store, rep_store, lots_store)
+        rescue_item = _build_inter_branch_rescue_item(data, scoped_store)
+
+        risk_items = [x for x in (exp_item, sup_item, anom_item, rescue_item) if x is not None]
+        scope_label = f'Chi nhánh: {scoped_store}' + (' (Cửa hàng trưởng)' if scoped_role == 'store_mgr' else '')
+        data_note = (
+            f'Toàn bộ cảnh báo tồn kho, dòng tiền vận hành, nhà cung cấp giao hàng và bất thường đều lọc riêng cho {scoped_store}. '
+            'Chỉ các mục gắn [Ngoại lệ liên chi nhánh] mới có liên kết với chi nhánh khác.'
         )
-        if item is not None
-    ]
+    else:
+        inv_item = _build_inventory_item(forecast.get('replenishment') or [])
+        sales_item, window_label = _build_sales_item(data.get('daily') or [], last_complete_day)
+        cust_item = _build_customers_item(data)
+        cash_item = _build_cash_item(forecast.get('cash') or [], data.get('liquidity') or [], data.get('working_capital'))
+
+        items = [inv_item, sales_item, cust_item, cash_item]
+        sup_chain = _build_suppliers_risk_item(data.get('suppliers') or [])
+        if sup_chain is not None:
+            # Annotate which stores receive deliveries from each top supplier
+            rep_all = forecast.get('replenishment') or []
+            for drow in sup_chain.get('details') or []:
+                sname = drow.get('name')
+                if not sname:
+                    continue
+                t_stores = sorted({
+                    str(r.get('store'))
+                    for r in rep_all
+                    if r.get('supplier_name') == sname and float(r.get('suggested_units') or 0) > 0
+                })
+                if t_stores:
+                    drow['delivery_stores'] = ', '.join(
+                        s.replace('Cửa hàng ', '') for s in t_stores[:4]
+                    ) + (f' (+{len(t_stores) - 4} CH)' if len(t_stores) > 4 else '')
+            top_sup_name = (sup_chain.get('details') or [{}])[0].get('name') if sup_chain.get('details') else None
+            if top_sup_name:
+                target_stores = sorted({str(r.get('store')) for r in rep_all if r.get('supplier_name') == top_sup_name and float(r.get('suggested_units') or 0) > 0})
+                if target_stores:
+                    short_st = ', '.join(s.replace('Cửa hàng ', '') for s in target_stores[:4]) + (f' (+{len(target_stores)-4} CH)' if len(target_stores) > 4 else '')
+                    sup_chain['summary'] = str(sup_chain.get('summary') or '') + f' NCC ưu tiên ({top_sup_name}) đang có đơn cần giao tới: {short_st}.'
+        anom_chain = _build_anomalies_risk_item(data)
+        if anom_chain is not None and (data.get('shrinkage') or []):
+            worst_sh = max(data['shrinkage'], key=lambda r: float(r.get('shrink_rate_pct') or 0))
+            anom_chain['summary'] = (
+                str(anom_chain.get('summary') or '')
+                + f" Chi nhánh hao hụt cao nhất chuỗi: {worst_sh.get('store')} ({float(worst_sh.get('shrink_rate_pct') or 0):.2f}%)."
+            )
+        risk_items = [
+            item for item in (
+                _build_expiry_risk_item(data.get('lots') or [], data.get('aging') or [], data.get('expiry_summary')),
+                sup_chain,
+                anom_chain,
+            )
+            if item is not None
+        ]
+        scope_label = 'Toàn chuỗi (10 cửa hàng)'
+        data_note = 'Chế độ Chủ doanh nghiệp (Toàn chuỗi 10 cửa hàng): hiển thị đầy đủ cảnh báo mọi chi nhánh.'
 
     all_cards = items + risk_items
     counts = {'critical': 0, 'warning': 0, 'ok': 0, 'info': 0}
@@ -768,16 +1097,20 @@ def build_daily_briefing(data):
         overall_sev = 'info'
 
     overall_headline = (
-        f"{counts['critical']} mục khẩn cấp · {counts['warning']} mục cần theo dõi · "
+        f"{scope_label} · {counts['critical']} mục khẩn cấp · {counts['warning']} mục cần theo dõi · "
         f"{counts['ok']} mục ổn định"
+        if scoped_store
+        else f"{counts['critical']} mục khẩn cấp · {counts['warning']} mục cần theo dõi · {counts['ok']} mục ổn định"
     )
 
     question_labels = {
-        'inventory': 'Rà soát gợi ý nhập hàng',
-        'sales': 'Doanh thu 7 ngày theo cửa hàng',
+        'inventory': f'Tồn kho {scoped_store}' if scoped_store else 'Rà soát gợi ý nhập hàng',
+        'sales': f'Doanh thu {scoped_store}' if scoped_store else 'Doanh thu 7 ngày theo cửa hàng',
+        'shrinkage': f'Hao hụt & trả hàng {scoped_store}' if scoped_store else 'Hao hụt & trả hàng',
         'customers': 'Xem nhóm khách quay lại',
         'cash': 'Xem dự báo dòng tiền',
-        'expiry': 'Xem lô hàng sắp hết hạn',
+        'expiry': f'Lô cận hạn {scoped_store}' if scoped_store else 'Xem lô hàng sắp hết hạn',
+        'inter_branch_rescue': 'Điều chuyển cứu hàng liên chi nhánh',
         'suppliers': 'Xem công nợ & giao trễ NCC',
         'anomalies': 'Kiểm tra bất thường 14 ngày',
     }
@@ -799,19 +1132,22 @@ def build_daily_briefing(data):
         if len(questions) >= 5:
             break
 
-    customer_q = 'Có bao nhiêu khách lâu chưa quay lại?'
-    if customer_q not in seen_q:
-        questions = (questions[:4] if len(questions) >= 5 else questions) + [{
-            'label': 'Xem nhóm khách quay lại',
-            'question': customer_q,
-        }]
+    if not scoped_store:
+        customer_q = 'Có bao nhiêu khách lâu chưa quay lại?'
+        if customer_q not in seen_q:
+            questions = (questions[:4] if len(questions) >= 5 else questions) + [{
+                'label': 'Xem nhóm khách quay lại',
+                'question': customer_q,
+            }]
 
     return {
         'as_of': as_of,
         'as_of_display': _fmt_as_of_vi(as_of),
         'window_label': window_label,
+        'scope_store': scoped_store or None,
+        'scope_label': scope_label,
         'generated_at': data.get('generated_at'),
-        'data_note': 'Dữ liệu mô phỏng; các gợi ý cần được người quản lý kiểm tra.',
+        'data_note': data_note,
         'overall_status': {
             'severity': overall_sev,
             'label': SEVERITY_LABELS.get(overall_sev, 'Thông tin'),

@@ -33,6 +33,9 @@ b6_*adapter*.zip
 thesis-experiments-v*.zip
 experiments/vn_retailsql/b6_mixed*_adapter/
 *.safetensors
+*.gguf
+*.egg-info/
+artifacts/qlora_v2/*/gguf_export/
 *.dump
 *.sql.gz
 backups/

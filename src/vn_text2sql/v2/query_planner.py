@@ -9,6 +9,7 @@ Design principles:
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 from typing import Any, Iterable
@@ -51,10 +52,12 @@ _TOP_N_RE = re.compile(r"\b(?:top|dau|cao nhat|lon nhat|nhieu nhat|thap nhat|it 
 _TOP_N_PREFIX_RE = re.compile(r"\b(\d{1,3})\s+(?:san pham|cua hang|khach hang|nha cung cap|lo hang|nganh hang|ngay|thang)\s+(?:co|ban|cao nhat|lon nhat|nhieu nhat|thap nhat|it nhat)\b")
 _MONTH_RE = re.compile(r"\bthang\s+(\d{1,2})\s*(?:/|nam\s+)(\d{4})\b")
 _QUARTER_RE = re.compile(r"\bquy\s+([1-4])\s*(?:/|nam\s+)(\d{4})\b")
+_YEAR_OPEN_START_RE = re.compile(r"\btu\s+(?:dau\s+)?nam\s+(20\d{2})\s+(?:tro di|den nay)\b")
 _YEAR_RE = re.compile(r"\bnam\s+(20\d{2})\b")
 _ISO_DATE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 _VN_DATE_RE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d{2})\b")
 _REL_DAYS_RE = re.compile(r"\b(\d{1,3})\s+ngay\s+(?:toi|gan nhat|qua|vua qua|tiep theo)\b")
+_EXISTENCE_CHECK_RE = re.compile(r"^co\s+.+\s+nao\b.*\bkhong\s*[?]?\s*$")
 
 _PER_GROUP_TOP_RE = re.compile(
     r"\b(?:top\s+\d+|cao nhat|lon nhat|ban chay nhat|nhieu nhat)\b.*\b(?:moi|tung)\s+(?:cua hang|chi nhanh|kenh|nganh hang|san pham|thang|quy)\b"
@@ -71,7 +74,7 @@ def normalize_question_for_planner(question_vi: str) -> str:
     return re.sub(r"\s+", " ", q).strip()
 
 
-def resolve_vietnamese_time_filter(question_vi: str) -> TimeFilterSpec | None:
+def resolve_vietnamese_time_filter(question_vi: str, *, as_of_date: str | None = None) -> TimeFilterSpec | None:
     """Deterministically resolve explicit Vietnamese temporal phrases into half-open PostgreSQL bounds."""
     q = normalize_question_for_planner(question_vi)
 
@@ -133,6 +136,17 @@ def resolve_vietnamese_time_filter(question_vi: str) -> TimeFilterSpec | None:
                 raw_phrase=m_vnd.group(0),
             )
 
+    m_yopen = _YEAR_OPEN_START_RE.search(q)
+    if m_yopen:
+        yyyy = int(m_yopen.group(1))
+        return TimeFilterSpec(
+            kind="date_range",
+            start_date=f"{yyyy:04d}-01-01",
+            end_date_exclusive=None,
+            granularity=granularity,  # type: ignore[arg-type]
+            raw_phrase=m_yopen.group(0),
+        )
+
     m_y = _YEAR_RE.search(q)
     if m_y:
         yyyy = int(m_y.group(1))
@@ -146,10 +160,27 @@ def resolve_vietnamese_time_filter(question_vi: str) -> TimeFilterSpec | None:
 
     m_rel = _REL_DAYS_RE.search(q)
     if m_rel:
+        n_days = int(m_rel.group(1))
+        phrase = m_rel.group(0)
+        start_s: str | None = None
+        end_excl: str | None = None
+        as_of_iso = str(as_of_date or "2026-12-16").strip()[:10]
+        try:
+            ref_d = datetime.date.fromisoformat(as_of_iso)
+            if re.search(r"\b(toi|tiep theo)\b", phrase):
+                start_s = ref_d.isoformat()
+                end_excl = (ref_d + datetime.timedelta(days=n_days + 1)).isoformat()
+            else:
+                start_s = (ref_d - datetime.timedelta(days=n_days)).isoformat()
+                end_excl = (ref_d + datetime.timedelta(days=1)).isoformat()
+        except ValueError:
+            pass
         return TimeFilterSpec(
             kind="relative_days",
+            start_date=start_s,
+            end_date_exclusive=end_excl,
             granularity=granularity,  # type: ignore[arg-type]
-            raw_phrase=m_rel.group(0),
+            raw_phrase=phrase,
         )
 
     if granularity:
@@ -219,9 +250,15 @@ class QueryPlannerV2:
                 metric_name = top_c.concept_id
                 metric_formula = top_c.formula
 
-        # 3. Detect aggregation operator
+        # 3. Detect aggregation operator (existence checks "Có ... nào ... không?" list rows, not COUNT/SUM)
+        is_existence_check = bool(
+            _EXISTENCE_CHECK_RE.search(q_norm)
+            and not re.search(r"\b(bao nhieu|tong cong|tong so|dem|count)\b", q_norm)
+        )
         aggregation: AggregationType = "none"
-        if re.search(r"\b(bien loi nhuan|ty le|ty trong|phan tram|%)\b", q_norm):
+        if is_existence_check:
+            aggregation = "none"
+        elif re.search(r"\b(bien loi nhuan|ty le|ty trong|phan tram|%)\b", q_norm):
             aggregation = "ratio"
         elif re.search(r"\b(trung binh|binh quan|avg|aov)\b", q_norm):
             aggregation = "avg"
@@ -280,7 +317,7 @@ class QueryPlannerV2:
                         req_cols.append(c)
 
         # 6. Resolve Vietnamese temporal filter
-        time_filter = resolve_vietnamese_time_filter(question_vi)
+        time_filter = resolve_vietnamese_time_filter(question_vi, as_of_date=self.catalog.as_of)
         if time_filter and time_filter.granularity:
             dimensions.append(time_filter.granularity)
 
@@ -293,7 +330,9 @@ class QueryPlannerV2:
 
         # 8. Determine primary intent
         intent: QueryIntentType
-        if needs_window:
+        if is_existence_check:
+            intent = "list_records"
+        elif needs_window:
             intent = "top_per_group_window"
         elif time_filter and time_filter.granularity:
             intent = "time_series"

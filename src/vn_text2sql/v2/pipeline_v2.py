@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -17,7 +18,7 @@ from ..ast_guard import validate_sql_ast, validate_sql_semantics
 from ..config import PROJECT_ROOT
 from ..evaluator import BenchmarkExample, PredictionRecord
 from ..fk_graph import ForeignKeyGraph
-from ..glossary import BusinessGlossary
+from ..glossary import BusinessGlossary, normalize_vi
 from ..intent_analyzer import analyze_question
 from ..llm_client import BaseLLMClient, extract_sql_from_llm_output
 from ..pipeline import Text2SQLPipeline, format_answer_vi, get_ablation_config
@@ -37,6 +38,13 @@ from .result_verifier import ResultVerifierV2
 from .retrieval_v2 import BusinessAwareRetrieverV2, DEFAULT_RETRIEVAL_V2_CONFIG
 
 DEFAULT_PIPELINE_V2_CONFIG = PROJECT_ROOT / "configs" / "v2" / "pipeline_v2.json"
+
+# Explicit forecasting/extrapolation intent (must still be refused as out-of-scope for SQL).
+# Factual DB lookups mentioning dates outside [start_date, as_of] (e.g. "tháng 01/2027", "năm 2021")
+# are executed safely to return 0 rows + explicit data-coverage explanation in ResultVerifierV2.
+_EXPLICIT_FORECAST_INTENT_RE = re.compile(
+    r"\b(du bao|tien doan|du doan|uoc tinh tuong lai|ngoai suy|tuong lai)\b"
+)
 
 
 def load_v2_presets(path: Path = DEFAULT_PIPELINE_V2_CONFIG) -> dict[str, PipelineV2Preset]:
@@ -138,6 +146,7 @@ class Text2SQLPipelineV2:
         history_questions: list[str] | None = None,
         previous_sql: str | None = None,
         evidence: str = "",
+        verified_few_shots: list[tuple[str, str]] | None = None,
         execute: bool = True,
     ) -> PipelineV2Result:
         cfg = get_v2_preset(preset) if isinstance(preset, str) else preset
@@ -186,7 +195,27 @@ class Text2SQLPipelineV2:
             as_of_date=self.catalog.as_of,
             start_date=self.catalog.start_date,
         )
-        if analysis.action in {"refuse", "clarify"}:
+        # v2 temporal-boundary & domain-entity bypasses (without modifying frozen intent_analyzer.py):
+        # 1. Keep refusing genuine forecast/prediction requests, but execute factual DB lookups
+        #    mentioning dates outside [start_date, as_of] to return valid 0 rows + coverage note.
+        # 2. Allow valid ranking entities (e.g., "tài khoản kế toán", "kho", "nhà cung cấp")
+        #    that frozen v1's missing_top_target regex did not include.
+        bypass_stage1 = False
+        q_norm_stage1 = normalize_vi(question_vi)
+        if analysis.action == "refuse" and analysis.reason_code in {
+            "forecast_out_of_scope",
+            "before_dataset_start",
+        }:
+            if analysis.reason_code == "before_dataset_start" or not _EXPLICIT_FORECAST_INTENT_RE.search(q_norm_stage1):
+                bypass_stage1 = True
+        elif analysis.action == "clarify" and analysis.reason_code == "missing_top_target":
+            if re.search(
+                r"\b(tai khoan|kho hang|lo hang|nha cung cap|hoa don|cong no|tai san|nhan vien|nganh hang|khach hang)\b",
+                q_norm_stage1,
+            ):
+                bypass_stage1 = True
+
+        if analysis.action in {"refuse", "clarify"} and not bypass_stage1:
             return PipelineV2Result(
                 question_id=question_id,
                 question_vi=question_vi,
@@ -197,6 +226,32 @@ class Text2SQLPipelineV2:
                 latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
                 error_category=analysis.reason_code,
                 error_message=analysis.message,
+            )
+
+        # Ultra-vague business check-in with no specific KPI and no concrete time bound (e.g. "tình hình kinh doanh dạo gần đây xem ổn không?")
+        if (
+            not history_questions
+            and re.search(r"\b(tinh hinh kinh doanh|dao gan day|dao nay|xem on khong|the nao roi)\b", q_norm_stage1)
+            and not re.search(
+                r"\b(doanh thu|loi nhuan|gia von|ton kho|chi phi|dong tien|cong no|tra hang|don hang|khach hang|san pham|thang \d|quy \d|nam 20\d{2})\b",
+                q_norm_stage1,
+            )
+        ):
+            clarify_msg = (
+                "Câu hỏi còn khá chung chung — vui lòng cho biết bạn muốn xem **chỉ tiêu cụ thể** nào "
+                "(ví dụ: doanh thu thuần, lợi nhuận gộp, tồn kho, dòng tiền, hàng trả lại) và **khoảng thời gian** "
+                "(ví dụ: tháng 11/2026, quý 3/2026 hoặc năm 2026) để hệ thống truy vấn chính xác."
+            )
+            return PipelineV2Result(
+                question_id=question_id,
+                question_vi=question_vi,
+                preset_name=cfg.name,
+                model_name=model_name,
+                action="clarify",
+                answer_vi=clarify_msg,
+                latency_ms=round((time.monotonic() - t0) * 1000.0, 2),
+                error_category="ambiguous_general_query",
+                error_message=clarify_msg,
             )
 
         effective_q = analysis.resolved_question or question_vi
@@ -241,13 +296,29 @@ class Text2SQLPipelineV2:
 
         # Stage 4: Build grounded prompt & generate SQL
         v1_ret = self._to_v1_retrieval_adapter(ctx)
-        few_shots = self.few_shot_retriever.retrieve(effective_q, top_k=4)
+        verified_ex_objs = [
+            BenchmarkExample(
+                question_id=f"USER_VERIFIED_{i + 1}",
+                question_vi=vq,
+                db_id=self.catalog.db_name,
+                category="user_verified",
+                difficulty="medium",
+                expected_action="execute_sql",
+                query_family="user_verified",
+                intent="user_verified",
+                gold_sql=vsql,
+            )
+            for i, (vq, vsql) in enumerate(verified_few_shots or [])
+            if vq and vsql
+        ]
+        base_k = max(1, 4 - len(verified_ex_objs))
+        few_shots = verified_ex_objs + self.few_shot_retriever.retrieve(effective_q, top_k=base_k)
         extra_evidence_parts: list[str] = []
         if evidence:
             extra_evidence_parts.append(evidence)
         if cfg.use_column_pitfalls and ctx.column_pitfalls:
             extra_evidence_parts.append(
-                "[Quy tắc chống lỗi cột] " + " | ".join(p.rule_vi for p in ctx.column_pitfalls[:3])
+                "[Quy tắc chống lỗi cột] " + " | ".join(p.rule_vi for p in ctx.column_pitfalls[:4])
             )
         if plan is not None:
             extra_evidence_parts.append(plan.render_compact_hint())

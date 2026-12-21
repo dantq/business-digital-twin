@@ -2,7 +2,7 @@
   "dataset": "VN-Text2SQL-v2-Error-Focused-QLoRA",
   "version": "2.0",
   "seed": 42,
-  "live_pg_execution_verified": false,
+  "live_pg_execution_verified": true,
   "zero_test_holdout_leakage_verified": true,
   "zero_unverified_llm_labels": true,
   "excluded_multispider_dev_dbs_count": 20,
@@ -67,5 +67,6 @@
         "medium": 34
       }
     }
-  }
+  },
+  "live_pg_verified_unique_sqls": 303
 }

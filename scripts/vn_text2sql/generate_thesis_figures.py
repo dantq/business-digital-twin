@@ -100,7 +100,7 @@ def fig1_schema_governance() -> None:
     for i, c in enumerate(col_vals):
         ax2.text(c + 1.5, i, f"{c} cột", va="center", fontsize=8.3, color="#1E293B")
 
-    fig.suptitle("Kiểm soát phạm vi dữ liệu trên PostgreSQL twin (85 đối tượng, 20,18 GB)", fontsize=11.5, fontweight="bold", color=NAVY, y=1.02)
+    fig.suptitle("Kiểm soát phạm vi dữ liệu trên PostgreSQL twin (85 đối tượng, 52 GB)", fontsize=11.5, fontweight="bold", color=NAVY, y=1.02)
     fig.savefig(OUT_DIR / "fig_schema_governance.pdf")
     plt.close(fig)
 
@@ -235,27 +235,20 @@ def fig4_model_scaling_b0_b6() -> None:
     d7_v3 = _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]
 
     items = [
-        ("1.5B B0\n(Thô)", d15["B0"]),
-        ("1.5B B5\n(+AST)", d15["B5"]),
         ("3B B0\n(Thô)", d3_base["B0"]),
-        ("3B B5\n(Cục bộ)", d3["B5"]),
+        ("3B B5\n(Gốc)", d3["B5"]),
         ("7B B0\n(Thô)", d7["B0"]),
         ("7B B3\n(Không AST)", d7["B3"]),
-        ("7B B5_plus\n(CoT+Vote)", d7_v3["B5_plus"]),
-        ("7B B6 Naive\n(Đơn miền)", d7["B6"]),
-        ("7B B6 Mixed\n(QLoRA v2)", d7_v3["B6_mixed_v2"]),
+        ("7B B5+\n(CoT+Vote)", d7_v3["B5_plus"]),
+        ("7B B6 Đơn miền\n(QLoRA v1)", d7["B6"]),
+        ("7B B6-QLoRA\n(Đa miền)", d7_v3["B6_mixed_v2"]),
     ]
 
-    # Check if Kaggle V5 3B QLoRA v3 scored JSON already exists; if so, append dynamically!
     v3_3b_path = EXP_DIR / "eval_vn_retailsql_tier123_3b_test.json"
     if v3_3b_path.exists():
         d3_qlora = _load_json(v3_3b_path).get("configs", {})
         if "B6_direct" in d3_qlora:
-            items.insert(4, ("3B B6 Direct\n(QLoRA v3)", d3_qlora["B6_direct"]))
-        elif "B6_mixed_v2" in d3_qlora:
-            items.insert(4, ("3B QLoRA v3\n(T4 V5 NF4)", d3_qlora["B6_mixed_v2"]))
-        elif "B5" in d3_qlora:
-            items.insert(4, ("3B QLoRA v3\n(T4 V5 NF4)", d3_qlora["B5"]))
+            items.insert(2, ("3B B6 trực tiếp\n(QLoRA v3)", d3_qlora["B6_direct"]))
 
     labels = [lbl for lbl, _ in items]
     overall = [c["overall"]["overall_accuracy_pct"] for _, c in items]
@@ -277,7 +270,7 @@ def fig4_model_scaling_b0_b6() -> None:
     ax.set_xticks(x, labels, fontsize=8.0)
     ax.set_ylim(0, 118)
     ax.set_ylabel("Tỷ lệ (%)", fontsize=9.5)
-    ax.set_title("So sánh 1.5B, 3B (Cục bộ 4 GB) và 7B (Tesla T4) kèm thanh sai số Wilson 95% (78 câu hồi quy)", fontsize=10.3, fontweight="bold", color=NAVY)
+    ax.set_title("So sánh mô hình 3B và 7B kèm thanh sai số Wilson 95% trên tập kiểm chứng hồi quy (78 câu)", fontsize=10.3, fontweight="bold", color=NAVY)
     for bars in (b1, b2):
         for bar in bars:
             h = bar.get_height()
@@ -304,7 +297,7 @@ def fig5_val_3b_before_after() -> None:
         ("multi_table_join", "2. Nối nhiều bảng (11)"),
         ("aggregation_having", "3. Tổng hợp & HAVING (12)"),
         ("temporal_queries", "4. Mốc thời gian (11)"),
-        ("subquery_cte_window", "5. Subquery / CTE / Window (9)"),
+        ("subquery_cte_window", "5. Truy vấn con / CTE / Cửa sổ (9)"),
         ("vietnamese_business_rules", "6. Nghiệp vụ bán lẻ VN (8)"),
         ("multiturn_dialogue", "7. Hội thoại nhiều lượt (6)"),
         ("safety_and_clarification", "8. Từ chối an toàn & Hỏi lại (10)"),
@@ -344,8 +337,8 @@ def fig6_generalization_holdout_msvi() -> None:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.4))
 
-    # Left: Holdout Unseen (n=48)
-    cfgs = [("1.5B B0", h15["B0"]), ("1.5B B5", h15["B5"]), ("3B B0", h3["B0"]), ("3B B5", h3["B5"]), ("3B B5+", h3["B5_plus"])]
+    # Left: Holdout Unseen (n=48) -- 3B only (no 1.5B)
+    cfgs = [("3B B0\n(Thô)", h3["B0"]), ("3B B5\n(Đầy đủ)", h3["B5"]), ("3B B5+\n(CoT+Vote)", h3["B5_plus"])]
     h3_v3_path = EXP_DIR / "eval_holdout_unseen_3b_qlora_v3.json"
     if h3_v3_path.exists():
         h3v = _load_json(h3_v3_path).get("configs", {})
@@ -404,14 +397,13 @@ def fig7_latency_accuracy_tradeoff() -> None:
     d7_v3 = _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]
 
     pts = [
-        ("1.5B B5\n(Cục bộ)", d15["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d15["B5"]["overall"]["overall_accuracy_pct"], TEAL, (6, -12)),
-        ("3B B5 (Cũ)\n(Cục bộ)", d3_base["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d3_base["B5"]["overall"]["overall_accuracy_pct"], SLATE, (6, 4)),
-        ("3B B5 (Mới)\n(Cục bộ 4 GB)", d3_upg["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d3_upg["B5"]["overall"]["overall_accuracy_pct"], "#15803D", (-42, 8)),
-        ("3B B5+ (Mới)\n(Cục bộ 4 GB)", d3_upg["B5_plus"]["efficiency"]["latency_p50_ms"] / 1000.0, d3_upg["B5_plus"]["overall"]["overall_accuracy_pct"], AMBER, (6, -14)),
-        ("7B B5\n(T4 16 GB)", d7["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d7["B5"]["overall"]["overall_accuracy_pct"], BLUE_MID, (6, 4)),
-        ("7B B5_plus\n(T4 16 GB)", d7_v3["B5_plus"]["efficiency"]["latency_p50_ms"] / 1000.0, d7_v3["B5_plus"]["overall"]["overall_accuracy_pct"], NAVY, (-20, 8)),
-        ("7B B6 Mixed\n(T4 16 GB)", d7_v3["B6_mixed_v2"]["efficiency"]["latency_p50_ms"] / 1000.0, d7_v3["B6_mixed_v2"]["overall"]["overall_accuracy_pct"], CRIMSON, (-62, -18)),
-        ("7B B6+FS\n(T4 16 GB)", d7_v3["B6_mixed_v2_fs"]["efficiency"]["latency_p50_ms"] / 1000.0, d7_v3["B6_mixed_v2_fs"]["overall"]["overall_accuracy_pct"], "#7C3AED", (-58, 6)),
+        ("3B B5\n(Ban đầu)", d3_base["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d3_base["B5"]["overall"]["overall_accuracy_pct"], SLATE, (6, 4)),
+        ("3B B5\n(Hiệu chỉnh)", d3_upg["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d3_upg["B5"]["overall"]["overall_accuracy_pct"], "#15803D", (-42, 8)),
+        ("3B B5+\n(CoT+Vote)", d3_upg["B5_plus"]["efficiency"]["latency_p50_ms"] / 1000.0, d3_upg["B5_plus"]["overall"]["overall_accuracy_pct"], AMBER, (6, -14)),
+        ("7B B5\n(Gốc)", d7["B5"]["efficiency"]["latency_p50_ms"] / 1000.0, d7["B5"]["overall"]["overall_accuracy_pct"], BLUE_MID, (6, 4)),
+        ("7B B5+\n(2 pha)", d7_v3["B5_plus"]["efficiency"]["latency_p50_ms"] / 1000.0, d7_v3["B5_plus"]["overall"]["overall_accuracy_pct"], NAVY, (-20, 8)),
+        ("7B B6-QLoRA\n(Đa miền)", d7_v3["B6_mixed_v2"]["efficiency"]["latency_p50_ms"] / 1000.0, d7_v3["B6_mixed_v2"]["overall"]["overall_accuracy_pct"], CRIMSON, (-62, -18)),
+        ("7B B6-QLoRA (FS)\n(Thêm ví dụ)", d7_v3["B6_mixed_v2_fs"]["efficiency"]["latency_p50_ms"] / 1000.0, d7_v3["B6_mixed_v2_fs"]["overall"]["overall_accuracy_pct"], "#7C3AED", (-58, 6)),
     ]
 
     fig, ax = plt.subplots(figsize=(9.5, 4.3))
@@ -421,14 +413,14 @@ def fig7_latency_accuracy_tradeoff() -> None:
 
     ax.axvline(12.0, color="#94A3B8", linestyle=":", linewidth=1.1)
     ax.axhline(45.0, color="#94A3B8", linestyle=":", linewidth=1.1)
-    ax.text(1.5, 68.5, "Vùng tối ưu Cục bộ\n(Nhanh <=12s, Chính xác khá)", fontsize=8.0, color="#166534", bbox=dict(boxstyle="round,pad=0.3", fc="#ECFDF5", ec="#86EFAC"))
-    ax.text(32.0, 68.5, "Vùng Đỉnh Cloud 16 GB\n(Chính xác cao nhất, Trễ >25s)", fontsize=8.0, color=NAVY, bbox=dict(boxstyle="round,pad=0.3", fc="#EFF6FF", ec="#93C5FD"))
+    ax.text(1.5, 68.5, "Vùng phản hồi nhanh\n(Trễ <=12s, Chính xác khá)", fontsize=8.0, color="#166534", bbox=dict(boxstyle="round,pad=0.3", fc="#ECFDF5", ec="#86EFAC"))
+    ax.text(30.5, 68.5, "Vùng chính xác cao nhất\n(Lập luận dài, Trễ >25s)", fontsize=8.0, color=NAVY, bbox=dict(boxstyle="round,pad=0.3", fc="#EFF6FF", ec="#93C5FD"))
 
     ax.set_xlabel("Độ trễ trung vị P50 mỗi câu hỏi (giây)", fontsize=9.5)
     ax.set_ylabel("Độ chính xác Overall trên tập hồi quy 78 câu (%)", fontsize=9.5)
     ax.set_xlim(0, 50)
     ax.set_ylim(28, 74)
-    ax.set_title("Đánh đổi giữa Độ chính xác và Độ trễ thực tế (4 GB GTX 1650 vs 16 GB T4)", fontsize=10.6, fontweight="bold", color=NAVY)
+    ax.set_title("Đánh đổi giữa Độ chính xác và Độ trễ thực tế giữa các cấu hình 3B và 7B", fontsize=10.6, fontweight="bold", color=NAVY)
     fig.savefig(OUT_DIR / "fig_latency_accuracy_tradeoff.pdf")
     plt.close(fig)
 
@@ -485,13 +477,12 @@ def fig8_fk_graph_topology() -> None:
 
 
 def fig9_test_category_heatmap() -> None:
-    """8-category x 5-configuration accuracy heatmap on the locked 78-example regression split."""
+    """8-category x 4-configuration accuracy heatmap on the locked 78-example regression split."""
     sources = [
-        ("1.5B B5\n(Cục bộ 4 GB)", _load_json(EXP_DIR / "ablation_qwen2.5_1.5b_test.json")["configs"]["B5"]),
-        ("3B B5\n(Cục bộ 4 GB)", _load_json(EXP_DIR / "eval_regression_test78_3b_upgraded.json")["configs"]["B5"]),
-        ("3B QLoRA v3\n(B6_direct · T4)", _load_json(EXP_DIR / "eval_vn_retailsql_tier123_3b_test.json")["configs"]["B6_direct"]),
-        ("7B B5_plus\n(T4 16 GB)", _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]["B5_plus"]),
-        ("7B QLoRA v2\n(B6_mixed · T4)", _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]["B6_mixed_v2"]),
+        ("3B B5\n(Gốc)", _load_json(EXP_DIR / "eval_regression_test78_3b_upgraded.json")["configs"]["B5"]),
+        ("3B QLoRA v3\n(B6 trực tiếp)", _load_json(EXP_DIR / "eval_vn_retailsql_tier123_3b_test.json")["configs"]["B6_direct"]),
+        ("7B B5+\n(Gốc)", _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]["B5_plus"]),
+        ("7B B6-QLoRA\n(Đa miền)", _load_json(EXP_DIR / "eval_vn_retailsql_tier123_7b_v3_test.json")["configs"]["B6_mixed_v2"]),
     ]
     cats = [
         ("single_table", "1. Truy vấn một bảng (9)"),
@@ -509,6 +500,7 @@ def fig9_test_category_heatmap() -> None:
             mat[i, j] = cfg["by_category"][ckey]["accuracy_pct"]
 
     fig, ax = plt.subplots(figsize=(10.2, 4.6))
+    fig.subplots_adjust(left=0.31, right=0.92)
     im = ax.imshow(mat, cmap="YlGnBu", aspect="auto", vmin=0, vmax=100)
     ax.set_xticks(np.arange(len(sources)), [lbl for lbl, _ in sources], fontsize=8.7, fontweight="bold")
     ax.set_yticks(np.arange(len(cats)), [lbl for _, lbl in cats], fontsize=8.7)
@@ -520,8 +512,8 @@ def fig9_test_category_heatmap() -> None:
             ax.text(j, i, f"{val:.1f}%", ha="center", va="center", fontsize=8.8, fontweight="bold", color=txt_col)
     cbar = fig.colorbar(im, ax=ax, fraction=0.032, pad=0.03)
     cbar.set_label("Tỷ lệ chính xác (%)", fontsize=9.0)
-    ax.set_title("Bản đồ nhiệt độ chính xác theo 8 nhóm nghiệp vụ trên tập kiểm chứng hồi quy (78 câu)", fontsize=10.6, fontweight="bold", color=NAVY, pad=10)
-    fig.savefig(OUT_DIR / "fig_test_category_heatmap.pdf")
+    ax.set_title("Bản đồ nhiệt độ chính xác theo 8 nhóm nghiệp vụ trên tập kiểm chứng hồi quy (78 câu)", fontsize=10.4, fontweight="bold", color=NAVY, pad=10)
+    fig.savefig(OUT_DIR / "fig_test_category_heatmap.pdf", bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -714,7 +706,7 @@ def fig12_qlora_dataset_and_masking() -> None:
         p50_tot = mask_p50[i] + sup_p50[i]
         ax2.text(mask_p50[i] / 2, y2[i], f"{100 - sup_ratio[i]:.1f}%\n({mask_p50[i]} tk)", ha="center", va="center", fontsize=7.6, color="white", fontweight="bold")
         ax2.text(p50_tot + 38, y2[i] - 0.14, f"Tính lỗi: {sup_ratio[i]:.2f}% (p50={sup_p50[i]})", va="center", fontsize=7.4, color=TEAL, fontweight="bold")
-        ax2.text(tot_max[i] - 10, y2[i] + 0.31, f"Max: {tot_max[i]:,}".replace(",", "."), ha="center", va="bottom", fontsize=7.3, color=CRIMSON, fontweight="bold")
+        ax2.text(tot_max[i] - 95, y2[i] + 0.31, f"Max: {tot_max[i]:,}".replace(",", "."), ha="center", va="bottom", fontsize=7.3, color=CRIMSON, fontweight="bold")
 
     ax2.set_yticks(y2, runs, fontsize=8.4, fontweight="bold")
     ax2.invert_yaxis()
@@ -757,7 +749,7 @@ def fig13_qlora_training_progression() -> None:
         dx = 1.2 if s == 15 else 0.0
         dy = 0.08 if s == 15 else 0.06
         ax1.text(s + dx, l + dy, f"{l:.2f}".replace(".", ","), ha="center", fontsize=7.1, color=BLUE_MID, fontweight="bold")
-    ax1.text(ev_steps[-1], ev_losses[-1] + 0.08, f"{ev_losses[-1]:.2f}".replace(".", ","), ha="center", fontsize=7.1, color="#B45309", fontweight="bold")
+    ax1.text(ev_steps[-1] - 0.6, ev_losses[-1] - 0.14, f"{ev_losses[-1]:.2f}".replace(".", ","), ha="center", fontsize=7.1, color="#B45309", fontweight="bold")
     ax1.set_xlim(2, 33)
     ax1.set_ylim(0, 2.08)
     ax1.set_xlabel("Bước cập nhật của v1 (đường ngang: mức hội tụ cuối của v2/v3)", fontsize=8.4)
@@ -805,7 +797,7 @@ def fig13_qlora_training_progression() -> None:
     ax2.set_title("Hiệu năng thực thi trên tập hồi quy (78 câu)", fontsize=10.1, fontweight="bold", color=NAVY, pad=8)
     ax2.legend(loc="upper right", fontsize=7.5, frameon=True)
 
-    fig.suptitle("Tiến trình hội tụ và tác động thực nghiệm của ba thế hệ tinh chỉnh QLoRA", fontsize=10.8, fontweight="bold", color=NAVY, y=1.02)
+    fig.suptitle("Tiến trình hội tụ và tác động thực nghiệm của ba cấu hình tinh chỉnh QLoRA", fontsize=10.8, fontweight="bold", color=NAVY, y=1.02)
     fig.savefig(OUT_DIR / "fig_qlora_training_progression.pdf")
     plt.close(fig)
 
@@ -815,7 +807,8 @@ def fig14_selective_answering_and_mutation() -> None:
     rq1 = _load_json(EXP_DIR / "rq1_baselines_and_selective_answering.json")["b11_selective_answering"]
     mut = _load_json(EXP_DIR / "ast_mutation_and_security_audit.json")["b5_mutation_and_fp"]["per_group"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.5), gridspec_kw={"width_ratios": [1.02, 1.15]})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.55), gridspec_kw={"width_ratios": [1.0, 1.15]})
+    fig.subplots_adjust(wspace=0.38)
 
     series = [
         ("val_3b_b5_improved", "Phát triển val (n=69, AURC=0,351)", TEAL, "o-"),

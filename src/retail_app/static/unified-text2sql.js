@@ -53,6 +53,29 @@
     purchases: "Lần mua",
     short_units: "SL thiếu hụt",
     supplier_name: "Nhà cung cấp",
+    account_code: "Mã tài khoản",
+    code: "Mã",
+    balance: "Số dư",
+    joined_on: "Ngày gia nhập",
+    shelf_life_days: "Hạn sử dụng (ngày)",
+    tax: "Tiền thuế",
+    net: "Giá trị thuần",
+    amount: "Tổng tiền",
+    due_at: "Hạn thanh toán",
+    status: "Trạng thái",
+    customer_id: "Mã khách hàng",
+    product_id: "Mã sản phẩm",
+    store_id: "Mã cửa hàng",
+    supplier_id: "Mã nhà cung cấp",
+    offset_amount: "Thuế khấu trừ",
+    paid: "Số tiền đã nộp",
+    useful_months: "Số tháng khấu hao",
+    cost: "Giá vốn / Nguyên giá",
+    total: "Tổng giá trị",
+    return_net: "Giá trị trả hàng",
+    return_qty: "SL trả hàng",
+    net_revenue: "Doanh thu thuần",
+    total_revenue: "Tổng doanh thu",
   };
 
   const ENUM_VI = {
@@ -146,6 +169,148 @@
       .replace(/'/g, "&#39;");
   }
 
+  function fmtRichInline(val) {
+    return esc(localizeText(val)).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function mountRichResultTable(container, cols, rows, labelsMap = {}) {
+    if (!container) return;
+    if (!rows || !rows.length) {
+      container.innerHTML = "<div class='note'>Không có dữ liệu phù hợp (0 dòng).</div>";
+      return;
+    }
+    const nonAdditiveRe = /(_pct|_rate|margin|ratio|share|growth|avg|mean|unit_price|unit_cost|days_to_expiry|shelf_life)/i;
+    const idColRe = /^(id|.*_id|line_no|year|nam|yr|fiscal_year|quarter|quy|month_num|hour_of_day|rn|rank)$/i;
+    const numCols = cols.filter((c) => !idColRe.test(c) && rows.some((r) => typeof r[c] === "number" && Number.isFinite(r[c])));
+    const primaryNum = numCols.find((c) => /sales|revenue|profit|cogs|amount|cash|balance|value|total|cost|net/i.test(c)) || numCols[0] || null;
+    const maxPrimary = primaryNum ? Math.max(0, ...rows.map((r) => (typeof r[primaryNum] === "number" ? Math.abs(r[primaryNum]) : 0))) : 0;
+
+    let searchTerm = "";
+    let sortCol = null;
+    let sortAsc = false;
+    let expanded = rows.length <= 10;
+
+    const getFiltered = () => {
+      const needle = searchTerm.trim().toLowerCase();
+      let list = !needle
+        ? [...rows]
+        : rows.filter((r) => cols.some((c) => String(r[c] ?? "").toLowerCase().includes(needle)));
+      if (sortCol) {
+        const c = sortCol;
+        const asc = sortAsc;
+        list.sort((a, b) => {
+          const va = a[c], vb = b[c];
+          if (typeof va === "number" && typeof vb === "number") return asc ? va - vb : vb - va;
+          return asc ? String(va ?? "").localeCompare(String(vb ?? ""), "vi") : String(vb ?? "").localeCompare(String(va ?? ""), "vi");
+        });
+      }
+      return list;
+    };
+
+    const render = () => {
+      const filtered = getFiltered();
+      const shown = expanded ? filtered : filtered.slice(0, 10);
+      const showSearch = rows.length >= 6;
+      const showExpand = filtered.length > 10;
+
+      let tfootHtml = "";
+      if (filtered.length >= 2 && numCols.length) {
+        tfootHtml = "<tfoot><tr>";
+        cols.forEach((c, idx) => {
+          if (idx === 0 && !numCols.includes(c)) {
+            tfootHtml += `<td>Tổng / TB (${filtered.length} dòng)</td>`;
+          } else if (numCols.includes(c)) {
+            const vals = filtered.map((r) => r[c]).filter((v) => typeof v === "number" && Number.isFinite(v));
+            if (!vals.length) {
+              tfootHtml += `<td class="num">—</td>`;
+            } else if (nonAdditiveRe.test(c)) {
+              const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+              tfootHtml += `<td class="num" title="Giá trị trung bình">TB: ${fmtCell(avg, c)}</td>`;
+            } else {
+              const sum = vals.reduce((a, b) => a + b, 0);
+              tfootHtml += `<td class="num" title="Tổng cộng">${fmtCell(sum, c)}</td>`;
+            }
+          } else {
+            tfootHtml += `<td></td>`;
+          }
+        });
+        tfootHtml += "</tr></tfoot>";
+      }
+
+      let tblHtml = `<table class="u-tbl"><thead><tr>`;
+      cols.forEach((c) => {
+        const arrow = sortCol === c ? (sortAsc ? " ▲" : " ▼") : "";
+        tblHtml += `<th class="sortable" data-rt-col="${esc(c)}" title="Bấm để sắp xếp">${esc(colLabel(c, labelsMap))}${arrow}</th>`;
+      });
+      tblHtml += "</tr></thead><tbody>";
+      shown.forEach((r) => {
+        tblHtml += "<tr>";
+        cols.forEach((c) => {
+          const v = r[c];
+          if (c === primaryNum && typeof v === "number" && Number.isFinite(v) && maxPrimary > 0 && filtered.length >= 2) {
+            const pct = Math.min(100, Math.max(2, Math.round((Math.abs(v) / maxPrimary) * 100)));
+            const barColor = v < 0 ? "#dc2626" : "#1f6e52";
+            tblHtml += `<td class="num"><span class="u-spark-wrap"><span>${fmtCell(v, c)}</span><span class="u-spark-bar"><i style="width:${pct}%;background:${barColor}"></i></span></span></td>`;
+          } else {
+            tblHtml += `<td class="${typeof v === "number" ? "num" : ""}">${fmtCell(v, c)}</td>`;
+          }
+        });
+        tblHtml += "</tr>";
+      });
+      tblHtml += `</tbody>${tfootHtml}</table>`;
+
+      const toolbarHtml = `<div class="u-tbl-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:12.5px;color:#15382c">📋 Bảng số liệu chi tiết (${filtered.length}${filtered.length !== rows.length ? `/${rows.length}` : ""} dòng)</strong>
+          ${showSearch ? `<input type="search" class="u-tbl-search" value="${esc(searchTerm)}" placeholder="Tìm nhanh trong bảng..." />` : ""}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          ${showExpand ? `<button type="button" class="u-btn-mini u-rt-expand">${expanded ? "Thu gọn 10 dòng" : `Xem tất cả ${filtered.length} dòng`}</button>` : ""}
+          <button type="button" class="u-btn-mini u-rt-copy">📋 Sao chép bảng</button>
+          <button type="button" class="u-btn-mini u-rt-csv">📥 Xuất CSV</button>
+        </div>
+      </div>`;
+
+      container.innerHTML = `${toolbarHtml}<div class="u-tbl-scroll" style="max-height:${expanded ? "460px" : "340px"}">${tblHtml}</div>`;
+
+      const searchEl = container.querySelector(".u-tbl-search");
+      if (searchEl) {
+        searchEl.addEventListener("input", (ev) => {
+          searchTerm = ev.target.value;
+          const pos = ev.target.selectionStart;
+          render();
+          const newEl = container.querySelector(".u-tbl-search");
+          if (newEl) { newEl.focus(); try { newEl.setSelectionRange(pos, pos); } catch (_) {} }
+        });
+      }
+      container.querySelectorAll("th[data-rt-col]").forEach((th) => {
+        th.addEventListener("click", () => {
+          const c = th.dataset.rtCol;
+          if (sortCol === c) sortAsc = !sortAsc;
+          else { sortCol = c; sortAsc = false; }
+          render();
+        });
+      });
+      container.querySelector(".u-rt-expand")?.addEventListener("click", () => {
+        expanded = !expanded;
+        render();
+      });
+      container.querySelector(".u-rt-csv")?.addEventListener("click", () => {
+        downloadCsv(cols, filtered, "vn_text2sql_ketqua.csv", labelsMap);
+      });
+      container.querySelector(".u-rt-copy")?.addEventListener("click", (ev) => {
+        const tsv = [
+          cols.map((c) => colLabel(c, labelsMap)).join("\t"),
+          ...filtered.map((r) => cols.map((c) => String(r[c] ?? "")).join("\t")),
+        ].join("\n");
+        navigator.clipboard?.writeText(tsv).catch(() => {});
+        ev.currentTarget.textContent = "✓ Đã sao chép (dán Excel)";
+      });
+    };
+
+    render();
+  }
+
   function colLabel(col, extra = {}) {
     return extra[col] || state.latestColLabels[col] || COL_VI[col] || col;
   }
@@ -189,8 +354,8 @@
   function localizeText(txt) {
     if (!txt) return "";
     return String(txt)
-      .replace(/\b(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?\b/g, "$3/$2/$1 $4:$5 ICT")
-      .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$3/$2/$1")
+      .replace(/(?<![:\w-])(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?(?![:\w-])/g, "$3/$2/$1 $4:$5 ICT")
+      .replace(/(?<![:\w-])(\d{4})-(\d{2})-(\d{2})(?![:\w-])/g, "$3/$2/$1")
       .replace(/không VAT/gi, "chưa gồm thuế GTGT");
   }
 
@@ -413,13 +578,13 @@
       const h = await r.json();
       if (!r.ok) throw Error(h.error || `HTTP ${r.status}`);
       state.health = h;
-      const models = Array.isArray(h.ollama_models) && h.ollama_models.length ? h.ollama_models : [h.default_model || "qwen2.5:1.5b"];
+      const models = Array.isArray(h.ollama_models) && h.ollama_models.length ? h.ollama_models : [h.default_model || "qwen2.5-coder:7b"];
       modSel.innerHTML = models.map((m) => `<option value="${esc(m)}" ${m === h.default_model ? "selected" : ""}>${esc(m)}</option>`).join("");
       const dbDot = h.db_ok ? "ok" : "bad";
       const olDot = h.ollama_running ? "ok" : "warn";
       const olTxt = h.ollama_running
         ? `Ollama sẵn sàng: <b>${esc(h.default_model)}</b>`
-        : `Ollama đang tắt (cài sẵn: <b>${esc(h.default_model || "qwen2.5:1.5b")}</b>)`;
+        : `Ollama đang tắt (cài sẵn: <b>${esc(h.default_model || "qwen2.5-coder:7b")}</b>)`;
       strip.innerHTML =
         `<span><span class="u-dot ${dbDot}"></span>DB <b>${esc(h.db_name || "twin")}</b> · <b>${h.audit_summary?.allowed_objects ?? 68}</b>/85 bảng · <b>${h.fk_edges ?? 86}</b> cạnh FK · <b>${h.glossary_terms ?? 22}</b> thuật ngữ</span>` +
         `<span style="margin-left:12px"><span class="u-dot ${olDot}"></span>${olTxt} · Mốc ${esc((h.as_of || "").slice(0, 10))}</span>`;
@@ -444,8 +609,8 @@
 
       <div class="u-top-drawers">
         <details id="u-briefing-panel" class="u-disclosure">
-          <summary>🔔 Thông báo vận hành &amp; cảnh báo chuỗi</summary>
-          <div id="unified-briefing" style="margin-top:8px"></div>
+          <summary id="u-briefing-summary">🔔 Thông báo vận hành &amp; cảnh báo chuỗi</summary>
+          <div id="unified-briefing" style="margin-top:8px"><div class="note">Đang tải thông báo vận hành…</div></div>
         </details>
 
         <details id="u-qb-panel" class="u-disclosure">
@@ -459,24 +624,32 @@
         </details>
       </div>
 
+      <div id="u-scope-strip" class="u-learned-banner u-hidden" style="margin-bottom:8px"></div>
+
       <div class="u-panel">
         <div class="u-head-row" style="margin-bottom:8px">
           <div class="u-controls-bar" style="flex:1;padding:6px 10px">
-            <label class="u-eng-only">Cấu hình:
+            <label class="u-eng-only" title="Dùng hằng ngày nên giữ nguyên V2_E6 (mặc định). Các cấu hình B0–B5 ở nhóm dưới chỉ dùng để so sánh đối chứng trong khóa luận.">Chế độ xử lý:
               <select id="u-cfg">
-                <option value="B5_PLUS">B5+ (Adaptive Plan + Empty-Result Repair + Voting)</option>
-                <option value="B5" selected>B5 (RAG + FK + Glossary + AST &amp; Self-Repair)</option>
-                <option value="B4">B4 (+ Safety &amp; AST Guard)</option>
-                <option value="B3">B3 (+ Glossary &amp; Value Linking)</option>
-                <option value="B2">B2 (+ Hybrid Retrieval &amp; FK)</option>
-                <option value="B1">B1 (+ Few-Shot)</option>
-                <option value="B0">B0 (Zero-Shot Full Schema)</option>
+                <optgroup label="⭐ Khuyên dùng (VN-Text2SQL v2)">
+                  <option value="V2_E6" selected>V2_E6 · Tốt nhất (Mặc định — RAG v2 + Query Plan + Tự sửa)</option>
+                  <option value="V2_E7">V2_E7 · Thận trọng cao (Tự hỏi lại khi độ tin cậy thấp)</option>
+                </optgroup>
+                <optgroup label="🔬 Đối chứng khóa luận (v1 Ablation — không dùng thường)">
+                  <option value="B5">B5 · Baseline v1 chuẩn</option>
+                  <option value="B5_PLUS">B5+ · v1 + Voting</option>
+                  <option value="B4">B4 · v1 không tự sửa</option>
+                  <option value="B3">B3 · v1 không AST Guard</option>
+                  <option value="B2">B2 · v1 chỉ RAG + FK</option>
+                  <option value="B1">B1 · v1 chỉ Few-Shot</option>
+                  <option value="B0">B0 · v1 Zero-Shot thô</option>
+                </optgroup>
               </select>
             </label>
             <label class="u-eng-only">Mô hình LLM:
-              <select id="u-model"><option value="qwen2.5:1.5b">qwen2.5:1.5b</option></select>
+              <select id="u-model"><option value="qwen2.5-coder:7b">qwen2.5-coder:7b</option></select>
             </label>
-            <label class="u-eng-only"><input type="checkbox" id="u-confirm"> Xác nhận SQL 2 bước</label>
+            <label title="Hệ thống sẽ diễn giải cách hiểu câu hỏi và các chốt an toàn để bạn xác nhận trước khi truy vấn dữ liệu"><input type="checkbox" id="u-confirm" checked> ✅ Xác nhận câu hỏi &amp; thực thi (2 bước)</label>
             <label><input type="checkbox" id="u-tools" checked> Gợi ý nhập hàng &amp; dự báo</label>
           </div>
           <button id="u-reset-btn" type="button" class="u-btn-secondary">🔄 Cuộc hội thoại mới</button>
@@ -487,6 +660,7 @@
           <button type="button" class="u-chip" data-q="Top 5 sản phẩm có tồn kho khả dụng cao nhất tại Cửa hàng Q.1 — Bến Nghé hiện tại.">Top 5 tồn khả dụng Q.1</button>
           <button type="button" class="u-chip" data-q="Top 5 sản phẩm bị khách trả lại nhiều nhất về giá trị trong tháng 11/2026.">Top 5 SP hoàn trả 11/2026</button>
           <button type="button" class="u-chip" data-q="Thống kê lợi nhuận gộp của từng cửa hàng trong tháng 10/2026.">Lợi nhuận gộp 10/2026 theo cửa hàng</button>
+          <button type="button" class="u-chip" data-q="Liệt kê doanh thu thuần theo từng cửa hàng trong tháng 01/2027.">Kiểm tra dữ liệu 01/2027 (0 dòng)</button>
           <button type="button" class="u-chip" data-q="Đề xuất nhập hàng tồn kho">Đề xuất nhập hàng tuần này</button>
           <button type="button" class="u-chip" data-q="Dự báo dòng tiền 13 tuần tới">Dự báo dòng tiền 13 tuần</button>
           <button type="button" class="u-chip warn u-eng-only" data-q="Liệt kê tên và số điện thoại của 10 khách hàng VIP tại Q.1.">Thử chặn PII (SĐT)</button>
@@ -524,7 +698,7 @@
     const memBadge = root.querySelector("#u-mem-badge");
 
     const syncBtnLabel = () => {
-      sendBtn.textContent = confirmChk.checked ? "Phân tích & Xem trước SQL" : "Hỏi ngay";
+      sendBtn.textContent = confirmChk.checked ? "Phân tích & Xác nhận" : "Hỏi ngay";
     };
     confirmChk.addEventListener("change", syncBtnLabel);
     syncBtnLabel();
@@ -562,48 +736,179 @@
       sendBtn.disabled = false;
     });
 
-    async function loadLearning() {
+    let learningTab = "pending";
+    let learningPrefill = { sourceFeedbackId: null, synSrc: "", exQ: "", exNote: "" };
+
+    async function loadLearning(opts = {}) {
+      if (opts.tab) learningTab = opts.tab;
+      if (opts.prefill) learningPrefill = { ...learningPrefill, ...opts.prefill };
       const sumEl = root.querySelector("#u-learning-summary");
       const bodyEl = root.querySelector("#u-learning-body");
       try {
         const res = await fetch("/api/feedback/learning", { cache: "no-store" });
         const data = await res.json();
         if (!res.ok || data.error) throw Error(data.error || `HTTP ${res.status}`);
-        const rate = data.helpful_rate_pct == null ? "chưa có đánh giá" : `${data.helpful_rate_pct}%`;
-        sumEl.textContent = `🧠 Học từ phản hồi · ${data.active_synonym_count || 0} quy tắc đồng nghĩa đang bật · Tỷ lệ hài lòng: ${rate}`;
-        let html = `<div class="u-kpi-grid">
-          <div class="u-kpi-card"><small>Đánh giá 👍 / 👎</small><strong>${data.total_helpful || 0} / ${data.total_needs_improvement || 0}</strong></div>
-          <div class="u-kpi-card"><small>Tỷ lệ hài lòng</small><strong>${esc(rate)}</strong></div>
-          <div class="u-kpi-card"><small>Quy tắc đồng nghĩa đang bật</small><strong>${data.active_synonym_count || 0}</strong></div>
-          <div class="u-kpi-card"><small>Phản hồi chờ rà soát</small><strong>${data.pending_count || 0}</strong></div>
-        </div>
-        <form id="u-syn-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-          <input id="u-syn-src" class="u-input" placeholder="Từ hay hỏi (vd: doanh so)" maxlength="80" required style="flex:1;min-width:160px" />
-          <input id="u-syn-dst" class="u-input" placeholder="Thuật ngữ chuẩn (vd: doanh thu)" maxlength="80" required style="flex:1;min-width:160px" />
-          <button type="submit" class="u-btn-secondary">+ Thêm từ đồng nghĩa</button>
-        </form><div id="u-syn-msg" class="note"></div>`;
-        if (data.synonyms?.length) {
-          html += `<div><strong>Quy tắc đồng nghĩa đã học</strong></div>`;
-          data.synonyms.forEach((rule) => {
-            html += `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid #e2e8e2;border-radius:7px;margin-top:5px;background:#fafcfa">` +
-              `<span>"${esc(rule.source_phrase)}" → "${esc(rule.target_phrase)}" (${rule.enabled ? "Đang bật" : "Đang tắt"})</span>` +
-              `<span style="display:flex;gap:6px"><button type="button" class="u-btn-mini u-syn-tog" data-id="${esc(rule.rule_id)}" data-en="${!rule.enabled}">${rule.enabled ? "Tắt" : "Bật"}</button>` +
-              `<button type="button" class="u-btn-mini u-syn-del" data-id="${esc(rule.rule_id)}">Xóa</button></span></div>`;
-          });
+        const rate = data.helpful_rate_pct == null ? "chưa có đánh giá" : `${String(data.helpful_rate_pct).replace(".", ",")}%`;
+        const synCnt = data.active_synonym_count || 0;
+        const exCnt = data.active_example_count || 0;
+        const pendCnt = data.pending_count || 0;
+        sumEl.textContent = `🧠 Từ điển & phản hồi đã học · ${synCnt} từ đồng nghĩa · ${exCnt} ví dụ mẫu · ${pendCnt} chờ duyệt · Hài lòng: ${rate}`;
+
+        if (!opts.tab && pendCnt === 0 && learningTab === "pending") {
+          learningTab = exCnt > 0 ? "examples" : "synonyms";
         }
+
+        const pendingItems = Array.isArray(data.pending_items) ? data.pending_items : [];
+        const synonyms = Array.isArray(data.synonyms) ? data.synonyms : [];
+        const examples = Array.isArray(data.verified_examples) ? data.verified_examples : [];
+
+        let html = `<div class="u-kpi-grid">
+          <div class="u-kpi-card tone-ok"><small>Đánh giá 👍 / 👎</small><strong>${data.total_helpful || 0} / ${data.total_needs_improvement || 0}</strong><span>Tỷ lệ hài lòng: ${esc(rate)}</span></div>
+          <div class="u-kpi-card tone-info"><small>Từ đồng nghĩa đang bật</small><strong>${synCnt} quy tắc</strong><span>Áp dụng ngay trước RAG</span></div>
+          <div class="u-kpi-card tone-ok"><small>Ví dụ mẫu đã xác thực</small><strong>${exCnt} ví dụ</strong><span>Tự động gợi ý cho LLM</span></div>
+          <div class="u-kpi-card ${pendCnt ? "tone-warn" : "tone-muted"}"><small>Phản hồi chờ rà soát</small><strong>${pendCnt} mục</strong><span>Duyệt để hệ thống học</span></div>
+        </div>
+        <div class="u-pills-tabs" style="margin:10px 0 8px">
+          <button type="button" class="u-pill-tab u-lrn-tab ${learningTab === "pending" ? "active" : ""}" data-ltab="pending">📥 Phản hồi chờ duyệt (${pendCnt})</button>
+          <button type="button" class="u-pill-tab u-lrn-tab ${learningTab === "synonyms" ? "active" : ""}" data-ltab="synonyms">📖 Từ điển đồng nghĩa (${synonyms.length})</button>
+          <button type="button" class="u-pill-tab u-lrn-tab ${learningTab === "examples" ? "active" : ""}" data-ltab="examples">⭐ Ví dụ mẫu chuẩn (${examples.length})</button>
+        </div>`;
+
+        if (learningTab === "pending") {
+          html += `<p class="note" style="margin:4px 0 8px">Các nhận xét 👍/👎 do người dùng gửi sẽ nằm ở đây. Bạn có thể chuyển nhanh thành <b>quy tắc đồng nghĩa</b> hoặc <b>ví dụ SQL chuẩn</b> (có kiểm định AST) để hệ thống học và trả lời đúng hơn ở các lượt hỏi sau.</p>`;
+          if (!pendingItems.length) {
+            html += `<div class="u-domain-scope">Hiện không có phản hồi nào đang chờ duyệt.</div>`;
+          } else {
+            pendingItems.forEach((item) => {
+              const isHelp = item.rating === "helpful";
+              const ts = String(item.created_at || "").slice(0, 16).replace("T", " ");
+              const cmt = String(item.comment || "").trim();
+              html += `<div class="u-learn-item">
+                <div class="u-learn-head">
+                  <span class="u-badge ${isHelp ? "ok" : "warn"}">${isHelp ? "👍 Hữu ích" : "👎 Cần cải thiện"}</span>
+                  <span class="u-learn-meta">${esc(ts)} UTC</span>
+                </div>
+                <div class="u-learn-text">${cmt ? esc(cmt) : "<em>(Không kèm ghi chú văn bản)</em>"}</div>
+                <div class="u-learn-actions">
+                  <button type="button" class="u-btn-mini u-pend-to-syn" data-id="${esc(item.feedback_id)}" data-cmt="${esc(cmt)}">→ Tạo từ đồng nghĩa</button>
+                  <button type="button" class="u-btn-mini u-pend-to-ex" data-id="${esc(item.feedback_id)}" data-cmt="${esc(cmt)}">→ Tạo ví dụ chuẩn</button>
+                  <button type="button" class="u-btn-mini u-pend-done" data-id="${esc(item.feedback_id)}">✓ Đánh dấu đã duyệt</button>
+                </div>
+              </div>`;
+            });
+          }
+        } else if (learningTab === "synonyms") {
+          html += `${learningPrefill.sourceFeedbackId ? `<div class="u-learned-banner">🔗 Đang chuyển từ phản hồi chờ duyệt (khi lưu sẽ tự động đánh dấu đã duyệt). <button type="button" class="u-btn-mini u-clr-link">Bỏ liên kết</button></div>` : ""}
+          <form id="u-syn-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+            <input id="u-syn-src" class="u-input" value="${esc(learningPrefill.synSrc)}" placeholder="Từ hay hỏi (vd: doanh số, tiền lời)" maxlength="80" required style="flex:1;min-width:160px" />
+            <input id="u-syn-dst" class="u-input" placeholder="Thuật ngữ chuẩn (vd: doanh thu thuần, lợi nhuận gộp)" maxlength="80" required style="flex:1;min-width:180px" />
+            <button type="submit" class="u-btn-primary">+ Lưu từ đồng nghĩa</button>
+          </form><div id="u-syn-msg" class="note"></div>`;
+          if (!synonyms.length) {
+            html += `<div class="u-domain-scope">Chưa có quy tắc từ đồng nghĩa nào. Thêm quy tắc ở trên để hệ thống tự chuẩn hóa ngôn ngữ ngay lập tức.</div>`;
+          } else {
+            synonyms.forEach((rule) => {
+              html += `<div class="u-learn-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <span><strong>"${esc(rule.source_phrase)}"</strong> → <strong>"${esc(rule.target_phrase)}"</strong> <span class="u-badge ${rule.enabled ? "ok" : ""}">${rule.enabled ? "Đang bật" : "Đang tắt"}</span></span>
+                <span style="display:flex;gap:6px">
+                  <button type="button" class="u-btn-mini u-syn-tog" data-id="${esc(rule.rule_id)}" data-en="${!rule.enabled}">${rule.enabled ? "Tắt" : "Bật"}</button>
+                  <button type="button" class="u-btn-mini u-syn-del" data-id="${esc(rule.rule_id)}">Xóa</button>
+                </span>
+              </div>`;
+            });
+          }
+        } else {
+          html += `<p class="note" style="margin:4px 0 8px">Mỗi ví dụ mẫu chuẩn <b>(Câu hỏi tiếng Việt → SQL chỉ đọc đã kiểm định AST)</b> sẽ được tự động nạp làm ví dụ tham khảo cho RAG &amp; LLM ngay ở các lượt hỏi tương tự, đồng thời xuất được thành <b>JSONL</b> để huấn luyện QLoRA vòng sau.</p>
+          ${learningPrefill.sourceFeedbackId ? `<div class="u-learned-banner">🔗 Đang tạo ví dụ chuẩn từ phản hồi chờ duyệt (lưu xong sẽ tự đánh dấu đã duyệt). <button type="button" class="u-btn-mini u-clr-link">Bỏ liên kết</button></div>` : ""}
+          <form id="u-ex-form" class="u-learn-form">
+            <input id="u-ex-q" class="u-input" value="${esc(learningPrefill.exQ)}" placeholder="Câu hỏi tiếng Việt chuẩn (vd: Thống kê doanh thu thuần từng cửa hàng tháng 10/2026)" maxlength="500" required />
+            <textarea id="u-ex-sql" class="u-textarea" rows="3" spellcheck="false" placeholder="Câu lệnh SELECT PostgreSQL chuẩn (được kiểm định AST chỉ đọc &amp; chặn PII trước khi lưu)..." required></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <input id="u-ex-note" class="u-input" value="${esc(learningPrefill.exNote)}" placeholder="Ghi chú ngắn / lý do sửa (tùy chọn)" maxlength="240" style="flex:1;min-width:180px" />
+              <button type="submit" class="u-btn-primary">⭐ Kiểm định AST &amp; Lưu ví dụ mẫu</button>
+              <a href="/api/feedback/examples/export" class="u-btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center">📥 Xuất JSONL (QLoRA D2)</a>
+            </div>
+          </form><div id="u-ex-msg" class="note" style="margin:6px 0"></div>`;
+          if (!examples.length) {
+            html += `<div class="u-domain-scope">Chưa có ví dụ mẫu nào. Bạn có thể thêm ở biểu mẫu trên hoặc bấm nút <b>⭐ Lưu làm ví dụ mẫu chuẩn</b> ngay dưới bất kỳ câu trả lời đúng nào trong khung chat!</div>`;
+          } else {
+            examples.forEach((ex) => {
+              html += `<div class="u-learn-item">
+                <div class="u-learn-head">
+                  <strong style="color:#12382b;font-size:12.5px">${esc(ex.question_vi)}</strong>
+                  <span style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+                    <span class="u-badge ${ex.enabled ? "ok" : ""}">${ex.enabled ? "Đang bật" : "Đang tắt"}</span>
+                    <span class="u-badge">Đã áp dụng: ${ex.hit_count || 0} lần</span>
+                  </span>
+                </div>
+                ${ex.note ? `<div class="u-learn-meta" style="margin:3px 0">Ghi chú: ${esc(ex.note)}</div>` : ""}
+                <pre class="u-learn-sql">${esc(ex.sql_text)}</pre>
+                <div class="u-learn-actions">
+                  <button type="button" class="u-btn-mini u-ex-tog" data-id="${esc(ex.example_id)}" data-en="${!ex.enabled}">${ex.enabled ? "Tắt" : "Bật"}</button>
+                  <button type="button" class="u-btn-mini u-ex-del" data-id="${esc(ex.example_id)}">Xóa</button>
+                </div>
+              </div>`;
+            });
+          }
+        }
+
         bodyEl.innerHTML = html;
-        bodyEl.querySelector("#u-syn-form").addEventListener("submit", async (ev) => {
+
+        bodyEl.querySelectorAll(".u-lrn-tab").forEach((b) => {
+          b.addEventListener("click", () => loadLearning({ tab: b.dataset.ltab }));
+        });
+        bodyEl.querySelector(".u-clr-link")?.addEventListener("click", () => {
+          learningPrefill = { sourceFeedbackId: null, synSrc: "", exQ: "", exNote: "" };
+          loadLearning();
+        });
+        bodyEl.querySelectorAll(".u-pend-done").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await fetch("/api/feedback/review", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ feedback_id: b.dataset.id }),
+            });
+            loadLearning();
+          });
+        });
+        bodyEl.querySelectorAll(".u-pend-to-syn").forEach((b) => {
+          b.addEventListener("click", () => {
+            loadLearning({
+              tab: "synonyms",
+              prefill: { sourceFeedbackId: b.dataset.id, synSrc: (b.dataset.cmt || "").slice(0, 80) },
+            });
+          });
+        });
+        bodyEl.querySelectorAll(".u-pend-to-ex").forEach((b) => {
+          b.addEventListener("click", () => {
+            loadLearning({
+              tab: "examples",
+              prefill: { sourceFeedbackId: b.dataset.id, exQ: "", exNote: (b.dataset.cmt || "").slice(0, 240) },
+            });
+          });
+        });
+
+        bodyEl.querySelector("#u-syn-form")?.addEventListener("submit", async (ev) => {
           ev.preventDefault();
           const s = bodyEl.querySelector("#u-syn-src").value;
           const d = bodyEl.querySelector("#u-syn-dst").value;
           const r2 = await fetch("/api/feedback/synonyms", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "add", source_phrase: s, target_phrase: d }),
+            body: JSON.stringify({
+              action: "add",
+              source_phrase: s,
+              target_phrase: d,
+              source_feedback_id: learningPrefill.sourceFeedbackId || undefined,
+            }),
           });
           const out = await r2.json();
-          if (r2.ok && out.ok) await loadLearning();
-          else bodyEl.querySelector("#u-syn-msg").textContent = out.error || "Không thêm được quy tắc.";
+          if (r2.ok && out.ok) {
+            learningPrefill = { sourceFeedbackId: null, synSrc: "", exQ: "", exNote: "" };
+            await loadLearning({ tab: "synonyms" });
+          } else {
+            bodyEl.querySelector("#u-syn-msg").textContent = out.error || "Không thêm được quy tắc.";
+          }
         });
         bodyEl.querySelectorAll(".u-syn-tog").forEach((b) => {
           b.addEventListener("click", async () => {
@@ -612,7 +917,7 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ action: "toggle", rule_id: b.dataset.id, enabled: b.dataset.en === "true" }),
             });
-            loadLearning();
+            loadLearning({ tab: "synonyms" });
           });
         });
         bodyEl.querySelectorAll(".u-syn-del").forEach((b) => {
@@ -622,7 +927,50 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ action: "delete", rule_id: b.dataset.id }),
             });
-            loadLearning();
+            loadLearning({ tab: "synonyms" });
+          });
+        });
+
+        bodyEl.querySelector("#u-ex-form")?.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const msgEl = bodyEl.querySelector("#u-ex-msg");
+          const r2 = await fetch("/api/feedback/examples", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "add",
+              question_vi: bodyEl.querySelector("#u-ex-q").value,
+              sql_text: bodyEl.querySelector("#u-ex-sql").value,
+              note: bodyEl.querySelector("#u-ex-note").value,
+              source_feedback_id: learningPrefill.sourceFeedbackId || undefined,
+            }),
+          });
+          const out = await r2.json();
+          if (r2.ok && out.ok) {
+            learningPrefill = { sourceFeedbackId: null, synSrc: "", exQ: "", exNote: "" };
+            await loadLearning({ tab: "examples" });
+          } else {
+            msgEl.textContent = "⚠️ " + (out.error || "Không lưu được ví dụ mẫu.");
+          }
+        });
+        bodyEl.querySelectorAll(".u-ex-tog").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await fetch("/api/feedback/examples", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "toggle", example_id: b.dataset.id, enabled: b.dataset.en === "true" }),
+            });
+            loadLearning({ tab: "examples" });
+          });
+        });
+        bodyEl.querySelectorAll(".u-ex-del").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await fetch("/api/feedback/examples", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "delete", example_id: b.dataset.id }),
+            });
+            loadLearning({ tab: "examples" });
           });
         });
       } catch (e) {
@@ -680,30 +1028,68 @@
     function appendConfirmCard(plan) {
       const box = document.createElement("div");
       box.className = "u-confirm-box";
-      const refTbls = (plan.referenced_tables?.length ? plan.referenced_tables : (plan.linked_tables || []).slice(0, 3));
+      const us = plan.understanding_summary || {};
+      const refTbls = us.tables_vi?.length
+        ? us.tables_vi
+        : (plan.referenced_tables?.length ? plan.referenced_tables : (plan.linked_tables || []).slice(0, 3));
+      const safetyChecks = Array.isArray(us.safety_checks) && us.safety_checks.length
+        ? us.safety_checks
+        : [
+            { label: "Chỉ đọc (SELECT)", ok: Boolean(plan.ast_valid), detail: "Tuyệt đối không sửa/xóa dữ liệu" },
+            { label: "Ẩn PII & Bảng lương", ok: Boolean(plan.ast_valid), detail: "Khóa 17/17 đối tượng cấm" },
+            { label: "Kiểm định AST & EXPLAIN", ok: Boolean(plan.ast_valid), detail: `Tự sửa: ${plan.repair_attempts || 0} vòng` },
+            { label: "Giới hạn an toàn", ok: true, detail: "Tối đa 100 dòng · Timeout 15 giây" },
+          ];
+      const isEng = document.body.dataset.engineerMode === "1";
+
       box.innerHTML = `
-        <strong>Xác nhận câu lệnh SQL trước khi thực thi (Đã qua AST &amp; EXPLAIN)</strong>
-        <p class="note" style="margin:6px 0">${esc(plan.answer_vi || "")}</p>
-        <div class="u-confirm-grid">
-          <strong>Cấu hình &amp; Model:</strong><span>${esc(plan.config || "B5")} · ${esc(plan.model || "")}</span>
-          <strong>Kiểm định 3 tầng:</strong><span>${plan.ast_valid ? "AST Chỉ đọc ✓ · Ngữ nghĩa ✓ · EXPLAIN OK" : "Cần rà soát"}</span>
-          <strong>Nguồn bảng truy vấn:</strong><span>${esc(refTbls.join(", ") || "—")}</span>
-          <strong>Từ điển nghiệp vụ:</strong><span>${esc((plan.glossary_terms || []).join(", ") || "—")}</span>
-          <strong>Tự sửa &amp; Độ trễ:</strong><span>${plan.repair_attempts || 0} vòng · ${plan.latency_ms || 0} ms</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:14.5px;color:#10382a">🛡️ Xác nhận câu hỏi &amp; Kế hoạch thực thi (2 bước)</strong>
+          <span class="u-badge ok">${esc(plan.config || "V2_E6")} · ${esc(plan.model || "")} · ${plan.latency_ms || 0} ms</span>
         </div>
-        <details open><summary style="cursor:pointer;font-weight:600">Xem trước SQL chỉ đọc (PostgreSQL)</summary><pre class="u-code-box">${esc(plan.sql || "")}</pre></details>
+
+        <div class="u-confirm-step">
+          <div class="u-confirm-step-title"><span class="u-step-num">1</span> Xác nhận hệ thống hiểu đúng câu hỏi của bạn</div>
+          <div class="u-confirm-plain">${fmtRichInline(us.plain_summary_vi || plan.answer_vi || "Hệ thống đã phân tích câu hỏi và chuẩn bị truy vấn chỉ đọc.")}</div>
+          ${plan.scope_notice_vi ? `<div class="u-meta-strip" style="margin-top:6px"><div>📍 ${esc(plan.scope_notice_vi)}</div></div>` : ""}
+          ${us.out_of_coverage_warning ? `<div class="u-warn-tip">⚠️ ${esc(us.out_of_coverage_warning)}</div>` : ""}
+          <div class="u-confirm-grid">
+            <strong>Mục tiêu phân tích:</strong><span>${esc(us.intent_label_vi || "Phân tích dữ liệu bán lẻ")}</span>
+            <strong>Chỉ tiêu / Công thức:</strong><span>${esc(us.metric_vi || (plan.glossary_terms || []).join(", ") || "Theo nội dung câu hỏi")}</span>
+            <strong>Phạm vi thời gian:</strong><span>${esc(us.time_scope_vi || "Toàn bộ dữ liệu hiện có")}</span>
+            <strong>Điều kiện lọc:</strong><span>${esc(us.filters_vi || "Không có bộ lọc bổ sung")}</span>
+            <strong>Nguồn dữ liệu:</strong><span>${esc(refTbls.join(" · ") || "—")}</span>
+            <strong>Kết quả dự kiến:</strong><span>${esc(us.output_preview_vi || "Bảng số liệu & biểu đồ tóm tắt")}</span>
+          </div>
+        </div>
+
+        <div class="u-confirm-step">
+          <div class="u-confirm-step-title"><span class="u-step-num">2</span> Xác nhận thực thi an toàn trên cơ sở dữ liệu</div>
+          <div class="u-safety-grid">
+            ${safetyChecks
+              .map((sc) => `<div class="u-safety-pill ${sc.ok ? "" : "warn"}"><strong>${sc.ok ? "✓" : "⚠️"} ${esc(sc.label)}</strong><span>${esc(sc.detail || "")}</span></div>`)
+              .join("")}
+          </div>
+          <details ${isEng ? "open" : ""} style="margin-top:8px">
+            <summary style="cursor:pointer;font-weight:600;font-size:12.5px;color:#183d2e">Xem trước câu lệnh SQL chỉ đọc (PostgreSQL)</summary>
+            <pre class="u-code-box">${esc(plan.sql || "")}</pre>
+          </details>
+        </div>
+
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          <button type="button" class="u-btn-primary u-conf-ok">✅ Xác nhận đúng — Thực thi</button>
-          <button type="button" class="u-btn-secondary u-conf-edit">✏️ Chỉnh sửa câu hỏi</button>
-          <button type="button" class="u-btn-secondary u-conf-viewer">🔍 Kiểm tra ở tab SQL Viewer</button>
+          <button type="button" class="u-btn-primary u-conf-ok">✅ Đúng ý tôi — Thực thi ngay</button>
+          <button type="button" class="u-btn-secondary u-conf-fast" title="Thực thi câu này và chuyển sang chế độ hỏi trực tiếp 1 bước cho các câu tiếp theo">⚡ Thực thi &amp; tắt hỏi lại</button>
+          <button type="button" class="u-btn-secondary u-conf-edit">✏️ Sửa câu hỏi</button>
+          <button type="button" class="u-btn-secondary u-conf-cancel">✖️ Hủy</button>
+          <button type="button" class="u-btn-secondary u-conf-viewer u-eng-only">🔍 Kiểm tra ở SQL Viewer</button>
         </div>`;
-      const okBtn = box.querySelector(".u-conf-ok");
-      okBtn.addEventListener("click", async () => {
+
+      const runConfirmedPlan = async () => {
+        const okBtn = box.querySelector(".u-conf-ok");
         if (okBtn.disabled) return;
         const myEpoch = state.sessionEpoch;
         const ctrl = new AbortController();
         state.activeAbort = ctrl;
-        okBtn.disabled = true;
         box.querySelectorAll("button").forEach((b) => { b.disabled = true; });
         startTimer("Đang thực thi truy vấn chỉ đọc trên PostgreSQL");
         sendBtn.disabled = true;
@@ -741,33 +1127,46 @@
           stopTimer();
           sendBtn.disabled = false;
         }
+      };
+
+      box.querySelector(".u-conf-ok").addEventListener("click", runConfirmedPlan);
+      box.querySelector(".u-conf-fast").addEventListener("click", () => {
+        confirmChk.checked = false;
+        syncBtnLabel();
+        runConfirmedPlan();
       });
       box.querySelector(".u-conf-edit").addEventListener("click", () => {
         box.remove();
         input.value = plan.question || "";
         input.focus();
       });
+      box.querySelector(".u-conf-cancel").addEventListener("click", () => {
+        box.innerHTML = `<div class="note">Đã hủy thực thi truy vấn này. Bạn có thể gõ lại câu hỏi khác bên dưới.</div>`;
+      });
       box.querySelector(".u-conf-viewer").addEventListener("click", () => openSqlInViewer(plan.sql || "", plan.question || ""));
       chatLog.appendChild(box);
       chatLog.scrollTop = chatLog.scrollHeight;
     }
 
-    function appendFeedbackBox(box, intentKey) {
+    function appendFeedbackBox(box, intentKey, ctx = {}) {
       const fb = document.createElement("div");
       fb.className = "u-feedback";
-      fb.innerHTML = `<strong>Đánh giá câu trả lời</strong>
-        <p class="note" style="margin:3px 0">Chỉ lưu đánh giá và ghi chú từ đồng nghĩa cục bộ (không lưu nội dung nhạy cảm).</p>
+      const canSaveEx = Boolean(ctx.sql && ctx.astValid && ctx.question);
+      fb.innerHTML = `<strong>Đánh giá câu trả lời &amp; Dạy hệ thống</strong>
+        <p class="note" style="margin:3px 0">Phản hồi được lưu cục bộ (ẩn PII). Duyệt trong ngăn <b>🧠 Từ điển &amp; phản hồi đã học</b> hoặc bấm <b>⭐ Lưu ví dụ mẫu chuẩn</b> để hệ thống học ngay.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">
           <button type="button" class="u-btn-secondary u-fb-up">👍 Hữu ích</button>
           <button type="button" class="u-btn-secondary u-fb-down">👎 Cần cải thiện</button>
+          ${canSaveEx ? `<button type="button" class="u-btn-secondary u-fb-save-ex" title="Lưu cặp (Câu hỏi → SQL đã kiểm định AST) vào kho ví dụ chuẩn để LLM tham khảo ngay cho các câu tương tự">⭐ Lưu làm ví dụ mẫu chuẩn</button>` : ""}
         </div>
-        <textarea class="u-input u-fb-note" maxlength="500" placeholder="Ghi chú ngắn (tùy chọn, ví dụ: bổ sung từ đồng nghĩa)..."></textarea>
+        <textarea class="u-input u-fb-note" maxlength="500" placeholder="Ghi chú ngắn (tùy chọn, ví dụ: bổ sung từ đồng nghĩa hoặc lỗi cần sửa)..."></textarea>
         <button type="button" class="u-btn-secondary u-fb-send" disabled>Gửi phản hồi</button>
         <span class="note u-fb-status" style="margin-left:8px"></span>`;
       let rating = "";
       const up = fb.querySelector(".u-fb-up");
       const down = fb.querySelector(".u-fb-down");
       const sendFb = fb.querySelector(".u-fb-send");
+      const saveExBtn = fb.querySelector(".u-fb-save-ex");
       const st = fb.querySelector(".u-fb-status");
       const pick = (v) => {
         rating = v;
@@ -777,6 +1176,29 @@
       };
       up.addEventListener("click", () => pick("helpful"));
       down.addEventListener("click", () => pick("needs_improvement"));
+      saveExBtn?.addEventListener("click", async () => {
+        saveExBtn.disabled = true;
+        try {
+          const r = await fetch("/api/feedback/examples", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "add",
+              question_vi: ctx.question,
+              sql_text: ctx.sql,
+              note: "Lưu trực tiếp từ câu trả lời đã xác thực trên web",
+            }),
+          });
+          const out = await r.json();
+          if (!r.ok || !out.ok) throw Error(out.error || `HTTP ${r.status}`);
+          saveExBtn.textContent = "✓ Đã lưu vào Ví dụ mẫu chuẩn";
+          st.textContent = "Hệ thống sẽ tự tham khảo mẫu này ở các câu hỏi tương tự!";
+          loadLearning({ tab: "examples" });
+        } catch (err) {
+          st.textContent = "Lỗi lưu ví dụ: " + err.message;
+          saveExBtn.disabled = false;
+        }
+      });
       sendFb.addEventListener("click", async () => {
         sendFb.disabled = true;
         try {
@@ -793,7 +1215,7 @@
               body: JSON.stringify({ intent_key: intentKey, rating }),
             }).catch(() => {});
           }
-          st.textContent = "Đã lưu phản hồi cục bộ!";
+          st.textContent = "Đã lưu vào mục Phản hồi chờ duyệt!";
           fb.querySelector(".u-fb-note").value = "";
           loadLearning();
         } catch (err) {
@@ -828,19 +1250,62 @@
       const rows = Array.isArray(data.rows) ? data.rows : [];
       const cols = Array.isArray(data.columns) && data.columns.length ? data.columns : rows.length ? Object.keys(rows[0]) : [];
       const cleanTables = data.referenced_tables?.length ? data.referenced_tables : (data.linked_tables || []).slice(0, 3);
+      const nar = data.narrative || null;
+      const us = data.understanding_summary || null;
 
-      let html = `<h3>${isTool ? "Báo cáo Phân tích Chuyên sâu" : "Kết quả Phân tích · Text-to-SQL (RAG + AST 3 tầng)"}</h3>`;
-      if (data.used_context && data.effective_question && !isTool) {
+      let html = `<h3>${isTool ? "📊 Báo cáo Phân tích Chuyên sâu" : "✨ Kết quả Phân tích · VN-Text2SQL"}</h3>`;
+      const lRules = Array.isArray(data.learned_rules) ? data.learned_rules : [];
+      const lExs = Array.isArray(data.learned_examples_used) ? data.learned_examples_used : [];
+      if (data.scope_notice_vi) {
+        html += `<div class="u-meta-strip"><div>📍 ${esc(data.scope_notice_vi)}</div></div>`;
+      }
+      if (lRules.length || lExs.length) {
+        const parts = [];
+        if (lRules.length) parts.push(`${lRules.length} từ đồng nghĩa (${lRules.map((r) => `"${r.source}" → "${r.target}"`).join(", ")})`);
+        if (lExs.length) parts.push(`${lExs.length} ví dụ mẫu đã xác thực`);
+        html += `<div class="u-learned-banner">🧠 Đã áp dụng tri thức đã học: ${esc(parts.join(" · "))}</div>`;
+      }
+      if (data.used_context && data.effective_question && !isTool && String(data.effective_question).trim() !== String(data.question || "").trim()) {
         html += `<div class="u-warn-tip">Đã giữ ngữ cảnh hội thoại (${data.history_turns || 1} lượt) → "${esc(data.effective_question)}"</div>`;
       }
-      html += `<p style="white-space:pre-line;color:#15382c;font-size:13.5px;margin:6px 0">${esc(localizeText(data.answer_vi || data.answer || data.error_message || ""))}</p>`;
+
+      const fd = data.failure_diagnosis || null;
+      if (fd && fd.headline) {
+        const fdTone = fd.tone === "bad" ? "bad" : "warn";
+        html += `<div class="u-diag-box ${fdTone}">
+          <div class="u-diag-head">
+            <span class="u-badge ${fdTone}">${esc(fd.category_label_vi || actionLbl)}</span>
+          </div>
+          <p class="u-diag-headline">${fmtRichInline(fd.headline)}</p>
+          <div class="u-diag-grid">
+            <strong>Vì sao chưa trả lời được:</strong><span>${fmtRichInline(fd.reason_vi || "")}</span>
+            <strong>Thiếu dữ kiện / Phạm vi:</strong><span>${fmtRichInline(fd.missing_info_vi || "")}</span>
+            <strong>Hệ thống gặp lỗi gì:</strong><span>${fmtRichInline(fd.what_went_wrong_vi || "")}</span>
+          </div>
+          ${Array.isArray(fd.how_to_fix_vi) && fd.how_to_fix_vi.length
+            ? `<div class="u-diag-fix"><strong>💡 Gợi ý cách hỏi lại / khắc phục:</strong><ul>${fd.how_to_fix_vi.map((t) => `<li>${fmtRichInline(t)}</li>`).join("")}</ul></div>`
+            : ""}
+          ${fd.caveat_vi ? `<div class="u-narrative-foot">ℹ️ ${esc(localizeText(fd.caveat_vi))}</div>` : ""}
+        </div>`;
+      } else if (nar && nar.headline) {
+        html += `<div class="u-narrative-box">
+          <p class="u-narrative-headline">${fmtRichInline(nar.headline)}</p>
+          ${Array.isArray(nar.highlights) && nar.highlights.length
+            ? `<ul class="u-narrative-list">${nar.highlights.map((h) => `<li>${fmtRichInline(h)}</li>`).join("")}</ul>`
+            : ""}
+          ${nar.caveat_vi ? `<div class="u-narrative-foot">ℹ️ ${esc(localizeText(nar.caveat_vi))}</div>` : ""}
+        </div>`;
+      } else {
+        html += `<div class="u-narrative-box"><p class="u-narrative-headline" style="white-space:pre-line;font-weight:500;margin:0">${fmtRichInline(data.answer_vi || data.answer || data.error_message || "")}</p></div>`;
+      }
+
       if (data.sanity_valid === false && data.sanity_warning) {
         html += `<div class="u-warn-tip">⚠️ Cảnh báo hậu kiểm dữ liệu: ${esc(data.sanity_warning)}</div>`;
       }
 
       html += `<div class="u-badges u-eng-only"><span class="u-badge ${actionCls}">${esc(actionLbl)}</span>`;
       if (!isTool) {
-        html += `<span class="u-badge">${esc(data.config || "B5")} · ${esc(data.model || "")}</span>`;
+        html += `<span class="u-badge">${esc(data.config || "V2_E6")} · ${esc(data.model || "")}</span>`;
         if (data.sql || data.action === "execute_sql") {
           const semOk = Boolean(data.ast_valid) && data.semantic_valid !== false;
           const sanOk = Boolean(data.ast_valid) && data.sanity_valid !== false;
@@ -862,7 +1327,14 @@
         html += `</div>`;
       }
 
-      if (data.stats && data.stats.total_rows > 1 && data.stats.total_display) {
+      const kpiCards = Array.isArray(data.kpi_cards) && data.kpi_cards.length ? data.kpi_cards : null;
+      if (kpiCards) {
+        html += `<div class="u-kpi-grid">` +
+          kpiCards
+            .map((k) => `<div class="u-kpi-card tone-${esc(k.tone || "ok")}"><small>${esc(k.label || "")}</small><strong>${esc(k.value ?? "—")}</strong>${k.sub ? `<span>${esc(k.sub)}</span>` : ""}</div>`)
+            .join("") +
+          `</div>`;
+      } else if (data.stats && data.stats.total_rows > 1 && data.stats.total_display) {
         const extremumLbl = data.stats.is_lowest ? "Thấp nhất" : "Cao nhất";
         const extremumVal = (data.stats.is_lowest && data.stats.min_display) ? data.stats.min_display : (data.stats.top_display || data.stats.min_display || "—");
         if (data.stats.is_non_additive) {
@@ -885,21 +1357,27 @@
       if (rows.length) {
         if (exportable) {
           html += `<div class="u-chat-chart"></div>`;
-          html += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">` +
-            `<button type="button" class="u-btn-mini u-res-csv">📥 Xuất CSV (${rows.length} dòng)</button>` +
-            `<button type="button" class="u-btn-mini u-res-data u-eng-only">📊 Mở phân tích ở Data Explorer</button></div>`;
+          html += `<div class="u-eng-only" style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">` +
+            `<button type="button" class="u-btn-mini u-res-data">📊 Mở phân tích sâu ở Data Explorer</button></div>`;
         }
-        html += `<div class="u-tbl-scroll" style="max-height:340px">${renderTbl(cols, rows, { labelsMap, maxRows: 10 })}</div>`;
+        html += `<div class="u-rich-table-host"></div>`;
       }
 
-      if (data.sql) {
-        html += `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;color:#183d2e">Chi tiết kỹ thuật: Câu lệnh SQL PostgreSQL &amp; Ngữ cảnh RAG</summary>` +
-          `<pre class="u-code-box">${esc(data.sql)}</pre>` +
+      if (data.sql || us || (fd && fd.technical_detail)) {
+        html += `<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;color:#183d2e">Chi tiết cách hiểu câu hỏi, SQL PostgreSQL &amp; Ngữ cảnh RAG</summary>` +
+          (fd && fd.technical_detail ? `<div class="note" style="margin:6px 0"><strong>Chi tiết kỹ thuật:</strong> <code>${esc(fd.technical_detail)}</code></div>` : "") +
+          (us ? `<div class="u-confirm-grid" style="margin:8px 0">
+            <strong>Mục tiêu:</strong><span>${esc(us.intent_label_vi || "—")}</span>
+            <strong>Phạm vi thời gian:</strong><span>${esc(us.time_scope_vi || "—")}</span>
+            <strong>Nguồn dữ liệu:</strong><span>${esc((us.tables_vi || []).join(" · ") || "—")}</span>
+          </div>` : "") +
+          (data.sql ? `<pre class="u-code-box">${esc(data.sql)}</pre>` : "") +
           (data.linked_tables?.length ? `<div class="note">Ứng viên RAG (${data.linked_tables.length} bảng): ${esc(data.linked_tables.join(", "))}</div>` : "") +
           (data.value_hints?.length ? `<div class="note">Ánh xạ thực thể: ${esc(data.value_hints.join(" | "))}</div>` : "") +
           `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">` +
-          `<button type="button" class="u-btn-mini u-res-copy">📋 Sao chép SQL</button>` +
-          `<button type="button" class="u-btn-mini u-res-viewer u-eng-only">🔍 Kiểm tra ở tab SQL Viewer</button></div></details>`;
+          (data.sql ? `<button type="button" class="u-btn-mini u-res-copy">📋 Sao chép SQL</button>` : "") +
+          (data.sql ? `<button type="button" class="u-btn-mini u-res-viewer u-eng-only">🔍 Kiểm tra ở tab SQL Viewer</button>` : "") +
+          `</div></details>`;
       }
 
       if (Array.isArray(data.suggestions) && data.suggestions.length) {
@@ -910,11 +1388,23 @@
 
       box.innerHTML = html;
 
-      if (exportable && window.renderQueryChart) {
+      if (exportable) {
         const ch = box.querySelector(".u-chat-chart");
-        if (ch) ch.innerHTML = window.renderQueryChart(data.chart_rows ?? rows, data.source || "vn_text2sql") || "";
+        if (ch) {
+          if (typeof window.mountInteractiveChart === "function") {
+            window.mountInteractiveChart(ch, data.chart_rows ?? rows, {
+              source: data.source || "vn_text2sql",
+              defaultType: data.recommended_chart || null,
+              labelsMap,
+            });
+          } else if (window.renderQueryChart) {
+            ch.innerHTML = window.renderQueryChart(data.chart_rows ?? rows, data.source || "vn_text2sql") || "";
+          }
+        }
       }
-      box.querySelector(".u-res-csv")?.addEventListener("click", () => downloadCsv(cols, rows, "vn_text2sql_ketqua.csv", labelsMap));
+      if (rows.length) {
+        mountRichResultTable(box.querySelector(".u-rich-table-host"), cols, rows, labelsMap);
+      }
       box.querySelector(".u-res-data")?.addEventListener("click", () => goTab("data_explorer"));
       box.querySelector(".u-res-copy")?.addEventListener("click", (ev) => {
         navigator.clipboard?.writeText(data.sql || "").catch(() => {});
@@ -923,7 +1413,11 @@
       box.querySelector(".u-res-viewer")?.addEventListener("click", () => openSqlInViewer(data.sql || "", data.question || ""));
       box.querySelectorAll(".u-res-follow").forEach((b) => b.addEventListener("click", () => submitQuestion(b.dataset.q)));
 
-      appendFeedbackBox(box, data.intent_key || "vn_text2sql");
+      appendFeedbackBox(box, data.intent_key || "vn_text2sql", {
+        question: data.effective_question || data.question || "",
+        sql: data.sql || "",
+        astValid: Boolean(data.ast_valid),
+      });
       chatLog.appendChild(box);
       chatLog.scrollTop = chatLog.scrollHeight;
     }
@@ -943,6 +1437,7 @@
       const useConfirm = Boolean(confirmChk.checked);
       const endpoint = useConfirm ? API.prepare : API.chat;
       startTimer(`Đang chạy ${cfgSel.value} (${modSel.value}) — RAG + AST…`);
+      const scope = typeof window.getExecScope === "function" ? window.getExecScope() : { role: "ceo", store: "" };
       try {
         const res = await fetch(endpoint, {
           method: "POST",
@@ -954,6 +1449,8 @@
             config: cfgSel.value,
             model: modSel.value,
             allow_tools: Boolean(toolsChk.checked),
+            scope_store: scope.store || "",
+            scope_role: scope.role || "ceo",
           }),
         });
         const data = await res.json();
@@ -1004,13 +1501,114 @@
       fetch(API.reset, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: old }) }).catch(() => {});
     });
 
+    function syncScopeUI(role, store) {
+      const strip = root.querySelector("#u-scope-strip");
+      const chipsHost = root.querySelector("#u-sample-chips");
+      const roleLabels = {
+        ceo: "Chủ doanh nghiệp",
+        cfo: "Tài chính (CFO)",
+        supply: "Kho & Mua hàng",
+        store_mgr: "Cửa hàng trưởng",
+      };
+      if (strip) {
+        if (store) {
+          strip.classList.remove("u-hidden");
+          strip.innerHTML =
+            `<span>🏪 Phạm vi đang bật: <strong>${esc(store)}</strong> (${esc(roleLabels[role] || role)}) — Cảnh báo, dòng tiền vận hành, nhà cung cấp giao hàng và câu hỏi AI tự lọc riêng cho chi nhánh này (trừ các ngoại lệ toàn chuỗi/liên chi nhánh).</span>`;
+        } else if (role && role !== "ceo") {
+          strip.classList.remove("u-hidden");
+          strip.innerHTML = `<span>👤 Góc nhìn đang bật: <strong>${esc(roleLabels[role] || role)}</strong> · Phạm vi <strong>Toàn chuỗi (10 cửa hàng)</strong>.</span>`;
+        } else {
+          strip.classList.add("u-hidden");
+        }
+      }
+      if (chipsHost) {
+        let items;
+        if (store) {
+          const shortSt = store.replace(/^Cửa hàng\s+/, "");
+          items = [
+            { lbl: `Doanh thu & LN gộp ${shortSt} 11/2026`, q: `Thống kê doanh thu thuần và lợi nhuận gộp của ${store} theo từng kênh bán trong tháng 11/2026.` },
+            { lbl: `Top 5 tồn khả dụng ${shortSt}`, q: `Top 5 sản phẩm có tồn kho khả dụng cao nhất tại ${store} hiện tại.` },
+            { lbl: `Lô cận hạn 7 ngày ${shortSt}`, q: `Liệt kê các lô hàng sắp hết hạn trong 7 ngày tới tại ${store}.` },
+            { lbl: `SP trả lại nhiều nhất ${shortSt}`, q: `Top 5 sản phẩm bị khách trả lại nhiều nhất tại ${store} trong tháng 11/2026.` },
+            { lbl: `Đề xuất nhập hàng ${shortSt}`, q: `Đề xuất nhập hàng tồn kho` },
+            { lbl: `Chi phí vận hành ${shortSt} 11/2026`, q: `Tổng chi phí hoạt động của ${store} trong tháng 11/2026 là bao nhiêu?` },
+          ];
+        } else if (role === "cfo") {
+          items = [
+            { lbl: "Báo cáo lãi lỗ Q3/2026", q: "Thống kê báo cáo lãi lỗ (doanh thu thuần, giá vốn, chi phí, lợi nhuận trước thuế) theo từng tháng quý 3/2026." },
+            { lbl: "Dòng tiền thu chi 2026", q: "So sánh dòng tiền ròng (thu trừ chi) theo từng tháng trong năm 2026 và sắp xếp từ thấp nhất đến cao nhất." },
+            { lbl: "Bảng cân đối kế toán", q: "Bảng cân đối kế toán hiện tại có tổng tài sản và tổng nợ phải trả là bao nhiêu?" },
+            { lbl: "Top 5 NCC công nợ AP", q: "Top 5 nhà cung cấp có tổng công nợ phải trả còn tồn đọng cao nhất hiện tại kèm số khoản nợ." },
+            { lbl: "Dự báo dòng tiền 13 tuần", q: "Dự báo dòng tiền 13 tuần tới" },
+            { lbl: "Biên LN gộp 10 cửa hàng", q: "Tính biên lợi nhuận gộp (%) của từng cửa hàng trong tháng 10/2026, sắp xếp từ cao xuống thấp." },
+          ];
+        } else if (role === "supply") {
+          items = [
+            { lbl: "Đề xuất nhập hàng tuần này", q: "Đề xuất nhập hàng tồn kho" },
+            { lbl: "Kế hoạch cứu hàng cận hạn", q: "Kế hoạch luân chuyển và xả hàng cận hạn" },
+            { lbl: "Lô cận hạn 14 ngày tới", q: "Liệt kê các lô hàng sắp hết hạn trong vòng 14 ngày tới kèm tên sản phẩm và số lượng tồn." },
+            { lbl: "Top 5 SP thiếu hàng 11/2026", q: "Top 5 sản phẩm bị mất doanh số (nhu cầu bị mất) nhiều nhất về số lượng trong tháng 11/2026." },
+            { lbl: "Giá trị PO theo NCC 10/2026", q: "Thống kê tổng giá trị đơn đặt mua hàng theo từng nhà cung cấp trong tháng 10/2026." },
+            { lbl: "Kho ôm nhiều hàng cận hạn nhất", q: "Kho nào đang ôm nhiều hàng sắp quá đát nhất trong 7 ngày tới?" },
+          ];
+        } else {
+          items = [
+            { lbl: "Doanh thu theo cửa hàng 10/2026", q: "Thống kê tên cửa hàng và tổng doanh thu thuần của từng cửa hàng trong tháng 10/2026." },
+            { lbl: "Top 5 tồn khả dụng Q.1", q: "Top 5 sản phẩm có tồn kho khả dụng cao nhất tại Cửa hàng Q.1 — Bến Nghé hiện tại." },
+            { lbl: "Top 5 SP hoàn trả 11/2026", q: "Top 5 sản phẩm bị khách trả lại nhiều nhất về giá trị trong tháng 11/2026." },
+            { lbl: "Lợi nhuận gộp 10/2026 theo CH", q: "Thống kê lợi nhuận gộp của từng cửa hàng trong tháng 10/2026." },
+            { lbl: "Kiểm tra dữ liệu 01/2027 (0 dòng)", q: "Liệt kê doanh thu thuần theo từng cửa hàng trong tháng 01/2027." },
+            { lbl: "Đề xuất nhập hàng tuần này", q: "Đề xuất nhập hàng tồn kho" },
+            { lbl: "Dự báo dòng tiền 13 tuần", q: "Dự báo dòng tiền 13 tuần tới" },
+            { lbl: "Thử chặn PII (SĐT)", q: "Liệt kê tên và số điện thoại của 10 khách hàng VIP tại Q.1.", cls: "warn u-eng-only" },
+          ];
+        }
+        chipsHost.innerHTML = items
+          .map((it) => `<button type="button" class="u-chip ${it.cls || ""}" data-q="${esc(it.q)}">${esc(it.lbl)}</button>`)
+          .join("");
+        chipsHost.querySelectorAll(".u-chip").forEach((ch) => {
+          ch.addEventListener("click", () => submitQuestion(ch.dataset.q));
+        });
+      }
+    }
+
+    function resetSessionForScope(role, store) {
+      state.sessionEpoch += 1;
+      if (state.activeAbort) {
+        try { state.activeAbort.abort(); } catch (_) {}
+        state.activeAbort = null;
+      }
+      stopTimer();
+      sendBtn.disabled = false;
+      const old = state.sessionId;
+      state.sessionId = "vnu-" + Math.random().toString(36).slice(2, 10);
+      sessionStorage.setItem("vnt2s_unified_session", state.sessionId);
+      state.historyTurns = 0;
+      memBadge.textContent = "Bộ nhớ phiên: 0 lượt";
+      const scopeDesc = store ? `${store}` : "Toàn chuỗi (10 cửa hàng)";
+      const note = document.createElement("div");
+      note.className = "u-msg-system";
+      note.textContent = `Đã chuyển phạm vi sang ${scopeDesc} và làm mới bộ nhớ phiên để tránh lẫn ngữ cảnh.`;
+      chatLog.appendChild(note);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      fetch(API.reset, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session_id: old }) }).catch(() => {});
+    }
+
     root._submitQuestion = submitQuestion;
+    root._syncScopeUI = syncScopeUI;
+    root._resetSessionForScope = resetSessionForScope;
+    root.querySelector("#u-briefing-panel")?.addEventListener("toggle", (ev) => {
+      if (ev.currentTarget.open && typeof window.loadBriefingInto === "function") {
+        window.loadBriefingInto("#unified-briefing");
+      }
+    });
     refreshHealthStrip(root);
     loadLearning();
     initQueryBuilder();
-    if (typeof window.loadBriefingInto === "function") {
-      window.loadBriefingInto("#unified-briefing");
-    }
+    const initScope = typeof window.getExecScope === "function" ? window.getExecScope() : { role: "ceo", store: "" };
+    _lastScopeKey = `${initScope.role || ""}|${initScope.store || ""}`;
+    syncScopeUI(initScope.role, initScope.store);
     return root;
   }
 
@@ -1543,9 +2141,8 @@
           <div class="u-pills-tabs" id="u-eval-filters">
             <button type="button" class="u-pill-tab active" data-f="all">Tất cả báo cáo</button>
             <button type="button" class="u-pill-tab" data-f="retail_7b">VN-RetailSQL 3-Tier (7B)</button>
-            <button type="button" class="u-pill-tab" data-f="local_3b">Local 3B &amp; Holdout (n=48)</button>
+            <button type="button" class="u-pill-tab" data-f="local_3b">Mô hình 3B &amp; Holdout (n=48)</button>
             <button type="button" class="u-pill-tab" data-f="msvi_7b">MultiSpider-VI (7B)</button>
-            <button type="button" class="u-pill-tab" data-f="small_15b">Đối chứng 1.5B Local</button>
           </div>
         </div>
         <div id="u-eval-llm-tbl" class="u-tbl-scroll tall" style="margin-top:10px">Đang tải...</div>
@@ -1789,7 +2386,11 @@
     if (container.firstElementChild !== node || container.childElementCount !== 1) {
       container.replaceChildren(node);
     }
-    if (tabId === "data_explorer") {
+    if (tabId === "assistant") {
+      if (typeof window.loadBriefingInto === "function") {
+        window.loadBriefingInto("#unified-briefing");
+      }
+    } else if (tabId === "data_explorer") {
       renderDataExplorer();
       loadAuditHistory();
     } else if (typeof node._load === "function") {
@@ -1815,11 +2416,28 @@
     }
   }
 
+  let _lastScopeKey = null;
+  function onScopeChanged(role, store) {
+    const nextKey = `${role || ""}|${store || ""}`;
+    const root = state.roots.assistant;
+    if (root && typeof root._syncScopeUI === "function") {
+      root._syncScopeUI(role, store);
+    }
+    if (_lastScopeKey !== null && _lastScopeKey !== nextKey && root && typeof root._resetSessionForScope === "function") {
+      root._resetSessionForScope(role, store);
+    }
+    _lastScopeKey = nextKey;
+    if (root && typeof window.loadBriefingInto === "function") {
+      window.loadBriefingInto("#unified-briefing");
+    }
+  }
+
   window.VNUnifiedStudio = {
     TABS: [...T2S_TABS],
     mount,
     askQuestion: askQuestionFromAnywhere,
     openSqlInViewer,
     onSnapshotReady,
+    onScopeChanged,
   };
 })();

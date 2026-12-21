@@ -40,13 +40,16 @@ def merge_lora_to_hf(base_model: str, adapter_dir: Path, merged_dir: Path) -> Pa
 
     merged_dir.mkdir(parents=True, exist_ok=True)
     tokenizer = AutoTokenizer.from_pretrained(base_model, trust_remote_code=False)
-    base = AutoModelForCausalLM.from_pretrained(
-        base_model,
-        torch_dtype=torch.float16,
-        device_map="cpu",
-        low_cpu_mem_usage=True,
-        trust_remote_code=False,
-    )
+    import transformers as _tf
+    from_kw = {
+        "torch_dtype": torch.float16,
+        "device_map": "cpu",
+        "low_cpu_mem_usage": True,
+        "trust_remote_code": False,
+    }
+    if int(_tf.__version__.split(".")[0]) >= 5:
+        from_kw["use_kernels"] = False
+    base = AutoModelForCausalLM.from_pretrained(base_model, **from_kw)
     peft_model = PeftModel.from_pretrained(base, str(adapter_dir))
     merged = peft_model.merge_and_unload()
     merged.save_pretrained(str(merged_dir), safe_serialization=True)
@@ -74,10 +77,13 @@ def convert_and_quantize(
         [sys.executable, str(conv_script), str(merged_dir), "--outfile", str(f16_gguf), "--outtype", "f16"],
         check=True,
     )
-    quant_bin = llama_cpp_dir / "build" / "bin" / "llama-quantize"
-    if not quant_bin.exists():
-        quant_bin = llama_cpp_dir / "build" / "bin" / "Release" / "llama-quantize.exe"
-    if quant_bin.exists():
+    quant_candidates = [
+        llama_cpp_dir / "build" / "bin" / "llama-quantize.exe",
+        llama_cpp_dir / "build" / "bin" / "llama-quantize",
+        llama_cpp_dir / "build" / "bin" / "Release" / "llama-quantize.exe",
+    ]
+    quant_bin = next((p for p in quant_candidates if p.exists()), None)
+    if quant_bin is not None:
         subprocess.run([str(quant_bin), str(f16_gguf), str(q_gguf), quant], check=True)
         return q_gguf
     return f16_gguf

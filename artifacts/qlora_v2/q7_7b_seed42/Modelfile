@@ -1,0 +1,10 @@
+FROM c:\Users\Administrator\Desktop\khoaluan\business-digital-twin\artifacts\qlora_v2\q7_7b_seed42\model-Q4_K_M.gguf
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{- end }}<|im_start|>assistant
+"""
+PARAMETER num_ctx 3072
+PARAMETER repeat_penalty 1.05
+PARAMETER stop <|im_end|>
+PARAMETER stop <|endoftext|>
+PARAMETER temperature 0

@@ -1,35 +1,25 @@
-% ==================== MẪU 1: BÌA NGOÀI (IN NỘP ĐỢT 1 -- KHÔNG CÓ GÁY BÌA) ====================
+% ==================== MẪU 1: BÌA NGOÀI ====================
 \hypersetup{pageanchor=false}
 \begin{titlepage}
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
-  % Khung bìa chính căn cân đối trên khổ A4 (không vẽ gáy bìa theo hướng dẫn K3.KL. IN NỘP ĐỢT 1)
   \draw[line width=0.9pt,color=black]
     ($(current page.north west)+(2.5cm,-2.0cm)$) rectangle
     ($(current page.south east)+(-1.5cm,2.0cm)$);
-
-  % Khối trên và giữa căn tâm chính xác theo khung bìa (x = 2,5..19,5cm, tâm x = 11,0cm)
   \node[anchor=north,text width=15.6cm,align=center,inner sep=0pt]
-    at ($(current page.north west)+(11.0cm,-2.65cm)$) {%
-      {\fontsize{14pt}{19pt}\selectfont ĐẠI HỌC HUẾ}\\[2pt]
-      {\fontsize{14pt}{19pt}\selectfont\bfseries TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\[2pt]
-      {\fontsize{14pt}{19pt}\selectfont KHOA CÔNG NGHỆ SỐ VÀ TRUYỀN THÔNG}\\[0.65cm]
-      \includegraphics[height=3.0cm]{figures/huet_logo.png}\\[1.10cm]
-      {\fontsize{14pt}{20pt}\selectfont\bfseries TRỊNH QUỐC DÂN}\\[1.30cm]
-      {\fontsize{14pt}{20pt}\selectfont\bfseries
-        XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT\\
-        CHO DỮ LIỆU BÁN LẺ ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN,\\
-        RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[1.35cm]
-      {\fontsize{20pt}{26.5pt}\selectfont\bfseries
-        KHÓA LUẬN TỐT NGHIỆP\\
-        KHOA HỌC DỮ LIỆU\\
-        VÀ TRÍ TUỆ NHÂN TẠO}%
+    at ($(current page.north west)+(11.0cm,-2.7cm)$) {%
+      {\fontsize{13pt}{18pt}\selectfont ĐẠI HỌC HUẾ}\\[2pt]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\[2pt]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries KHOA CÔNG NGHỆ SỐ VÀ TRUYỀN THÔNG}\\[0.35cm]
+      \rule{3.6cm}{0.9pt}\\[0.85cm]
+      \includegraphics[height=3.3cm]{figures/huet_logo.png}\\[1.55cm]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries TRỊNH QUỐC DÂN}\\[0.95cm]
+      {\fontsize{19pt}{25pt}\selectfont\bfseries XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT CHO DỮ LIỆU BÁN LẺ ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN, RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[1.05cm]
+      {\fontsize{19pt}{25pt}\selectfont\bfseries KHÓA LUẬN TỐT NGHIỆP\\ KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}%
     };
-
-  % Khối đáy căn tâm theo khung bìa
   \node[anchor=south,text width=15.6cm,align=center,inner sep=0pt]
     at ($(current page.south west)+(11.0cm,2.55cm)$) {%
-      {\fontsize{14pt}{20pt}\selectfont\bfseries THÀNH PHỐ HUẾ, NĂM 2026}%
+      {\fontsize{13pt}{18pt}\selectfont\bfseries THÀNH PHỐ HUẾ, NĂM 2026}%
     };
 \end{tikzpicture}
 \null
@@ -42,33 +32,25 @@
   \draw[line width=0.9pt,color=black]
     ($(current page.north west)+(2.5cm,-2.0cm)$) rectangle
     ($(current page.south east)+(-1.5cm,2.0cm)$);
+  \node[anchor=north,text width=15.6cm,align=center,inner sep=0pt]
+    at ($(current page.north west)+(11.0cm,-2.7cm)$) {%
+      {\fontsize{13pt}{18pt}\selectfont ĐẠI HỌC HUẾ}\\[2pt]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\[2pt]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries KHOA CÔNG NGHỆ SỐ VÀ TRUYỀN THÔNG}\\[0.35cm]
+      \rule{3.6cm}{0.9pt}\\[0.85cm]
+      \includegraphics[height=3.3cm]{figures/huet_logo.png}\\[1.3cm]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries TRỊNH QUỐC DÂN -- 22E1020014}\\[0.85cm]
+      {\fontsize{17pt}{23pt}\selectfont\bfseries XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT CHO DỮ LIỆU BÁN LẺ ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN, RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[0.95cm]
+      {\fontsize{16pt}{22pt}\selectfont\bfseries KHÓA LUẬN TỐT NGHIỆP\\ KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[1.0cm]
+      {\fontsize{13pt}{18pt}\selectfont Người hướng dẫn:}\\[3pt]
+      {\fontsize{13pt}{18pt}\selectfont\bfseries TS. Nguyễn Thị Hà Phương}%
+    };
+  \node[anchor=south,text width=15.6cm,align=center,inner sep=0pt]
+    at ($(current page.south west)+(11.0cm,2.55cm)$) {%
+      {\fontsize{13pt}{18pt}\selectfont\bfseries THÀNH PHỐ HUẾ, NĂM 2026}%
+    };
 \end{tikzpicture}
-
-\centering
-\vspace*{0.05cm}
-{\fontsize{14pt}{19pt}\selectfont ĐẠI HỌC HUẾ}\\
-{\fontsize{14pt}{19pt}\selectfont\bfseries TRƯỜNG KỸ THUẬT VÀ CÔNG NGHỆ}\\
-{\fontsize{14pt}{19pt}\selectfont KHOA CÔNG NGHỆ SỐ VÀ TRUYỀN THÔNG}\\[0.6cm]
-
-\includegraphics[height=2.9cm]{figures/huet_logo.png}\\[0.95cm]
-
-{\fontsize{14pt}{20pt}\selectfont\bfseries TRỊNH QUỐC DÂN -- 22E1020014}\\[1.15cm]
-
-\parbox{15.6cm}{\centering\fontsize{14.2pt}{20pt}\selectfont\bfseries
-XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT\\
-CHO DỮ LIỆU BÁN LẺ ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN,\\
-RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[1.15cm]
-
-\parbox{15.6cm}{\centering\fontsize{18pt}{24pt}\selectfont\bfseries
-KHÓA LUẬN TỐT NGHIỆP\\
-KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[1.35cm]
-
-{\fontsize{14pt}{20pt}\selectfont Người hướng dẫn:}\\
-{\fontsize{14pt}{20pt}\selectfont\bfseries TS. Nguyễn Thị Hà Phương}
-
-\vfill
-{\fontsize{14pt}{20pt}\selectfont\bfseries THÀNH PHỐ HUẾ, NĂM 2026}
-\vspace*{0.05cm}
+\null
 \end{titlepage}
 
 % ==================== MẪU 3: LỜI CAM ĐOAN ====================
@@ -79,11 +61,11 @@ KHOA HỌC DỮ LIỆU VÀ TRÍ TUỆ NHÂN TẠO}\\[1.35cm]
 \addcontentsline{toc}{chapter}{LỜI CAM ĐOAN}
 \chapter*{Lời cam đoan}
 
-Tôi xin cam đoan đây là công trình nghiên cứu của riêng tôi và được sự hướng dẫn khoa học của TS. Nguyễn Thị Hà Phương tại Trường Kỹ thuật và Công nghệ -- Đại học Huế. Các nội dung nghiên cứu, thiết kế kiến trúc bảy giai đoạn, mã nguồn hệ thống \texttt{VN-Text2SQL} và kết quả thực nghiệm trình bày trong khóa luận tốt nghiệp này là trung thực và chưa từng được công bố dưới bất kỳ hình thức nào trước đây. Toàn bộ số liệu đối chứng đều được trích xuất trực tiếp từ nhật ký thực thi và các tệp JSON/CSV kiểm chứng tương ứng; khóa luận tách bạch rõ tập huấn luyện/phát triển, tập regression \texttt{VN-RetailSQL}, tập giữ kín mới \texttt{holdout\_unseen} và bộ đa miền \texttt{MultiSpider-VI}, đồng thời áp dụng khóa toàn vẹn \texttt{SHA-256} chống rò rỉ dữ liệu.
+Tôi xin cam đoan đây là công trình nghiên cứu của riêng tôi dưới sự hướng dẫn khoa học của TS. Nguyễn Thị Hà Phương tại Trường Kỹ thuật và Công nghệ -- Đại học Huế. Các nội dung lý thuyết, mã nguồn hệ thống, dữ liệu thực nghiệm và kết quả đánh giá trình bày trong khóa luận tốt nghiệp này là trung thực, do tôi trực tiếp thực hiện và chưa từng được công bố trong bất kỳ công trình nào khác trước đây.
 
-Ngoài ra, trong khóa luận còn sử dụng một số lý thuyết nền tảng, mô hình ngôn ngữ nguồn mở, bộ dữ liệu đối sánh và kết quả nghiên cứu của các tác giả khác; toàn bộ đều đã được trích dẫn đầy đủ theo chuẩn IEEE trong phần Tài liệu tham khảo.
+Mọi tài liệu tham khảo, lý thuyết nền tảng, mô hình mã nguồn mở, bộ dữ liệu đối sánh và kết quả nghiên cứu của các tác giả khác được sử dụng trong khóa luận đều đã được trích dẫn đầy đủ và rõ ràng theo đúng quy định.
 
-Nếu phát hiện có bất kỳ sự gian lận nào, tôi xin hoàn toàn chịu trách nhiệm về nội dung khóa luận tốt nghiệp của mình. Trường Kỹ thuật và Công nghệ -- Đại học Huế không liên quan đến những vi phạm tác quyền, bản quyền do tôi gây ra trong quá trình thực hiện (nếu có).
+Nếu có bất kỳ sự gian lận nào về nội dung hoặc số liệu, tôi xin hoàn toàn chịu trách nhiệm trước Hội đồng đánh giá và Nhà trường. Trường Kỹ thuật và Công nghệ -- Đại học Huế không liên quan đến những vi phạm tác quyền, bản quyền do tôi gây ra trong quá trình thực hiện khóa luận (nếu có).
 
 \vspace{0.8cm}
 \hfill
@@ -106,7 +88,7 @@ Em xin gửi lời tri ân tới Ban Giám hiệu cùng toàn thể quý thầy 
 
 Em xin cảm ơn tập thể sinh viên lớp Khoa học Dữ liệu và Trí tuệ Nhân tạo khóa 3 đã hỗ trợ đóng góp câu hỏi nghiệp vụ tự nhiên và kiểm thử giao diện trợ lý hỏi đáp trên nhiều tình huống đa lượt. Khóa luận cũng trân trọng ghi nhận đóng góp của cộng đồng nghiên cứu mở đã chia sẻ các bộ dữ liệu đối sánh và hệ sinh thái phần mềm nguồn mở tin cậy.
 
-Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và những người thân yêu đã luôn chở che, tin tưởng và động viên trong suốt chặng đường đại học. Dù đã nỗ lực hoàn thiện ở mức cao nhất trong điều kiện phần cứng hạn chế, khóa luận khó tránh khỏi những thiếu sót nhất định; em rất mong nhận được ý kiến đóng góp quý báu của quý thầy cô trong Hội đồng đánh giá.
+Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và những người thân yêu đã luôn chở che, tin tưởng và động viên trong suốt chặng đường đại học. Dù đã nỗ lực hoàn thiện ở mức cao nhất trong thời gian thực hiện khóa luận, khóa luận khó tránh khỏi những thiếu sót nhất định; em rất mong nhận được ý kiến đóng góp quý báu của quý thầy cô trong Hội đồng đánh giá.
 
 \vspace{0.3cm}
 \hfill
@@ -123,21 +105,24 @@ Sau cùng, em xin dành lời cảm ơn sâu sắc nhất tới gia đình và n
 % ==================== MẪU 5: TÓM TẮT (KHÔNG QUÁ 01 TRANG) ====================
 \phantomsection
 \addcontentsline{toc}{chapter}{TÓM TẮT}
-{\fontsize{11.5pt}{14.8pt}\selectfont\setlength{\parskip}{2.0pt}\emergencystretch 1.8em
-\vspace*{-0.95cm}
+{\normalfont\normalsize\setlength{\parskip}{4pt}
+\vspace*{-0.75cm}
 \begin{center}
-{\fontsize{11.5pt}{14.0pt}\selectfont\bfseries XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT CHO DỮ LIỆU BÁN LẺ\\ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN, RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[0.04cm]
-{\fontsize{13.0pt}{14.8pt}\selectfont\bfseries TÓM TẮT}
+{\bfseries XÂY DỰNG HỆ THỐNG TEXT-TO-SQL TIẾNG VIỆT CHO DỮ LIỆU BÁN LẺ\\ỨNG DỤNG MÔ HÌNH NGÔN NGỮ LỚN, RAG LƯỢC ĐỒ VÀ XÁC THỰC AST}\\[0.3cm]
+{\large\bfseries TÓM TẮT}
 \end{center}
-\vspace{-0.12cm}
+\vspace{0.05cm}
 
-Khóa luận thiết kế và đánh giá nguyên mẫu hệ thống \texttt{VN-Text2SQL} bảy giai đoạn cho truy vấn dữ liệu bán lẻ tiếng Việt trên cơ sở dữ liệu mô phỏng kế toán kép PostgreSQL \(18.6\) (\texttt{twin}, \(20{,}18\,\text{GB}\), \(68\) đối tượng mở, \(311\) cột an toàn). Kiến trúc gồm ba trụ cột: (1) mô hình mã nguồn mở cỡ nhỏ (\texttt{1.5B}, \texttt{3B} chạy cục bộ trên GPU \(4\,\text{GB}\) VRAM và \texttt{7B} QLoRA trên Tesla T4), (2) \texttt{Hybrid Schema RAG} kết hợp BM25, TF-IDF, từ điển bán lẻ \(22\) thuật ngữ và mở rộng cầu nối BFS giữa các cặp bảng trên đồ thị khóa ngoại \(86\) cạnh, và (3) xác thực \texttt{SQLGlot AST} hai pha kèm \(14\) nhóm quy tắc ngữ nghĩa, tự sửa \texttt{EXPLAIN} và trả lời có chọn lọc (\textit{selective answering}).
+Trong vận hành chuỗi bán lẻ, nhà quản lý thường cần tra cứu nhanh số liệu doanh thu, lợi nhuận, tồn kho và công nợ bằng ngôn ngữ tự nhiên nhưng gặp rào cản vì không thành thạo SQL và lo ngại lộ dữ liệu kinh doanh. Khóa luận xây dựng và đánh giá hệ thống VN-Text2SQL phục vụ hỏi đáp tiếng Việt trên cơ sở dữ liệu bán lẻ mô phỏng \texttt{twin} trên PostgreSQL (dữ liệu tổng hợp theo sổ cái kế toán kép, không phải dữ liệu doanh nghiệp thật) gồm 68 đối tượng nghiệp vụ mở và 311 cột an toàn.
 
-Về truy xuất lược đồ (\(\mathrm{RQ1}\)), cấu hình thuần từ vựng \texttt{R3/R4} ở \(k=8\) đạt Table Recall \(\mathbf{96{,}59\%}\) (\texttt{val}), \(\mathbf{97{,}73\%}\) (\texttt{test}) và \(\mathbf{98{,}75\%}\) (\texttt{holdout\_unseen}, phủ đủ \(\mathbf{97{,}50\%}\)), vượt BM25, TF-IDF, SVD/LSA và RRF; ở \(k=10\) rút gọn \(39{,}24\%\text{--}41{,}06\%\) độ dài lược đồ. Về an toàn và xác thực (\(\mathrm{RQ2}\)), lọc ý định kết hợp AST đưa vi phạm thực thi về \(\mathbf{0{,}00\%}\), còn phân quyền cột PostgreSQL (\texttt{retail\_chat\_reader}) chặn \(5/5\) cột nhạy cảm và \(15/17\) đối tượng loại trừ kể cả khi bỏ qua AST. Không báo nhầm trên \(410\) SQL chuẩn (ràng buộc phát triển) và \(0/60\) sau đóng băng; kiểm thử đột biến \(89\) SQL lỗi đo độ nhạy \(\mathbf{75{,}28\%}\) đúng luật (\(78{,}65\%\) luật bất kỳ, âm tính giả \(21{,}35\%\)). Với \texttt{3B B5}, bốn bản vá phát triển tăng \texttt{val} (\(40{,}58\% \to 53{,}62\%\) Strict EX, khám phá), giữ nguyên \texttt{test} (\(\mathbf{37{,}88\%}\) Strict EX, \(2\)--\(2\)), và nhích nhẹ trên \texttt{holdout\_unseen} (\(45{,}00\% \to \mathbf{47{,}50\%}\), \(2\)--\(1\), \(p = 1{,}0\)). Thí nghiệm loại từng thành phần (\textit{Leave-One-Out}) chỉ ra \texttt{Few-Shot} là yếu tố duy nhất giảm có ý nghĩa khi tháo bỏ (\(37{,}88\% \to 24{,}24\%\), \(p = 0{,}0352\)).
+Hệ thống phối hợp đồng bộ ba lớp xử lý: (1) mô hình ngôn ngữ mã nguồn mở cỡ nhỏ (3B và 7B tham số) tinh chỉnh có giám sát bằng QLoRA và đóng gói vận hành cục bộ; (2) truy xuất lược đồ lai kết hợp từ điển 22 khái niệm nghiệp vụ, liên kết giá trị thực tế và mở rộng cầu nối khóa ngoại; và (3) lớp bảo đảm chất lượng gồm lập kế hoạch truy vấn trung gian, xác thực cây cú pháp trừu tượng (AST), kiểm soát sai lệch tổng hợp khi liên kết nhiều bảng, tự hiệu chỉnh truy vấn có giới hạn và nhận diện đúng các truy vấn hợp lệ không có bản ghi thỏa mãn.
 
-Về thích nghi mô hình (\(\mathrm{RQ3}\)), \texttt{7B QLoRA v2} đa miền trên T4 đạt \(\mathbf{60{,}61\%}\) Strict EX (\(66{,}67\%\) Overall), mang tính \textbf{thăm dò} (\(p_{\mathrm{Holm}} = 0{,}1172\)). Trên tập giữ kín mới khác họ câu hỏi (\(\mathrm{RQ4}\), \(n=48\), \(40\) SQL), \texttt{3B B5} đạt \(\mathbf{47{,}50\%}\) Strict EX (\(52{,}08\%\) Overall); trả lời có chọn lọc giảm \(\mathrm{AURC}\) \(0{,}5250 \to 0{,}3611\). Kiểm định độ bền tiếng Việt cho thấy \texttt{R4} bất biến \(100\%\) khi bỏ dấu (\(98{,}75\%\)), nên mức tụt \(-15{,}0\) đ\% E2E (\(50\% \to 35\%\)) đến từ mô hình \texttt{3B}. Trên \texttt{MultiSpider-VI} (\(20\) CSDL SQLite), \texttt{7B} đạt \(\mathbf{77{,}00\%}\) EX (\(n=100\)) và \(\mathbf{65{,}30\%}\) EX (\(n=1.000\)). Nguyên mẫu web cổng \texttt{8765} vượt qua \(143/143\) ca kiểm thử tự động.
+Thực nghiệm trên bộ dữ liệu bán lẻ tiếng Việt VN-RetailSQL (420 mẫu gốc phân tách theo họ câu hỏi và 48 mẫu giữ kín khác họ) cho thấy bộ truy xuất đạt độ phủ bảng 96,59--98,75\% và rút gọn khoảng 40\% ngữ cảnh lược đồ. Với cấu hình hoàn chỉnh kết hợp mô hình 7B tinh chỉnh, độ chính xác thực thi nghiêm ngặt đạt 65,22\% trên tập phát triển, 59,09\% trên tập kiểm chứng hồi quy (69,70\% khớp tập con cột nghiệp vụ) và 55,00--67,50\% trên tập giữ kín khác họ câu hỏi; trên bộ chẩn đoán 20 truy vấn hợp lệ không có dữ liệu đạt 85,00\%. Trên bộ đa miền MultiSpider-VI (20 cơ sở dữ liệu ngoài bán lẻ), hệ thống đạt 77,00\% (100 mẫu) và 65,30\% (1.000 mẫu). Lớp AST kết hợp phân quyền trực tiếp tại PostgreSQL chặn 5/5 cột nhạy cảm và 17/17 đối tượng loại trừ, duy trì 0\% vi phạm thực thi.
 
-\noindent\textbf{Từ khóa:} Text-to-SQL tiếng Việt; RAG lược đồ; cầu nối BFS khóa ngoại; xác thực AST; trả lời có chọn lọc.}
+Hệ thống được tích hợp thành ứng dụng web điều hành nội bộ hỗ trợ phân quyền dữ liệu theo từng cửa hàng, trực quan hóa đa dạng biểu đồ, diễn giải kết quả bằng tiếng Việt và lưu trữ tri thức phản hồi đã học.
+
+\vspace{0.15cm}
+\noindent\textbf{Từ khóa:} Text-to-SQL tiếng Việt; RAG lược đồ; xác thực AST; lập kế hoạch truy vấn; trả lời có chọn lọc.}
 \clearpage
 
 % ==================== MẪU 5E: ABSTRACT (Tạm ẩn theo hướng dẫn K3.KL. IN NỘP ĐỢT 1: khóa luận tiếng Việt chỉ dùng mẫu tiếng Việt) ====================

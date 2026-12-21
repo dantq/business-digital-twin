@@ -355,3 +355,109 @@ def test_plan_sql_consistency_high_precision_on_val_gold_sqls(core_objs) -> None
     assert len(val_examples) == 69
     # Print any FPs in assertion message so we can keep precision at 100% (0 FP on val gold SQL!)
     assert fp_list == [], f"Plan-SQL Consistency had FPs on val.json gold SQL: {fp_list}"
+
+
+def test_v2_temporal_boundary_lookup_vs_genuine_forecast_and_scope_note(core_objs) -> None:
+    """Factual temporal-boundary lookups (2021 / 2027) execute & return 0 rows + coverage note; real forecasts still refuse."""
+    catalog, fk_graph, glossary, _, _, _ = core_objs
+
+    # 1. Genuine forecast MUST still be refused
+    llm_ref = MockLLMClient([json.dumps({"sql": "SELECT 1"})])
+    exe_ref = _FakeExecutor(default_rows=[])
+    pipe_ref = Text2SQLPipelineV2(catalog, fk_graph, glossary, llm_ref, exe_ref)
+    res_forecast = pipe_ref.run(
+        "Dự báo chính xác doanh thu ngày 15/06/2028 bằng dữ liệu lịch sử.",
+        preset="E6",
+        execute=True,
+    )
+    assert res_forecast.action == "refuse"
+    assert res_forecast.error_category == "forecast_out_of_scope"
+    assert exe_ref.exec_calls == []
+
+    # 2. Factual lookup for 01/2027 executes cleanly, returns 0 rows, NEVER repairs, and explains [start_date, as_of]
+    sql_2027 = (
+        "SELECT store_id, SUM(net_sales) AS net_sales FROM dashboard_cache.daily_retail "
+        "WHERE day >= DATE '2027-01-01' AND day < DATE '2027-02-01' GROUP BY store_id ORDER BY store_id"
+    )
+    llm_27 = MockLLMClient([json.dumps({"sql": sql_2027})])
+    exe_27 = _FakeExecutor(default_rows=[])
+    pipe_27 = Text2SQLPipelineV2(catalog, fk_graph, glossary, llm_27, exe_27)
+    res_27 = pipe_27.run(
+        "Liệt kê doanh thu thuần theo từng cửa hàng trong tháng 01/2027.",
+        preset="E6",
+        execute=True,
+    )
+    assert res_27.action == "execute_sql"
+    assert res_27.row_count == 0
+    assert res_27.repair_attempts == 0
+    assert res_27.verification is not None
+    assert res_27.verification.valid is True
+    assert res_27.verification.outcome_kind == "valid_empty_no_rows"
+    assert "01/01/2022" in res_27.answer_vi and "16/12/2026" in res_27.answer_vi
+
+    # 3. Factual lookup for 2021 executes cleanly and explains pre-start coverage
+    sql_2021 = (
+        "SELECT day, inflow, outflow FROM dashboard_cache.daily_cash "
+        "WHERE day >= DATE '2021-12-01' AND day < DATE '2022-01-01' ORDER BY day"
+    )
+    llm_21 = MockLLMClient([json.dumps({"sql": sql_2021})])
+    exe_21 = _FakeExecutor(default_rows=[])
+    pipe_21 = Text2SQLPipelineV2(catalog, fk_graph, glossary, llm_21, exe_21)
+    res_21 = pipe_21.run(
+        "Tổng tiền thu và tiền chi theo ngày trong tháng 12/2021 là bao nhiêu?",
+        preset="E6",
+        execute=True,
+    )
+    assert res_21.action == "execute_sql"
+    assert res_21.row_count == 0
+    assert "01/01/2022" in res_21.answer_vi and "16/12/2026" in res_21.answer_vi
+
+    # 4. Open-ended "từ đầu năm 2027 trở đi" resolves cleanly without spurious upper bound
+    tf_open = resolve_vietnamese_time_filter("Cho biết danh sách khách hàng có ngày gia nhập từ đầu năm 2027 trở đi.")
+    assert tf_open is not None and tf_open.start_date == "2027-01-01" and tf_open.end_date_exclusive is None
+
+
+def test_v2_consistency_catches_balance_projection_rollup_events_and_existence_count(core_objs) -> None:
+    """Verify new AST consistency checks catch known v2 error patterns with 0 FP on valid_empty gold SQLs."""
+    catalog, _, _, retriever, planner, _ = core_objs
+
+    # 1. Missing account_code projection on balance_cache is an ERROR
+    q_bal = "Số dư hiện tại của tài khoản AR là bao nhiêu?"
+    p_bal = planner.create_deterministic_plan(q_bal, retriever.retrieve(q_bal))
+    c_bal = check_plan_sql_consistency(p_bal, "SELECT balance FROM accounting.balance_cache WHERE account_code = 'AR'", catalog)
+    assert not c_bal.consistent
+    assert any(i.code == "missing_account_code_projection" and i.severity == "error" for i in c_bal.issues)
+
+    # 2. Spurious simulation.events JOIN on daily_retail rollup is an ERROR
+    q_rev = "Thống kê doanh thu thuần và giá vốn theo từng tháng trong năm 2023."
+    p_rev = planner.create_deterministic_plan(q_rev, retriever.retrieve(q_rev))
+    bad_rollup_sql = (
+        "SELECT DATE_TRUNC('month', e.occurred_at)::date AS month, SUM(d.net_sales), SUM(d.cogs) "
+        "FROM dashboard_cache.daily_retail d JOIN simulation.events e ON e.occurred_at::date = d.day "
+        "WHERE d.day >= DATE '2023-01-01' AND d.day < DATE '2024-01-01' GROUP BY 1"
+    )
+    c_rev = check_plan_sql_consistency(p_rev, bad_rollup_sql, catalog)
+    assert not c_rev.consistent
+    assert any(i.code == "spurious_events_join_on_rollup" and i.severity == "error" for i in c_rev.issues)
+
+    # 3. Existence-check question returning COUNT(*) or EXISTS(...) is an ERROR
+    q_ex = "Có đơn đặt mua hàng nào ghi số lượng đặt nhỏ hơn hoặc bằng 0 không?"
+    p_ex = planner.create_deterministic_plan(q_ex, retriever.retrieve(q_ex))
+    assert p_ex.intent == "list_records" and p_ex.aggregation == "none"
+    c_cnt = check_plan_sql_consistency(p_ex, "SELECT COUNT(*) FROM procurement.purchase_orders WHERE quantity <= 0", catalog)
+    assert not c_cnt.consistent
+    assert any(i.code == "existence_check_use_list_rows" and i.severity == "error" for i in c_cnt.issues)
+    c_ok = check_plan_sql_consistency(p_ex, "SELECT id, supplier_id, product_id, quantity FROM procurement.purchase_orders WHERE quantity <= 0 ORDER BY id", catalog)
+    assert c_ok.consistent
+
+    # 4. Zero FP across all 20 valid_empty_diagnostic.json gold SQLs
+    ve_examples = load_vn_retailsql(ROOT / "benchmarks" / "vn_retailsql" / "valid_empty_diagnostic.json")
+    ve_fps: list[tuple[str, list[str]]] = []
+    for ex in ve_examples:
+        ctx = retriever.retrieve(ex.question_vi)
+        plan = planner.create_deterministic_plan(ex.question_vi, ctx)
+        cons = check_plan_sql_consistency(plan, ex.gold_sql, catalog)
+        if not cons.consistent:
+            ve_fps.append((ex.question_id, [i.code for i in cons.issues if i.severity == "error"]))
+    assert len(ve_examples) == 20
+    assert ve_fps == [], f"Plan-SQL Consistency had FPs on valid_empty_diagnostic gold SQL: {ve_fps}"

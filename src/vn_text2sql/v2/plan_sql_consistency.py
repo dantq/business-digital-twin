@@ -26,6 +26,7 @@ _TEMPORAL_COL_NAMES = frozenset(
         "day",
         "month",
         "occurred_at",
+        "expected_at",
         "expires_on",
         "due_at",
         "effective_from",
@@ -224,8 +225,15 @@ def check_plan_sql_consistency(
     if plan.filters:
         where_strs, where_nums = _extract_where_literals(tree)
         for fl in plan.filters:
-            # Check strict string-code filters (channel, payment_method, account_code, segment)
-            if fl.field.lower() in {"channel", "payment_method", "account_code", "segment"} and isinstance(fl.value, str):
+            # Check strict string-code filters ONLY when the target table/column actually participates in the query
+            fld_low = fl.field.lower()
+            if fld_low in {"channel", "payment_method", "account_code", "segment"} and isinstance(fl.value, str):
+                fl_tbl_low = (fl.table or "").strip().lower()
+                if fl_tbl_low and fl_tbl_low not in tables:
+                    continue
+                if not fl_tbl_low and col_to_tbls is not None:
+                    if not (col_to_tbls.get(fld_low, set()) & tables):
+                        continue
                 target_val = fl.value.strip().lower()
                 if target_val and target_val not in where_strs:
                     issues.append(
@@ -241,17 +249,211 @@ def check_plan_sql_consistency(
     if "accounting.balance_cache" in tables and "account_code" in plan.required_output_columns:
         top = _top_select(tree)
         if top is not None:
-            proj_cols = {str(c.name).lower() for e in top.expressions for c in e.find_all(exp.Column) if c.name}
             has_star = any(isinstance(e, exp.Star) for e in top.expressions)
-            if not has_star and "account_code" not in proj_cols:
+            has_direct_acct_col = False
+            for e in top.expressions:
+                inner = e.this if isinstance(e, exp.Alias) else e
+                if isinstance(inner, exp.Column) and str(inner.name or "").lower() == "account_code":
+                    has_direct_acct_col = True
+                    break
+            if not has_star and not has_direct_acct_col:
                 issues.append(
                     ConsistencyIssue(
                         code="missing_account_code_projection",
-                        severity="warning",
+                        severity="error",
                         repair_type="projection",
-                        message_vi="Truy vấn số dư tài khoản trên `accounting.balance_cache` nên chiếu đủ `account_code, balance`.",
+                        message_vi=(
+                            "Truy vấn số dư tài khoản trên `accounting.balance_cache` phải chiếu trực tiếp "
+                            "`SELECT account_code, balance FROM accounting.balance_cache WHERE account_code = '...'` "
+                            "(không gói vào `SUM(CASE WHEN ...)`)."
+                        ),
                     )
                 )
+
+    # 10. Spurious `simulation.events` JOIN in the same SELECT scope as daily rollup tables (prevents Cartesian timeout)
+    rollup_tables = {
+        "dashboard_cache.daily_retail",
+        "dashboard_cache.daily_products",
+        "dashboard_cache.daily_cash",
+        "analytics.retail_daily",
+        "analytics.profit_loss",
+        "analytics.cash_flow",
+    }
+    cte_names = {str(c.alias).lower() for c in tree.find_all(exp.CTE) if c.alias}
+    for sel in tree.find_all(exp.Select):
+        scope_tbls: set[str] = set()
+        from_clause = sel.args.get("from_") or sel.args.get("from")
+        if from_clause is not None and isinstance(from_clause.this, exp.Table):
+            t = from_clause.this
+            tn = f"{t.db}.{t.name}".lower() if t.db else str(t.name).lower()
+            if t.db or tn not in cte_names:
+                scope_tbls.add(tn)
+        for j in sel.args.get("joins") or []:
+            if isinstance(j.this, exp.Table):
+                t = j.this
+                tn = f"{t.db}.{t.name}".lower() if t.db else str(t.name).lower()
+                if t.db or tn not in cte_names:
+                    scope_tbls.add(tn)
+        if "simulation.events" in scope_tbls and (scope_tbls & rollup_tables):
+            issues.append(
+                ConsistencyIssue(
+                    code="spurious_events_join_on_rollup",
+                    severity="error",
+                    repair_type="join",
+                    message_vi=(
+                        "Các bảng tổng hợp `dashboard_cache.*`/`analytics.*` đã có sẵn cột ngày (`day`/`period`), "
+                        "TUYỆT ĐỐI KHÔNG được JOIN với `simulation.events` (hay nối chéo qua `sales.orders` chỉ để lấy `e.occurred_at`). "
+                        "Hãy chỉ dùng bảng tổng hợp và lọc/nhóm trực tiếp trên cột `day`."
+                    ),
+                )
+            )
+            break
+
+    # 11. List-records / existence-check queries must return rows, not scalar COUNT(*) or EXISTS(...)
+    if plan.intent == "list_records" and plan.aggregation == "none" and not has_group:
+        top = _top_select(tree)
+        if top is not None and len(top.expressions) == 1:
+            sole_expr = top.expressions[0]
+            inner_expr = sole_expr.this if isinstance(sole_expr, exp.Alias) else sole_expr
+            if isinstance(inner_expr, (exp.Count, exp.Exists)):
+                issues.append(
+                    ConsistencyIssue(
+                        code="existence_check_use_list_rows",
+                        severity="error",
+                        repair_type="projection",
+                        message_vi=(
+                            "Câu hỏi liệt kê / kiểm tra tồn tại ('Có ... nào ... không?') cần trả về danh sách các bản ghi thỏa mãn "
+                            "(`SELECT id, ... FROM ... WHERE ...`, trả 0 dòng nếu không có), KHÔNG trả về `SELECT COUNT(*)` hay `SELECT EXISTS(...)`."
+                        ),
+                    )
+                )
+
+    # 12. Direct multi-fact / rollup-plus-transactional JOIN in the same SELECT scope (prevents 1000x Fan-Out!)
+    transactional_fact_tables = {
+        "sales.returns",
+        "sales.lost_demand",
+        "sales.orders",
+        "sales.invoices",
+        "sales.invoice_items",
+        "finance.expenses",
+        "hr.employees",
+        "inventory.balances",
+        "inventory.lots",
+    }
+    for sel in tree.find_all(exp.Select):
+        scope_tbls2: set[str] = set()
+        from_c = sel.args.get("from_") or sel.args.get("from")
+        if from_c is not None and isinstance(from_c.this, exp.Table):
+            t = from_c.this
+            tn = f"{t.db}.{t.name}".lower() if t.db else str(t.name).lower()
+            if t.db or tn not in cte_names:
+                scope_tbls2.add(tn)
+        for j in sel.args.get("joins") or []:
+            if isinstance(j.this, exp.Table):
+                t = j.this
+                tn = f"{t.db}.{t.name}".lower() if t.db else str(t.name).lower()
+                if t.db or tn not in cte_names:
+                    scope_tbls2.add(tn)
+        hit_rollup = scope_tbls2 & rollup_tables
+        hit_tx = scope_tbls2 & transactional_fact_tables
+        if hit_rollup and hit_tx:
+            issues.append(
+                ConsistencyIssue(
+                    code="multi_fact_direct_fanout_join",
+                    severity="error",
+                    repair_type="fanout",
+                    message_vi=(
+                        f"Không được JOIN trực tiếp bảng tổng hợp `{sorted(hit_rollup)[0]}` với bảng chi tiết `{sorted(hit_tx)[0]}` "
+                        "trong cùng một SELECT (gây nhân bản dòng Fan-Out và sai lệch số liệu). "
+                        "Hãy tách thành 2 CTE tổng hợp riêng theo `store_id` hoặc `product_id` rồi mới JOIN 2 CTE."
+                    ),
+                )
+            )
+            break
+
+    # 13. Gross margin formula guard: gross_margin_pct must reference cogs/cost, NOT revenue share over total
+    for alias_node in tree.find_all(exp.Alias):
+        if str(alias_node.alias or "").lower() in {"gross_margin_pct", "bien_loi_nhuan_gop"}:
+            expr_cols = {str(c.name).lower() for c in alias_node.this.find_all(exp.Column) if c.name}
+            has_win_inside = any(True for _ in alias_node.this.find_all(exp.Window))
+            if has_win_inside or not (expr_cols & {"cogs", "cost", "gross_profit"}):
+                issues.append(
+                    ConsistencyIssue(
+                        code="wrong_gross_margin_formula",
+                        severity="error",
+                        repair_type="aggregation",
+                        message_vi=(
+                            "Cột `gross_margin_pct` (biên lợi nhuận gộp %) PHẢI tính bằng "
+                            "`ROUND(SUM(net_sales - cogs) * 100.0 / NULLIF(SUM(net_sales), 0), 2)`, "
+                            "KHÔNG dùng tỷ trọng doanh thu `net_sales / SUM(net_sales) OVER ()`."
+                        ),
+                    )
+                )
+                break
+
+    # 14. Never compare TEXT `id` column against DATE/TIMESTAMP literals (event tables must JOIN simulation.events)
+    def _is_date_like_expr(node: exp.Expression | None) -> bool:
+        if node is None:
+            return False
+        if isinstance(node, exp.Cast):
+            to_str = str(node.to or "").upper()
+            if any(k in to_str for k in ("DATE", "TIME")):
+                return True
+        if isinstance(node, (exp.Date, exp.Timestamp, exp.Time)):
+            return True
+        if isinstance(node, exp.Literal) and node.is_string:
+            s = str(node.this or "").strip()
+            if len(s) >= 10 and s[4:5] == "-" and s[7:8] == "-" and s[:4].isdigit():
+                return True
+        return False
+
+    for cmp_node in tree.find_all((exp.GT, exp.GTE, exp.LT, exp.LTE, exp.EQ, exp.Between)):
+        if isinstance(cmp_node, exp.Between):
+            lhs = cmp_node.this
+            rhs_list = [cmp_node.args.get("low"), cmp_node.args.get("high")]
+        else:
+            lhs = cmp_node.this
+            rhs_list = [cmp_node.expression]
+        is_id_lhs = isinstance(lhs, exp.Column) and str(lhs.name or "").lower() == "id"
+        if is_id_lhs and any(_is_date_like_expr(r) for r in rhs_list):
+            issues.append(
+                ConsistencyIssue(
+                    code="text_id_date_comparison",
+                    severity="error",
+                    repair_type="join",
+                    message_vi=(
+                        "Cột `id` là mã định danh kiểu `TEXT`, KHÔNG phải cột ngày tháng nên không thể so sánh với `DATE`/`TIMESTAMP`. "
+                        "Hãy `JOIN simulation.events e ON e.id = <bảng_chứng_từ>.id` và lọc khoảng thời gian trên `e.occurred_at`."
+                    ),
+                )
+            )
+            break
+
+    # 15. Returns-by-product/category must join via `sales.invoice_items (invoice_id, line_no)` and sum `r.quantity`
+    if "sales.returns" in tables and ({"master.products", "master.categories"} & tables):
+        has_ii = "sales.invoice_items" in tables
+        has_inv_bridge = "sales.invoices" in tables
+        has_sum_qty = any(
+            any(str(c.name or "").lower() == "quantity" for c in s_node.find_all(exp.Column))
+            for s_node in tree.find_all(exp.Sum)
+        )
+        has_count_star = any(
+            isinstance(cnt.this, exp.Star) for cnt in tree.find_all(exp.Count)
+        )
+        if not has_ii or (has_inv_bridge and has_count_star and not has_sum_qty) or (has_count_star and not has_sum_qty):
+            issues.append(
+                ConsistencyIssue(
+                    code="returns_category_fanout_join",
+                    severity="error",
+                    repair_type="fanout",
+                    message_vi=(
+                        "Thống kê hoàn trả theo sản phẩm/ngành hàng PHẢI nối trực tiếp "
+                        "`sales.returns r JOIN sales.invoice_items ii ON ii.invoice_id = r.invoice_id AND ii.line_no = r.line_no "
+                        "JOIN master.products p ON p.id = ii.product_id JOIN master.categories c ON c.id = p.category_id` "
+                        "(KHÔNG nối vòng qua `sales.invoices` gây fan-out), và tính số lượng bằng `SUM(r.quantity)` thay vì `COUNT(*)`."
+                    ),
+                )
+            )
 
     has_error = any(iss.severity == "error" for iss in issues)
     return PlanConsistencyResult(consistent=not has_error, issues=issues)

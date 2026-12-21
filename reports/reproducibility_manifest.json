@@ -1,0 +1,270 @@
+{
+  "generated_at_utc": "2026-12-21T08:25:52.466469+00:00",
+  "git": {
+    "commit": "unknown",
+    "branch": "unknown",
+    "dirty": "unknown"
+  },
+  "prompt_version": "vn_text2sql_v2_chatml",
+  "ollama_models": [
+    {
+      "name": "vn-text2sql-7b-v2:latest",
+      "digest": "177e223a446adb2f6edc2bf78acefa1bb969e33e0fbb1abd96a587ebc517fa41",
+      "size_bytes": 4683080523,
+      "modified_at": "2026-12-21T13:56:22.9068045+07:00"
+    },
+    {
+      "name": "vn-text2sql-3b-v2:latest",
+      "digest": "74e6651e6a6d11c9c6c787046879122b2773ae22d1d063cebf8b75a39839e97c",
+      "size_bytes": 1929911374,
+      "modified_at": "2026-12-21T11:37:07.6255438+07:00"
+    },
+    {
+      "name": "qwen2.5-coder:7b",
+      "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "size_bytes": 4683087561,
+      "modified_at": "2026-12-21T08:37:31.6539133+07:00"
+    },
+    {
+      "name": "qwen2.5-coder:3b",
+      "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+      "size_bytes": 1929912626,
+      "modified_at": "2026-12-21T08:32:25.4883239+07:00"
+    },
+    {
+      "name": "qwen2.5:1.5b",
+      "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+      "size_bytes": 986061892,
+      "modified_at": "2026-12-21T08:31:12.1633895+07:00"
+    }
+  ],
+  "benchmarks_sha256": {
+    "benchmarks/vn_retailsql/dataset_manifest.json": "6596030343584D7398A12B144C2E8F6F3EB001C8C8AF60973BA7B59F32C6D487",
+    "benchmarks/vn_retailsql/holdout_unseen.json": "ECA70283D0494C163599CCC53F5CB631C8812FDC0DF32C11B9153F447569491A",
+    "benchmarks/vn_retailsql/test.json": "312688307BF0E8B37080651ACEF16D74B03C838B04E6D797E87D1D6265C8CA6B",
+    "benchmarks/vn_retailsql/train.json": "F4DA1F4B25E999EBF528DAC5390075BADAD0BF70CDA9270CD567B33867AF9444",
+    "benchmarks/vn_retailsql/val.json": "0FA259C31B1226AE6F0CCFAA5060BBDCE1C90E68BADF7B08708D7834EA441308",
+    "benchmarks/vn_retailsql/valid_empty_diagnostic.json": "3809CABD25016A73FC604225B35A471834FC80F6EFA694F33523252ED3D30BB9",
+    "benchmarks/vn_retailsql/vn_retailsql_full.json": "5FA5CED4245AF5283ABB00D2E0B344683C21597F4D62710C0317DC20A20CB787"
+  },
+  "qlora_v2_datasets_sha256": {
+    "benchmarks/vn_retailsql/qlora_v2/train_d1_clean.jsonl": "AC32AFFF66E654AF0AD956EC6DCCB11CFF88B1D3EA7420BCC09C9626B30D4391",
+    "benchmarks/vn_retailsql/qlora_v2/train_d2_error_focused.jsonl": "166E5F379316FB3ABEBF305F3B2A0DB14572D220CEE27E6AF9127329062CC77B",
+    "benchmarks/vn_retailsql/qlora_v2/train_d3_business_aware.jsonl": "E536ED0513D60FA4921E9AC6CA9561AC7B33F2C6F64934CFD18CDF7082D3E779",
+    "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl": "3FE92AB29845C7542B0C55928B0C0C91BDBEB67F22CDD525A21A6812988AAF3A"
+  },
+  "v2_configs_sha256": {
+    "configs/v2/pipeline_v2.json": "6FB00B14CC448C6C980C21F3EEA7B6FE97C9386342629F50FAC99C205FA8DC21",
+    "configs/v2/qlora_experiments.json": "A4A77D5EC264DE96CB52F41677F604062DA3D576DEEC5DF6DC469DA4399791FB",
+    "configs/v2/retrieval_v2.json": "D9235ADF5F4B4479AB71F324729EDAA14C29CB8BE3D88F98504D59BF2819A8C4"
+  },
+  "v2_source_sha256": {
+    "src/vn_text2sql/v2/__init__.py": "01AB9B78F539856D810F46804B431ED361184A60468B0200BE865CD5EEE0E5CD",
+    "src/vn_text2sql/v2/contracts.py": "CF7FB3CA549650494E14D48A7E648E508EDB6D6FB761E35F13FFA743E1C5F8F0",
+    "src/vn_text2sql/v2/error_classifier.py": "1101C1DE1C842E5F2F315BEFB16E8472AA66AF183E1AAB1E35604D0BB947BAE5",
+    "src/vn_text2sql/v2/fanout_guard.py": "5122D112991920904766B183CEB99D1DB65FFD9BA22024E75476A7676AC75375",
+    "src/vn_text2sql/v2/knowledge_v2.py": "F742BDAD942239B7B40B7F7A0805B529883BC5275364696969AFACEC74EFC6B6",
+    "src/vn_text2sql/v2/pipeline_v2.py": "2B715E4850C469446EEA3CFFBAE5DF48CB972FCB443CDDD1A4B03E1C8DD3F979",
+    "src/vn_text2sql/v2/plan_sql_consistency.py": "899EAA3D22EF8E76C32C52B0B454498025C4CF826EC910C426309E07E1E86B88",
+    "src/vn_text2sql/v2/query_planner.py": "19B661CB7A580577918ECC55508749A23419EBC28C94C0489A6B3E35D54AEB49",
+    "src/vn_text2sql/v2/repair_v2.py": "1EDF4FF98EDA5E11A7B9656796BE2E29ECC314618E7DBA790DEBAE1A1347D67B",
+    "src/vn_text2sql/v2/result_verifier.py": "0AC23FA9346135DE23298C9E8A1ACD560217390E9A5AB7761C48679551B6FF63",
+    "src/vn_text2sql/v2/retrieval_v2.py": "09CFBF718640E3FB0B58F6A634811F11A6CFA5A4FBBD814EE6684E434790F945"
+  },
+  "evaluated_runs": [
+    {
+      "split": "val",
+      "run_id": "3b_base_E0",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\val_3b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "344F32F93F6192D5F5CFDA2A2AAC1EC45957DD77A351A50B819098BDF319EE2B"
+    },
+    {
+      "split": "val",
+      "run_id": "3b_base_E6",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\val_3b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "63F9BC82D0CC4364517600D62C7B0F2C01422057CAD7F6C14F9B2E1675CDCE65"
+    },
+    {
+      "split": "val",
+      "run_id": "3b_q3_E6",
+      "model": "vn-text2sql-3b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\val_3b_q3_E6_E6_traces.jsonl",
+      "error_report_digest": "9ECFB477C64F61A05FE21F13440BD10E3944D4801BBC9CA73274CA60D41B9C85"
+    },
+    {
+      "split": "val",
+      "run_id": "7b_base_E0",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\val_7b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "60F93151EFD7079D8AF938705C96D2F22BA264C217B81D56D45E409FD9F0621F"
+    },
+    {
+      "split": "val",
+      "run_id": "7b_base_E6",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\val_7b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "94BAC1143EF24D44C9F3C50A803A40D1C980772E98016E812EC20767158D3846"
+    },
+    {
+      "split": "val",
+      "run_id": "7b_q7_E6",
+      "model": "vn-text2sql-7b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\val_7b_q7_E6_E6_traces.jsonl",
+      "error_report_digest": "BBADB1743005B04F3B0632A3EC888F2851BC6D9411488807CE1BC8162C5DDE74"
+    },
+    {
+      "split": "valid_empty_diagnostic",
+      "run_id": "3b_base_E0",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\valid_empty_diagnostic_3b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "1C48063CA1CF5D81AF987CD090829BAD97D270FF84BD273C16CA8ECBC58BD6ED"
+    },
+    {
+      "split": "valid_empty_diagnostic",
+      "run_id": "3b_base_E6",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\valid_empty_diagnostic_3b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "7F5AB5917BD22D960BF7C5B246C18F966FFED68E11503E5DAE28A35EC03AE14B"
+    },
+    {
+      "split": "valid_empty_diagnostic",
+      "run_id": "3b_q3_E6",
+      "model": "vn-text2sql-3b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\valid_empty_diagnostic_3b_q3_E6_E6_traces.jsonl",
+      "error_report_digest": "5F86C614BB145020ED5663935CE1782898956C968B181BF484F0A049D5FA243A"
+    },
+    {
+      "split": "valid_empty_diagnostic",
+      "run_id": "7b_base_E0",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\valid_empty_diagnostic_7b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "0AD5F6A9356B4CAA9D7F442EC54500577432F43FAC88E22205FDA30E98E38476"
+    },
+    {
+      "split": "valid_empty_diagnostic",
+      "run_id": "7b_base_E6",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\valid_empty_diagnostic_7b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "5C717A87849655214DEF49D8B9C89A733316E0E3C47DCD4188CC4080B897C7CC"
+    },
+    {
+      "split": "valid_empty_diagnostic",
+      "run_id": "7b_q7_E6",
+      "model": "vn-text2sql-7b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\valid_empty_diagnostic_7b_q7_E6_E6_traces.jsonl",
+      "error_report_digest": "18AE0973FBF58C9786576B8C8E02BB460D659C6A5FF2DF89C6F450A69E2D3312"
+    },
+    {
+      "split": "test",
+      "run_id": "3b_base_E0",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\test_3b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "A173165E8231C10522E5FB17B60286CBC347B2E267E772F0AC6527B40C10BB45"
+    },
+    {
+      "split": "test",
+      "run_id": "3b_base_E6",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\test_3b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "6F3FA278712283CF6CE34D91D4208109C44191E7B88F3B45ECBDD5CE3A2A5587"
+    },
+    {
+      "split": "test",
+      "run_id": "3b_q3_E6",
+      "model": "vn-text2sql-3b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\test_3b_q3_E6_E6_traces.jsonl",
+      "error_report_digest": "BFC9BBD6678739165D1630B79D190BC25B3436F26B57F311A50A39108BABD721"
+    },
+    {
+      "split": "test",
+      "run_id": "7b_base_E0",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\test_7b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "24B29C5EC2DB9DFED2AF0204CAE04B458FC530456095410400698417266E8DE7"
+    },
+    {
+      "split": "test",
+      "run_id": "7b_base_E6",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\test_7b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "313E953972090B311A6685C090C0DD186F50A9C2C00D6A43C5026C09DA1E2001"
+    },
+    {
+      "split": "test",
+      "run_id": "7b_q7_E6",
+      "model": "vn-text2sql-7b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\test_7b_q7_E6_E6_traces.jsonl",
+      "error_report_digest": "504445610695E42DAF44AB64735978345510E6236E7319973D6D057591B3BCF5"
+    },
+    {
+      "split": "holdout_unseen",
+      "run_id": "3b_base_E0",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\holdout_unseen_3b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "DB58455845F08B78FF0DFA60FECA58FD568401468EDFFDA6C6A9686051B5ACE7"
+    },
+    {
+      "split": "holdout_unseen",
+      "run_id": "3b_base_E6",
+      "model": "qwen2.5-coder:3b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\holdout_unseen_3b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "A25DA02D37A6EC6C78C47EF83A793295137CED285670A53E4BEFC04EFD48A75D"
+    },
+    {
+      "split": "holdout_unseen",
+      "run_id": "3b_q3_E6",
+      "model": "vn-text2sql-3b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\holdout_unseen_3b_q3_E6_E6_traces.jsonl",
+      "error_report_digest": "BD258B0D96789ABF2EE2F6E88EFA5BB248801DBA61088B2AB5D61277DC7B7CC6"
+    },
+    {
+      "split": "holdout_unseen",
+      "run_id": "7b_base_E0",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E0",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\holdout_unseen_7b_base_E0_E0_traces.jsonl",
+      "error_report_digest": "717099098EA8980B8D37C0AFA5D7E1EAB2AAD238F46201444FCD77422B53761B"
+    },
+    {
+      "split": "holdout_unseen",
+      "run_id": "7b_base_E6",
+      "model": "qwen2.5-coder:7b",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\holdout_unseen_7b_base_E6_E6_traces.jsonl",
+      "error_report_digest": "30550F3D76E9A1F4CF0613503F5EA32ABE3213A09B6F41018B1C53682122BA62"
+    },
+    {
+      "split": "holdout_unseen",
+      "run_id": "7b_q7_E6",
+      "model": "vn-text2sql-7b-v2:latest",
+      "preset": "E6",
+      "trace_path": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\experiments\\vn_retailsql_v2\\final_eval\\holdout_unseen_7b_q7_E6_E6_traces.jsonl",
+      "error_report_digest": "C18CF7D9AE692E352F6BE93A04082F3E1C18198C884CC226B1E91D45B247C66A"
+    }
+  ],
+  "security_audit_file": "experiments/vn_retailsql/ast_mutation_and_security_audit.json",
+  "security_audit_sha256": "C7BBEC872BAE7A15F079EE0CB83E942888CB327BBC7AB3AF62EBCDAFC3631305"
+}

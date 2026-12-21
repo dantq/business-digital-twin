@@ -133,6 +133,7 @@ def run_experiment(
 
     if not dry_run:
         t0 = time.monotonic()
+        import inspect
         import torch
         from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
         from transformers import (
@@ -155,13 +156,26 @@ def run_experiment(
             bnb_4bit_use_double_quant=hp["bnb_4bit_use_double_quant"],
             bnb_4bit_compute_dtype=torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16,
         )
+        import transformers as _tf
+        from_pretrained_kw: dict[str, Any] = {
+            "quantization_config": bnb_cfg,
+            "device_map": "auto",
+            "trust_remote_code": False,
+        }
+        if int(_tf.__version__.split(".")[0]) >= 5:
+            from_pretrained_kw["use_kernels"] = False
         model = AutoModelForCausalLM.from_pretrained(
             exp["base_model"],
-            quantization_config=bnb_cfg,
-            device_map="auto",
-            trust_remote_code=False,
+            **from_pretrained_kw,
         )
-        model = prepare_model_for_kbit_training(model)
+        model.config.use_cache = False
+        model = prepare_model_for_kbit_training(
+            model,
+            use_gradient_checkpointing=True,
+            gradient_checkpointing_kwargs={"use_reentrant": False},
+        )
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
         lora_cfg = LoraConfig(
             r=hp["lora_r"],
             lora_alpha=hp["lora_alpha"],
@@ -171,6 +185,7 @@ def run_experiment(
             task_type="CAUSAL_LM",
         )
         model = get_peft_model(model, lora_cfg)
+        model.print_trainable_parameters()
 
         train_enc = [encode_completion_only_example(r["messages"], tokenizer, max_seq_len=hp["max_seq_len"]) for r in train_rows]
         val_enc = [encode_completion_only_example(r["messages"], tokenizer, max_seq_len=hp["max_seq_len"]) for r in val_rows]
@@ -198,15 +213,34 @@ def run_experiment(
                 "labels": torch.tensor([x["labels"] + [-100] * (max_len - len(x["labels"])) for x in batch], dtype=torch.long),
             }
 
+        ta_params = inspect.signature(TrainingArguments.__init__).parameters
+        warmup_kw = (
+            {"warmup_ratio": hp["warmup_ratio"]}
+            if "warmup_ratio" in ta_params
+            else {"warmup_steps": hp["warmup_ratio"]}
+        )
+        # Keep effective batch size identical (=16) while fitting 8 GB VRAM GPUs cleanly
+        eff_bs = hp["per_device_train_batch_size"] * hp["gradient_accumulation_steps"]
+        vram_gb = (torch.cuda.get_device_properties(0).total_memory / (1024**3)) if torch.cuda.is_available() else 16.0
+        micro_bs = 1 if vram_gb < 11.0 else hp["per_device_train_batch_size"]
+        grad_accum = max(1, eff_bs // micro_bs)
+
         args = TrainingArguments(
             output_dir=str(run_dir / "trainer_out"),
             seed=seed,
             num_train_epochs=hp["num_train_epochs"],
-            per_device_train_batch_size=hp["per_device_train_batch_size"],
-            gradient_accumulation_steps=hp["gradient_accumulation_steps"],
+            per_device_train_batch_size=micro_bs,
+            per_device_eval_batch_size=1,
+            eval_accumulation_steps=1,
+            prediction_loss_only=True,
+            group_by_length=True,
+            gradient_accumulation_steps=grad_accum,
+            gradient_checkpointing=True,
+            gradient_checkpointing_kwargs={"use_reentrant": False},
+            optim="paged_adamw_8bit",
             learning_rate=hp["learning_rate"],
             lr_scheduler_type=hp["lr_scheduler_type"],
-            warmup_ratio=hp["warmup_ratio"],
+            **warmup_kw,
             eval_strategy="epoch",
             save_strategy="epoch",
             load_best_model_at_end=True,

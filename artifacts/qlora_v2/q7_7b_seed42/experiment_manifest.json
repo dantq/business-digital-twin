@@ -39,8 +39,8 @@
   "purpose": "Measure full business-aware + cross-domain learning on 7B with 3-seed statistical verification",
   "checkpoint_dir": "C:\\Users\\Administrator\\Desktop\\khoaluan\\business-digital-twin\\artifacts\\qlora_v2\\q7_7b_seed42\\adapter_checkpoint",
   "created_at_utc": "2026-12-20T12:39:28.126399+00:00",
-  "status": "dry_run_validated",
-  "train_runtime_sec": 0.0,
-  "best_eval_loss": null,
+  "status": "completed",
+  "train_runtime_sec": 5796.5,
+  "best_eval_loss": 0.12567,
   "export_errors": []
 }
