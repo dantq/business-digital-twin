@@ -56,9 +56,9 @@
   footskip=1.2cm
 ]{geometry}
 
-% Đoạn văn chuẩn 1967/HD-ĐHH: thụt đầu dòng 1cm, cách đoạn 6pt (before/after 6pt)
+% Đoạn văn chuẩn 1967/HD-ĐHH: thụt đầu dòng 1.25cm, cách đoạn 6pt (before/after 6pt)
 \usepackage{indentfirst}
-\setlength{\parindent}{1.0cm}
+\setlength{\parindent}{1.25cm}
 \setlength{\parskip}{6pt}
 \setlength{\emergencystretch}{1.8em}
 
@@ -82,10 +82,17 @@
 % Toán học & bảng biểu
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{booktabs}
+\let\oldtoprule\toprule
+\let\oldmidrule\midrule
+\let\oldbottomrule\bottomrule
+\let\toprule\hline
+\renewcommand{\midrule}{}
+\renewcommand{\bottomrule}{}
 \usepackage{array}
 \usepackage{multirow}
 \usepackage{longtable}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage[font=normalsize,labelfont=bf,labelsep=period,skip=6pt]{caption}
 
 % Đồ họa, màu sắc & sơ đồ TikZ
@@ -107,29 +114,29 @@
 
 % Tiêu đề chương/mục chuẩn học thuật + chống tiêu đề mồ côi cuối trang
 \usepackage[nobottomtitles*]{titlesec}
-\titleformat{\chapter}[display]
-  {\normalfont\Large\bfseries\centering}
-  {\MakeUppercase{\chaptertitlename}\ \thechapter}{4pt}{\Large\MakeUppercase}
-\titlespacing*{\chapter}{0pt}{-14pt}{16pt}
+\titleformat{\chapter}[block]
+  {\normalfont\large\bfseries\centering}
+  {\MakeUppercase{\chaptertitlename}\ \thechapter.}{0.4em}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-14pt}{14pt}
 
 \titleformat{\section}
-  {\normalfont\large\bfseries}{\thesection.}{0.6em}{}
+  {\normalfont\normalsize\bfseries\itshape}{\thesection.}{0.6em}{}
 \titlespacing*{\section}{0pt}{12pt}{4pt}
 
 \titleformat{\subsection}
-  {\normalfont\normalsize\bfseries}{\thesubsection.}{0.6em}{}
+  {\normalfont\normalsize\itshape}{\thesubsection.}{0.6em}{}
 \titlespacing*{\subsection}{0pt}{8pt}{2pt}
 
 \titleformat{\subsubsection}
-  {\normalfont\normalsize\bfseries}{\thesubsubsection.}{0.6em}{}
+  {\normalfont\normalsize\itshape}{\thesubsubsection.}{0.6em}{}
 \titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
 \setcounter{secnumdepth}{3}
 \setcounter{tocdepth}{2}
 
-% Tiêu đề mục nội bộ cho các PHẦN I, II, III, V (không đẩy số La Mã vào Mục lục chuẩn Mẫu 6)
+% Tiêu đề mục nội bộ cho các PHẦN I, II, III, V (hiển thị đồng nhất trong Mục lục Mẫu 6)
 \makeatletter
 \newcommand{\partheading}[1]{%
-  \par\vspace{6pt}%
+  \par\vspace{8pt}%
   \phantomsection
   \noindent{\normalfont\normalsize\bfseries #1}\par\nobreak\vspace{2pt}%
   \@afterindenttrue\@afterheading
@@ -238,7 +245,7 @@
   \renewcommand{\theHfigure}{#1.\arabic{figure}}%
   \renewcommand{\theHequation}{#1.\arabic{equation}}%
   \vspace*{-10pt}%
-  {\centering\normalfont\Large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
+  {\centering\normalfont\large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
   \vspace{12pt}%
   \@afterindenttrue\@afterheading
 }
@@ -259,7 +266,7 @@
   \renewcommand{\theHfigure}{\thechapter.\arabic{figure}}%
   \renewcommand{\theHequation}{\thechapter.\arabic{equation}}%
   \vspace*{-10pt}%
-  {\centering\normalfont\Large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
+  {\centering\normalfont\large\bfseries\MakeUppercase{PHẦN #1.\ #2}\par}%
   \vspace{10pt}%
   \@skipnextchapcleartrue
 }
@@ -279,11 +286,11 @@
 
 % Định dạng chuẩn tiền tố Chương/Phụ lục và kẻ chấm dẫn dày mịn trong Mục lục (Mẫu 6)
 \renewcommand{\@dotsep}{1.2}
-\renewcommand{\@pnumwidth}{2.0em}
-\renewcommand{\@tocrmarg}{3.8em}
+\renewcommand{\@pnumwidth}{2.2em}
+\renewcommand{\@tocrmarg}{4.2em}
+\newif\ifhuetapp
 \newcommand{\huetchapnum}[1]{%
-  \hspace*{1.2em}\ifboolexpr{test {\ifstrequal{#1}{A}} or test {\ifstrequal{#1}{B}} or test {\ifstrequal{#1}{C}} or test {\ifstrequal{#1}{D}}}{Phụ lục\ #1.\ }{Chương\ #1.\ }%
-}
+  \ifhuetapp Phụ lục\ #1.\ \else\hspace*{1.2em}CHƯƠNG\ #1.\ \fi}
 \def\l@chapter#1#2{%
   \ifnum \c@tocdepth >\m@ne
     \addpenalty{-\@highpenalty}%
@@ -293,17 +300,17 @@
       \parfillskip -\@pnumwidth
       \leavevmode \bfseries
       \let\numberline\huetchapnum
-      #1\nobreak\leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+      \ifhuetapp #1\else\MakeUppercase{#1}\fi\nobreak\leaders\hbox{$\m@th\mkern \@dotsep mu\hbox{.}\mkern \@dotsep mu$}\hfill \nobreak\hb@xt@\@pnumwidth{\hss #2}\par
       \penalty\@highpenalty
     \endgroup
   \fi}
 \newcommand{\huetsecnum}[1]{\hb@xt@\@tempdima{#1.\hfil}}
-\renewcommand*\l@section[2]{{\let\numberline\huetsecnum\@dottedtocline{1}{1.9em}{2.2em}{{\bfseries #1}}{{\bfseries #2}}}}
-\renewcommand*\l@subsection[2]{{\let\numberline\huetsecnum\@dottedtocline{2}{3.4em}{3.1em}{{\normalfont #1}}{{\normalfont #2}}}}
+\renewcommand*\l@section[2]{{\let\numberline\huetsecnum\@dottedtocline{1}{1.9em}{2.2em}{{\bfseries\itshape #1}}{{\bfseries\itshape #2}}}}
+\renewcommand*\l@subsection[2]{{\let\numberline\huetsecnum\@dottedtocline{2}{3.4em}{3.1em}{{\normalfont\itshape #1}}{{\normalfont\itshape #2}}}}
 
 % Mẫu 8 (Danh mục các bảng, biểu) và Mẫu 9 (Danh mục các sơ đồ, đồ thị, hình vẽ)
-\def\l@table#1#2{\@dottedtocline{1}{0em}{6.8em}{#1}{#2}}
-\def\l@figure#1#2{\@dottedtocline{1}{0em}{6.8em}{#1}{#2}}
+\def\l@table#1#2{\@dottedtocline{1}{0em}{0em}{#1}{#2}}
+\def\l@figure#1#2{\@dottedtocline{1}{0em}{0em}{#1}{#2}}
 \makeatother
 
 % Lệnh hỗ trợ bảng biểu và ô căn trái/phải/giữa

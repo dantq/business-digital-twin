@@ -33,6 +33,8 @@ _API_DATA_WIRE_CACHE={'key':None,'raw':None,'gzip':None}
 _API_DATA_WIRE_LOCK=threading.Lock()
 BREAKDOWN_CACHE=ShardedLRUCache(capacity=256,ttl_seconds=300.0,num_shards=8)
 BREAKDOWN_FLIGHT=Singleflight()
+_PRIMARY_STORE_CACHE={'as_of':None,'by_customer':None}
+_PRIMARY_STORE_LOCK=threading.Lock()
 SNAPSHOT_FILE=ROOT/'.venv/dashboard-snapshot.json'
 SNAPSHOT_WORKERS=3
 CORE_SNAPSHOT_KEYS=(
@@ -220,6 +222,8 @@ def _read_snapshot_query(key,query,snapshot_id,role_name='retail_dashboard_reade
                 conn.execute("SET LOCAL statement_timeout='90s'")
                 conn.execute("SET LOCAL work_mem='64MB'")
                 conn.execute("SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh'")
+                if key=='obligations':
+                    conn.execute("SET LOCAL enable_mergejoin=off")
                 cur=conn.execute(query)
                 rows=[dict(zip([c.name for c in cur.description],row)) for row in cur.fetchall()]
         logging.info('Snapshot query complete: %s (%.1fs)',key,time.monotonic()-started)
@@ -672,8 +676,8 @@ def auto_refresh():
             with LOCK:CACHE['error']=str(exc)
         time.sleep(60)
 
-def sales_breakdown(date_from, date_to):
-    """Return store, channel, product, and store net P&L metrics bounded to an inclusive date range."""
+def sales_breakdown(date_from, date_to, store_name=None):
+    """Return store, channel, product, store P&L, and optional per-store daily series bounded to a date range."""
     try:
         start=date.fromisoformat(date_from)
         end=date.fromisoformat(date_to)
@@ -681,12 +685,13 @@ def sales_breakdown(date_from, date_to):
         raise ValueError('Ngày không hợp lệ; vui lòng dùng định dạng YYYY-MM-DD hợp lệ.') from exc
     if start>end:
         raise ValueError('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
+    scoped_store=(store_name or '').strip() or None
     with LOCK:
         snap=CACHE.get('data') or {}
         snapshot_as_of=snap.get('as_of') or ''
         full_start=str(snap.get('start_date') or '')[:10]
         full_end=str(snap.get('as_of') or '')[:10]
-    if snap and full_start and full_end and str(start)==full_start and str(end)==full_end:
+    if not scoped_store and snap and full_start and full_end and str(start)==full_start and str(end)==full_end:
         return dict(
             date_from=str(start),date_to=str(end),as_of=snap.get('as_of'),
             read_model=snap.get('read_model','incremental_rollups'),
@@ -697,13 +702,14 @@ def sales_breakdown(date_from, date_to):
             store_pnl_error=False,
             cache_hit=True,
         )
-    cache_key=f'{snapshot_as_of}|{start}|{end}'
+    cache_key=f'{snapshot_as_of}|{start}|{end}|{scoped_store or ""}'
     cached=BREAKDOWN_CACHE.get(cache_key)
     if cached is not None:
         return dict(cached,cache_hit=True)
 
     def _compute():
         store_pnl = []
+        store_daily = []
         with pooled_connection('',dbname='twin',connect_timeout=5) as conn:
             conn.execute('SET TRANSACTION READ ONLY')
             conn.execute('SET LOCAL ROLE retail_dashboard_reader')
@@ -718,41 +724,73 @@ def sales_breakdown(date_from, date_to):
                 cols=[c.name for c in cur.description]
                 return [dict(zip(cols,row)) for row in cur.fetchall()]
             if use_rollups:
-                stores=_fetch('''SELECT s.name,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
-                    COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
-                    FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id=d.store_id
-                    WHERE d.day >= %s AND d.day <= %s GROUP BY s.id,s.name ORDER BY net_sales DESC''',(start,end))
-                channels=_fetch('''SELECT d.channel,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
-                    COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
-                    FROM dashboard_cache.daily_retail d
-                    WHERE d.day >= %s AND d.day <= %s GROUP BY d.channel ORDER BY net_sales DESC''',(start,end))
-                products=_fetch('''SELECT p.id,p.name,COALESCE(SUM(d.units),0) AS units,COALESCE(SUM(d.net_sales),0) AS net_sales,
-                    COALESCE(SUM(d.cogs),0) AS cogs,COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
-                    FROM dashboard_cache.daily_products d JOIN master.products p ON p.id=d.product_id
-                    WHERE d.day >= %s AND d.day <= %s GROUP BY p.id,p.name ORDER BY net_sales DESC''',(start,end))
+                if scoped_store:
+                    stores=_fetch('''SELECT s.name,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id=d.store_id
+                        WHERE s.name = %s AND d.day >= %s AND d.day <= %s GROUP BY s.id,s.name ORDER BY net_sales DESC''',(scoped_store,start,end))
+                    channels=_fetch('''SELECT d.channel,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id=d.store_id
+                        WHERE s.name = %s AND d.day >= %s AND d.day <= %s GROUP BY d.channel ORDER BY net_sales DESC''',(scoped_store,start,end))
+                    store_daily=_fetch('''SELECT d.day,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id=d.store_id
+                        WHERE s.name = %s AND d.day >= %s AND d.day <= %s GROUP BY d.day ORDER BY d.day''',(scoped_store,start,end))
+                    products=[]
+                else:
+                    stores=_fetch('''SELECT s.name,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM dashboard_cache.daily_retail d JOIN master.stores s ON s.id=d.store_id
+                        WHERE d.day >= %s AND d.day <= %s GROUP BY s.id,s.name ORDER BY net_sales DESC''',(start,end))
+                    channels=_fetch('''SELECT d.channel,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM dashboard_cache.daily_retail d
+                        WHERE d.day >= %s AND d.day <= %s GROUP BY d.channel ORDER BY net_sales DESC''',(start,end))
+                    products=_fetch('''SELECT p.id,p.name,COALESCE(SUM(d.units),0) AS units,COALESCE(SUM(d.net_sales),0) AS net_sales,
+                        COALESCE(SUM(d.cogs),0) AS cogs,COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM dashboard_cache.daily_products d JOIN master.products p ON p.id=d.product_id
+                        WHERE d.day >= %s AND d.day <= %s GROUP BY p.id,p.name ORDER BY net_sales DESC''',(start,end))
             else:
-                stores=_fetch('''SELECT s.name,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
-                    COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
-                    FROM analytics.retail_daily d JOIN master.stores s ON s.id=d.store_id
-                    WHERE d.day >= %s AND d.day <= %s GROUP BY s.id,s.name ORDER BY net_sales DESC''',(start,end))
-                channels=_fetch('''SELECT d.channel,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
-                    COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
-                    FROM analytics.retail_daily d
-                    WHERE d.day >= %s AND d.day <= %s GROUP BY d.channel ORDER BY net_sales DESC''',(start,end))
-                products=_fetch('''WITH x AS (
-                    SELECT l.product_id,l.quantity,l.net,l.cost
-                    FROM sales.invoice_items l JOIN simulation.events e ON e.id=l.invoice_id
-                    WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day')
-                    UNION ALL
-                    SELECT l.product_id,-r.quantity,-r.net,-r.cost
-                    FROM sales.returns r JOIN sales.invoice_items l ON l.invoice_id=r.invoice_id AND l.line_no=r.line_no
-                    JOIN simulation.events e ON e.id=r.id
-                    WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day'))
-                    SELECT p.id,p.name,COALESCE(SUM(x.quantity),0) AS units,COALESCE(SUM(x.net),0) AS net_sales,
-                    COALESCE(SUM(x.cost),0) AS cogs,COALESCE(SUM(x.net-x.cost),0) AS gross_profit
-                    FROM x JOIN master.products p ON p.id=x.product_id GROUP BY p.id,p.name ORDER BY net_sales DESC''',(start,end,start,end))
+                if scoped_store:
+                    stores=_fetch('''SELECT s.name,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM analytics.retail_daily d JOIN master.stores s ON s.id=d.store_id
+                        WHERE s.name = %s AND d.day >= %s AND d.day <= %s GROUP BY s.id,s.name ORDER BY net_sales DESC''',(scoped_store,start,end))
+                    channels=_fetch('''SELECT d.channel,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM analytics.retail_daily d JOIN master.stores s ON s.id=d.store_id
+                        WHERE s.name = %s AND d.day >= %s AND d.day <= %s GROUP BY d.channel ORDER BY net_sales DESC''',(scoped_store,start,end))
+                    store_daily=_fetch('''SELECT d.day,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM analytics.retail_daily d JOIN master.stores s ON s.id=d.store_id
+                        WHERE s.name = %s AND d.day >= %s AND d.day <= %s GROUP BY d.day ORDER BY d.day''',(scoped_store,start,end))
+                    products=[]
+                else:
+                    stores=_fetch('''SELECT s.name,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM analytics.retail_daily d JOIN master.stores s ON s.id=d.store_id
+                        WHERE d.day >= %s AND d.day <= %s GROUP BY s.id,s.name ORDER BY net_sales DESC''',(start,end))
+                    channels=_fetch('''SELECT d.channel,COALESCE(SUM(d.net_sales),0) AS net_sales,COALESCE(SUM(d.cogs),0) AS cogs,
+                        COALESCE(SUM(d.net_sales-d.cogs),0) AS gross_profit
+                        FROM analytics.retail_daily d
+                        WHERE d.day >= %s AND d.day <= %s GROUP BY d.channel ORDER BY net_sales DESC''',(start,end))
+                    products=_fetch('''WITH x AS (
+                        SELECT l.product_id,l.quantity,l.net,l.cost
+                        FROM sales.invoice_items l JOIN simulation.events e ON e.id=l.invoice_id
+                        WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day')
+                        UNION ALL
+                        SELECT l.product_id,-r.quantity,-r.net,-r.cost
+                        FROM sales.returns r JOIN sales.invoice_items l ON l.invoice_id=r.invoice_id AND l.line_no=r.line_no
+                        JOIN simulation.events e ON e.id=r.id
+                        WHERE e.occurred_at >= %s::date AND e.occurred_at < (%s::date + INTERVAL '1 day'))
+                        SELECT p.id,p.name,COALESCE(SUM(x.quantity),0) AS units,COALESCE(SUM(x.net),0) AS net_sales,
+                        COALESCE(SUM(x.cost),0) AS cogs,COALESCE(SUM(x.net-x.cost),0) AS gross_profit
+                        FROM x JOIN master.products p ON p.id=x.product_id GROUP BY p.id,p.name ORDER BY net_sales DESC''',(start,end,start,end))
         store_pnl_failed = False
-        if use_rollups:
+        if scoped_store and snap and full_start and full_end and str(start)==full_start and str(end)==full_end:
+            store_pnl = [r for r in (snap.get('store_pnl') or []) if r.get('store') == scoped_store]
+        elif use_rollups:
             try:
                 with pooled_connection('',dbname='twin',connect_timeout=5) as c2:
                     c2.execute('SET TRANSACTION READ ONLY')
@@ -782,7 +820,8 @@ def sales_breakdown(date_from, date_to):
                         LEFT JOIN fees f ON f.store_id=s.id LEFT JOIN bd b ON b.store_id=s.id LEFT JOIN adj j ON j.store_id=s.id
                         ORDER BY profit_before_income_tax DESC''',(start,end,start,end,start,end))
                     cols=[c.name for c in cur.description]
-                    store_pnl=enrich_store_pnl_ebitda([dict(zip(cols,row)) for row in cur.fetchall()])
+                    all_pnl=enrich_store_pnl_ebitda([dict(zip(cols,row)) for row in cur.fetchall()])
+                    store_pnl=[r for r in all_pnl if r.get('store') == scoped_store] if scoped_store else all_pnl
             except psycopg.Error:
                 logging.warning('sales_breakdown store_pnl query failed for %s..%s', start, end)
                 store_pnl=[]
@@ -790,6 +829,8 @@ def sales_breakdown(date_from, date_to):
         res=json.loads(json.dumps(dict(
             date_from=str(start),date_to=str(end),as_of=stamp.isoformat() if stamp else None,
             read_model='incremental_rollups' if use_rollups else 'source_tables',
+            store=scoped_store,
+            daily=store_daily,
             stores=stores,channels=channels,products=products,store_pnl=store_pnl,
             store_pnl_error=store_pnl_failed,
         ),default=encode))
@@ -798,6 +839,135 @@ def sales_breakdown(date_from, date_to):
         return dict(res,cache_hit=False)
 
     return BREAKDOWN_FLIGHT.do(cache_key,_compute)
+
+
+def _get_primary_store_map(snapshot_as_of):
+    with _PRIMARY_STORE_LOCK:
+        if _PRIMARY_STORE_CACHE['as_of'] == snapshot_as_of and _PRIMARY_STORE_CACHE['by_customer'] is not None:
+            return _PRIMARY_STORE_CACHE['by_customer']
+    with pooled_connection('', dbname='twin', connect_timeout=5) as conn:
+        conn.execute('SET TRANSACTION READ ONLY')
+        conn.execute('SET LOCAL ROLE retail_dashboard_reader')
+        conn.execute("SET LOCAL work_mem='64MB'")
+        conn.execute("SET LOCAL statement_timeout='30s'")
+        store_names = {
+            int(sid): str(sname)
+            for sid, sname in conn.execute('SELECT id, name FROM master.stores').fetchall()
+        }
+        rows = conn.execute(
+            '''WITH cnt AS (
+                SELECT customer_id, store_id, COUNT(*) AS orders_cnt,
+                       ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY COUNT(*) DESC, store_id ASC) AS rn
+                FROM sales.orders
+                WHERE customer_id IS NOT NULL
+                GROUP BY customer_id, store_id
+            )
+            SELECT customer_id, store_id FROM cnt WHERE rn = 1'''
+        ).fetchall()
+    mapping = {int(cid): store_names.get(int(sid), '') for cid, sid in rows}
+    with _PRIMARY_STORE_LOCK:
+        _PRIMARY_STORE_CACHE['as_of'] = snapshot_as_of
+        _PRIMARY_STORE_CACHE['by_customer'] = mapping
+    return mapping
+
+
+def store_customers(store_name):
+    """Return customers primarily affiliated with a specific store plus their spend/orders at that store."""
+    scoped_store = (store_name or '').strip()
+    if not scoped_store:
+        raise ValueError('Thiếu tham số store.')
+    with LOCK:
+        snap = CACHE.get('data') or {}
+    if not snap:
+        raise RuntimeError('Snapshot chưa sẵn sàng.')
+    snapshot_as_of = snap.get('as_of') or ''
+    cache_key = f'store_customers|{snapshot_as_of}|{scoped_store}'
+    cached = BREAKDOWN_CACHE.get(cache_key)
+    if cached is not None:
+        return dict(cached, cache_hit=True)
+
+    def _compute():
+        primary_map = _get_primary_store_map(snapshot_as_of)
+        with pooled_connection('', dbname='twin', connect_timeout=5) as conn:
+            conn.execute('SET TRANSACTION READ ONLY')
+            conn.execute('SET LOCAL ROLE retail_dashboard_reader')
+            conn.execute("SET LOCAL work_mem='64MB'")
+            conn.execute("SET LOCAL statement_timeout='30s'")
+            sid_row = conn.execute('SELECT id FROM master.stores WHERE name = %s', (scoped_store,)).fetchone()
+            if not sid_row:
+                raise ValueError(f'Không tìm thấy cửa hàng: {scoped_store}')
+            sid = int(sid_row[0])
+            inv_rows = conn.execute(
+                '''SELECT o.customer_id,
+                          COUNT(*) AS store_purchases,
+                          COALESCE(SUM(i.net), 0) AS store_net_spend
+                   FROM sales.orders o
+                   JOIN sales.invoices i ON i.order_id = o.id
+                   WHERE o.store_id = %s AND o.customer_id IS NOT NULL
+                   GROUP BY o.customer_id''',
+                (sid,),
+            ).fetchall()
+        store_stats = {int(cid): (int(cnt), float(spend or 0)) for cid, cnt, spend in inv_rows}
+        visiting_count = len(store_stats)
+
+        scoped_customers = []
+        groups = {}
+        for row in snap.get('customers') or []:
+            cid = int(row.get('id') or 0)
+            if primary_map.get(cid) != scoped_store:
+                continue
+            st_cnt, st_spend = store_stats.get(cid, (0, 0.0))
+            enriched = dict(row)
+            enriched['store_purchases'] = st_cnt
+            enriched['store_net_spend'] = round(st_spend)
+            scoped_customers.append(enriched)
+            bg = enriched.get('behavior_group') or 'Khác'
+            g = groups.setdefault(bg, dict(group=bg, customers=0, net_spend=0.0, purchases=0))
+            g['customers'] += 1
+            g['net_spend'] += st_spend
+            g['purchases'] += st_cnt
+        scoped_customers.sort(key=lambda r: float(r.get('store_net_spend') or 0), reverse=True)
+
+        scoped_vip = []
+        for row in snap.get('vip_at_risk') or []:
+            cid = int(row.get('id') or 0)
+            if primary_map.get(cid) != scoped_store:
+                continue
+            st_cnt, st_spend = store_stats.get(cid, (0, 0.0))
+            ev = dict(row)
+            ev['store_purchases'] = st_cnt
+            ev['store_net_spend'] = round(st_spend)
+            scoped_vip.append(ev)
+
+        hot_vip = [r for r in scoped_vip if 25 <= int(r.get('recency_days') or 0) <= 90]
+        base_clv = snap.get('clv_summary') or {}
+        n_cust = len(scoped_customers)
+        clv_summary = {
+            'model_family': base_clv.get('model_family') or 'LightGBM-CLV',
+            'n_train_subsample': base_clv.get('n_train_subsample') or 0,
+            'mean_p_alive_pct': round(sum(float(r.get('p_alive') or 0) for r in scoped_customers) * 100.0 / n_cust, 1) if n_cust else 0.0,
+            'predicted_90d_clv_total': round(sum(float(r.get('clv_90d') or 0) for r in scoped_customers)),
+            'predicted_90d_orders_total': round(sum(float(r.get('pred_orders_90d') or 0) for r in scoped_customers), 1),
+            'vip_at_risk_count': len(scoped_vip),
+            'vip_revenue_at_risk': round(sum(float(r.get('revenue_at_risk') or 0) for r in scoped_vip)),
+            'hot_vip_at_risk_count': len(hot_vip),
+            'hot_vip_revenue_at_risk': round(sum(float(r.get('revenue_at_risk') or 0) for r in hot_vip)),
+        }
+        res = json.loads(json.dumps({
+            'store': scoped_store,
+            'as_of': snapshot_as_of,
+            'primary_customer_count': n_cust,
+            'visiting_customer_count': visiting_count,
+            'store_customer_net_spend': round(sum(float(r.get('store_net_spend') or 0) for r in scoped_customers)),
+            'customers': scoped_customers,
+            'customer_groups': list(groups.values()),
+            'vip_at_risk': scoped_vip,
+            'clv_summary': clv_summary,
+        }, default=encode))
+        BREAKDOWN_CACHE.set(cache_key, res)
+        return dict(res, cache_hit=False)
+
+    return BREAKDOWN_FLIGHT.do(cache_key, _compute)
 
 class Handler(BaseHTTPRequestHandler):
     def _send_security_headers(self,is_html=False):
@@ -912,15 +1082,31 @@ class Handler(BaseHTTPRequestHandler):
             qs=parse_qs(parsed.query)
             date_from=(qs.get('from') or [''])[0].strip()
             date_to=(qs.get('to') or [''])[0].strip()
+            store_param=(qs.get('store') or [''])[0].strip() or None
             if not date_from or not date_to:
                 self.send_json({'error':'Thiếu tham số from hoặc to (YYYY-MM-DD).'},400);return
             try:
-                self.send_json(sales_breakdown(date_from,date_to))
+                self.send_json(sales_breakdown(date_from,date_to,store_name=store_param))
             except ValueError as exc:
                 self.send_json({'error':str(exc)},400)
             except psycopg.Error:
                 logging.exception('Unable to compute sales breakdown')
                 self.send_json({'error':'Không truy vấn được chi tiết bán hàng theo khoảng ngày.'},503)
+            return
+        if path=='/api/store-customers':
+            qs=parse_qs(parsed.query)
+            store_param=(qs.get('store') or [''])[0].strip()
+            if not store_param:
+                self.send_json({'error':'Thiếu tham số store.'},400);return
+            try:
+                self.send_json(store_customers(store_param))
+            except ValueError as exc:
+                self.send_json({'error':str(exc)},400)
+            except RuntimeError as exc:
+                self.send_json({'error':str(exc)},503)
+            except psycopg.Error:
+                logging.exception('Unable to compute store customers')
+                self.send_json({'error':'Không truy vấn được khách hàng theo cửa hàng.'},503)
             return
         if path=='/api/briefing':
             with LOCK:data=CACHE['data']
@@ -928,7 +1114,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({'error':'Bản tin chưa sẵn sàng; chưa có snapshot dữ liệu hoàn chỉnh.'},503)
                 return
             try:
-                self.send_json(build_daily_briefing(data))
+                qs=parse_qs(parsed.query)
+                store_param=(qs.get('store') or [''])[0].strip() or None
+                role_param=(qs.get('role') or [''])[0].strip() or None
+                self.send_json(build_daily_briefing(data,store_name=store_param,role=role_param))
             except (KeyError,TypeError,ValueError):
                 logging.exception('Unable to build daily decision-support briefing')
                 self.send_json({'error':'Không tạo được bản tin từ snapshot hiện tại.'},503)
@@ -966,6 +1155,22 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(result);return
         if path=='/favicon.ico':
             self.send_response(204);self._send_security_headers(is_html=False);self.send_header('Content-Length','0');self.end_headers();return
+        if path=='/api/feedback/examples/export':
+            from .feedback import export_verified_examples_jsonl
+            try:
+                content=export_verified_examples_jsonl()
+                self.send_response(200)
+                self.send_header('Content-Type','application/x-ndjson; charset=utf-8')
+                self.send_header('Content-Disposition','attachment; filename="verified_examples_d2.jsonl"')
+                self.send_header('Cache-Control','no-store')
+                self._send_security_headers(is_html=False)
+                self.send_header('Content-Length',str(len(content)))
+                self.end_headers()
+                self.wfile.write(content)
+            except sqlite3.Error:
+                logging.exception('Unable to export verified examples')
+                self.send_json({'error':'Không xuất được danh sách ví dụ mẫu.'},500)
+            return
         if path=='/api/vn-text2sql/health':
             from .vn_text2sql_bridge import get_service
             try:
@@ -1220,6 +1425,57 @@ class Handler(BaseHTTPRequestHandler):
             except sqlite3.Error:
                 logging.exception('Unable to manage learned synonym rules')
                 self.send_json({'error':'Không cập nhật được quy tắc học từ phản hồi.'},500)
+            return
+        if self.path=='/api/feedback/review':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                if not isinstance(payload,dict):raise ValueError('Payload không hợp lệ.')
+                from .feedback import mark_feedback_reviewed
+                mark_feedback_reviewed(payload.get('feedback_id',''))
+                self.send_json({'ok':True})
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except sqlite3.Error:
+                logging.exception('Unable to mark feedback reviewed')
+                self.send_json({'error':'Không cập nhật được trạng thái phản hồi.'},500)
+            return
+        if self.path=='/api/feedback/examples':
+            content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()
+            if content_type!='application/json':
+                self.send_json({'error':'Content-Type phải là application/json.'},415);return
+            try:
+                if size<1:raise ValueError('Kích thước request không hợp lệ.')
+                payload=json.loads(self.rfile.read(size).decode('utf-8'))
+                if not isinstance(payload,dict):raise ValueError('Payload không hợp lệ.')
+                from .feedback import add_verified_example,delete_verified_example,toggle_verified_example
+                from .vn_text2sql_bridge import get_service
+                action=payload.get('action','add')
+                if action=='add':
+                    ex=add_verified_example(
+                        payload.get('question_vi',''),
+                        payload.get('sql_text',''),
+                        note=payload.get('note',''),
+                        source_feedback_id=payload.get('source_feedback_id') or None,
+                        catalog=get_service().catalog,
+                    )
+                    self.send_json({'ok':True,'example':ex},201)
+                elif action=='toggle':
+                    toggle_verified_example(payload.get('example_id',''),payload.get('enabled'))
+                    self.send_json({'ok':True})
+                elif action=='delete':
+                    delete_verified_example(payload.get('example_id',''))
+                    self.send_json({'ok':True})
+                else:
+                    raise ValueError('action phải là add, toggle hoặc delete.')
+            except (ValueError,TypeError,UnicodeDecodeError,json.JSONDecodeError) as exc:
+                self.send_json({'error':str(exc)},400)
+            except sqlite3.Error:
+                logging.exception('Unable to manage verified few-shot examples')
+                self.send_json({'error':'Không cập nhật được ví dụ mẫu đã xác thực.'},500)
             return
         if self.path=='/api/prepare':
             content_type=self.headers.get('Content-Type','').split(';',1)[0].strip().lower()

@@ -1,0 +1,8 @@
+{
+  "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "adapter_dir": "/content/business-digital-twin/artifacts/qlora_v2/q7_7b_seed42/adapter_checkpoint",
+  "gguf_file": "/content/business-digital-twin/artifacts/qlora_v2/q7_7b_seed42/gguf_export/model-Q4_K_M.gguf",
+  "gguf_sha256": "346E90A89AF97745F4D6D51B4C875C1FA4D03992DB84DACCA699643AF197F5E8",
+  "ollama_tag": "vn-text2sql-7b-v2:latest",
+  "modelfile": "/content/business-digital-twin/artifacts/qlora_v2/q7_7b_seed42/gguf_export/Modelfile"
+}

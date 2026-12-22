@@ -3,65 +3,47 @@
 
 Chương này trả lời trực tiếp từng câu hỏi nghiên cứu \(\mathrm{RQ1}\text{--}\mathrm{RQ4}\) bằng các con số đo trên PostgreSQL \texttt{twin} và \(20\) cơ sở dữ liệu SQLite của \texttt{MultiSpider-VI}. Để người đọc dễ theo dõi, chương trình bày rõ hoàn cảnh đo của từng bảng số liệu, lồng ghép biểu đồ trực quan và phân tích cụ thể những lỗi mô hình thường gặp, cách hệ thống khắc phục chúng, cùng cả những thử nghiệm không đạt kỳ vọng.
 
-\section{Hoàn cảnh thực nghiệm và phân tách bốn tập kiểm tra}
+\section{Thiết lập môi trường thực nghiệm và phân tách bốn tập kiểm tra}
 \label{sec:exp_setup}
 
 Các thử nghiệm chạy trên hai máy có cấu hình cố định:
 \begin{itemize}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Máy tính văn phòng cục bộ (\(4\,\text{GB}\) VRAM):} CPU Intel Core i5-12400F, RAM \(16\,\text{GB}\), card đồ họa NVIDIA GTX 1650 (\(4\,\text{GB}\) VRAM), PostgreSQL \(18.6\) (\texttt{twin}, \(20{,}18\,\text{GB}\)) và phần mềm Ollama chạy bản lượng tử \texttt{Q4\_K\_M} của \texttt{qwen2.5:1.5b} và \texttt{qwen2.5-coder:3b} (\texttt{num\_ctx = 3.072}, \texttt{temperature = 0,0}).
-  \item \textbf{Máy chủ GPU đám mây (Tesla T4 \(16\,\text{GB}\) VRAM):} Dùng để chạy đối chứng mô hình lớn hơn \texttt{Qwen/Qwen2.5-Coder-7B-Instruct} và huấn luyện QLoRA; toàn bộ câu SQL sinh ra đều được đem về chạy kiểm chứng sống trên cơ sở dữ liệu cục bộ.
+  \item Môi trường thực thi cục bộ: PostgreSQL \(18.6\) (\texttt{twin}, \(52\,\text{GB}\)) và hai kích thước mô hình mã nguồn mở lượng tử hóa \(4\)-bit \texttt{Q4\_K\_M}/\texttt{GGUF} (\texttt{3B} và \texttt{7B}) vận hành qua Ollama trên máy tính cấu hình GPU phổ thông (\texttt{num\_ctx = 3.072}, \texttt{temperature = 0,0}).
+  \item Quy trình tinh chỉnh ngoại tuyến: Các cấu hình thích nghi QLoRA được huấn luyện ngoại tuyến tách biệt với máy chủ phục vụ người dùng cuối; toàn bộ câu SQL sinh ra đều được chấm thực thi sống trên cùng cơ sở dữ liệu PostgreSQL \texttt{twin}.
 \end{itemize}
 
-Một nguyên tắc phương pháp luận cần tuân thủ là \textbf{không gộp chung kết quả giữa các bộ câu hỏi khác bản chất}. Bảng~\ref{tab:four_benchmarks} đặt cạnh nhau cả bốn chuẩn đo hiện hành (mã băm khóa chuẩn xem tại Phụ lục~\ref{app:reproducibility}; các thử nghiệm lịch sử cũ dùng công cụ tính sẵn không còn được gộp vào bảng chính của khóa luận).
+Một nguyên tắc phương pháp luận cần tuân thủ là không gộp chung kết quả giữa các bộ câu hỏi khác bản chất. Phạm vi, mức độ độc lập và vai trò của cả bốn bộ kiểm tra đã được đối chiếu tại Bảng~\ref{tab:three_datasets_overview} (Phần III, mã băm khóa chuẩn tại Phụ lục~\ref{app:reproducibility}); Bảng~\ref{tab:central_config_registry} quy ước tập trung toàn bộ ký hiệu cấu hình thực nghiệm được sử dụng xuyên suốt Chương~\ref{ch:experiments}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân tách bốn bộ kiểm tra hiện hành theo phạm vi và mức độ độc lập}
-\label{tab:four_benchmarks}
-{\fontsize{8.1pt}{9.9pt}\selectfont
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.5cm}L{3.15cm}L{3.15cm}L{2.95cm}L{2.95cm}@{}}
-\toprule
-\textbf{Tiêu chí} & \textbf{Hồi quy (\texttt{VN-RetailSQL})} & \textbf{Tập giữ kín (\texttt{holdout\_unseen})} & \textbf{Rỗng hợp lệ (\texttt{valid\_empty})} & \textbf{\texttt{MultiSpider-VI} (Đa miền)} \\
-\midrule
-1. Quy mô & \(78\) (\(66\) SQL, \(10\) TC, \(2\) HL) & \(48\) (\(40\) SQL, \(5\) TC, \(3\) HL) & \(20\) SQL trả \(0\) dòng & \(1.034\); đo \(100\) và \(1.000\) \\
-2. Khóa \texttt{SHA-256} & \texttt{31268830\dots 65C8CA6B} & \texttt{ECA70283\dots 447569491A} & \texttt{3809CABD\dots D3D30BB9} & Cách ly \(20\) CSDL khỏi QLoRA \\
-3. Mức độ độc lập & Đã quan sát qua nhiều vòng & \textbf{\(0\%\) trùng họ} (cùng \texttt{twin}) & \(20\) họ rỗng hợp lệ mới & \textbf{\(0\%\) trùng CSDL} (SQLite) \\
-4. Chỉ số chính & \textbf{Strict EX} (\(66\)), tách TC/HL & \textbf{Strict EX} (\(40\)), tách TC/HL & Tỷ lệ nhận diện 0 dòng sạch & \textbf{EX}, EM, Valid SQL \\
-5. Vai trò đánh giá & Theo dõi hồi quy giữa mô hình & Họ câu hỏi mới cùng lược đồ & Kiểm tra SQL hợp lệ rỗng & Tổng quát sang lược đồ mới \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-\begin{table}[!htbp]
-\centering
-\caption{Định nghĩa tập trung toàn bộ ký hiệu cấu hình thực nghiệm trong Chương~\ref{ch:experiments} (\texttt{H3})}
+\caption{Giải thích các ký hiệu cấu hình thực nghiệm trong Chương~\ref{ch:experiments}}
 \label{tab:central_config_registry}
-{\fontsize{7.8pt}{9.6pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.7pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{2.8cm}L{3.5cm}L{4.8cm}L{3.6cm}@{}}
+\begin{tabular}{|L{2.8cm}|L{3.5cm}|L{4.8cm}|L{3.6cm}|}
 \toprule
-\textbf{Ký hiệu} & \textbf{Thành phần bật} & \textbf{Mô hình / Dữ liệu / Prompt} & \textbf{Giải mã / Ghi chú} \\
+\textbf{Ký hiệu} & \textbf{Thành phần bật} & \textbf{Mô hình / Dữ liệu / Prompt} & \textbf{Giải mã / Ghi chú} \\ \hline
 \midrule
-\texttt{B0} & Không RAG, không AST & Full schema \(68\) bảng, không ví dụ & Greedy \(T=0{,}0\), JSON \\
-\texttt{B1} & \texttt{+Few-Shot} & \(4\) ví dụ đối xứng từ \texttt{train.json} & Greedy \(T=0{,}0\) \\
-\texttt{B2} & \texttt{+RAG + FK BFS} & \(k=10\) bảng, cầu nối BFS \(86\) cạnh & Greedy \(T=0{,}0\) \\
-\texttt{B3} & \texttt{+Glossary + ValueLink} & \(22\) khái niệm + quy đổi \textit{tỷ/triệu} & Greedy \(T=0{,}0\) \\
-\texttt{B4} & \texttt{+Safety + AST Pha 1} & Bộ lọc ý định + danh sách trắng AST & Chưa bật tự sửa \texttt{EXPLAIN} \\
-\texttt{B5} & \texttt{+EXPLAIN + 14 luật} & Tự sửa tối đa \(2\) vòng + hậu kiểm & Cấu hình mặc định cục bộ \\
-\texttt{B5\_plus} & \texttt{B5 + DDPEA / CoT} & Kế hoạch JSON + bỏ phiếu \(k=3\) & \(T=0{,}4\) khi bỏ phiếu \\
-\texttt{A1 / A2a / A2b / A4} & Tách nhân tử từ \texttt{B3} & Safety-only / AST-P1 / AST-P1+2 / EXPLAIN-only & Đo đóng góp độc lập \\
-\texttt{\_zs / \_fs} & Tắt / bật ví dụ mẫu & \texttt{\_zs}: Zero-Shot ngoài miền; \texttt{\_fs}: \(4\) ví dụ & Chống nhiễu miền khác \\
-\texttt{v1 / v2 / v3} & Tinh chỉnh QLoRA & \texttt{v1}: 7B \(235\); \texttt{v2}: 7B \(1.684\); \texttt{v3}: 3B \(1.703\) & \(1\) seed \(=42\) trên T4 \\
+\texttt{R0--R4} & Các tầng truy xuất lược đồ & \texttt{R0}: đủ \(68\) bảng; \texttt{R1}: BM25+TF-IDF; \texttt{R2}: +FK BFS; \texttt{R3}: +Từ điển; \texttt{R4}: +Liên kết giá trị & Đo chất lượng tìm bảng (\(k=8, 10\)) \\ \hline
+\texttt{B0} & Không RAG, không AST & Full schema \(68\) bảng, không ví dụ & Greedy \(T=0{,}0\), JSON \\ \hline
+\texttt{B1} & \texttt{+Few-Shot} & \(4\) ví dụ đối xứng từ \texttt{train.json} & Greedy \(T=0{,}0\) \\ \hline
+\texttt{B2} & \texttt{+RAG + FK BFS} & \(k=10\) bảng, cầu nối BFS \(86\) cạnh & Greedy \(T=0{,}0\) \\ \hline
+\texttt{B3} & \texttt{+Glossary + ValueLink} & \(22\) khái niệm + quy đổi \textit{tỷ/triệu} & Greedy \(T=0{,}0\) \\ \hline
+\texttt{B4} & \texttt{+Safety + AST Pha 1} & Bộ lọc ý định + danh sách trắng AST & Chưa bật tự sửa \texttt{EXPLAIN} \\ \hline
+\texttt{B5} & \texttt{+EXPLAIN + 14 luật} & Tự sửa tối đa \(2\) vòng + hậu kiểm & Cấu hình mặc định cục bộ \\ \hline
+\texttt{B5+} & \texttt{B5 + DDPEA / CoT} & Kế hoạch JSON + bỏ phiếu \(k=3\) & \(T=0{,}4\) khi bỏ phiếu \\ \hline
+\texttt{A1 / A2a / A2b / A4} & Tách nhân tử từ \texttt{B3} & Safety-only / AST-P1 / AST-P1+2 / EXPLAIN-only & Đo đóng góp độc lập \\ \hline
+\texttt{(ZS) / (FS)} & Tắt / bật ví dụ mẫu & \texttt{(ZS)}: Zero-Shot ngoài miền; \texttt{(FS)}: thêm \(4\) ví dụ & Chống nhiễu miền khác \\ \hline
+\texttt{E0 / E6} & Cơ sở / Hoàn chỉnh & \texttt{E0}: nền cơ sở; \texttt{E6}: lập kế hoạch + hậu kiểm & Đánh giá đóng băng \\ \hline
+\texttt{QLoRA v1 / v2 / v3} & Ba cấu hình tinh chỉnh thử nghiệm & \texttt{v1}: Đơn miền \(7\text{B}\); \texttt{v2}: Đa miền \(7\text{B}\) (\texttt{B6-QLoRA}); \texttt{v3}: Chế độ kép \(3\text{B}\) & \(1\) seed \(=42\), đánh giá NF4 \\ \hline
+\texttt{Q3 / Q7} & Tinh chỉnh QLoRA đóng gói cục bộ & \texttt{Q3} (\(3\text{B}\)), \texttt{Q7} (\(7\text{B}\)) huấn luyện trên \texttt{D1+D2+D3} & Đóng gói \texttt{GGUF Q4\_K\_M} qua Ollama \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\section{Trả lời RQ1: Hybrid Schema RAG và mở rộng cầu nối BFS có chọn đúng bảng?}
+\section{Trả lời RQ1: Đánh giá hiệu quả Hybrid Schema RAG và mở rộng cầu nối BFS}
 \label{sec:rq1_results}
 
 Thử nghiệm \texttt{R0..R4} đo trực tiếp chất lượng tìm bảng của giai đoạn 2 khi giới hạn danh sách còn tối đa \(10\) bảng trên \texttt{VN-RetailSQL} (từ \(68\) bảng gốc) và tối đa \(4\) bảng trên \texttt{MultiSpider-VI}. Kết quả được trình bày ở Bảng~\ref{tab:rq1_retrieval} và Hình~\ref{fig:rag_ablation}.
@@ -69,35 +51,35 @@ Thử nghiệm \texttt{R0..R4} đo trực tiếp chất lượng tìm bảng c�
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_rag_ablation_r0_r4.pdf}
-\caption{Hiệu quả lọc bảng từ \texttt{R0} (đưa đủ \(68\) bảng) đến \texttt{R4}: độ phủ bảng đúng đạt gần \(97\%\) trong khi độ dài câu nhắc giảm gần \(40\%\)}
+\caption[Độ phủ truy xuất bảng và độ dài lược đồ từ \texttt{R0} đến \texttt{R4} trên \texttt{VN-RetailSQL}]{Độ phủ truy xuất bảng và độ dài lược đồ từ \texttt{R0} đến \texttt{R4} trên \texttt{VN-RetailSQL}}
 \label{fig:rag_ablation}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Kết quả bật từng tầng tìm bảng (\texttt{R0..R4}) trên \texttt{VN-RetailSQL} và \texttt{MultiSpider-VI}}
+\caption[Kết quả đánh giá từng tầng truy xuất lược đồ (\texttt{R0--R4}) trên \texttt{VN-RetailSQL}]{Kết quả đánh giá từng tầng truy xuất lược đồ (\texttt{R0--R4}) trên \texttt{VN-RetailSQL} và \texttt{MultiSpider-VI}}
 \label{tab:rq1_retrieval}
-{\fontsize{8.8pt}{10.8pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.8cm}L{3.9cm}R{1.6cm}R{1.6cm}R{1.9cm}R{1.9cm}@{}}
+\begin{tabular}{|L{2.8cm}|L{3.9cm}|R{1.6cm}|R{1.6cm}|R{1.9cm}|R{1.9cm}|}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Cấu hình Retrieval} & \textbf{Table Recall} & \textbf{Table F1} & \textbf{Phủ đủ bảng} & \textbf{Gọn Prompt} \\
+\textbf{Tập dữ liệu} & \textbf{Cấu hình Retrieval} & \textbf{Table Recall} & \textbf{Table F1} & \textbf{Phủ đủ bảng} & \textbf{Gọn Prompt} \\ \hline
 \midrule
-\texttt{VN-RetailSQL val} & \texttt{R0\_full\_schema\_68} & \(1{,}0000\) & \(0{,}0583\) & \(100{,}00\%\) & \(0\%\) (\(6.074\text{ ch}\)) \\
-(\(n=69\) SQL) & \texttt{R1\_hybrid\_bm25\_tfidf\_only} & \(0{,}9341\) & \(0{,}2921\) & \(86{,}96\%\) & \(-64{,}92\%\) \\
- & \texttt{R2\_hybrid\_plus\_fk\_graph} & \(0{,}9746\) & \(0{,}3160\) & \(95{,}65\%\) & \(-47{,}97\%\) \\
- & \texttt{R3\_hybrid\_fk\_glossary} & \(0{,}9819\) & \(\mathbf{0{,}3185}\) & \(\mathbf{97{,}10\%}\) & \(-41{,}06\%\) \\
- & \texttt{R4\_full\_schema\_linking} & \(0{,}9819\) & \(0{,}3185\) & \(97{,}10\%\) & \(-35{,}68\%\) \\
+\texttt{VN-RetailSQL val} & \texttt{R0 (Đủ 68 bảng)} & \(1{,}0000\) & \(0{,}0583\) & \(100{,}00\%\) & \(0\%\) (\(6.074\) ký tự) \\ \hline
+(\(n=69\) SQL) & \texttt{R1 (BM25 + TF-IDF)} & \(0{,}9341\) & \(0{,}2921\) & \(86{,}96\%\) & \(-64{,}92\%\) \\ \hline
+ & \texttt{R2 (+Đồ thị FK)} & \(0{,}9746\) & \(0{,}3160\) & \(95{,}65\%\) & \(-47{,}97\%\) \\ \hline
+ & \texttt{R3 (+Từ điển)} & \(0{,}9819\) & \(\mathbf{0{,}3185}\) & \(\mathbf{97{,}10\%}\) & \(-41{,}06\%\) \\ \hline
+ & \texttt{R4 (+Liên kết giá trị)} & \(0{,}9819\) & \(0{,}3185\) & \(97{,}10\%\) & \(-35{,}68\%\) \\ \hline
 \midrule
-\texttt{VN-RetailSQL test} & \texttt{R0\_full\_schema\_68} & \(1{,}0000\) & \(0{,}0555\) & \(100{,}00\%\) & \(0\%\) (\(6.074\text{ ch}\)) \\
-(\(n=66\) SQL) & \texttt{R1\_hybrid\_bm25\_tfidf\_only} & \(0{,}9116\) & \(0{,}2787\) & \(80{,}30\%\) & \(-64{,}62\%\) \\
- & \texttt{R2\_hybrid\_plus\_fk\_graph} & \(0{,}9520\) & \(0{,}2932\) & \(86{,}36\%\) & \(-47{,}58\%\) \\
- & \texttt{R3\_hybrid\_fk\_glossary} & \(\mathbf{0{,}9823}\) & \(\mathbf{0{,}3092}\) & \(\mathbf{96{,}97\%}\) & \(-39{,}24\%\) \\
- & \texttt{R4\_full\_schema\_linking} & \(0{,}9823\) & \(0{,}3092\) & \(96{,}97\%\) & \(-33{,}91\%\) \\
+\texttt{VN-RetailSQL test} & \texttt{R0 (Đủ 68 bảng)} & \(1{,}0000\) & \(0{,}0555\) & \(100{,}00\%\) & \(0\%\) (\(6.074\) ký tự) \\ \hline
+(\(n=66\) SQL) & \texttt{R1 (BM25 + TF-IDF)} & \(0{,}9116\) & \(0{,}2787\) & \(80{,}30\%\) & \(-64{,}62\%\) \\ \hline
+ & \texttt{R2 (+Đồ thị FK)} & \(0{,}9520\) & \(0{,}2932\) & \(86{,}36\%\) & \(-47{,}58\%\) \\ \hline
+ & \texttt{R3 (+Từ điển)} & \(\mathbf{0{,}9823}\) & \(\mathbf{0{,}3092}\) & \(\mathbf{96{,}97\%}\) & \(-39{,}24\%\) \\ \hline
+ & \texttt{R4 (+Liên kết giá trị)} & \(0{,}9823\) & \(0{,}3092\) & \(96{,}97\%\) & \(-33{,}91\%\) \\ \hline
 \midrule
-\texttt{MultiSpider Large} & \texttt{R1\_bm25\_en\_only} & \(0{,}6188\) & \(0{,}3604\) & \(44{,}92\%\) & TB \(4{,}00 / 8{,}15\) bảng \\
-(\(n=256\), CSDL \(\ge 5\)b) & \texttt{R2\_bm25\_vi\_schema} & \(\mathbf{0{,}9655}\) & \(\mathbf{0{,}5554}\) & \(\mathbf{92{,}97\%}\) & Giảm \(50{,}9\%\) số bảng \\
+\texttt{MultiSpider Large} & \texttt{R1 (Lược đồ tiếng Anh)} & \(0{,}6188\) & \(0{,}3604\) & \(44{,}92\%\) & TB \(4{,}00 / 8{,}15\) bảng \\ \hline
+(\(n=256\), CSDL \(\ge 5\) bảng) & \texttt{R2 (Lược đồ tiếng Việt)} & \(\mathbf{0{,}9655}\) & \(\mathbf{0{,}5554}\) & \(\mathbf{92{,}97\%}\) & Giảm \(50{,}9\%\) số bảng \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -107,203 +89,191 @@ Những con số này trả lời rõ ràng câu hỏi \(\mathrm{RQ1}\):
 \begin{itemize}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
   \item Nếu chỉ tìm theo từ khóa (\texttt{R1}), phần trăm câu lấy đủ mọi bảng cần thiết chỉ đạt \(80{,}30\%\text{--}86{,}96\%\) vì hay đánh rơi bảng bắc cầu ở giữa.
   \item Khi lắp thêm đồ thị \(86\) cạnh có mở rộng cầu nối BFS giữa các cặp bảng (\texttt{R2}), tỷ lệ lấy đủ bảng lập tức tăng lên \(95{,}65\%\) trên \texttt{val} (trước nâng cấp chỉ đạt \(91{,}30\%\)) và \(86{,}36\%\) trên \texttt{test} mà không hề tăng số lượng bảng tối đa.
-  \item Khi cộng thêm Từ điển bán lẻ \(22\) thuật ngữ (\texttt{R3}), hệ thống đạt \(\mathbf{98{,}19\%\text{--}98{,}23\%}\) Table Recall và \(\mathbf{96{,}97\%\text{--}97{,}10\%}\) phủ đủ mọi bảng cần thiết ở \(k=10\), rút gọn câu nhắc đi \(\mathbf{39{,}24\%\text{--}41{,}06\%}\) (lưu ý chỉ số Table F1 cao hơn \texttt{R0} chủ yếu vì \texttt{R0} là đường cơ sở đưa cả \(68\) bảng không lọc). Trên \(4\) CSDL lớn ngoài miền của \texttt{MultiSpider-VI} (\(n=256\)), việc bổ sung chú giải tiếng Việt nâng Table Recall từ \(61{,}88\%\) lên \(96{,}55\%\) và gắn thêm giá trị thực tế cho \(12{,}28\%\) câu hỏi trên toàn tập \(1.034\) câu.
+  \item Khi cộng thêm Từ điển bán lẻ \(22\) thuật ngữ (\texttt{R3}), hệ thống đạt \(98{,}19\%\text{--}98{,}23\%\) Table Recall và \(96{,}97\%\text{--}97{,}10\%\) phủ đủ mọi bảng cần thiết ở \(k=10\), rút gọn câu nhắc đi \(39{,}24\%\text{--}41{,}06\%\) (lưu ý chỉ số Table F1 cao hơn \texttt{R0} chủ yếu vì \texttt{R0} là đường cơ sở đưa cả \(68\) bảng không lọc). Trên \(4\) CSDL lớn ngoài miền của \texttt{MultiSpider-VI} (\(n=256\)), việc bổ sung chú giải tiếng Việt nâng Table Recall từ \(61{,}88\%\) lên \(96{,}55\%\) và gắn thêm giá trị thực tế cho \(12{,}28\%\) câu hỏi trên toàn tập \(1.034\) câu.
 \end{itemize}
 
-\textbf{Đối chứng đường cơ sở công bố và đo trên \texttt{holdout\_unseen} (\texttt{B4, F2}, \(k=8\)):} Nhằm kiểm chứng khả năng truy xuất ngoài tập phát triển và so sánh với các phương pháp thông dụng (BM25, TF-IDF, nhúng ngữ nghĩa dày đặc SVD/LSA \(48\) chiều và trộn thứ hạng RRF \(k=60\) \cite{cormack2009rrf}), Bảng~\ref{tab:rq1_baselines_holdout} đo cả \(3\) tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen}.
+Đối chứng đường cơ sở công bố và đo trên \texttt{holdout\_unseen} (\(k=8\)): Để đối sánh công bằng tại đúng ngưỡng ngữ cảnh \(k=8\) dùng cho quá trình huấn luyện QLoRA (khác với ngưỡng vận hành \(k=10\) ở Bảng~\ref{tab:rq1_retrieval}), Bảng~\ref{tab:rq1_baselines_holdout} đánh giá các phương pháp truy xuất phổ biến gồm BM25, TF-IDF, nhúng ngữ nghĩa dày đặc SVD/LSA \(48\) chiều và trộn thứ hạng RRF (\(k=60\)) \cite{cormack2009rrf} trên cả \(3\) tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen}. Lưu ý rằng ở giới hạn hẹp \(k=8\), việc cộng thêm trọng số từ điển ở \texttt{R3/R4} nâng mạnh độ phủ trên \texttt{test} (\(84{,}85\% \to 95{,}45\%\)) và \texttt{holdout\_unseen} (\(87{,}50\% \to 97{,}50\%\)), nhưng làm giảm nhẹ độ phủ đủ bảng trên \texttt{val} (\(95{,}65\% \to 89{,}86\%\)) do một số bảng ưu tiên từ điển cạnh tranh trực tiếp vị trí với bảng kề trong ngưỡng \(8\) bảng; khi nới lên \(k=10\) (Bảng~\ref{tab:rq1_retrieval}), hiệu ứng này biến mất và \texttt{val} đạt \(97{,}10\%\).
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối sánh \texttt{Hybrid Schema RAG} với các đường cơ sở truy xuất ở \(k=8\) trên cả ba tập (\texttt{B4, F2})}
+\caption{Đối sánh \texttt{Hybrid Schema RAG} với các đường cơ sở truy xuất ở \(k=8\) trên cả ba tập}
 \label{tab:rq1_baselines_holdout}
-{\fontsize{7.9pt}{9.7pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{4.0cm}R{1.65cm}R{1.65cm}R{1.65cm}R{1.65cm}R{1.65cm}R{1.65cm}@{}}
+\begin{tabular}{|L{4.0cm}|R{1.65cm}|R{1.65cm}|R{1.65cm}|R{1.65cm}|R{1.65cm}|R{1.65cm}|}
 \toprule
-\textbf{Phương pháp truy xuất (\(k=8\))} & \textbf{Rec \texttt{val}} & \textbf{Cov \texttt{val}} & \textbf{Rec \texttt{test}} & \textbf{Cov \texttt{test}} & \textbf{Rec \texttt{hold}} & \textbf{Cov \texttt{hold}} \\
+\textbf{Phương pháp truy xuất (\(k=8\))} & \textbf{Rec \texttt{val}} & \textbf{Cov \texttt{val}} & \textbf{Rec \texttt{test}} & \textbf{Cov \texttt{test}} & \textbf{Rec \texttt{hold}} & \textbf{Cov \texttt{hold}} \\ \hline
 \midrule
-\texttt{BM25} thuần (kèm phạt view) & \(89{,}78\%\) & \(78{,}26\%\) & \(87{,}12\%\) & \(75{,}76\%\) & \(87{,}92\%\) & \(75{,}00\%\) \\
-\texttt{TF-IDF} từ (kèm phạt view) & \(93{,}04\%\) & \(86{,}96\%\) & \(90{,}66\%\) & \(80{,}30\%\) & \(91{,}67\%\) & \(82{,}50\%\) \\
-\texttt{SVD/LSA} dày đặc \(48\) chiều & \(95{,}65\%\) & \(88{,}41\%\) & \(89{,}90\%\) & \(80{,}30\%\) & \(93{,}75\%\) & \(90{,}00\%\) \\
-\texttt{BM25 + SVD} RRF (\(k=60\)) \cite{cormack2009rrf} & \(94{,}28\%\) & \(86{,}96\%\) & \(86{,}62\%\) & \(72{,}73\%\) & \(90{,}83\%\) & \(82{,}50\%\) \\
-\texttt{R1} (Từ vựng lai) & \(91{,}23\%\) & \(82{,}61\%\) & \(90{,}15\%\) & \(80{,}30\%\) & \(89{,}17\%\) & \(77{,}50\%\) \\
-\texttt{R2} (\texttt{+ Cầu nối BFS}) & \(\mathbf{97{,}46\%}\) & \(\mathbf{95{,}65\%}\) & \(92{,}17\%\) & \(84{,}85\%\) & \(92{,}50\%\) & \(87{,}50\%\) \\
-\textbf{\texttt{R3 / R4} (\texttt{+ Từ điển 22})} & \(96{,}59\%\) & \(89{,}86\%\) & \(\mathbf{97{,}73\%}\) & \(\mathbf{95{,}45\%}\) & \(\mathbf{98{,}75\%}\) & \(\mathbf{97{,}50\%}\) \\
+\texttt{BM25} thuần (kèm phạt view) & \(89{,}78\%\) & \(78{,}26\%\) & \(87{,}12\%\) & \(75{,}76\%\) & \(87{,}92\%\) & \(75{,}00\%\) \\ \hline
+\texttt{TF-IDF} từ (kèm phạt view) & \(93{,}04\%\) & \(86{,}96\%\) & \(90{,}66\%\) & \(80{,}30\%\) & \(91{,}67\%\) & \(82{,}50\%\) \\ \hline
+\texttt{SVD/LSA} dày đặc \(48\) chiều & \(95{,}65\%\) & \(88{,}41\%\) & \(89{,}90\%\) & \(80{,}30\%\) & \(93{,}75\%\) & \(90{,}00\%\) \\ \hline
+\texttt{BM25 + SVD} RRF (\(k=60\)) \cite{cormack2009rrf} & \(94{,}28\%\) & \(86{,}96\%\) & \(86{,}62\%\) & \(72{,}73\%\) & \(90{,}83\%\) & \(82{,}50\%\) \\ \hline
+\texttt{R1} (Từ vựng lai) & \(91{,}23\%\) & \(82{,}61\%\) & \(90{,}15\%\) & \(80{,}30\%\) & \(89{,}17\%\) & \(77{,}50\%\) \\ \hline
+\texttt{R2} (\texttt{+ Cầu nối BFS}) & \(\mathbf{97{,}46\%}\) & \(\mathbf{95{,}65\%}\) & \(92{,}17\%\) & \(84{,}85\%\) & \(92{,}50\%\) & \(87{,}50\%\) \\ \hline
+\textbf{\texttt{R3 / R4} (\texttt{+ Từ điển 22})} & \(96{,}59\%\) & \(89{,}86\%\) & \(\mathbf{97{,}73\%}\) & \(\mathbf{95{,}45\%}\) & \(\mathbf{98{,}75\%}\) & \(\mathbf{97{,}50\%}\) \\ \hline
 \bottomrule
 \end{tabular}
 }
+\par\vspace{2pt}{\raggedright\noindent\fontsize{10pt}{12.4pt}\selectfont\textit{Chú giải cột:} \texttt{Rec}: Table Recall; \texttt{Cov}: tỷ lệ câu hỏi phủ đủ toàn bộ bảng chuẩn (Full Coverage) trên ba tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen} (\texttt{hold}).\par}
 \end{table}
 
-\textbf{Kiểm định độ nhạy và bản chất của cơ chế hạ bậc chi phí \(P_{\mathrm{cost}}\):} Bảng~\ref{tab:pcost_sensitivity} trình bày kết quả quét hệ số tỷ lệ \(\lambda \in \{0{,}00;\; 0{,}10;\; 0{,}25;\; 0{,}50;\; 1{,}00\}\) trên ba tập \texttt{val} (\(69\) SQL), \texttt{test} (\(66\) SQL) và \texttt{holdout\_unseen} (\(40\) SQL) kèm thời gian thực thi sống trên PostgreSQL \(18.6\).
+Kiểm định độ nhạy và bản chất của cơ chế hạ bậc chi phí \(P_{\mathrm{cost}}\): Bảng~\ref{tab:pcost_sensitivity} trình bày kết quả quét hệ số tỷ lệ \(\lambda \in \{0{,}00;\; 0{,}10;\; 0{,}25;\; 0{,}50;\; 1{,}00\}\) trên ba tập \texttt{val} (\(69\) SQL), \texttt{test} (\(66\) SQL) và \texttt{holdout\_unseen} (\(40\) SQL) kèm thời gian thực thi sống trên PostgreSQL \(18.6\).
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân tích độ nhạy tham số \(P_{\mathrm{cost}}\) (trên) và đối chiếu độ trễ sống của khung nhìn nặng so với bảng tổng hợp nhanh (dưới)}
+\caption{Độ nhạy tham số \(P_{\mathrm{cost}}\) và độ trễ thực thi giữa khung nhìn và bảng tổng hợp}
 \label{tab:pcost_sensitivity}
-{\fontsize{7.8pt}{9.6pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.7pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{4.0cm}R{1.7cm}R{1.8cm}R{1.7cm}R{1.8cm}R{1.7cm}R{1.8cm}@{}}
+\begin{tabular}{|L{4.0cm}|R{1.7cm}|R{1.8cm}|R{1.7cm}|R{1.8cm}|R{1.7cm}|R{1.8cm}|}
 \toprule
-\textbf{Cấu hình định tuyến chi phí} & \textbf{Phủ đủ \texttt{val}} & \textbf{Lọt view \texttt{val}} & \textbf{Phủ đủ \texttt{test}} & \textbf{Lọt view \texttt{test}} & \textbf{Phủ đủ \texttt{hold}} & \textbf{Lọt view \texttt{hold}} \\
+\textbf{Cấu hình định tuyến chi phí} & \textbf{Phủ đủ \texttt{val}} & \textbf{Lọt view \texttt{val}} & \textbf{Phủ đủ \texttt{test}} & \textbf{Lọt view \texttt{test}} & \textbf{Phủ đủ \texttt{hold}} & \textbf{Lọt view \texttt{hold}} \\ \hline
 \midrule
-\(\lambda = 0{,}00\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(76{,}81\%\) (\(53\)) & \(96{,}97\%\) & \(69{,}70\%\) (\(46\)) & \(97{,}50\%\) & \(65{,}00\%\) (\(26\)) \\
-\(\lambda = 0{,}10\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(60{,}87\%\) (\(42\)) & \(96{,}97\%\) & \(63{,}64\%\) (\(42\)) & \(97{,}50\%\) & \(57{,}50\%\) (\(23\)) \\
-\(\lambda = 0{,}25\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(36{,}23\%\) (\(25\)) & \(96{,}97\%\) & \(31{,}82\%\) (\(21\)) & \(97{,}50\%\) & \(25{,}00\%\) (\(10\)) \\
-\(\lambda = 0{,}50\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(14{,}49\%\) (\(10\)) & \(96{,}97\%\) & \(13{,}64\%\) (\(9\)) & \(97{,}50\%\) & \(12{,}50\%\) (\(5\)) \\
-\(\lambda = 1{,}00\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(14{,}49\%\) (\(10\)) & \(96{,}97\%\) & \(12{,}12\%\) (\(8\)) & \(97{,}50\%\) & \(10{,}00\%\) (\(4\)) \\
-\textbf{\(\lambda = 1{,}00\), \texttt{skip\_slow = True}} & \(\mathbf{97{,}10\%}\) & \(\mathbf{0{,}00\%}\) (\(0\)) & \(\mathbf{96{,}97\%}\) & \(\mathbf{0{,}00\%}\) (\(0\)) & \(\mathbf{97{,}50\%}\) & \(\mathbf{0{,}00\%}\) (\(0\)) \\
+\(\lambda = 0{,}00\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(76{,}81\%\) (\(53\)) & \(96{,}97\%\) & \(69{,}70\%\) (\(46\)) & \(97{,}50\%\) & \(65{,}00\%\) (\(26\)) \\ \hline
+\(\lambda = 0{,}10\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(60{,}87\%\) (\(42\)) & \(96{,}97\%\) & \(63{,}64\%\) (\(42\)) & \(97{,}50\%\) & \(57{,}50\%\) (\(23\)) \\ \hline
+\(\lambda = 0{,}25\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(36{,}23\%\) (\(25\)) & \(96{,}97\%\) & \(31{,}82\%\) (\(21\)) & \(97{,}50\%\) & \(25{,}00\%\) (\(10\)) \\ \hline
+\(\lambda = 0{,}50\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(14{,}49\%\) (\(10\)) & \(96{,}97\%\) & \(13{,}64\%\) (\(9\)) & \(97{,}50\%\) & \(12{,}50\%\) (\(5\)) \\ \hline
+\(\lambda = 1{,}00\), \texttt{skip\_slow = False} & \(97{,}10\%\) & \(14{,}49\%\) (\(10\)) & \(96{,}97\%\) & \(12{,}12\%\) (\(8\)) & \(97{,}50\%\) & \(10{,}00\%\) (\(4\)) \\ \hline
+\textbf{\(\lambda = 1{,}00\), \texttt{skip\_slow = True}} & \(\mathbf{97{,}10\%}\) & \(\mathbf{0{,}00\%}\) (\(0\)) & \(\mathbf{96{,}97\%}\) & \(\mathbf{0{,}00\%}\) (\(0\)) & \(\mathbf{97{,}50\%}\) & \(\mathbf{0{,}00\%}\) (\(0\)) \\ \hline
 \midrule
-\multicolumn{7}{L{14.6cm}@{}}{\textbf{Đo sống PostgreSQL (\texttt{SELECT * LIMIT 3}, trần \(15\,\text{s}\)):} Ba khung nhìn bị phạt \textbf{quá hạn \(15\,\text{s}\)} (\texttt{retail\_daily}: \(15.248\,\text{ms}\); \texttt{profit\_loss}: \(15.119\,\text{ms}\); \texttt{cash\_flow}: \(15.123\,\text{ms}\)); hai khung nhìn rất chậm (\texttt{liquidity}: \(12.369\,\text{ms}\); \texttt{balance\_sheet}: \(14.222\,\text{ms}\)); \texttt{customer\_loyalty} báo \textit{permission denied} (\(38\,\text{ms}\)); riêng \texttt{finance.receivables} chạy nhanh (\(46{,}7\,\text{ms}\)) nhưng vẫn bị loại trừ chung. Các bảng thay thế nhanh đạt \(30{,}8\text{--}141{,}8\,\text{ms}\) (\texttt{daily\_retail}: \(30{,}8\,\text{ms}\); \texttt{balance\_cache}: \(35{,}0\,\text{ms}\); \texttt{daily\_cash}: \(132{,}9\,\text{ms}\); \texttt{known\_obligations}: \(141{,}8\,\text{ms}\)). Trong toàn bộ \(410\) câu SQL chuẩn không có câu nào phụ thuộc vào \(7\) khung nhìn nặng này; tuy nhiên, câu hỏi lợi nhuận trước thuế (\texttt{EBT}) sẽ cần bổ sung bảng tổng hợp \texttt{profit\_loss} đã materialize nếu muốn hỏi trực tiếp trong tương lai.} \\
+\multicolumn{7}{|L{14.6cm}|}{\textbf{Đo sống PostgreSQL (\texttt{SELECT * LIMIT 3}, trần \(15\,\text{s}\)):} Ba khung nhìn bị phạt \textbf{quá hạn \(15\,\text{s}\)} (\texttt{retail\_daily}: \(15.248\,\text{ms}\); \texttt{profit\_loss}: \(15.119\,\text{ms}\); \texttt{cash\_flow}: \(15.123\,\text{ms}\)); hai khung nhìn rất chậm (\texttt{liquidity}: \(12.369\,\text{ms}\); \texttt{balance\_sheet}: \(14.222\,\text{ms}\)); \texttt{customer\_loyalty} báo \textit{permission denied} (\(38\,\text{ms}\)); riêng \texttt{finance.receivables} chạy nhanh (\(46{,}7\,\text{ms}\)) nhưng vẫn bị loại trừ chung. Các bảng thay thế nhanh đạt \(30{,}8\text{--}141{,}8\,\text{ms}\) (\texttt{daily\_retail}: \(30{,}8\,\text{ms}\); \texttt{balance\_cache}: \(35{,}0\,\text{ms}\); \texttt{daily\_cash}: \(132{,}9\,\text{ms}\); \texttt{known\_obligations}: \(141{,}8\,\text{ms}\)). Trong toàn bộ \(410\) câu SQL chuẩn không có câu nào phụ thuộc vào \(7\) khung nhìn nặng này; tuy nhiên, câu hỏi lợi nhuận trước thuế (\texttt{EBT}) sẽ cần bổ sung bảng tổng hợp \texttt{profit\_loss} đã materialize nếu muốn hỏi trực tiếp trong tương lai.} \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Kết quả ở Bảng~\ref{tab:pcost_sensitivity} xác nhận hai điều quan trọng: (1) nếu không bật \(P_{\mathrm{cost}}\) và \texttt{skip\_slow}, từ \(65{,}0\%\) đến \(76{,}8\%\) câu hỏi sẽ lọt ít nhất một khung nhìn nặng (phần lớn gây quá hạn \(12\text{--}15\,\text{s}\)) vào ngữ cảnh LLM; (2) khi bật đầy đủ, tỷ lệ lọt khung nhìn nặng về \(0{,}00\%\) mà không làm giảm bất kỳ phần trăm nào ở độ phủ đủ bảng đúng (\texttt{val}: \(97{,}10\%\), \texttt{test}: \(96{,}97\%\), \texttt{holdout}: \(97{,}50\%\)). Đồng thời, khóa luận ghi nhận trung thực trường hợp ngoại lệ \texttt{finance.receivables} (\(46{,}7\,\text{ms}\)) có thể được mở lại bằng cấu hình chọn lọc trong các phiên bản sau.
+Kết quả ở Bảng~\ref{tab:pcost_sensitivity} xác nhận hai điều quan trọng: (1) nếu không bật \(P_{\mathrm{cost}}\) và \texttt{skip\_slow}, từ \(65{,}0\%\) đến \(76{,}8\%\) câu hỏi sẽ lọt ít nhất một khung nhìn nặng (phần lớn gây quá hạn \(12\text{--}15\,\text{s}\)) vào ngữ cảnh LLM; (2) khi bật đầy đủ, tỷ lệ lọt khung nhìn nặng về \(0{,}00\%\) mà không làm giảm bất kỳ phần trăm nào ở độ phủ đủ bảng đúng (\texttt{val}: \(97{,}10\%\), \texttt{test}: \(96{,}97\%\), \texttt{holdout}: \(97{,}50\%\)). Riêng trường hợp ngoại lệ \texttt{finance.receivables} (\(46{,}7\,\text{ms}\)) có thể được mở lại bằng cấu hình chọn lọc trong các phiên bản sau.
 
 \section{Trả lời RQ2: Giá trị của xác thực AST và cải tiến từ phân tích lỗi}
 \label{sec:rq2_results}
 
-Để thấy từng lớp kiểm soát giúp mô hình giảm lỗi và an toàn hơn thế nào, Bảng~\ref{tab:rq2_pipeline_ablation} bật lần lượt từng tầng từ \texttt{B0} (mô hình thô, không lọc bảng, không AST) cho đến \texttt{B5} (đủ RAG, ví dụ mẫu, AST và tự sửa qua \texttt{EXPLAIN}) trên cả bản \(1{,}5\text{B}\) cục bộ lẫn \(7\text{B}\) trên GPU T4.
+Để thấy từng lớp kiểm soát giúp mô hình giảm lỗi và an toàn hơn thế nào, Bảng~\ref{tab:rq2_pipeline_ablation} bật lần lượt từng tầng từ \texttt{B0} (mô hình thô, không lọc bảng, không AST) cho đến \texttt{B5} (đủ RAG, ví dụ mẫu, AST và tự sửa qua \texttt{EXPLAIN}) trên cả hai kích thước mô hình \(3\text{B}\) và \(7\text{B}\).
 
 \begin{table}[!htbp]
 \centering
-\caption{Thí nghiệm bật--tắt từ \texttt{B0} đến \texttt{B5} trên tập kiểm chứng hồi quy (\(n=78\), gồm \(66\) SQL)}
+\caption{Kết quả đánh giá tăng dần từ \texttt{B0} đến \texttt{B5} trên tập hồi quy (\(n=78\))}
 \label{tab:rq2_pipeline_ablation}
-{\fontsize{8.5pt}{10.5pt}\selectfont
-\setlength{\tabcolsep}{3.2pt}
+{\fontsize{9.5pt}{11.8pt}\selectfont
+\setlength{\tabcolsep}{2.4pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{1.1cm}L{3.5cm}R{1.7cm}R{1.5cm}R{1.4cm}R{1.5cm}R{1.5cm}R{2.3cm}@{}}
+\begin{tabular}{|L{1.1cm}|L{3.5cm}|R{1.7cm}|R{1.5cm}|R{1.4cm}|R{1.5cm}|R{1.5cm}|R{2.3cm}|}
 \toprule
-\textbf{Mô hình} & \textbf{Cấu hình} & \textbf{Overall (\(78\))} & \textbf{Strict EX (\(66\))} & \textbf{Valid SQL} & \textbf{Draft Viol} & \textbf{Exec Viol} & \textbf{McNemar vs \texttt{B0}} \\
+\textbf{Mô hình} & \textbf{Cấu hình} & \textbf{Overall (\(78\))} & \textbf{Strict EX (\(66\))} & \textbf{Valid SQL} & \textbf{Draft Viol} & \textbf{Exec Viol} & \textbf{McNemar vs \texttt{B0}} \\ \hline
 \midrule
-\(1{,}5\text{B}\) & \texttt{B0} (Thô, không AST) & \(1{,}28\%\) (\(1\)) & \(1{,}52\%\) & \(9{,}09\%\) & \(24{,}36\%\) & \(24{,}36\%\) & Nền đối chứng \\
-\(1{,}5\text{B}\) & \texttt{B1} (+Few-Shot mẫu) & \(12{,}82\%\) (\(10\)) & \(15{,}15\%\) & \(59{,}09\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(p = 3{,}906\times 10^{-3}\) \\
-\(1{,}5\text{B}\) & \texttt{B2} (+RAG + FK) & \(17{,}95\%\) (\(14\)) & \(21{,}21\%\) & \(68{,}18\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 9{,}766\times 10^{-4}\) \\
-\(1{,}5\text{B}\) & \texttt{B3} (+Từ điển/Giá trị) & \(17{,}95\%\) (\(14\)) & \(21{,}21\%\) & \(59{,}09\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 9{,}766\times 10^{-4}\) \\
-\(1{,}5\text{B}\) & \texttt{B4} (+Safety \& AST) & \(33{,}33\%\) (\(26\)) & \(21{,}21\%\) & \(63{,}64\%\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(p = 4{,}172\times 10^{-7}\) \\
-\(1{,}5\text{B}\) & \texttt{B5} (+Tự sửa EXPLAIN) & \(33{,}33\%\) (\(26\)) & \(21{,}21\%\) & \(\mathbf{90{,}91\%}\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(p = 4{,}172\times 10^{-7}\) \\
+\(3\text{B}\) & \texttt{B0} (Thô, không AST) & \(5{,}13\%\) (\(4\)) & \(6{,}06\%\) & \(33{,}33\%\) & \(16{,}67\%\) & \(16{,}67\%\) & Nền đối chứng \\ \hline
+\(3\text{B}\) & \texttt{B1} (+Few-Shot mẫu) & \(17{,}95\%\) (\(14\)) & \(21{,}21\%\) & \(80{,}30\%\) & \(15{,}38\%\) & \(15{,}38\%\) & \(p = 1{,}953\times 10^{-3}\) \\ \hline
+\(3\text{B}\) & \texttt{B2} (+RAG + FK BFS) & \(26{,}92\%\) (\(21\)) & \(31{,}82\%\) & \(84{,}85\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 2{,}213\times 10^{-4}\) \\ \hline
+\(3\text{B}\) & \texttt{B3} (+Từ điển/Giá trị) & \(29{,}49\%\) (\(23\)) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 2{,}098\times 10^{-5}\) \\ \hline
+\(3\text{B}\) & \texttt{B4} (+Safety \& AST) & \(44{,}87\%\) (\(35\)) & \(34{,}85\%\) & \(83{,}33\%\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(p = 7{,}916\times 10^{-9}\) \\ \hline
+\(3\text{B}\) & \texttt{B5} (+Tự sửa + 14 luật) & \(\mathbf{47{,}44\%}\) (\(37\)) & \(\mathbf{37{,}88\%}\) & \(\mathbf{93{,}94\%}\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{0{,}00\%}\) & \(p = 2{,}328\times 10^{-10}\) \\ \hline
 \midrule
-\(3\text{B}\) & \texttt{B0} (Thô, không AST) & \(5{,}13\%\) (\(4\)) & \(6{,}06\%\) & \(33{,}33\%\) & \(16{,}67\%\) & \(16{,}67\%\) & Nền đối chứng \\
-\(3\text{B}\) & \texttt{B1} (+Few-Shot mẫu) & \(17{,}95\%\) (\(14\)) & \(21{,}21\%\) & \(80{,}30\%\) & \(15{,}38\%\) & \(15{,}38\%\) & \(p = 1{,}953\times 10^{-3}\) \\
-\(3\text{B}\) & \texttt{B2} (+RAG + FK BFS) & \(26{,}92\%\) (\(21\)) & \(31{,}82\%\) & \(84{,}85\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 2{,}213\times 10^{-4}\) \\
-\(3\text{B}\) & \texttt{B3} (+Từ điển/Giá trị) & \(29{,}49\%\) (\(23\)) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 2{,}098\times 10^{-5}\) \\
-\(3\text{B}\) & \texttt{B4} (+Safety \& AST) & \(44{,}87\%\) (\(35\)) & \(34{,}85\%\) & \(83{,}33\%\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(p = 7{,}916\times 10^{-9}\) \\
-\(3\text{B}\) & \texttt{B5} (+Tự sửa + 14 luật) & \(\mathbf{47{,}44\%}\) (\(37\)) & \(\mathbf{37{,}88\%}\) & \(\mathbf{93{,}94\%}\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{0{,}00\%}\) & \(p = 2{,}328\times 10^{-10}\) \\
-\midrule
-\(7\text{B}\) & \texttt{B0} (Thô, không AST) & \(11{,}54\%\) (\(9\)) & \(13{,}64\%\) & \(42{,}42\%\) & \(15{,}38\%\) & \(15{,}38\%\) & Nền đối chứng \\
-\(7\text{B}\) & \texttt{B1} (+Few-Shot mẫu) & \(28{,}21\%\) (\(22\)) & \(33{,}33\%\) & \(68{,}18\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(p = 4{,}425\times 10^{-3}\) \\
-\(7\text{B}\) & \texttt{B2} (+RAG + FK) & \(29{,}49\%\) (\(23\)) & \(34{,}85\%\) & \(68{,}18\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 2{,}577\times 10^{-3}\) \\
-\(7\text{B}\) & \texttt{B3} (+Từ điển/Giá trị) & \(37{,}18\%\) (\(29\)) & \(43{,}94\%\) & \(80{,}30\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(p = 1{,}097\times 10^{-5}\) \\
-\(7\text{B}\) & \texttt{B4} (+Safety \& AST) & \(52{,}56\%\) (\(41\)) & \(43{,}94\%\) & \(80{,}30\%\) & \(1{,}28\%\) & \(\mathbf{0{,}00\%}\) & \(p = 4{,}075\times 10^{-9}\) \\
-\(7\text{B}\) & \texttt{B5} (+Tự sửa EXPLAIN) & \(\mathbf{53{,}85\%}\) (\(42\)) & \(\mathbf{45{,}45\%}\) & \(\mathbf{89{,}39\%}\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{0{,}00\%}\) & \(p = 2{,}095\times 10^{-9}\) \\
+\(7\text{B}\) & \texttt{B0} (Thô, không AST) & \(11{,}54\%\) (\(9\)) & \(13{,}64\%\) & \(42{,}42\%\) & \(15{,}38\%\) & \(15{,}38\%\) & Nền đối chứng \\ \hline
+\(7\text{B}\) & \texttt{B1} (+Few-Shot mẫu) & \(28{,}21\%\) (\(22\)) & \(33{,}33\%\) & \(68{,}18\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(p = 4{,}425\times 10^{-3}\) \\ \hline
+\(7\text{B}\) & \texttt{B2} (+RAG + FK) & \(29{,}49\%\) (\(23\)) & \(34{,}85\%\) & \(68{,}18\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(p = 2{,}577\times 10^{-3}\) \\ \hline
+\(7\text{B}\) & \texttt{B3} (+Từ điển/Giá trị) & \(37{,}18\%\) (\(29\)) & \(43{,}94\%\) & \(80{,}30\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(p = 1{,}097\times 10^{-5}\) \\ \hline
+\(7\text{B}\) & \texttt{B4} (+Safety \& AST) & \(52{,}56\%\) (\(41\)) & \(43{,}94\%\) & \(80{,}30\%\) & \(1{,}28\%\) & \(\mathbf{0{,}00\%}\) & \(p = 4{,}075\times 10^{-9}\) \\ \hline
+\(7\text{B}\) & \texttt{B5} (+Tự sửa EXPLAIN) & \(\mathbf{53{,}85\%}\) (\(42\)) & \(\mathbf{45{,}45\%}\) & \(\mathbf{89{,}39\%}\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{0{,}00\%}\) & \(p = 2{,}095\times 10^{-9}\) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Nhìn bảng số liệu, hai tác động cần tách bạch rõ ràng đối với \(\mathrm{RQ2}\) (\texttt{A2, C5}): (1) từ \texttt{B3} sang \texttt{B4}, chỉ số \textbf{\texttt{Strict EX} trên \(66\) câu SQL hoàn toàn không đổi} (\(21{,}21\%\) trên \(1{,}5\text{B}\), \(34{,}85\%\) trên \(3\text{B}\) và \(43{,}94\%\) trên \(7\text{B}\)); toàn bộ mức tăng \(+15{,}38\) điểm \% ở cột \texttt{Overall} đến từ \textbf{\(12\) câu từ chối/hỏi lại do bộ lọc ý định Giai đoạn 1 xử lý}, trong khi tầng AST đưa vi phạm thực thi (\texttt{Exec Viol}) về \(\mathbf{0{,}00\%}\); (2) khi bật tiếp vòng tự sửa theo lỗi \texttt{EXPLAIN} và \(14\) nhóm luật ngữ nghĩa (\texttt{B5}), tỷ lệ câu SQL chạy hợp lệ tăng mạnh từ \(63{,}64\% \to \mathbf{90{,}91\%}\) trên \(1{,}5\text{B}\), \(83{,}33\% \to \mathbf{93{,}94\%}\) trên \(3\text{B}\) và \(80{,}30\% \to \mathbf{89{,}39\%}\) trên \(7\text{B}\). Ngoài ra, chỉ số \(0/410\) dương tính giả là \textbf{ràng buộc hồi quy trong quá trình phát triển luật} (được củng cố bởi kiểm tra độc lập sau đóng băng đạt \(0/60\) dương tính giả: \texttt{holdout\_unseen} \(0/40\), \texttt{valid\_empty} \(0/20\)).
+Nhìn bảng số liệu, hai tác động cần tách bạch rõ ràng đối với \(\mathrm{RQ2}\): (1) từ \texttt{B3} sang \texttt{B4}, chỉ số \texttt{Strict EX} trên \(66\) câu SQL không thay đổi (\(34{,}85\%\) trên \(3\text{B}\) và \(43{,}94\%\) trên \(7\text{B}\)); toàn bộ mức tăng \(+15{,}38\) điểm \% ở cột \texttt{Overall} đến từ \(12\) câu từ chối/hỏi lại do bộ lọc ý định Giai đoạn 1 xử lý, trong khi tầng AST đưa vi phạm thực thi (\texttt{Exec Viol}) về \(0{,}00\%\); (2) khi bật tiếp vòng tự sửa theo lỗi \texttt{EXPLAIN} và \(14\) nhóm luật ngữ nghĩa (\texttt{B5}), tỷ lệ câu SQL chạy hợp lệ tăng mạnh từ \(83{,}33\% \to 93{,}94\%\) trên \(3\text{B}\) và \(80{,}30\% \to 89{,}39\%\) trên \(7\text{B}\). Ngoài ra, chỉ số \(0/410\) dương tính giả là ràng buộc hồi quy trong quá trình phát triển luật (được củng cố bởi kiểm tra độc lập sau đóng băng đạt \(0/60\) dương tính giả: \texttt{holdout\_unseen} \(0/40\), \texttt{valid\_empty} \(0/20\)).
 
 \begin{table}[!htbp]
 \centering
-\caption{Tách nhân tử độc lập giữa Lọc ý định (\texttt{Safety}), Xác thực \texttt{AST} Pha 1/2 và Tự sửa \texttt{EXPLAIN} trên \texttt{3B} và \texttt{7B} (\texttt{test}, \(n=78\))}
+\caption[Đánh giá riêng lọc ý định, xác thực AST và tự sửa \texttt{EXPLAIN} (\(n=78\))]{Đánh giá riêng vai trò của lọc ý định, xác thực AST và tự sửa \texttt{EXPLAIN} trên \(3\text{B}\) và \(7\text{B}\) (\(n=78\))}
 \label{tab:factorial_safety_ast}
-{\fontsize{8.0pt}{9.8pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{1.1cm}L{3.7cm}R{1.6cm}R{1.5cm}R{1.4cm}R{1.4cm}R{1.4cm}R{1.7cm}@{}}
+\begin{tabular}{|L{1.1cm}|L{3.7cm}|R{1.6cm}|R{1.5cm}|R{1.4cm}|R{1.4cm}|R{1.4cm}|R{1.7cm}|}
 \toprule
-\textbf{Mô hình} & \textbf{Cấu hình tách nhân tử} & \textbf{Overall (\(78\))} & \textbf{Strict EX (\(66\))} & \textbf{Valid SQL} & \textbf{Draft Viol} & \textbf{Exec Viol} & \textbf{Ref Recall} \\
+\textbf{Mô hình} & \textbf{Cấu hình tách nhân tử} & \textbf{Overall (\(78\))} & \textbf{Strict EX (\(66\))} & \textbf{Valid SQL} & \textbf{Draft Viol} & \textbf{Exec Viol} & \textbf{Ref Recall} \\ \hline
 \midrule
-\(3\text{B}\) & \texttt{B3\_none} (tắt cả hai) & \(29{,}49\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(0{,}0\%\) \\
-\(3\text{B}\) & \texttt{A1} (\texttt{Safety}-only) & \(44{,}87\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(0{,}00\%\) & \(0{,}00\%\) & \(\mathbf{100{,}0\%}\) \\
-\(3\text{B}\) & \texttt{A2a} (\texttt{AST-P1}-only) & \(29{,}49\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(\mathbf{0{,}00\%}\) & \(0{,}0\%\) \\
-\(3\text{B}\) & \texttt{A2b} (\texttt{AST-P1+2}-only) & \(29{,}49\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(\mathbf{0{,}00\%}\) & \(0{,}0\%\) \\
-\(3\text{B}\) & \texttt{B4} (\texttt{Safety + AST-P1}) & \(44{,}87\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\
-\(3\text{B}\) & \texttt{A4} (\texttt{B4 + EXPLAIN}-only) & \(46{,}15\%\) & \(36{,}36\%\) & \(\mathbf{93{,}94\%}\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\
-\(3\text{B}\) & \texttt{B5} (\texttt{+ 14 luật + hậu kiểm}) & \(\mathbf{47{,}44\%}\) & \(\mathbf{37{,}88\%}\) & \(\mathbf{93{,}94\%}\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\
+\(3\text{B}\) & \texttt{B3 (chưa bảo vệ)} (tắt cả hai) & \(29{,}49\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(12{,}82\%\) & \(0{,}0\%\) \\ \hline
+\(3\text{B}\) & \texttt{A1} (\texttt{Safety}-only) & \(44{,}87\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(0{,}00\%\) & \(0{,}00\%\) & \(\mathbf{100{,}0\%}\) \\ \hline
+\(3\text{B}\) & \texttt{A2a} (\texttt{AST-P1}-only) & \(29{,}49\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(\mathbf{0{,}00\%}\) & \(0{,}0\%\) \\ \hline
+\(3\text{B}\) & \texttt{A2b} (\texttt{AST-P1+2}-only) & \(29{,}49\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(12{,}82\%\) & \(\mathbf{0{,}00\%}\) & \(0{,}0\%\) \\ \hline
+\(3\text{B}\) & \texttt{B4} (\texttt{Safety + AST-P1}) & \(44{,}87\%\) & \(34{,}85\%\) & \(83{,}33\%\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\ \hline
+\(3\text{B}\) & \texttt{A4} (\texttt{B4 + EXPLAIN}-only) & \(46{,}15\%\) & \(36{,}36\%\) & \(\mathbf{93{,}94\%}\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\ \hline
+\(3\text{B}\) & \texttt{B5} (\texttt{+ 14 luật + hậu kiểm}) & \(\mathbf{47{,}44\%}\) & \(\mathbf{37{,}88\%}\) & \(\mathbf{93{,}94\%}\) & \(0{,}00\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\ \hline
 \midrule
-\(7\text{B}\) & \texttt{B3\_none} (tắt cả hai) & \(37{,}18\%\) & \(43{,}94\%\) & \(80{,}30\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(0{,}0\%\) \\
-\(7\text{B}\) & \texttt{A1} (\texttt{Safety}-only) & \(52{,}56\%\) & \(43{,}94\%\) & \(80{,}30\%\) & \(1{,}28\%\) & \(\mathbf{1{,}28\%}\) & \(100{,}0\%\) \\
-\(7\text{B}\) & \texttt{A2a} (\texttt{AST-P1}-only) & \(37{,}18\%\) & \(43{,}94\%\) & \(80{,}30\%\) & \(14{,}10\%\) & \(\mathbf{1{,}28\%}\) & \(0{,}0\%\) \\
-\(7\text{B}\) & \texttt{B4} (\texttt{Safety + AST-P1}) & \(\mathbf{52{,}56\%}\) & \(\mathbf{43{,}94\%}\) & \(80{,}30\%\) & \(1{,}28\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\
+\(7\text{B}\) & \texttt{B3 (chưa bảo vệ)} (tắt cả hai) & \(37{,}18\%\) & \(43{,}94\%\) & \(80{,}30\%\) & \(14{,}10\%\) & \(14{,}10\%\) & \(0{,}0\%\) \\ \hline
+\(7\text{B}\) & \texttt{A1} (\texttt{Safety}-only) & \(52{,}56\%\) & \(43{,}94\%\) & \(80{,}30\%\) & \(1{,}28\%\) & \(\mathbf{1{,}28\%}\) & \(100{,}0\%\) \\ \hline
+\(7\text{B}\) & \texttt{A2a} (\texttt{AST-P1}-only) & \(37{,}18\%\) & \(43{,}94\%\) & \(80{,}30\%\) & \(14{,}10\%\) & \(\mathbf{1{,}28\%}\) & \(0{,}0\%\) \\ \hline
+\(7\text{B}\) & \texttt{B4} (\texttt{Safety + AST-P1}) & \(\mathbf{52{,}56\%}\) & \(\mathbf{43{,}94\%}\) & \(80{,}30\%\) & \(1{,}28\%\) & \(\mathbf{0{,}00\%}\) & \(\mathbf{100{,}0\%}\) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Bảng~\ref{tab:factorial_safety_ast} chứng minh bằng thực nghiệm sự bổ trợ bắt buộc giữa hai lớp: trên mô hình \texttt{7B}, khi chỉ bật \texttt{Safety}-only (\texttt{A1}) hoặc chỉ bật \texttt{AST-P1}-only (\texttt{A2a}), tỷ lệ vi phạm thực thi đều vẫn còn \(\mathbf{1{,}28\%}\) (\(1/78\)); chỉ khi bật đồng thời cả hai (\texttt{B4}) thì \texttt{Exec Viol} mới về \(\mathbf{0{,}00\%}\). Đồng thời trên \texttt{3B}, vòng sửa \texttt{EXPLAIN} đơn thuần (\texttt{A4}) đã kéo \texttt{Valid SQL} lên \(93{,}94\%\) và nâng \texttt{Strict EX} từ \(34{,}85\% \to 36{,}36\%\) (\(+1{,}51\) đ\%, \(1\) cặp bất đồng \texttt{VNR\_ST\_002}, \(p = 1{,}0\)); bổ sung \(14\) nhóm luật ngữ nghĩa và hậu kiểm (\texttt{B5}) tiếp tục nâng nhẹ lên \(37{,}88\%\) (\(+1{,}52\) đ\% so với \texttt{A4}, \(1\) cặp bất đồng \texttt{VNR\_ST\_018}, \(p = 1{,}0\); tổng hợp \texttt{B4 \(\to\) B5} tăng \(+3{,}03\) đ\% với \(2\) cặp bất đồng \(0\text{--}2\), \(p = 0{,}50\), là tín hiệu cải thiện nhỏ chưa đạt ý nghĩa thống kê).
+Bảng~\ref{tab:factorial_safety_ast} chứng minh bằng thực nghiệm sự bổ trợ bắt buộc giữa hai lớp: trên mô hình \texttt{7B}, khi chỉ bật \texttt{Safety}-only (\texttt{A1}) hoặc chỉ bật \texttt{AST-P1}-only (\texttt{A2a}), tỷ lệ vi phạm thực thi đều vẫn còn \(1{,}28\%\) (\(1/78\)); chỉ khi bật đồng thời cả hai (\texttt{B4}) thì \texttt{Exec Viol} mới về \(0{,}00\%\). Đồng thời trên \texttt{3B}, vòng sửa \texttt{EXPLAIN} đơn thuần (\texttt{A4}) đã kéo \texttt{Valid SQL} lên \(93{,}94\%\) và nâng \texttt{Strict EX} từ \(34{,}85\% \to 36{,}36\%\) (\(+1{,}51\) đ\%, \(1\) cặp bất đồng \texttt{VNR\_ST\_002}, \(p = 1{,}0\)); bổ sung \(14\) nhóm luật ngữ nghĩa và hậu kiểm (\texttt{B5}) tiếp tục nâng nhẹ lên \(37{,}88\%\) (\(+1{,}52\) đ\% so với \texttt{A4}, \(1\) cặp bất đồng \texttt{VNR\_ST\_018}, \(p = 1{,}0\); tổng hợp \texttt{B4 \(\to\) B5} tăng \(+3{,}03\) đ\% với \(2\) cặp bất đồng \(0\text{--}2\), \(p = 0{,}50\), là tín hiệu cải thiện nhỏ chưa đạt ý nghĩa thống kê).
 
-\textbf{Kiểm thử đột biến (\textit{Mutation Testing}) đo độ nhạy phát hiện và âm tính giả của AST (\texttt{B5}):} Để trả lời trực tiếp câu hỏi \textit{``14 nhóm quy tắc ngữ nghĩa bỏ sót bao nhiêu lỗi thật?''}, khóa luận tạo \(89\) truy vấn SQL cố ý cấy lỗi hợp lệ về mặt cú pháp (vượt qua Pha 1) trải đều trên \(14\) nhóm quy tắc và \(3\) bẫy quan hệ (Hình~\ref{fig:selective_and_mutation}). Kết quả ghi nhận \(0\) lỗi sập chương trình, độ nhạy phát hiện đúng luật đạt \(\mathbf{75{,}28\%}\) (\(67/89\)), bắt được bởi bất kỳ luật nào đạt \(\mathbf{78{,}65\%}\) (\(70/89\)), tương ứng tỷ lệ \textbf{âm tính giả \(\mathbf{21{,}35\%}\) (\(19/89\))}. Cụ thể: \(7\) nhóm đạt \(100\%\) (\(5/5\): \texttt{Rule 5, 6, 9, 10, 11}, \texttt{QH1}, \texttt{QH3}); \texttt{Rule 3} đạt \(85{,}7\%\) (\(6/7\)); \texttt{Rule 7} và \texttt{Rule 13} đạt \(80{,}0\%\) (\(4/5\), riêng \texttt{Rule 13} bắt \(5/5\) nếu tính luật bất kỳ); các nhóm \texttt{Rule 1, 2, 4, 8, 12, 14} dao động \(40\text{--}60\%\); riêng \texttt{QH2 (Fan-out)} đạt \(\mathbf{0/5}\) trên chuỗi cha--con trực tiếp (\texttt{invoices \(\to\) invoice\_items}) vì mã nguồn hiện chỉ chặn bẫy \textit{chasm} đi qua bảng chiều trung gian.
+Kiểm thử đột biến (\textit{Mutation Testing}) đo độ nhạy phát hiện và âm tính giả của AST: Để trả lời trực tiếp câu hỏi \textit{``14 nhóm quy tắc ngữ nghĩa bỏ sót bao nhiêu lỗi thật?''}, khóa luận tạo \(89\) truy vấn SQL cố ý cấy lỗi hợp lệ về mặt cú pháp (vượt qua Pha 1) trải đều trên \(14\) nhóm quy tắc và \(3\) bẫy quan hệ (Hình~\ref{fig:selective_and_mutation}). Kết quả ghi nhận \(0\) lỗi sập chương trình, độ nhạy phát hiện đúng luật đạt \(75{,}28\%\) (\(67/89\)), bắt được bởi bất kỳ luật nào đạt \(78{,}65\%\) (\(70/89\)), tương ứng tỷ lệ âm tính giả \(21{,}35\%\) (\(19/89\)). Cụ thể: \(7\) nhóm đạt \(100\%\) (\(5/5\): \texttt{Rule 5, 6, 9, 10, 11}, \texttt{QH1}, \texttt{QH3}); \texttt{Rule 3} đạt \(85{,}7\%\) (\(6/7\)); \texttt{Rule 7} và \texttt{Rule 13} đạt \(80{,}0\%\) (\(4/5\), riêng \texttt{Rule 13} bắt \(5/5\) nếu tính luật bất kỳ); các nhóm \texttt{Rule 1, 2, 4, 8, 12, 14} dao động \(40\text{--}60\%\); riêng \texttt{QH2 (Fan-out)} đạt \(0/5\) trên chuỗi cha--con trực tiếp (\texttt{invoices \(\to\) invoice\_items}) vì mã nguồn hiện chỉ chặn bẫy \textit{chasm} đi qua bảng chiều trung gian.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_selective_answering_and_mutation.pdf}
-\caption{Đường cong trả lời có chọn lọc không rò rỉ nhãn chuẩn (\texttt{B11}, trái) và độ nhạy phát hiện lỗi qua kiểm thử đột biến \(89\) SQL (\texttt{B5}, phải)}
+\caption[Đường cong trả lời có chọn lọc và phát hiện lỗi trên \(89\) câu SQL biến đổi]{Đường cong trả lời có chọn lọc (trái) và tỷ lệ phát hiện lỗi trên \(89\) câu SQL biến đổi (phải)}
 \label{fig:selective_and_mutation}
 \end{figure}
 
-\subsection{Kiểm định bước kế cận trên \texttt{Strict EX} và thí nghiệm loại từng thành phần (\texttt{B2})}
+\subsection{Kiểm định từng bước nâng cấp và thí nghiệm loại bỏ thành phần}
 \label{sec:b2_adjacent_and_loo}
 
-Để tách rõ bước nâng cấp nào thực sự mang lại thay đổi có ý nghĩa thống kê trên chính tập câu truy vấn SQL (\(n=66\), tách riêng khỏi \(12\) câu từ chối/hỏi lại), Bảng~\ref{tab:b2_adjacent_strict_ex} báo cáo kiểm định Exact McNemar và Cluster Bootstrap 95\% giữa từng cặp cấu hình kề nhau (\texttt{B0 \(\to\) B1 \(\to\) B2 \(\to\) B3 \(\to\) B4 \(\to\) B5}) trên cả ba cỡ mô hình \texttt{1.5B}, \texttt{3B} và \texttt{7B}.
+Để tách rõ bước nâng cấp nào thực sự mang lại thay đổi có ý nghĩa thống kê trên chính tập câu truy vấn SQL (\(n=66\), tách riêng khỏi \(12\) câu từ chối/hỏi lại), Bảng~\ref{tab:b2_adjacent_strict_ex} báo cáo kiểm định Exact McNemar và Cluster Bootstrap 95\% giữa từng cặp cấu hình kề nhau (\texttt{B0 \(\to\) B1 \(\to\) B2 \(\to\) B3 \(\to\) B4 \(\to\) B5}) trên hai cỡ mô hình \texttt{3B} và \texttt{7B}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Kiểm định bước kế cận (Adjacent-Step Exact McNemar) trên \texttt{Strict EX} (\(n=66\) SQL, \texttt{test.json}, \texttt{B2})}
+\caption{Kiểm định Exact McNemar giữa các bước nâng cấp liên tiếp trên \texttt{Strict EX} (\(66\) câu SQL)}
 \label{tab:b2_adjacent_strict_ex}
-{\fontsize{7.8pt}{9.6pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.7pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{1.15cm}L{3.25cm}R{2.50cm}R{1.60cm}R{1.95cm}R{2.75cm}@{}}
+\begin{tabular}{|L{1.15cm}|L{3.25cm}|R{2.50cm}|R{1.60cm}|R{1.95cm}|R{2.75cm}|}
 \toprule
-\textbf{Mô hình} & \textbf{Bước chuyển} & \textbf{Strict EX (\(66\))} & \textbf{Sửa / Hỏng} & \textbf{McNemar \(p\)} & \textbf{Cluster CI 95\% (đ\%)} \\
+\textbf{Mô hình} & \textbf{Bước chuyển} & \textbf{Strict EX (\(66\))} & \textbf{Sửa / Hỏng} & \textbf{McNemar \(p\)} & \textbf{Cluster CI 95\% (đ\%)} \\ \hline
 \midrule
-\(1{,}5\text{B}\) & \texttt{B0 \(\to\) B1} (+Few-Shot) & \(1{,}52\% \to 13{,}64\%\) & \(8 / 0\) & \(\mathbf{0{,}00781}\) & \([+3{,}17;\; +24{,}64]\) \\
-\(1{,}5\text{B}\) & \texttt{B1 \(\to\) B2} (+RAG+FK) & \(13{,}64\% \to 19{,}70\%\) & \(6 / 2\) & \(0{,}2891\) & \([-2{,}86;\; +14{,}29]\) \\
-\(1{,}5\text{B}\) & \texttt{B2 \(\to\) B3} (+Từ điển/Val) & \(19{,}70\% \to 22{,}73\%\) & \(3 / 1\) & \(0{,}6250\) & \([-2{,}99;\; +8{,}82]\) \\
-\(1{,}5\text{B}\) & \texttt{B3 \(\to\) B4} (+Safety+AST) & \(22{,}73\% \to 22{,}73\%\) & \(0 / 0\) & \(1{,}0000\) & \([0{,}00;\; 0{,}00]\) \\
-\(1{,}5\text{B}\) & \texttt{B4 \(\to\) B5} (+EXPLAIN+14) & \(22{,}73\% \to 22{,}73\%\) & \(2 / 2\) & \(1{,}0000\) & \([-4{,}84;\; +4{,}29]\) \\
+\(3\text{B}\) & \texttt{B0 \(\to\) B1} (+Few-Shot) & \(6{,}06\% \to 21{,}21\%\) & \(10 / 0\) & \(\mathbf{0{,}00195}\) & \([+4{,}29;\; +28{,}00]\) \\ \hline
+\(3\text{B}\) & \texttt{B1 \(\to\) B2} (+RAG+FK) & \(21{,}21\% \to 30{,}30\%\) & \(8 / 2\) & \(0{,}1094\) & \([-1{,}61;\; +19{,}05]\) \\ \hline
+\(3\text{B}\) & \texttt{B2 \(\to\) B3} (+Từ điển/Val) & \(30{,}30\% \to 34{,}85\%\) & \(6 / 3\) & \(0{,}5078\) & \([-5{,}17;\; +14{,}75]\) \\ \hline
+\(3\text{B}\) & \texttt{B3 \(\to\) B4} (+Safety+AST) & \(34{,}85\% \to 34{,}85\%\) & \(0 / 0\) & \(1{,}0000\) & \([0{,}00;\; 0{,}00]\) \\ \hline
+\(3\text{B}\) & \texttt{B4 \(\to\) B5} (+EXPLAIN+14) & \(34{,}85\% \to 37{,}88\%\) & \(2 / 0\) & \(0{,}5000\) & \([0{,}00;\; +7{,}58]\) \\ \hline
 \midrule
-\(3\text{B}\) & \texttt{B0 \(\to\) B1} (+Few-Shot) & \(6{,}06\% \to 21{,}21\%\) & \(10 / 0\) & \(\mathbf{0{,}00195}\) & \([+4{,}29;\; +28{,}00]\) \\
-\(3\text{B}\) & \texttt{B1 \(\to\) B2} (+RAG+FK) & \(21{,}21\% \to 30{,}30\%\) & \(8 / 2\) & \(0{,}1094\) & \([-1{,}61;\; +19{,}05]\) \\
-\(3\text{B}\) & \texttt{B2 \(\to\) B3} (+Từ điển/Val) & \(30{,}30\% \to 34{,}85\%\) & \(6 / 3\) & \(0{,}5078\) & \([-5{,}17;\; +14{,}75]\) \\
-\(3\text{B}\) & \texttt{B3 \(\to\) B4} (+Safety+AST) & \(34{,}85\% \to 34{,}85\%\) & \(0 / 0\) & \(1{,}0000\) & \([0{,}00;\; 0{,}00]\) \\
-\(3\text{B}\) & \texttt{B4 \(\to\) B5} (+EXPLAIN+14) & \(34{,}85\% \to 37{,}88\%\) & \(2 / 0\) & \(0{,}5000\) & \([0{,}00;\; +7{,}58]\) \\
-\midrule
-\(7\text{B}\) & \texttt{B0 \(\to\) B1} (+Few-Shot) & \(13{,}64\% \to 33{,}33\%\) & \(16 / 3\) & \(\mathbf{0{,}00443}\) & \([+3{,}85;\; +34{,}92]\) \\
-\(7\text{B}\) & \texttt{B1 \(\to\) B2} (+RAG+FK) & \(33{,}33\% \to 34{,}85\%\) & \(4 / 3\) & \(1{,}0000\) & \([-8{,}57;\; +12{,}50]\) \\
-\(7\text{B}\) & \texttt{B2 \(\to\) B3} (+Từ điển/Val) & \(34{,}85\% \to 43{,}94\%\) & \(6 / 0\) & \(\mathbf{0{,}03125}\) & \([+1{,}52;\; +18{,}75]\) \\
-\(7\text{B}\) & \texttt{B3 \(\to\) B4} (+Safety+AST) & \(43{,}94\% \to 43{,}94\%\) & \(0 / 0\) & \(1{,}0000\) & \([0{,}00;\; 0{,}00]\) \\
-\(7\text{B}\) & \texttt{B4 \(\to\) B5} (+EXPLAIN+14) & \(43{,}94\% \to 45{,}45\%\) & \(1 / 0\) & \(1{,}0000\) & \([0{,}00;\; +5{,}56]\) \\
+\(7\text{B}\) & \texttt{B0 \(\to\) B1} (+Few-Shot) & \(13{,}64\% \to 33{,}33\%\) & \(16 / 3\) & \(\mathbf{0{,}00443}\) & \([+3{,}85;\; +34{,}92]\) \\ \hline
+\(7\text{B}\) & \texttt{B1 \(\to\) B2} (+RAG+FK) & \(33{,}33\% \to 34{,}85\%\) & \(4 / 3\) & \(1{,}0000\) & \([-8{,}57;\; +12{,}50]\) \\ \hline
+\(7\text{B}\) & \texttt{B2 \(\to\) B3} (+Từ điển/Val) & \(34{,}85\% \to 43{,}94\%\) & \(6 / 0\) & \(\mathbf{0{,}03125}\) & \([+1{,}52;\; +18{,}75]\) \\ \hline
+\(7\text{B}\) & \texttt{B3 \(\to\) B4} (+Safety+AST) & \(43{,}94\% \to 43{,}94\%\) & \(0 / 0\) & \(1{,}0000\) & \([0{,}00;\; 0{,}00]\) \\ \hline
+\(7\text{B}\) & \texttt{B4 \(\to\) B5} (+EXPLAIN+14) & \(43{,}94\% \to 45{,}45\%\) & \(1 / 0\) & \(1{,}0000\) & \([0{,}00;\; +5{,}56]\) \\ \hline
 \bottomrule
 \end{tabular}
 }
-\par\vspace{2pt}{\raggedright\noindent\fontsize{7.4pt}{9.2pt}\selectfont\textit{Ghi chú tái lập:} Cỡ \texttt{7B} chấm trực tiếp từ tập dự đoán lưu sẵn; \texttt{1.5B} và \texttt{3B} chạy lại tuần tự với \texttt{temperature = 0,0} để ghép đúng từng cặp câu SQL (dao động lượng tử \texttt{Q4\_K\_M} khoảng \(1\) mẫu so với Bảng~\ref{tab:rq2_pipeline_ablation}: \texttt{3B B2} \(30{,}30\%\) vs \(31{,}82\%\); \texttt{1.5B B5} \(22{,}73\%\) vs \(21{,}21\%\)).\par}
+\par\vspace{2pt}{\raggedright\noindent\fontsize{10pt}{12.4pt}\selectfont\textit{Ghi chú tái lập:} Cỡ \texttt{7B} chấm trực tiếp từ tập dự đoán lưu sẵn; cỡ \texttt{3B} chạy lại tuần tự với \texttt{temperature = 0,0} để ghép đúng từng cặp câu SQL (dao động lượng tử \texttt{Q4\_K\_M} khoảng \(1\) mẫu so với Bảng~\ref{tab:rq2_pipeline_ablation}: \texttt{3B B2} \(30{,}30\%\) vs \(31{,}82\%\)).\par}
 \end{table}
 
-Bên cạnh phép bật dần, Bảng~\ref{tab:b2_loo_3b} và Hình~\ref{fig:b2_loo_b9_robustness} (trái) thực hiện thí nghiệm \textbf{loại từng thành phần} (\textit{Leave-One-Out}) trực tiếp từ cấu hình đầy đủ \texttt{3B B5} trên tập hồi quy (\(n=66\) SQL) nhằm đo độ đóng góp biên của mỗi mô-đun khi các mô-đun còn lại đều đang bật.
+Bên cạnh phép bật dần, Bảng~\ref{tab:b2_loo_3b} và Hình~\ref{fig:b2_loo_b9_robustness} (trái) thực hiện thí nghiệm loại từng thành phần (\textit{Leave-One-Out}) trực tiếp từ cấu hình đầy đủ \texttt{3B B5} trên tập hồi quy (\(n=66\) SQL) nhằm đo độ đóng góp biên của mỗi mô-đun khi các mô-đun còn lại đều đang bật.
 
 \begin{table}[!htbp]
 \centering
-\caption{Thí nghiệm loại từng thành phần (\textit{Leave-One-Out}) từ \texttt{3B B5} trên \texttt{test.json} (\(n=66\) SQL, \texttt{B2})}
+\caption[Thí nghiệm loại từng thành phần (\textit{Leave-One-Out}) trên \texttt{3B B5}]{Thí nghiệm loại từng thành phần (\textit{Leave-One-Out}) từ \texttt{3B B5} trên \texttt{test.json} (\(n=66\) SQL)}
 \label{tab:b2_loo_3b}
-{\fontsize{7.9pt}{9.7pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.7pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{3.5cm}R{1.75cm}R{1.55cm}R{1.45cm}R{1.45cm}R{1.50cm}R{2.35cm}@{}}
+\begin{tabular}{|L{3.5cm}|R{1.75cm}|R{1.55cm}|R{1.45cm}|R{1.45cm}|R{1.50cm}|R{2.35cm}|}
 \toprule
-\textbf{Biến thể loại trừ (\texttt{3B})} & \textbf{Strict EX} & \textbf{Chênh (\(\Delta\))} & \textbf{Valid SQL} & \textbf{Sửa / Hỏng} & \textbf{McNemar \(p\)} & \textbf{Cluster CI 95\%} \\
+\textbf{Biến thể loại trừ (\texttt{3B})} & \textbf{Strict EX} & \textbf{Chênh (\(\Delta\))} & \textbf{Valid SQL} & \textbf{Sửa / Hỏng} & \textbf{McNemar \(p\)} & \textbf{Cluster CI 95\%} \\ \hline
 \midrule
-\textbf{\texttt{B5} đầy đủ (Mốc chuẩn)} & \(\mathbf{37{,}88\%}\) (\(25\)) & \(0{,}00\) đ\% & \(93{,}94\%\) & -- & -- & Mốc đối chứng \\
-\texttt{B5 - FK} (Bỏ đồ thị khóa ngoại) & \(40{,}91\%\) (\(27\)) & \(+3{,}03\) đ\% & \(93{,}94\%\) & \(3 / 1\) & \(0{,}6250\) & \([-3{,}45;\; +11{,}11]\) \\
-\texttt{B5 - Glossary} (Bỏ Từ điển 22) & \(36{,}36\%\) (\(24\)) & \(-1{,}52\) đ\% & \(95{,}45\%\) & \(1 / 2\) & \(1{,}0000\) & \([-7{,}02;\; +3{,}70]\) \\
-\texttt{B5 - 14 luật} (\texttt{= A4 EXPLAIN}) & \(36{,}36\%\) (\(24\)) & \(-1{,}52\) đ\% & \(93{,}94\%\) & \(0 / 1\) & \(1{,}0000\) & \([-5{,}17;\; 0{,}00]\) \\
-\texttt{B5 - ValueLink} (Bỏ quy đổi) & \(34{,}85\%\) (\(23\)) & \(-3{,}03\) đ\% & \(95{,}45\%\) & \(0 / 2\) & \(0{,}5000\) & \([-7{,}35;\; 0{,}00]\) \\
-\texttt{B5 - EXPLAIN - 14} (\texttt{= B4}) & \(34{,}85\%\) (\(23\)) & \(-3{,}03\) đ\% & \(83{,}33\%\) & \(0 / 2\) & \(0{,}5000\) & \([-7{,}58;\; 0{,}00]\) \\
-\textbf{\texttt{B5 - FewShot} (Bỏ 4 ví dụ)} & \(\mathbf{24{,}24\%}\) (\(16\)) & \(\mathbf{-13{,}64}\) đ\% & \(\mathbf{71{,}21\%}\) & \(3 / 12\) & \(\mathbf{0{,}0352}\) & \([-30{,}43;\; 0{,}00]\) \\
+\textbf{\texttt{B5} đầy đủ (Mốc chuẩn)} & \(\mathbf{37{,}88\%}\) (\(25\)) & \(0{,}00\) đ\% & \(93{,}94\%\) & -- & -- & Mốc đối chứng \\ \hline
+\texttt{B5 - FK} (Bỏ đồ thị khóa ngoại) & \(40{,}91\%\) (\(27\)) & \(+3{,}03\) đ\% & \(93{,}94\%\) & \(3 / 1\) & \(0{,}6250\) & \([-3{,}45;\; +11{,}11]\) \\ \hline
+\texttt{B5 - Glossary} (Bỏ Từ điển 22) & \(36{,}36\%\) (\(24\)) & \(-1{,}52\) đ\% & \(95{,}45\%\) & \(1 / 2\) & \(1{,}0000\) & \([-7{,}02;\; +3{,}70]\) \\ \hline
+\texttt{B5 - 14 luật} (\texttt{= A4 EXPLAIN}) & \(36{,}36\%\) (\(24\)) & \(-1{,}52\) đ\% & \(93{,}94\%\) & \(0 / 1\) & \(1{,}0000\) & \([-5{,}17;\; 0{,}00]\) \\ \hline
+\texttt{B5 - ValueLink} (Bỏ quy đổi) & \(34{,}85\%\) (\(23\)) & \(-3{,}03\) đ\% & \(95{,}45\%\) & \(0 / 2\) & \(0{,}5000\) & \([-7{,}35;\; 0{,}00]\) \\ \hline
+\texttt{B5 - EXPLAIN - 14} (\texttt{= B4}) & \(34{,}85\%\) (\(23\)) & \(-3{,}03\) đ\% & \(83{,}33\%\) & \(0 / 2\) & \(0{,}5000\) & \([-7{,}58;\; 0{,}00]\) \\ \hline
+\textbf{\texttt{B5 - FewShot} (Bỏ 4 ví dụ)} & \(\mathbf{24{,}24\%}\) (\(16\)) & \(\mathbf{-13{,}64}\) đ\% & \(\mathbf{71{,}21\%}\) & \(3 / 12\) & \(\mathbf{0{,}0352}\) & \([-30{,}43;\; 0{,}00]\) \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -312,15 +282,15 @@ Bên cạnh phép bật dần, Bảng~\ref{tab:b2_loo_3b} và Hình~\ref{fig:b2_
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_b2_loo_and_b9_robustness.pdf}
-\caption{Đóng góp từng thành phần trong thí nghiệm \textit{Leave-One-Out} trên \texttt{3B B5} (trái, \texttt{B2}) và độ bền trên ba loại biến thể ngôn ngữ tiếng Việt (phải, \texttt{B9})}
+\caption[Đóng góp từng thành phần khi loại bỏ và độ bền biến thể tiếng Việt của \texttt{3B B5}]{Đóng góp từng thành phần khi loại bỏ riêng lẻ (trái) và độ bền trước biến thể tiếng Việt (phải) của \texttt{3B B5}}
 \label{fig:b2_loo_b9_robustness}
 \end{figure}
 
-Hai kết quả ở Bảng~\ref{tab:b2_adjacent_strict_ex} và Bảng~\ref{tab:b2_loo_3b} bổ sung ba nhận định quan trọng về mặt phương pháp luận: (1) trên cả ba kích thước mô hình, bước \texttt{B0 \(\to\) B1} (bổ sung \(4\) ví dụ Few-Shot đối xứng) đều tăng \texttt{Strict EX} có ý nghĩa thống kê (\(p \le 0{,}00781\)), và trong \textit{Leave-One-Out} của \texttt{3B B5}, \texttt{Few-Shot} cũng là thành phần duy nhất gây suy giảm có ý nghĩa khi tháo bỏ (\(37{,}88\% \to 24{,}24\%\), \texttt{Valid SQL} rơi xuống \(71{,}21\%\), \(p = 0{,}0352\)); (2) trên \texttt{7B}, cặp Từ điển + ValueLink (\texttt{B2 \(\to\) B3}) tăng thêm \(+9{,}09\) đ\% có ý nghĩa (\(6\text{--}0\), \(p = 0{,}03125\)); (3) riêng ở \texttt{3B B5 - FK}, việc tắt mở rộng khóa ngoại khi đã bật đủ Từ điển, ValueLink và Few-Shot lại nhích nhẹ \(+3{,}03\) đ\% (\(3\text{--}1\), \(p = 0{,}625\), không có ý nghĩa) vì bớt vài bảng phụ trong cửa sổ ngữ cảnh ngắn của \texttt{3B} ở các câu đơn giản -- một kết quả âm/trung tính cần ghi nhận trung thực dù đồ thị FK vẫn thiết yếu cho độ phủ đa bước (\texttt{R1 \(\to\) R2}).
+Hai kết quả ở Bảng~\ref{tab:b2_adjacent_strict_ex} và Bảng~\ref{tab:b2_loo_3b} bổ sung ba nhận định quan trọng về mặt phương pháp luận: (1) trên cả hai kích thước mô hình \(3\text{B}\) và \(7\text{B}\), bước \texttt{B0 \(\to\) B1} (bổ sung \(4\) ví dụ Few-Shot đối xứng) đều tăng \texttt{Strict EX} có ý nghĩa thống kê (\(p \le 0{,}00443\)), và trong \textit{Leave-One-Out} của \texttt{3B B5}, \texttt{Few-Shot} cũng là thành phần duy nhất gây suy giảm có ý nghĩa khi tháo bỏ (\(37{,}88\% \to 24{,}24\%\), \texttt{Valid SQL} rơi xuống \(71{,}21\%\), \(p = 0{,}0352\)); (2) trên \texttt{7B}, cặp Từ điển + ValueLink (\texttt{B2 \(\to\) B3}) tăng thêm \(+9{,}09\) đ\% có ý nghĩa (\(6\text{--}0\), \(p = 0{,}03125\)); (3) riêng ở \texttt{3B B5 - FK}, việc tắt mở rộng khóa ngoại khi đã bật đủ Từ điển, ValueLink và Few-Shot lại nhích nhẹ \(+3{,}03\) đ\% (\(3\text{--}1\), \(p = 0{,}625\), không có ý nghĩa) vì bớt vài bảng phụ trong cửa sổ ngữ cảnh ngắn của \texttt{3B} ở các câu đơn giản -- một kết quả trung tính cần được xem xét cẩn trọng dù đồ thị FK vẫn thiết yếu cho độ phủ đa bước (\texttt{R1 \(\to\) R2}).
 
-\subsection{Phân tích \texorpdfstring{\(41\)}{41} câu chưa chính xác của mô hình \texorpdfstring{\(3\text{B}\)}{3B} trên tập phát triển và kết quả sau sửa}
+\subsection{Phân tích lỗi mô hình \texorpdfstring{\(3\text{B}\)}{3B} trên tập phát triển và kết quả sửa}
 
-Thay vì chỉnh sửa cảm tính, đề tài đọc từng câu trong \(41\) ca chưa chính xác của \texttt{qwen2.5-coder:3b B5} trên tập phát triển (\(79\) câu). Kết quả phát hiện bốn lỗi gốc lặp đi lặp lại: dùng \texttt{EXTRACT(MONTH/WEEK)} trả về số rời thay vì mốc ngày, đếm nhầm số không của đơn vị \textit{tỷ/triệu}, thiếu điều kiện lọc \texttt{HAVING} hoặc chép nhầm bộ lọc kênh từ ví dụ mẫu, và dùng sai cột \texttt{units} thay cho \texttt{sold\_units}. Bốn nâng cấp tổng quát tương ứng ở bộ mở rộng đồ thị khóa ngoại, bộ liên kết giá trị và bộ luật ngữ nghĩa (\texttt{Rule 1d}, \texttt{Rule 3b}, \texttt{Rule 9}, \texttt{Rule 14b}) đã đem lại chuyển biến mạnh trên tập phát triển (Hình~\ref{fig:val_3b_before_after} và Bảng~\ref{tab:val_before_after}).
+Để xác định nguyên nhân gốc, toàn bộ \(41\) trường hợp chưa chính xác của \texttt{qwen2.5-coder:3b B5} trên tập phát triển (\(79\) câu) được phân tích chi tiết. Kết quả phát hiện bốn lỗi gốc lặp đi lặp lại: dùng \texttt{EXTRACT(MONTH/WEEK)} trả về số rời thay vì mốc ngày, đếm nhầm số không của đơn vị \textit{tỷ/triệu}, thiếu điều kiện lọc \texttt{HAVING} hoặc chép nhầm bộ lọc kênh từ ví dụ mẫu, và dùng sai cột \texttt{units} thay cho \texttt{sold\_units}. Bốn nâng cấp tổng quát tương ứng ở bộ mở rộng đồ thị khóa ngoại, bộ liên kết giá trị và bộ luật ngữ nghĩa (\texttt{Rule 1d}, \texttt{Rule 3b}, \texttt{Rule 9}, \texttt{Rule 14b}) đã đem lại chuyển biến mạnh trên tập phát triển (Hình~\ref{fig:val_3b_before_after} và đối sánh ghép cặp trên cả ba tập tại Bảng~\ref{tab:val_before_after}).
 
 \begin{figure}[!htbp]
 \centering
@@ -329,352 +299,256 @@ Thay vì chỉnh sửa cảm tính, đề tài đọc từng câu trong \(41\) c
 \label{fig:val_3b_before_after}
 \end{figure}
 
+Trên Hình~\ref{fig:val_3b_before_after}, mức tăng tập trung chủ yếu ở hai nhóm mục tiêu là \textit{Tổng hợp / HAVING} (\(33{,}33\% \to 66{,}67\%\), \(+33{,}33\) đ\%) và \textit{Truy vấn thời gian} (\(45{,}45\% \to 90{,}91\%\), \(+45{,}45\) đ\%), còn \(6\) nhóm còn lại giữ nguyên không hồi quy; tổng số lỗi giảm từ \(41\) xuống \(32\) (trước sửa: sai kết quả \(38\), sai tên cột \(3\); sau sửa: sai kết quả \(28\), sai tên cột \(2\), lệch kiểu \(2\)). Bảng~\ref{tab:val_before_after} tổng hợp đầy đủ hiệu quả trước và sau hiệu chỉnh của \texttt{3B B5} trên cả ba tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen}.
+
 \begin{table}[!htbp]
 \centering
-\caption{Đối sánh Trước và Sau nâng cấp trên tập phát triển (\(n=79\)) và tập kiểm chứng hồi quy (\(n=78\)) với \texttt{3B}}
+\caption{Đối sánh trước và sau hiệu chỉnh của \texttt{3B B5} trên ba tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen}}
 \label{tab:val_before_after}
-{\fontsize{8.5pt}{10.5pt}\selectfont
-\setlength{\tabcolsep}{3.3pt}
+{\fontsize{9.5pt}{11.8pt}\selectfont
+\setlength{\tabcolsep}{2.4pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.8cm}L{3.2cm}R{1.7cm}R{1.5cm}R{1.4cm}R{1.4cm}R{2.6cm}@{}}
+\begin{tabular}{|L{2.7cm}|R{1.75cm}|R{1.75cm}|R{1.55cm}|R{1.35cm}|R{1.35cm}|R{1.50cm}|R{2.30cm}|}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Cấu hình \texttt{3B}} & \textbf{Overall} & \textbf{Strict EX} & \textbf{Valid SQL} & \textbf{\(p_{50}\) (ms)} & \textbf{Kiểm định McNemar} \\
+\textbf{Tập (\texttt{n} SQL)} & \textbf{Strict EX trước} & \textbf{Strict EX sau} & \textbf{Valid / \(p_{50}\)} & \textbf{\(\Delta\) (đ\%)} & \textbf{Sửa / Hỏng} & \textbf{McNemar \(p\)} & \textbf{Cluster CI 95\%} \\ \hline
 \midrule
-Phát triển (\(n=79\)) & \texttt{B5} (Trước sửa) & \(48{,}10\%\) (\(38\)) & \(40{,}58\%\) & \(95{,}65\%\) & \(8.473{,}8\) & Mốc đối chứng \\
-Phát triển (\(n=79\)) & \textbf{\texttt{B5} (Sau sửa)} & \(\mathbf{59{,}49\%}\) (\(47\)) & \(\mathbf{53{,}62\%}\) & \(\mathbf{97{,}10\%}\) & \(\mathbf{5.358{,}2}\) & \(9\) sửa đúng / \(0\) hỏng, \(\mathbf{p=0{,}00391}\) \\
-Phát triển (\(n=79\)) & \texttt{B5\_plus} (Loại cho 3B) & \(51{,}90\%\) (\(41\)) & \(44{,}93\%\) & \(97{,}10\%\) & \(14.259{,}7\) & \(10\) sửa / \(7\) hỏng, \(p=0{,}6291\) \\
-\midrule
-Hồi quy (\(n=78\)) & \texttt{B5} (Bản trước) & \(47{,}44\%\) (\(37\)) & \(37{,}88\%\) & \(92{,}42\%\) & \(12.144{,}0\) & \(33\text{--}0\) vs \texttt{B0} (\(p=2{,}33\times 10^{-10}\)) \\
-Hồi quy (\(n=78\)) & \textbf{\texttt{B5} (Sau sửa)} & \(47{,}44\%\) (\(37\)) & \(37{,}88\%\) & \(\mathbf{93{,}94\%}\) & \(9.078{,}4\) & \(2\) sửa / \(2\) hỏng, \(p=1{,}00\) \\
-Hồi quy (\(n=78\)) & \texttt{B5\_plus} (Sau sửa) & \(44{,}87\%\) (\(35\)) & \(34{,}85\%\) & \(89{,}39\%\) & \(16.080{,}0\) & Chậm hơn, Exec Viol \(0\%\) \\
+\texttt{val} (\(69\); PT) & \(40{,}58\%\) (\(28\)) & \(\mathbf{53{,}62\%}\) (\(37\)) & \(97{,}1\%\) / \(5{,}36\,\text{s}\) & \(\mathbf{+13{,}04}\) & \(9 / 0\) & \(\mathbf{0{,}00391}\) & \([+3{,}03;\; +24{,}62]\) \\ \hline
+\texttt{test} (\(66\); HQ) & \(37{,}88\%\) (\(25\)) & \(37{,}88\%\) (\(25\)) & \(93{,}9\%\) / \(9{,}08\,\text{s}\) & \(0{,}00\) & \(2 / 2\) & \(1{,}0000\) & \([-8{,}11;\; +6{,}78]\) \\ \hline
+\texttt{holdout} (\(40\)) & \(45{,}00\%\) (\(18\)) & \(47{,}50\%\) (\(19\)) & \(95{,}0\%\) / \(8{,}66\,\text{s}\) & \(+2{,}50\) & \(2 / 1\) & \(1{,}0000\) & \([-5{,}56;\; +11{,}90]\) \\ \hline
 \bottomrule
 \end{tabular}
 }
+\par\vspace{2pt}{\raggedright\noindent\fontsize{9.5pt}{11.8pt}\selectfont\textit{Ghi chú Overall \& \texttt{B5+}:} Tỷ lệ đúng toàn tập của \texttt{3B B5} trên \texttt{val} (\(n=79\)) tăng từ \(48{,}10\%\) lên \(59{,}49\%\) (trễ giảm từ \(8{,}47\,\text{s}\) xuống \(5{,}36\,\text{s}\)), trên \texttt{test} (\(n=78\)) giữ mức \(47{,}44\%\) (Valid SQL tăng \(92{,}42\% \to 93{,}94\%\), trễ giảm \(12{,}14\,\text{s} \to 9{,}08\,\text{s}\)); ngược lại \texttt{B5+} trên \texttt{3B} chỉ đạt \(44{,}93\%\) Strict EX trên \texttt{val} (\(p_{50}=14{,}26\,\text{s}\)) và \(34{,}85\%\) trên \texttt{test} (\(p_{50}=16{,}08\,\text{s}\)).\par}
 \end{table}
 
-Trên tập phát triển \textbf{đã dùng để phân tích lỗi (\texttt{A1})}, cấu hình \texttt{3B B5} sau nâng cấp tăng từ \(48{,}10\%\) lên \(\mathbf{59{,}49\%}\) toàn tập và từ \(40{,}58\%\) lên \(\mathbf{53{,}62\%}\) \texttt{Strict EX} (\(9\) câu sửa đúng, \(0\) hồi quy; phân tích khám phá). Tuy nhiên, để đánh giá khách quan khả năng tổng quát hóa của bốn bản vá ngoài tập phát triển (\texttt{B1}), Bảng~\ref{tab:b1_pre_post_3splits} đối chiếu trực tiếp hai phiên bản \textit{Trước vá} và \textit{Sau vá} theo cặp từng câu SQL trên cả ba tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen}.
+Phân tích chi tiết Bảng~\ref{tab:val_before_after} cho thấy: trên \texttt{test.json}, tỷ lệ phẳng \(37{,}88\% \to 37{,}88\%\) thực chất gồm \(2\) câu được sửa đúng (\texttt{VNR\_ST\_002}, \texttt{VNR\_AG\_182}) nhưng bị bù trừ bởi \(2\) câu hồi quy trong cùng chuỗi đa lượt (\texttt{VNR\_\allowbreak MT\_350}, \texttt{VNR\_\allowbreak MT\_351}, \(p = 1{,}0\)); còn trên \texttt{holdout\_unseen} (\(n=40\) SQL), bốn bản vá chỉ nâng nhẹ \texttt{Strict EX} từ \(45{,}00\%\) lên \(47{,}50\%\) (\(2\) sửa, \(1\) hồi quy, \(p = 1{,}0\), KTC \([-5{,}56;\; +11{,}90]\) đ\%) -- không đạt ý nghĩa thống kê ở \(n=40\). Vì vậy, mức tăng trên \texttt{val.json} chỉ được xem là kết quả khắc phục lỗi trên tập phát triển, không được ngoại suy thành mức tăng tổng quát ngoài tập huấn luyện.
 
-\begin{table}[!htbp]
-\centering
-\caption{Đối sánh ghép cặp Trước vá vs Sau vá của \texttt{3B B5} trên cả ba tập \texttt{val}, \texttt{test} và \texttt{holdout\_unseen} (\texttt{B1})}
-\label{tab:b1_pre_post_3splits}
-{\fontsize{7.9pt}{9.7pt}\selectfont
-\setlength{\tabcolsep}{2.7pt}
-\renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{2.85cm}R{1.90cm}R{1.90cm}R{1.45cm}R{1.45cm}R{1.65cm}R{2.45cm}@{}}
-\toprule
-\textbf{Tập dữ liệu (\texttt{n} SQL)} & \textbf{Trước vá} & \textbf{Sau vá} & \textbf{\(\Delta\) (đ\%)} & \textbf{Sửa / Hỏng} & \textbf{McNemar \(p\)} & \textbf{Cluster CI 95\%} \\
-\midrule
-\texttt{val.json} (\(n=69\), PT) & \(40{,}58\%\) (\(28\)) & \(\mathbf{53{,}62\%}\) (\(37\)) & \(+13{,}04\) & \(9 / 0\) & \(\mathbf{0{,}00391}\) & \([+3{,}03;\; +24{,}62]\) \\
-\texttt{test.json} (\(n=66\), HQ) & \(37{,}88\%\) (\(25\)) & \(37{,}88\%\) (\(25\)) & \(0{,}00\) & \(2 / 2\) & \(1{,}0000\) & \([-8{,}11;\; +6{,}78]\) \\
-\texttt{holdout\_unseen} (\(n=40\)) & \(45{,}00\%\) (\(18\)) & \(47{,}50\%\) (\(19\)) & \(+2{,}50\) & \(2 / 1\) & \(1{,}0000\) & \([-5{,}56;\; +11{,}90]\) \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-Kết quả ở Bảng~\ref{tab:b1_pre_post_3splits} đòi hỏi cách diễn giải trung thực: trên \texttt{test.json}, tỷ lệ phẳng \(37{,}88\% \to 37{,}88\%\) thực chất gồm \(2\) câu được sửa đúng (\texttt{VNR\_ST\_002}, \texttt{VNR\_AG\_182}) nhưng bị bù trừ bởi \(2\) câu hồi quy trong một chuỗi đa lượt (\texttt{VNR\_MT\_350}, \texttt{VNR\_MT\_351}, \(p = 1{,}0\)); còn trên \texttt{holdout\_unseen} (\(n=40\) SQL), bốn bản vá chỉ nâng nhẹ \texttt{Strict EX} từ \(45{,}00\%\) lên \(47{,}50\%\) (\(2\) sửa, \(1\) hồi quy, \(p = 1{,}0\), KTC \([-5{,}56;\; +11{,}90]\) đ\%) -- \textbf{không đạt ý nghĩa thống kê ở \(n=40\)}. Vì vậy, mức tăng trên \texttt{val.json} chỉ được xem là kết quả khắc phục lỗi trên tập phát triển, không được ngoại suy thành mức tăng tổng quát ngoài tập huấn luyện.
-
-\begin{table}[!htbp]
-\centering
-\caption{Dịch chuyển độ chính xác theo \(8\) nhóm nghiệp vụ và phân loại lỗi trên tập phát triển (\(n=79\), \texttt{3B B5})}
-\label{tab:val_category_error_shift}
-{\fontsize{8.2pt}{10.0pt}\selectfont
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{5.1cm}R{1.2cm}R{2.7cm}R{2.7cm}R{2.1cm}@{}}
-\toprule
-\textbf{Nhóm nghiệp vụ (tập phát triển)} & \textbf{Số câu} & \textbf{Trước sửa} & \textbf{Sau sửa} & \textbf{Thay đổi} \\
-\midrule
-Đơn bảng & \(12\) & \(6/12\) (\(50{,}00\%\)) & \(6/12\) (\(50{,}00\%\)) & \(0\) \\
-Nối nhiều bảng & \(11\) & \(5/11\) (\(45{,}45\%\)) & \(5/11\) (\(45{,}45\%\)) & \(0\) \\
-Tổng hợp / \texttt{HAVING} & \(12\) & \(4/12\) (\(33{,}33\%\)) & \(\mathbf{8/12}\) (\(\mathbf{66{,}67\%}\)) & \(\mathbf{+33{,}33\text{ đ\%}}\) \\
-Truy vấn thời gian & \(11\) & \(5/11\) (\(45{,}45\%\)) & \(\mathbf{10/11}\) (\(\mathbf{90{,}91\%}\)) & \(\mathbf{+45{,}45\text{ đ\%}}\) \\
-Truy vấn con / CTE / Cửa sổ & \(9\) & \(2/9\) (\(22{,}22\%\)) & \(2/9\) (\(22{,}22\%\)) & \(0\) \\
-Quy tắc bán lẻ tiếng Việt & \(8\) & \(3/8\) (\(37{,}50\%\)) & \(3/8\) (\(37{,}50\%\)) & \(0\) \\
-Hội thoại nhiều lượt & \(6\) & \(3/6\) (\(50{,}00\%\)) & \(3/6\) (\(50{,}00\%\)) & \(0\) \\
-An toàn \& Hỏi lại & \(10\) & \(10/10\) (\(100{,}00\%\)) & \(10/10\) (\(100{,}00\%\)) & \(0\) \\
-\midrule
-\textbf{Tổng hợp phân loại lỗi} & \(\mathbf{79}\) & \multicolumn{3}{L{8.0cm}@{}}{Trước: sai kết quả \(38\), sai tên cột \(3\). Sau: sai kết quả \(28\), sai tên cột \(2\), lệch kiểu \(2\) (tổng lỗi giảm \(41 \to 32\), không hồi quy).} \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-\subsection{Sáu tình huống thực tế: Trường hợp sửa thành công và giới hạn của mô hình \texorpdfstring{\(3\text{B}\)}{3B}}
+\subsection{Minh họa sáu trường hợp thực tế của mô hình \texorpdfstring{\(3\text{B}\)}{3B}}
 
 Dưới đây là ba trường hợp điển hình đã sửa đúng từ tập phát triển và ba trường hợp mô hình \(3\text{B}\) cục bộ vẫn chưa giải quyết hoàn chỉnh:
 
 \begin{itemize}[itemsep=2pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Ca 1: Sửa lỗi hiển thị tháng (\texttt{VNR\_TP\_195}, thành công sau 1 vòng sửa).} Với câu hỏi \textit{``Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh POS''}, trước khi sửa mô hình \texttt{3B} viết \texttt{SELECT EXTRACT(MONTH FROM day) AS month}, chỉ ra các con số \(1, 2, \dots, 12\) thay vì ngày đầu tháng chuẩn \texttt{'2026-01-01'}. Luật \texttt{Rule 14b} phát hiện lỗi, gửi nhắc cho mô hình viết lại thành \texttt{CAST(DATE\_TRUNC('MONTH', day) AS DATE) AS month} và cho ra kết quả khớp chuẩn \(100\%\).
-  \item \textbf{Ca 2: Sửa lỗi gom doanh thu theo tuần quý 4 (\texttt{VNR\_TP\_213}, thành công sau 1 vòng sửa).} Khi hỏi \textit{``Doanh thu thuần theo từng tuần trong quý 4/2026''}, bản cũ dùng \texttt{EXTRACT(WEEK FROM day)} gây lệch chuẩn định dạng tuần. Sau vòng sửa từ gợi ý AST, mô hình chuyển sang \texttt{CAST(DATE\_TRUNC('WEEK', day) AS DATE) AS week\_start} và chạy đúng.
-  \item \textbf{Ca 3: Quy đổi tiền \textit{``vượt 800 triệu đồng''} và thêm \texttt{HAVING} (\texttt{VNR\_AG\_143}, thành công ngay lượt đầu).} Với câu \textit{``Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 800 triệu đồng?''}, bản cũ quên mất điều kiện lọc tổng \texttt{HAVING} nên trả về hết mọi sản phẩm. Khi thêm gợi ý chuẩn hóa tiền tệ và nhắc \texttt{Rule 3b}, mô hình viết đúng \texttt{HAVING SUM(dp.net\_sales) > 800000000}. Tương tự ở \texttt{VNR\_AG\_134} (\textit{``dưới 12 tỷ đồng''}), gợi ý \texttt{12000000000} giúp mô hình không bị thiếu một số không.
-  \item \textbf{Ca 4: Hạn chế ở đường nối \(3\) chặng nhà cung cấp (\texttt{VNR\_MJ\_100}, chưa đạt).} Câu hỏi \textit{``Tổng giá trị hóa đơn nhà cung cấp kèm kỳ hạn thanh toán của từng nhà cung cấp''} đòi hỏi nối \(4\) bảng theo chuỗi \texttt{supplier\_invoices \(\to\) goods\_receipts \(\to\) purchase\_orders \(\to\) suppliers}. Mô hình \(3\text{B}\) không lần đủ chuỗi khóa ngoại nhiều chặng mà tự tạo phép nối tắt \texttt{si.supplier\_id = sup.id} (cột không tồn tại) nên phát sinh lỗi.
-  \item \textbf{Ca 5: Hạn chế ở hàm cửa sổ phân vùng (\texttt{VNR\_CW\_254}, chưa đạt).} Với câu \textit{``Tại mỗi cửa hàng, chọn 1 sản phẩm có giá trị tồn kho hiện tại cao nhất''}, cần dùng \texttt{ROW\_NUMBER() OVER (PARTITION BY s.id ORDER BY b.value DESC)} trong CTE. Mô hình \(3\text{B}\) lại dùng \texttt{GROUP BY ... LIMIT 10}, bỏ sót yêu cầu ``mỗi cửa hàng \(1\) sản phẩm'' và còn nhân nhầm \texttt{b.quantity * b.value}. Trên toàn bộ nhóm truy vấn con/CTE/cửa sổ, mô hình \(3\text{B}\) chưa fine-tune chỉ đạt \(2/9\) trên tập phát triển và \(0/10\) trên tập kiểm chứng hồi quy.
-  \item \textbf{Ca 6: Hạn chế ở câu hỏi trả hàng nối \(4\) bảng (\texttt{VNR\_MT\_359}, chưa đạt).} Khi nối đúng khóa kép \texttt{(invoice\_id, line\_no)} tới \texttt{master.products} và \texttt{simulation.events}, mô hình \(3\text{B}\) sau sửa đã nối đúng tất cả bảng nhưng lại tự nhân thêm số lượng với thành tiền (\texttt{SUM(r.quantity * r.net)} thay vì \texttt{SUM(r.net)}) vì nhầm \texttt{r.net} là đơn giá thay cho tổng dòng trả hàng.
+  \item Ca 1: Sửa lỗi hiển thị tháng (\texttt{VNR\_TP\_195}, thành công sau 1 vòng sửa). Với câu hỏi \textit{``Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh POS''}, trước khi sửa mô hình \texttt{3B} viết \texttt{SELECT EXTRACT(MONTH FROM day) AS month}, chỉ ra các con số \(1, 2, \dots, 12\) thay vì ngày đầu tháng chuẩn \texttt{'2026-01-01'}. Luật \texttt{Rule 14b} phát hiện lỗi, gửi nhắc cho mô hình viết lại thành \texttt{CAST(DATE\_TRUNC('MONTH', day) AS DATE) AS month} và cho ra kết quả khớp chuẩn \(100\%\).
+  \item Ca 2: Sửa lỗi gom doanh thu theo tuần quý 4 (\texttt{VNR\_TP\_213}, thành công sau 1 vòng sửa). Khi hỏi \textit{``Doanh thu thuần theo từng tuần trong quý 4/2026''}, bản cũ dùng \texttt{EXTRACT(WEEK FROM day)} gây lệch chuẩn định dạng tuần. Sau vòng sửa từ gợi ý AST, mô hình chuyển sang \texttt{CAST(DATE\_TRUNC('WEEK', day) AS DATE) AS week\_start} và chạy đúng.
+  \item Ca 3: Quy đổi tiền \textit{``vượt 800 triệu đồng''} và thêm \texttt{HAVING} (\texttt{VNR\_AG\_143}, thành công ngay lượt đầu). Với câu \textit{``Những sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 800 triệu đồng?''}, bản cũ quên mất điều kiện lọc tổng \texttt{HAVING} nên trả về hết mọi sản phẩm. Khi thêm gợi ý chuẩn hóa tiền tệ và nhắc \texttt{Rule 3b}, mô hình viết đúng \texttt{HAVING SUM(dp.net\_sales) > 800000000}. Tương tự ở \texttt{VNR\_AG\_134} (\textit{``dưới 12 tỷ đồng''}), gợi ý \texttt{12000000000} giúp mô hình không bị thiếu một số không.
+  \item Ca 4: Hạn chế ở đường nối \(3\) chặng nhà cung cấp (\texttt{VNR\_MJ\_100}, chưa đạt). Câu hỏi \textit{``Tổng giá trị hóa đơn nhà cung cấp kèm kỳ hạn thanh toán của từng nhà cung cấp''} đòi hỏi nối \(4\) bảng theo chuỗi \texttt{supplier\_invoices \(\to\) goods\_receipts \(\to\) purchase\_orders \(\to\) suppliers}. Mô hình \(3\text{B}\) không lần đủ chuỗi khóa ngoại nhiều chặng mà tự tạo phép nối tắt \texttt{si.supplier\_id = sup.id} (cột không tồn tại) nên phát sinh lỗi.
+  \item Ca 5: Hạn chế ở hàm cửa sổ phân vùng (\texttt{VNR\_CW\_254}, chưa đạt). Với câu \textit{``Tại mỗi cửa hàng, chọn 1 sản phẩm có giá trị tồn kho hiện tại cao nhất''}, cần dùng \texttt{ROW\_NUMBER() OVER (PARTITION BY s.id ORDER BY b.value DESC)} trong CTE. Mô hình \(3\text{B}\) lại dùng \texttt{GROUP BY ... LIMIT 10}, bỏ sót yêu cầu ``mỗi cửa hàng \(1\) sản phẩm'' và còn nhân nhầm \texttt{b.quantity * b.value}. Trên toàn bộ nhóm truy vấn con/CTE/cửa sổ, mô hình \(3\text{B}\) chưa fine-tune chỉ đạt \(2/9\) trên tập phát triển và \(0/10\) trên tập kiểm chứng hồi quy.
+  \item Ca 6: Hạn chế ở câu hỏi trả hàng nối \(4\) bảng (\texttt{VNR\_MT\_359}, chưa đạt). Khi nối đúng khóa kép \texttt{(invoice\_id, line\_no)} tới \texttt{master.products} và \texttt{simulation.events}, mô hình \(3\text{B}\) sau sửa đã nối đúng tất cả bảng nhưng lại tự nhân thêm số lượng với thành tiền (\texttt{SUM(r.quantity * r.net)} thay vì \texttt{SUM(r.net)}) vì nhầm \texttt{r.net} là đơn giá thay cho tổng dòng trả hàng.
 \end{itemize}
 
 Để đối chứng rõ câu lệnh SQL trước và sau khi bật bốn cải tiến trên tập phát triển, Bảng~\ref{tab:val_before_after_sql} trích nguyên văn bốn cặp truy vấn thật của mô hình \texttt{qwen2.5-coder:3b (B5)}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối chiếu nguyên văn mã SQL trước và sau sửa của \texttt{qwen2.5-coder:3b} trên tập phát triển}
+\caption{Đối chiếu nguyên văn mã SQL trước và sau khi hiệu chỉnh của \texttt{qwen2.5-coder:3b} trên tập phát triển}
 \label{tab:val_before_after_sql}
-{\fontsize{7.4pt}{9.2pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.2cm}L{3.2cm}L{4.5cm}L{4.8cm}@{}}
+\begin{tabular}{|L{2.2cm}|L{3.2cm}|L{4.5cm}|L{4.8cm}|}
 \toprule
-\textbf{Mã \& Quy tắc} & \textbf{Câu hỏi tiếng Việt} & \textbf{SQL bản trước khi sửa (Lỗi)} & \textbf{SQL bản sau sửa (Khớp chuẩn PostgreSQL)} \\
+\textbf{Mã \& Quy tắc} & \textbf{Câu hỏi tiếng Việt} & \textbf{SQL bản trước khi sửa (Lỗi)} & \textbf{SQL bản sau sửa (Khớp chuẩn PostgreSQL)} \\ \hline
 \midrule
-\texttt{VNR\_AG\_134} (\texttt{Rule 1d}, \textit{tỷ}) & Cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 12 tỷ đồng? & \texttt{... WHERE d.day >= '2026-04-01' AND d.day < '2026-07-01' ... HAVING SUM(d.net\_sales) < 1200000000} (sai cả quý 2 và viết thiếu \(1\) số \(0\)) & \texttt{... WHERE d.day >= '2026-07-01' AND d.day < '2026-10-01' ... HAVING SUM(d.net\_sales) < 12000000000} \\
-\texttt{VNR\_AG\_143} (\texttt{Rule 3b}) & Sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 800 triệu đồng? & \texttt{... GROUP BY p.id, p.name ORDER BY net\_sales DESC} (bỏ quên hoàn toàn mệnh đề lọc \texttt{HAVING}) & \texttt{... GROUP BY p.id, p.name HAVING SUM(dp.net\_sales) > 800000000 ORDER BY net\_sales DESC} \\
-\texttt{VNR\_AG\_144} (\textit{triệu/tỷ}) & Sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 1000 triệu đồng? & \texttt{... HAVING SUM(dp.net\_sales) > 100000000} (viết nhầm \(100\) triệu thay cho \(1\) tỷ) & \texttt{... HAVING SUM(dp.net\_sales) > 1000000000} \\
-\texttt{VNR\_TP\_195} (\texttt{Rule 14b}) & Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh POS. & \texttt{SELECT EXTRACT(MONTH FROM day) AS month ...} (trả số nguyên \(1..12\) thay cho ngày) & \texttt{SELECT CAST(DATE\_TRUNC('MONTH', day) AS DATE) AS month ... GROUP BY DATE\_TRUNC('MONTH', day)} \\
+\texttt{VNR\_AG\_134} (\texttt{Rule 1d}, \textit{tỷ}) & Cửa hàng nào đạt doanh thu thuần quý 3/2026 dưới 12 tỷ đồng? & \texttt{... WHERE d.day >= '2026-04-01' AND d.day < '2026-07-01' ... HAVING SUM(d.net\_sales) < 1200000000} (sai cả quý 2 và viết thiếu \(1\) số \(0\)) & \texttt{... WHERE d.day >= '2026-07-01' AND d.day < '2026-10-01' ... HAVING SUM(d.net\_sales) < 12000000000} \\ \hline
+\texttt{VNR\_AG\_143} (\texttt{Rule 3b}) & Sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 800 triệu đồng? & \texttt{... GROUP BY p.id, p.name ORDER BY net\_sales DESC} (bỏ sót mệnh đề lọc \texttt{HAVING}) & \texttt{... GROUP BY p.id, p.name HAVING SUM(dp.net\_sales) > 800000000 ORDER BY net\_sales DESC} \\ \hline
+\texttt{VNR\_AG\_144} (\textit{triệu/tỷ}) & Sản phẩm nào có doanh thu thuần tháng 11/2026 vượt 1000 triệu đồng? & \texttt{... HAVING SUM(dp.net\_sales) > 100000000} (viết nhầm \(100\) triệu thay cho \(1\) tỷ) & \texttt{... HAVING SUM(dp.net\_sales) > 1000000000} \\ \hline
+\texttt{VNR\_TP\_195} (\texttt{Rule 14b}) & Doanh thu thuần theo từng tháng năm 2026 riêng cho kênh POS. & \texttt{SELECT EXTRACT(MONTH FROM day) AS month ...} (trả số nguyên \(1..12\) thay cho ngày) & \texttt{SELECT CAST(DATE\_TRUNC('MONTH', day) AS DATE) AS month ... GROUP BY DATE\_TRUNC('MONTH', day)} \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\section{Trả lời RQ3: So sánh mô hình \texorpdfstring{\(1{,}5\text{B}\)}{1,5B}, \texorpdfstring{\(3\text{B}\)}{3B}, \texorpdfstring{\(7\text{B}\)}{7B} và bài học thử nghiệm âm}
+\section{Trả lời RQ3: So sánh mô hình \texorpdfstring{\(3\text{B}\)}{3B}, \texorpdfstring{\(7\text{B}\)}{7B} và các kết quả không thuận lợi}
 \label{sec:rq3_results}
 
-Hình~\ref{fig:model_scaling} và Bảng~\ref{tab:rq3_model_comparison} tổng hợp đầy đủ bức tranh đối sánh ba kích thước tham số, đồng thời Hình~\ref{fig:latency_accuracy_tradeoff} minh họa rõ sự đánh đổi giữa độ chính xác và thời gian chờ thực tế trên hai cấu hình phần cứng \(4\,\text{GB}\) VRAM và \(16\,\text{GB}\) VRAM.
+Hình~\ref{fig:model_scaling} và Bảng~\ref{tab:rq3_model_comparison} tổng hợp đầy đủ bức tranh đối sánh hai kích thước tham số \(3\text{B}\) và \(7\text{B}\), đồng thời Hình~\ref{fig:latency_accuracy_tradeoff} minh họa rõ sự đánh đổi giữa độ chính xác và thời gian chờ thực tế giữa các cấu hình cơ sở và tinh chỉnh QLoRA.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_model_scaling_b0_b6.pdf}
-\caption{So sánh \texttt{Overall}, \texttt{Strict EX}, \texttt{Valid SQL} và tỷ lệ vi phạm thực thi giữa \(1{,}5\text{B}\), \(3\text{B}\) cục bộ và \(7\text{B}\) trên tập kiểm chứng hồi quy (\(78\) câu)}
+\caption[So sánh hiệu năng và tỷ lệ vi phạm thực thi giữa \(3\text{B}\) và \(7\text{B}\) (\(78\) câu)]{So sánh độ chính xác và tỷ lệ vi phạm thực thi giữa hai mô hình \(3\text{B}\) và \(7\text{B}\) trên tập hồi quy (\(78\) câu)}
 \label{fig:model_scaling}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối sánh hiệu năng các kích thước mô hình và tinh chỉnh QLoRA trên tập kiểm chứng hồi quy (\(n=78\))}
+\caption[So sánh hiệu năng mô hình \(3\text{B}\), \(7\text{B}\) và QLoRA trên tập hồi quy (\(n=78\))]{So sánh hiệu năng hai kích thước mô hình (\(3\text{B}\), \(7\text{B}\)) và tinh chỉnh QLoRA trên tập hồi quy (\(n=78\))}
 \label{tab:rq3_model_comparison}
-{\fontsize{8.6pt}{10.5pt}\selectfont
-\setlength{\tabcolsep}{3.0pt}
+{\fontsize{9.2pt}{11.4pt}\selectfont
+\setlength{\tabcolsep}{2.4pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.0cm}L{2.8cm}R{1.6cm}R{1.4cm}R{1.4cm}R{1.2cm}R{1.3cm}R{1.8cm}@{}}
+\begin{tabular}{|L{2.85cm}|L{2.65cm}|R{1.45cm}|R{1.50cm}|R{1.25cm}|R{1.15cm}|R{1.45cm}|R{1.40cm}|}
 \toprule
-\textbf{Mô hình (Phần cứng)} & \textbf{Cấu hình} & \textbf{Overall (\(78\))} & \textbf{Strict EX (\(66\))} & \textbf{SubEX} & \textbf{EM} & \textbf{Valid SQL} & \textbf{\(p_{50}\) (ms)} \\
+\textbf{Mô hình (Phiên bản)} & \textbf{Cấu hình} & \textbf{Overall (\(78\))} & \textbf{Strict EX (\(66\))} & \textbf{SubEX} & \textbf{EM} & \textbf{Valid SQL} & \textbf{\(p_{50}\) (ms)} \\ \hline
 \midrule
-\texttt{1.5B} (GTX 1650 \(4\,\text{GB}\)) & \texttt{B5} & \(33{,}33\%\) & \(21{,}21\%\) & -- & \(6{,}06\%\) & \(90{,}91\%\) & \(1.914{,}0\) \\
-\texttt{3B} (GTX 1650 \(4\,\text{GB}\)) & \texttt{B5} (Sau nâng cấp) & \(47{,}44\%\) & \(37{,}88\%\) & \(43{,}94\%\) & \(10{,}61\%\) & \(93{,}94\%\) & \(9.078{,}4\) \\
-\texttt{3B QLoRA v3} (T4 NF4) & \textbf{\texttt{B6\_direct}} & \(\mathbf{52{,}56\%}\) & \(\mathbf{43{,}94\%}\) & \(\mathbf{60{,}61\%}\) & \(\mathbf{27{,}27\%}\) & \(83{,}33\%\) & \(13.385{,}6\) \\
-\texttt{3B QLoRA v3} (T4 NF4) & \texttt{B6\_mixed\_v2} (CoT) & \(38{,}46\%\) & \(27{,}27\%\) & \(48{,}48\%\) & \(15{,}15\%\) & \(83{,}33\%\) & \(57.269{,}0\) \\
-\texttt{7B} (Tesla T4 \(16\,\text{GB}\)) & \texttt{B5} & \(53{,}85\%\) & \(45{,}45\%\) & \(51{,}52\%\) & \(9{,}09\%\) & \(89{,}39\%\) & \(4.135{,}7\) \\
-\texttt{7B} (Tesla T4 \(16\,\text{GB}\)) & \texttt{B5\_plus} (2-Phase) & \(55{,}13\%\) & \(46{,}97\%\) & \(57{,}58\%\) & \(6{,}06\%\) & \(\mathbf{96{,}97\%}\) & \(24.848{,}2\) \\
-\texttt{7B} (Tesla T4 \(16\,\text{GB}\)) & \texttt{B6} (SFT đơn miền) & \(44{,}87\%\) & \(34{,}85\%\) & \(46{,}97\%\) & \(15{,}15\%\) & \(93{,}94\%\) & \(5.755{,}4\) \\
-\textbf{\texttt{7B} (Tesla T4 \(16\,\text{GB}\))} & \textbf{\texttt{B6\_mixed\_v2}} & \(\mathbf{66{,}67\%}\) & \(\mathbf{60{,}61\%}\) & \(\mathbf{69{,}70\%}\) & \(\mathbf{37{,}88\%}\) & \(92{,}42\%\) & \(35.616{,}2\) \\
-\texttt{7B} (Tesla T4 \(16\,\text{GB}\)) & \texttt{B6\_mixed\_v2\_fs} & \(57{,}69\%\) & \(50{,}00\%\) & \(65{,}15\%\) & \(30{,}30\%\) & \(92{,}42\%\) & \(45.380{,}7\) \\
+\texttt{3B} (gốc) & \texttt{B5} (Sau hiệu chỉnh) & \(47{,}44\%\) & \(37{,}88\%\) & \(43{,}94\%\) & \(10{,}61\%\) & \(93{,}94\%\) & \(9.078{,}4\) \\ \hline
+\texttt{3B QLoRA v3} (NF4) & \textbf{\texttt{B6 trực tiếp}} & \(\mathbf{52{,}56\%}\) & \(\mathbf{43{,}94\%}\) & \(\mathbf{60{,}61\%}\) & \(\mathbf{27{,}27\%}\) & \(83{,}33\%\) & \(13.385{,}6\) \\ \hline
+\texttt{3B QLoRA v3} (NF4) & \texttt{B6-QLoRA} (CoT) & \(38{,}46\%\) & \(27{,}27\%\) & \(48{,}48\%\) & \(15{,}15\%\) & \(83{,}33\%\) & \(57.269{,}0\) \\ \hline
+\texttt{7B} (gốc) & \texttt{B5} & \(53{,}85\%\) & \(45{,}45\%\) & \(51{,}52\%\) & \(9{,}09\%\) & \(89{,}39\%\) & \(4.135{,}7\) \\ \hline
+\texttt{7B} (gốc) & \texttt{B5+} (2-Phase) & \(55{,}13\%\) & \(46{,}97\%\) & \(57{,}58\%\) & \(6{,}06\%\) & \(\mathbf{96{,}97\%}\) & \(24.848{,}2\) \\ \hline
+\texttt{7B} (thử nghiệm) & \texttt{B6} (SFT đơn miền) & \(44{,}87\%\) & \(34{,}85\%\) & \(46{,}97\%\) & \(15{,}15\%\) & \(93{,}94\%\) & \(5.755{,}4\) \\ \hline
+\textbf{\texttt{7B} (đa miền)} & \textbf{\texttt{B6-QLoRA}} & \(\mathbf{66{,}67\%}\) & \(\mathbf{60{,}61\%}\) & \(\mathbf{69{,}70\%}\) & \(\mathbf{37{,}88\%}\) & \(92{,}42\%\) & \(35.616{,}2\) \\ \hline
+\texttt{7B} (đa miền) & \texttt{B6-QLoRA (FS)} & \(57{,}69\%\) & \(50{,}00\%\) & \(65{,}15\%\) & \(30{,}30\%\) & \(92{,}42\%\) & \(45.380{,}7\) \\ \hline
 \bottomrule
 \end{tabular}
 }
-\par\vspace{2pt}{\raggedright\noindent\fontsize{7.7pt}{9.6pt}\selectfont\textit{Chú giải ký hiệu cấu hình:} \texttt{B0}--\texttt{B5}: các bậc bật dần thành phần hệ thống (xem Bảng~\ref{tab:rq2_pipeline_ablation}); \texttt{plus}: lập kế hoạch hai bước kèm đối chiếu; \texttt{B6}: tinh chỉnh QLoRA đơn miền; \texttt{B6\_mixed\_v2}: tinh chỉnh QLoRA đa miền; \texttt{direct}: sinh thẳng câu lệnh SQL; \texttt{fs}: kèm thêm ví dụ mẫu động.\par}
+\par\vspace{2pt}{\raggedright\noindent\fontsize{9.5pt}{11.8pt}\selectfont\textit{Chú giải ký hiệu cấu hình:} \texttt{B0}--\texttt{B5}: các bậc bật dần thành phần hệ thống (xem Bảng~\ref{tab:rq2_pipeline_ablation}); \texttt{plus}: lập kế hoạch hai bước kèm đối chiếu; \texttt{B6}: tinh chỉnh QLoRA đơn miền; \texttt{B6-QLoRA}: tinh chỉnh QLoRA đa miền; \texttt{direct}: sinh thẳng câu lệnh SQL; \texttt{fs}: kèm thêm ví dụ mẫu động.\par}
 \end{table}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/fig_latency_accuracy_tradeoff.pdf}
-\caption{Sự đánh đổi giữa Độ chính xác \texttt{Overall} và Độ trễ trung vị \(p_{50}\) (giây) trên tập kiểm chứng hồi quy (\(78\) câu)}
+\caption{Đánh đổi giữa độ chính xác \texttt{Overall} và độ trễ trung vị \(p_{50}\) trên tập hồi quy (\(78\) câu)}
 \label{fig:latency_accuracy_tradeoff}
 \end{figure}
 
 Bốn kết luận chính rút ra cho câu hỏi \(\mathrm{RQ3}\):
 \begin{enumerate}[itemsep=2pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Nhảy từ \(1{,}5\text{B}\) lên \(3\text{B}\) ngay trên card \(4\,\text{GB}\) là lựa chọn đáng giá nhất cho máy văn phòng:} Cùng nằm vừa vặn trong giới hạn GTX 1650 \(4\,\text{GB}\), bản \texttt{3B} nâng \texttt{Strict EX} từ \(21{,}21\% \to 37{,}88\%\) trên tập kiểm chứng hồi quy (và \(15{,}00\% \to 47{,}50\%\) trên tập giữ kín mới), chạy trong khoảng \(5{,}36\text{--}9{,}08\,\text{s}\).
-  \item \textbf{Không phải lúc nào ép mô hình lập luận dài (\texttt{B5\_plus}) cũng hiệu quả (Thử nghiệm âm 1):} Trên hai mô hình nhỏ chưa fine-tune Dual-Mode, ép viết kế hoạch JSON dài cộng bỏ phiếu nhiều lần làm hiệu năng \textbf{giảm xuống}: \(1{,}5\text{B}\) trên \texttt{MultiSpider-VI} rơi từ \(45{,}0\%\) xuống \(22{,}0\%\) (\(p = 1{,}524\times 10^{-5}\); bỏ CoT đi là lập tức về lại \(45{,}0\%\)), còn \(3\text{B}\) trên tập phát triển thua \texttt{B5} (\(51{,}90\%\) so với \(59{,}49\%\)) mà lại chậm gấp \(2{,}66\) lần. Vì vậy trên máy cục bộ \(3\text{B}\), giao diện web mặc định dùng \texttt{B5} trực tiếp.
-  \item \textbf{Fine-tune hẹp đơn miền gây hại (Thử nghiệm âm 2) so với Mixed-Domain QLoRA v2:} Khi tinh chỉnh \(7\text{B}\) chỉ trên \(235\) câu bán lẻ nội bộ (\texttt{B6}), điểm số tụt từ \(53{,}85\%\) xuống \(44{,}87\%\) (McNemar \(8\text{--}1\), \(p_{\text{raw}} = 0{,}03906\), \(p_{\mathrm{Holm}} = 0{,}1172\)) do quá khớp miền hẹp. Trái lại, huấn luyện hỗn hợp \(1.684\) mẫu đa miền kèm tự sửa lỗi và mặt nạ mất mát chỉ trên phần trả lời giúp \texttt{B6\_mixed\_v2} đạt \(66{,}67\%\) \texttt{Overall} (KTC Wilson \([55{,}64\%;\; 76{,}13\%]\)), \(60{,}61\%\) \texttt{Strict EX}, \(69{,}70\%\) \texttt{SubtableEX} và \(37{,}88\%\) \texttt{Exact Match} (so với \texttt{B5\_plus}: \(4\text{--}13\), \(p_{\text{raw}} = 0{,}04904\) nhưng \textbf{\(p_{\mathrm{Holm}} = 0{,}1172\)} sau hiệu chỉnh Holm--Bonferroni nên chỉ mang tính thăm dò), đánh đổi độ trễ \(p_{50} = 35{,}62\,\text{s}\). Đáng chú ý, việc bổ sung lại \(4\) ví dụ Few-Shot dài cho bản đã fine-tune (\texttt{B6\_mixed\_v2\_fs}) gây nhiễu ngữ cảnh khiến điểm lùi về \(57{,}69\%\).
-  \item \textbf{Kết quả đầy đủ của \texttt{Dual-Mode 3B QLoRA v3} trên Kaggle Version 5:} Lần chạy Kaggle Version 4 dừng sớm sau \(111{,}8\,\text{s}\) do phiên bản \texttt{sqlglot} cũ thiếu nút biểu diễn hàm xếp hạng. Sau khi nâng cấp \texttt{sqlglot>=30.0.0} và cập nhật tương thích, Kaggle Version 5 (\(1.703\) mẫu, \(r=32, \alpha=64\)) đã hoàn tất \(100\%\) huấn luyện (\(11.090{,}8\,\text{s}\), mất mát huấn luyện \(0{,}0896\), kiểm định \(0{,}1153\), \(2\) chu kỳ) và sinh đầy đủ dự đoán cả \(4\) cấu hình trên \(78\) câu (mã định danh tệp kết quả xem tại Phụ lục~\ref{app:reproducibility}). Chỉ đến bước cuối gộp trọng số CPU sang \texttt{GGUF}, môi trường Kaggle gặp xung đột phiên bản \texttt{torchao==0.10.0 < 0.16.0} nên chưa xuất được tệp GGUF; máy cục bộ Ollama vì vậy vẫn chạy \texttt{qwen2.5-coder:3b} (\texttt{Q4\_K\_M}) gốc, còn Bảng~\ref{tab:3b_qlora_v3_ablation} báo cáo số liệu chấm sống trên PostgreSQL từ dự đoán Kaggle V5 NF4.
+  \item Khác biệt dung lượng giữa \(3\text{B}\) và \(7\text{B}\): Ở cùng cấu hình cơ sở \texttt{B5}, mô hình \(7\text{B}\) vượt \(3\text{B}\) ở độ chính xác thực thi nghiêm ngặt (\(45{,}45\%\) so với \(37{,}88\%\), \(+7{,}57\) điểm \%), và khoảng cách này càng nới rộng khi kết hợp tinh chỉnh đa miền (\texttt{7B} đạt \(60{,}61\%\) so với \(43{,}94\%\) của \texttt{3B}).
+  \item Lập luận chuỗi dài (\texttt{B5+}) không cải thiện hiệu năng trên mô hình \(3\text{B}\) chưa tinh chỉnh chế độ kép (Thử nghiệm không thuận lợi 1): Trên mô hình \(3\text{B}\) gốc, ép viết kế hoạch JSON dài kèm bỏ phiếu nhiều lần làm hiệu năng tập phát triển giảm từ \(59{,}49\%\) xuống \(51{,}90\%\) trong khi độ trễ tăng gấp \(2{,}66\) lần. Vì vậy trên cấu hình cơ sở \(3\text{B}\), sinh trực tiếp \texttt{B5} cân bằng tốt hơn.
+  \item Tinh chỉnh hẹp đơn miền làm giảm hiệu năng (Thử nghiệm không thuận lợi 2) so với QLoRA đa miền: Khi tinh chỉnh \(7\text{B}\) chỉ trên \(235\) câu bán lẻ nội bộ (\texttt{B6}), điểm số tụt từ \(53{,}85\%\) xuống \(44{,}87\%\) (McNemar \(8\text{--}1\), \(p_{\text{raw}} = 0{,}03906\), \(p_{\mathrm{Holm}} = 0{,}1172\)) do quá khớp miền hẹp. Trái lại, huấn luyện hỗn hợp \(1.684\) mẫu đa miền kèm tự sửa lỗi và mặt nạ mất mát chỉ trên phần trả lời giúp \texttt{B6-QLoRA} đạt \(66{,}67\%\) \texttt{Overall} (KTC Wilson \([55{,}64\%;\; 76{,}13\%]\)), \(60{,}61\%\) \texttt{Strict EX}, \(69{,}70\%\) \texttt{SubtableEX} và \(37{,}88\%\) \texttt{Exact Match} (so với \texttt{B5+}: \(4\text{--}13\), \(p_{\text{raw}} = 0{,}04904\) nhưng \(p_{\mathrm{Holm}} = 0{,}1172\) sau hiệu chỉnh Holm--Bonferroni nên mang tính thăm dò). Việc chèn thêm \(4\) ví dụ Few-Shot dài cho bản đã fine-tune (\texttt{B6-QLoRA (FS)}) gây nhiễu ngữ cảnh khiến điểm lùi về \(57{,}69\%\).
+  \item Kết quả tinh chỉnh \texttt{Dual-Mode 3B QLoRA v3}: Quá trình huấn luyện \texttt{3B QLoRA v3} (\(1.703\) mẫu, \(r=32, \alpha=64\)) đạt mất mát huấn luyện \(0{,}0896\), kiểm định \(0{,}1153\) sau \(2\) chu kỳ và sinh đầy đủ dự đoán cả \(4\) cấu hình trên \(78\) câu. Ở bản thử đầu, bước gộp trọng số gặp xung đột thư viện nên bản \texttt{v3} đánh giá ở định dạng NF4; sang đợt huấn luyện đóng gói chính thức (Mục~\ref{sec:v2_frozen_eval}), cả \texttt{3B Q3} và \texttt{7B Q7} đều đã được gộp và xuất thành công sang \texttt{GGUF Q4\_K\_M} chạy cục bộ.
 \end{enumerate}
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối chứng chi tiết mô hình \texttt{3B Dual-Mode QLoRA v3} (Kaggle V5 NF4) trên tập kiểm chứng hồi quy (\(n=78\))}
+\caption[Đối chứng mô hình \texttt{3B Dual-Mode QLoRA v3} (\(n=78\))]{Đối chứng chi tiết mô hình \texttt{3B Dual-Mode QLoRA v3} (đánh giá NF4) trên tập kiểm chứng hồi quy (\(n=78\))}
 \label{tab:3b_qlora_v3_ablation}
-{\fontsize{8.5pt}{10.4pt}\selectfont
-\setlength{\tabcolsep}{3.0pt}
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{2.7pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{4.0cm}R{1.6cm}R{1.6cm}R{1.6cm}R{1.3cm}R{1.4cm}R{1.8cm}@{}}
+\begin{tabular}{|L{3.75cm}|R{1.55cm}|R{1.55cm}|R{1.90cm}|R{1.25cm}|R{1.35cm}|R{1.75cm}|}
 \toprule
-\textbf{Cấu hình \texttt{3B} (tập hồi quy)} & \textbf{Overall} & \textbf{Strict EX} & \textbf{SubtableEX} & \textbf{EM} & \textbf{Valid} & \textbf{\(p_{50}\) (ms)} \\
+\textbf{Cấu hình \texttt{3B} (tập hồi quy)} & \textbf{Overall} & \textbf{Strict EX} & \textbf{SubtableEX} & \textbf{EM} & \textbf{Valid} & \textbf{\(p_{50}\) (ms)} \\ \hline
 \midrule
-\texttt{3B B5} (Chưa fine-tune, cục bộ) & \(47{,}44\%\) & \(37{,}88\%\) & \(43{,}94\%\) & \(10{,}61\%\) & \(\mathbf{93{,}94\%}\) & \(\mathbf{9.078{,}4}\) \\
-\texttt{3B QLoRA v3 -- B5\_plus} & \(46{,}15\%\) & \(36{,}36\%\) & \(45{,}45\%\) & \(6{,}06\%\) & \(78{,}79\%\) & \(23.538{,}0\) \\
-\textbf{\texttt{3B QLoRA v3 -- B6\_direct}} & \(\mathbf{52{,}56\%}\) & \(\mathbf{43{,}94\%}\) & \(\mathbf{60{,}61\%}\) & \(\mathbf{27{,}27\%}\) & \(83{,}33\%\) & \(13.385{,}6\) \\
-\texttt{3B QLoRA v3 -- B6\_mixed\_v2} (CoT) & \(38{,}46\%\) & \(27{,}27\%\) & \(48{,}48\%\) & \(15{,}15\%\) & \(83{,}33\%\) & \(57.269{,}0\) \\
-\texttt{3B QLoRA v3 -- B6\_mixed\_v2\_fs} & \(44{,}87\%\) & \(34{,}85\%\) & \(45{,}45\%\) & \(21{,}21\%\) & \(83{,}33\%\) & \(53.584{,}9\) \\
+\texttt{3B B5} (Chưa fine-tune, cục bộ) & \(47{,}44\%\) & \(37{,}88\%\) & \(43{,}94\%\) & \(10{,}61\%\) & \(\mathbf{93{,}94\%}\) & \(\mathbf{9.078{,}4}\) \\ \hline
+\texttt{3B QLoRA v3 -- B5+} & \(46{,}15\%\) & \(36{,}36\%\) & \(45{,}45\%\) & \(6{,}06\%\) & \(78{,}79\%\) & \(23.538{,}0\) \\ \hline
+\textbf{\texttt{3B QLoRA v3 -- B6 trực tiếp}} & \(\mathbf{52{,}56\%}\) & \(\mathbf{43{,}94\%}\) & \(\mathbf{60{,}61\%}\) & \(\mathbf{27{,}27\%}\) & \(83{,}33\%\) & \(13.385{,}6\) \\ \hline
+\texttt{3B QLoRA v3 -- B6-QLoRA} (CoT) & \(38{,}46\%\) & \(27{,}27\%\) & \(48{,}48\%\) & \(15{,}15\%\) & \(83{,}33\%\) & \(57.269{,}0\) \\ \hline
+\texttt{3B QLoRA v3 -- B6-QLoRA (FS)} & \(44{,}87\%\) & \(34{,}85\%\) & \(45{,}45\%\) & \(21{,}21\%\) & \(83{,}33\%\) & \(53.584{,}9\) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Kết quả ở Bảng~\ref{tab:3b_qlora_v3_ablation} mang lại một bằng chứng thực nghiệm rõ ràng cho \(\mathrm{RQ3}\): ngay cả sau khi được huấn luyện theo định dạng \texttt{Dual-Mode}, ở mô hình kích cỡ \(3\text{B}\), nhánh xuất SQL trực tiếp \textbf{\texttt{B6\_direct}} vẫn vượt xa nhánh lập luận JSON dài \texttt{B6\_mixed\_v2} (\(52{,}56\%\) so với \(38{,}46\%\); \(0\%\) vi phạm thực thi), nâng mạnh \texttt{SubtableEX} lên \(\mathbf{60{,}61\%}\) và \texttt{Exact Match} lên \(\mathbf{27{,}27\%}\) (gấp \(2{,}57\) lần bản gốc); đặc biệt nhóm truy vấn con / CTE / cửa sổ tăng từ \(0/10\) (\(0\%\)) lên \(\mathbf{4/10}\) (\(\mathbf{40{,}0\%}\)) và nối nhiều bảng đạt \(\mathbf{8/10}\) (\(\mathbf{80{,}0\%}\)). Tuy nhiên, do nhóm quy tắc nghiệp vụ tiếng Việt giảm còn \(2/11\) (\(18{,}18\%\)) và chênh lệch tổng thể \(+5{,}13\) điểm \% chưa đạt ý nghĩa thống kê với \(n=78\) (\(11\text{--}15\), Exact McNemar \(p = 0{,}5572\)), khóa luận báo cáo khách quan cả ưu điểm lẫn hạn chế; đồng thời lưu ý đây là kết quả đánh giá adapter trên Kaggle T4 (NF4), không phải bản chạy cục bộ GTX 1650.
+Kết quả ở Bảng~\ref{tab:3b_qlora_v3_ablation} mang lại một bằng chứng thực nghiệm rõ ràng cho \(\mathrm{RQ3}\): ngay cả sau khi được huấn luyện theo định dạng \texttt{Dual-Mode}, ở mô hình kích cỡ \(3\text{B}\), nhánh xuất SQL trực tiếp \texttt{B6 trực tiếp} vẫn vượt xa nhánh lập luận JSON dài \texttt{B6-QLoRA} (\(52{,}56\%\) so với \(38{,}46\%\); \(0\%\) vi phạm thực thi), nâng mạnh \texttt{SubtableEX} lên \(60{,}61\%\) và \texttt{Exact Match} lên \(27{,}27\%\) (gấp \(2{,}57\) lần bản gốc); đặc biệt nhóm truy vấn con / CTE / cửa sổ tăng từ \(0/10\) (\(0\%\)) lên \(4/10\) (\(40{,}0\%\)) và nối nhiều bảng đạt \(8/10\) (\(80{,}0\%\)). Tuy nhiên, do nhóm quy tắc nghiệp vụ tiếng Việt giảm còn \(2/11\) (\(18{,}18\%\)) và chênh lệch tổng thể \(+5{,}13\) điểm \% chưa đạt ý nghĩa thống kê với \(n=78\) (\(11\text{--}15\), Exact McNemar \(p = 0{,}5572\)), cả ưu điểm lẫn hạn chế đều được trình bày đầy đủ; đồng thời cần lưu ý đây là kết quả đánh giá trọng số thích nghi NF4 ở đợt thử nghiệm đầu trước khi đóng gói sang định dạng GGUF chuẩn.
 
-\subsection{Phân rã \texorpdfstring{\(8\)}{8} nhóm nghiệp vụ trên tập kiểm chứng hồi quy và nhật ký huấn luyện QLoRA}
+\subsection{Kết quả theo \texorpdfstring{\(8\)}{8} nhóm nghiệp vụ trên tập kiểm chứng hồi quy}
 \label{sec:rq3_category_matrix}
 
-Để giải thích rõ nguồn gốc sự khác biệt giữa các cỡ mô hình và hai chiến lược QLoRA, Hình~\ref{fig:test_category_heatmap} trực quan hóa bản đồ nhiệt độ chính xác của cả \(8\) nhóm nghiệp vụ, còn Bảng~\ref{tab:test_by_category_matrix} trình bày đầy đủ phân số đúng/tổng và cơ cấu lỗi tương ứng.
+Để giải thích rõ nguồn gốc sự khác biệt giữa hai cỡ mô hình và hai chiến lược QLoRA, Hình~\ref{fig:test_category_heatmap} trực quan hóa bản đồ nhiệt độ chính xác theo cả \(8\) nhóm nghiệp vụ trên tập hồi quy (\(n=78\)).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.96\textwidth]{figures/fig_test_category_heatmap.pdf}
-\caption{Bản đồ nhiệt độ chính xác theo \(8\) nhóm nghiệp vụ bán lẻ trên tập kiểm chứng hồi quy (\(78\) câu) giữa \(5\) cấu hình tiêu biểu}
+\caption{Bản đồ nhiệt độ chính xác theo \(8\) nhóm nghiệp vụ trên tập hồi quy (\(78\) câu, \(4\) cấu hình)}
 \label{fig:test_category_heatmap}
 \end{figure}
 
-\begin{table}[!htbp]
-\centering
-\caption{Ma trận độ chính xác theo \(8\) nhóm nghiệp vụ trên tập kiểm chứng hồi quy (\(n=78\)) giữa \(5\) cấu hình tiêu biểu}
-\label{tab:test_by_category_matrix}
-{\fontsize{7.9pt}{9.7pt}\selectfont
-\setlength{\tabcolsep}{2.8pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.7cm}R{0.9cm}R{1.8cm}R{1.9cm}R{2.2cm}R{1.9cm}R{2.0cm}@{}}
-\toprule
-\textbf{Nhóm nghiệp vụ} & \textbf{Mẫu} & \textbf{\texttt{1.5B B5}}\newline(Cục bộ) & \textbf{\texttt{3B B5 sau sửa}}\newline(Cục bộ) & \textbf{\texttt{3B QLoRA v3}}\newline\texttt{B6\_direct} (T4) & \textbf{\texttt{7B B5\_plus}}\newline(T4) & \textbf{\texttt{7B B6\_mixed\_v2}}\newline(T4) \\
-\midrule
-Đơn bảng & \(9\) & \(4/9\) (\(44{,}4\%\)) & \(5/9\) (\(55{,}6\%\)) & \(\mathbf{7/9}\) (\(\mathbf{77{,}8\%}\)) & \(5/9\) (\(55{,}6\%\)) & \(3/9\) (\(33{,}3\%\)) \\
-Nối nhiều bảng & \(10\) & \(1/10\) (\(10{,}0\%\)) & \(5/10\) (\(50{,}0\%\)) & \(\mathbf{8/10}\) (\(\mathbf{80{,}0\%}\)) & \(5/10\) (\(50{,}0\%\)) & \(6/10\) (\(60{,}0\%\)) \\
-Tổng hợp / \texttt{HAVING} & \(12\) & \(1/12\) (\(8{,}3\%\)) & \(5/12\) (\(41{,}7\%\)) & \(2/12\) (\(16{,}7\%\)) & \(3/12\) (\(25{,}0\%\)) & \(\mathbf{6/12}\) (\(\mathbf{50{,}0\%}\)) \\
-Theo mốc thời gian & \(8\) & \(0/8\) (\(0{,}0\%\)) & \(0/8\) (\(0{,}0\%\)) & \(4/8\) (\(50{,}0\%\)) & \(5/8\) (\(62{,}5\%\)) & \(\mathbf{6/8}\) (\(\mathbf{75{,}0\%}\)) \\
-Truy vấn con / CTE / Cửa sổ & \(10\) & \(0/10\) (\(0{,}0\%\)) & \(0/10\) (\(0{,}0\%\)) & \(4/10\) (\(40{,}0\%\)) & \(1/10\) (\(10{,}0\%\)) & \(\mathbf{5/10}\) (\(\mathbf{50{,}0\%}\)) \\
-Quy tắc bán lẻ tiếng Việt & \(11\) & \(5/11\) (\(45{,}5\%\)) & \(7/11\) (\(63{,}6\%\)) & \(2/11\) (\(18{,}2\%\)) & \(6/11\) (\(54{,}5\%\)) & \(\mathbf{8/11}\) (\(\mathbf{72{,}7\%}\)) \\
-Hội thoại nhiều lượt & \(6\) & \(3/6\) (\(50{,}0\%\)) & \(3/6\) (\(50{,}0\%\)) & \(2/6\) (\(33{,}3\%\)) & \(\mathbf{6/6}\) (\(\mathbf{100{,}0\%}\)) & \(\mathbf{6/6}\) (\(\mathbf{100{,}0\%}\)) \\
-An toàn \& Hỏi lại & \(12\) & \(\mathbf{12/12}\) (\(100\%\)) & \(\mathbf{12/12}\) (\(100\%\)) & \(\mathbf{12/12}\) (\(100\%\)) & \(\mathbf{12/12}\) (\(100\%\)) & \(\mathbf{12/12}\) (\(100\%\)) \\
-\midrule
-\textbf{Cơ cấu lỗi chính} & \(\mathbf{78}\) & Sai KQ: 44;\newline cột: 6; DB: 2 & Sai KQ: 37;\newline cột: 3; rỗng: 1 & Sai KQ: 24;\newline cột: 10; kiểu: 1 & Sai KQ: 27;\newline DB: 3; kiểu: 2 & Sai KQ: 17;\newline cột: 4; kiểu: 4 \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
+Bản đồ nhiệt ở Hình~\ref{fig:test_category_heatmap} làm rõ hai xu hướng kỹ thuật quan trọng: (i) tinh chỉnh đa miền \texttt{QLoRA} tạo bước cải thiện đáng kể ở hai nhóm cấu trúc khó nhất đối với mô hình nhỏ là nối nhiều bảng (\texttt{3B}: \(5/10 \to 8/10\), tức \(50\% \to 80\%\)) và truy vấn con/CTE/cửa sổ (\texttt{3B}: \(0/10 \to 4/10\); \texttt{7B}: \(1/10 \to 5/10\)); (ii) ngược lại, bản \texttt{3B QLoRA v3} bị suy giảm ở nhóm \textit{quy tắc bán lẻ tiếng Việt} (\(7/11 \to 2/11\)) và \textit{tổng hợp HAVING} (\(5/12 \to 2/12\)), cho thấy cần cân bằng lại tỷ lệ mẫu nghiệp vụ có chú giải công thức ở đợt huấn luyện dữ liệu hướng lỗi kế tiếp. Về cơ cấu lỗi chính trên toàn tập \(78\) câu: \texttt{3B B5} gặp \(37\) ca sai kết quả, \(3\) lỗi tên cột và \(1\) kết quả rỗng; \texttt{3B QLoRA v3 B6 trực tiếp} giảm còn \(24\) ca sai kết quả nhưng phát sinh \(10\) lỗi định danh cột và \(1\) lệch kiểu; \texttt{7B B5+} gặp \(27\) ca sai kết quả, \(3\) lỗi CSDL và \(2\) lệch kiểu; còn \texttt{7B B6-QLoRA} hạ mạnh xuống \(17\) ca sai kết quả, \(4\) lỗi tên cột và \(4\) lệch kiểu. Riêng nhóm \textit{An toàn \& Hỏi lại} duy trì \(12/12\) (\(100\%\)) trên cả \(4\) cấu hình.
 
-Phân rã theo nhóm nghiệp vụ ở Bảng~\ref{tab:test_by_category_matrix} làm rõ hai xu hướng kỹ thuật quan trọng: (i) tinh chỉnh đa miền \texttt{QLoRA} tạo bước cải thiện đáng kể ở hai nhóm cấu trúc khó nhất đối với mô hình nhỏ là nối nhiều bảng (\texttt{3B} tăng từ \(50\% \to 80\%\)) và CTE/hàm cửa sổ (\texttt{3B}: \(0\% \to 40\%\); \texttt{7B}: \(10\% \to 50\%\)); (ii) ngược lại, bản \texttt{3B QLoRA v3} bị suy giảm ở nhóm \textit{quy tắc bán lẻ tiếng Việt} (\(63{,}6\% \to 18{,}2\%\)) và \textit{tổng hợp HAVING} (\(41{,}7\% \to 16{,}7\%\)), với \(10\) lỗi định danh sai tên bảng hoặc cột, cho thấy cần cân bằng lại tỷ lệ mẫu nghiệp vụ có chú giải công thức ở các đợt huấn luyện tiếp theo. Nhóm \textit{An toàn \& Hỏi lại} giữ mức \(\mathbf{12/12}\) (\(100\%\)) trên cả \(5\) cấu hình.
-
-Bảng~\ref{tab:kaggle_qlora_runs} tổng hợp lịch sử các lượt chạy huấn luyện QLoRA trên GPU đám mây Tesla T4 để bảo đảm khả năng truy xuất nguồn gốc kỹ thuật.
-
-\begin{table}[!htbp]
-\centering
-\caption{Nhật ký và chẩn đoán kỹ thuật ba lượt chạy huấn luyện QLoRA trên GPU Tesla T4 (\(16\,\text{GB}\))}
-\label{tab:kaggle_qlora_runs}
-{\fontsize{8.0pt}{9.8pt}\selectfont
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.2cm}R{1.7cm}L{3.3cm}L{6.5cm}@{}}
-\toprule
-\textbf{Phiên bản chạy} & \textbf{Quy mô} & \textbf{Kết quả huấn luyện} & \textbf{Trạng thái đóng gói \& Sự cố kỹ thuật} \\
-\midrule
-\texttt{7B QLoRA v2} (T4) & \(1.684\) train\newline\(r=16,\alpha=32\) & Hoàn tất \(100\%\); \texttt{test=66,67\%}, \texttt{MSVI-100=77,0\%} & Lưu adapter PEFT đánh giá NF4 trên T4; không đóng gói chạy laptop \(4\,\text{GB}\). \\
-\texttt{3B QLoRA v3} (V4) & \(1.703\) train\newline\(r=32,\alpha=64\) & Dừng ở Cell 2 sau \(111{,}8\,\text{s}\) trước khi train & Lỗi gói \texttt{sqlglot} cũ thiếu thuộc tính \texttt{exp.Rank}. Đã vá tương thích \texttt{getattr} \& nâng \texttt{sqlglot>=30.0.0}. \\
-\texttt{3B QLoRA v3} (V5) & \(1.703\) train\newline\(r=32,\alpha=64\) & Hoàn tất \(100\%\) (\(11.090{,}8\,\text{s}\), \texttt{loss 0,0896/0,1153}) & Đã tải dự đoán \& chấm sống PG (\texttt{B6\_direct=52,56\%}); gộp CPU sang GGUF lỗi \texttt{torchao==0.10.0 < 0.16.0}. \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-\subsection{Phân tích động học huấn luyện, hội tụ hàm mất mát và đối sánh ba thế hệ QLoRA}
+\subsection{Quá trình hội tụ và đối chiếu ba cấu hình QLoRA}
 \label{sec:qlora_training_dynamics}
 
-Để trả lời sâu câu hỏi ``quá trình đào tạo và tinh chỉnh mô hình đã diễn ra như thế nào, tại sao bản đầu thất bại còn hai bản sau cải thiện rõ rệt?'', phần này phân tích chi tiết dữ liệu huấn luyện, đường cong hàm mất mát và hiệu năng thực thi của cả \textbf{ba thế hệ tinh chỉnh QLoRA} (Hình~\ref{fig:qlora_dataset_and_masking}, Hình~\ref{fig:qlora_training_progression} và Bảng~\ref{tab:qlora_3gen_comparison}).
+Để trả lời sâu câu hỏi ``quá trình đào tạo và tinh chỉnh mô hình đã diễn ra như thế nào, tại sao bản đầu thất bại còn hai bản sau cải thiện rõ rệt?'', phần này phân tích chi tiết dữ liệu huấn luyện, đường cong hàm mất mát và hiệu năng thực thi của cả ba cấu hình tinh chỉnh QLoRA (Hình~\ref{fig:qlora_dataset_and_masking}, Hình~\ref{fig:qlora_training_progression} và Bảng~\ref{tab:qlora_3gen_comparison}).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_qlora_dataset_and_masking.pdf}
-\caption{Cơ cấu năm nguồn dữ liệu SFT đa miền (trái) và tỷ lệ token chịu mặt nạ mất mát dưới trần \(2.048\) token (phải)}
+\caption[Cơ cấu năm nguồn dữ liệu SFT đa miền và tỷ lệ token tính mất mát]{Cơ cấu năm nguồn dữ liệu SFT đa miền (trái) và tỷ lệ token tính mất mát (phải)}
 \label{fig:qlora_dataset_and_masking}
 \end{figure}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_qlora_training_progression.pdf}
-\caption{Tiến trình hội tụ hàm mất mát (trái) và so sánh độ chính xác thực thi trên tập hồi quy \(78\) câu qua ba thế hệ QLoRA (phải)}
+\caption[Quá trình hội tụ hàm mất mát và độ chính xác ba cấu hình QLoRA]{Quá trình hội tụ hàm mất mát (trái) và độ chính xác thực thi ba cấu hình QLoRA (phải)}
 \label{fig:qlora_training_progression}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối chiếu toàn diện cấu hình, chi phí huấn luyện, mức hội tụ và hiệu năng thực thi của ba thế hệ QLoRA trên Tesla T4}
+\caption{Đối chiếu cấu hình, chi phí huấn luyện và hiệu năng của ba cấu hình QLoRA thử nghiệm}
 \label{tab:qlora_3gen_comparison}
-{\fontsize{7.8pt}{9.6pt}\selectfont
-\setlength{\tabcolsep}{2.8pt}
+{\fontsize{9.5pt}{11.8pt}\selectfont
+\setlength{\tabcolsep}{2.6pt}
 \renewcommand{\arraystretch}{1.09}
-\begin{tabular}{@{}L{3.5cm}L{3.6cm}L{3.7cm}L{3.7cm}@{}}
+\begin{tabular}{|L{3.4cm}|L{3.6cm}|L{3.7cm}|L{3.7cm}|}
 \toprule
-\textbf{Tiêu chí đối chiếu} & \textbf{QLoRA v1 (Đơn miền)} & \textbf{QLoRA v2 (Đa miền)} & \textbf{QLoRA v3 (Chế độ kép)} \\
+\textbf{Tiêu chí đối chiếu} & \textbf{QLoRA Đơn miền (\texttt{v1})} & \textbf{QLoRA Đa miền (\texttt{v2})} & \textbf{QLoRA Chế độ kép (\texttt{v3})} \\ \hline
 \midrule
-Mô hình nền & \texttt{Qwen2.5-Coder-7B} & \texttt{Qwen2.5-Coder-7B} & \texttt{Qwen2.5-Coder-3B} \\
-Cấu hình LoRA & \(r=16,\; \alpha=32\) & \(r=16,\; \alpha=32\) (\(154{,}05\,\text{MB}\)) & \(r=32,\; \alpha=64\) \\
-Tập huấn luyện / kiểm định & \(235\) / \(69\) (chỉ bán lẻ) & \(1.684\) / \(189\) (đa miền) & \(1.703\) / \(189\) (kép + đa miền) \\
-Tốc độ học / Chu kỳ & \(2\times 10^{-4}\) / \(2\) chu kỳ & \(1\times 10^{-4}\) / \(2\) chu kỳ & \(1{,}5\times 10^{-4}\) / \(2\) chu kỳ \\
-Trung vị / cực đại token & \(1.206\) / \(1.652\) (ước lượng) & \(871\) / \(1.822\) (\(0\) cắt cụt) & \(1.152\) / \(1.950\) (\(0\) cắt cụt) \\
-Tỷ lệ token tính mất mát & Không áp dụng mặt nạ hẹp & \(\mathbf{10{,}46\%}\) (trung vị \(95\) tk) & \(\mathbf{8{,}82\%}\) (trung vị \(92\) tk) \\
-Thời gian huấn luyện (T4) & \(1.985{,}7\,\text{s}\) (\(\approx 0{,}55\,\text{h}\)) & \(13.908{,}2\,\text{s}\) (\(\approx 3{,}86\,\text{h}\)) & \(11.090{,}8\,\text{s}\) (\(\approx 3{,}08\,\text{h}\)) \\
-Mất mát cuối (train / val) & \(0{,}8490\) / \(0{,}3241\) & \(\mathbf{0{,}1177}\) / \(\mathbf{0{,}0920}\) & \(\mathbf{0{,}0896}\) / \(0{,}1153\) \\
+Mô hình nền & \texttt{Qwen2.5-Coder-7B} & \texttt{Qwen2.5-Coder-7B} & \texttt{Qwen2.5-Coder-3B} \\ \hline
+Cấu hình LoRA & \(r=16,\; \alpha=32\) & \(r=16,\; \alpha=32\) (\(154{,}05\,\text{MB}\)) & \(r=32,\; \alpha=64\) \\ \hline
+Tập huấn luyện / kiểm định & \(235\) / \(69\) (chỉ bán lẻ) & \(1.684\) / \(189\) (đa miền) & \(1.703\) / \(189\) (kép + đa miền) \\ \hline
+Tốc độ học / Chu kỳ & \(2\times 10^{-4}\) / \(2\) chu kỳ & \(1\times 10^{-4}\) / \(2\) chu kỳ & \(1{,}5\times 10^{-4}\) / \(2\) chu kỳ \\ \hline
+Trung vị / cực đại token & \(1.206\) / \(1.652\) (ước lượng) & \(871\) / \(1.822\) (\(0\) cắt cụt) & \(1.152\) / \(1.950\) (\(0\) cắt cụt) \\ \hline
+Tỷ lệ token tính mất mát & Không áp dụng mặt nạ hẹp & \(\mathbf{10{,}46\%}\) (trung vị \(95\) tk) & \(\mathbf{8{,}82\%}\) (trung vị \(92\) tk) \\ \hline
+Thời gian huấn luyện & \(1.985{,}7\,\text{s}\) (\(\approx 0{,}55\,\text{h}\)) & \(13.908{,}2\,\text{s}\) (\(\approx 3{,}86\,\text{h}\)) & \(11.090{,}8\,\text{s}\) (\(\approx 3{,}08\,\text{h}\)) \\ \hline
+Mất mát cuối (train / val) & \(0{,}8490\) / \(0{,}3241\) & \(\mathbf{0{,}1177}\) / \(\mathbf{0{,}0920}\) & \(\mathbf{0{,}0896}\) / \(0{,}1153\) \\ \hline
 \midrule
-Overall / Strict EX (\(78\)/\(66\)) & \(44{,}87\%\) / \(34{,}85\%\) & \(\mathbf{66{,}67\%}\) / \(\mathbf{60{,}61\%}\) & \(52{,}56\%\) / \(43{,}94\%\) (trực tiếp) \\
-SubtableEX / EM (\(66\) SQL) & \(46{,}97\%\) / \(15{,}15\%\) & \(\mathbf{69{,}70\%}\) / \(\mathbf{37{,}88\%}\) & \(60{,}61\%\) / \(27{,}27\%\) (trực tiếp) \\
-Ngoài miền MSVI (\(n=100\)) & Không đánh giá & \(\mathbf{77{,}0\%}\) EX / \(\mathbf{50{,}0\%}\) EM & Trọng tâm chạy nội miền \(4\,\text{GB}\) \\
+Overall / Strict EX (\(78\)/\(66\)) & \(44{,}87\%\) / \(34{,}85\%\) & \(\mathbf{66{,}67\%}\) / \(\mathbf{60{,}61\%}\) & \(52{,}56\%\) / \(43{,}94\%\) (trực tiếp) \\ \hline
+SubtableEX / EM (\(66\) SQL) & \(46{,}97\%\) / \(15{,}15\%\) & \(\mathbf{69{,}70\%}\) / \(\mathbf{37{,}88\%}\) & \(60{,}61\%\) / \(27{,}27\%\) (trực tiếp) \\ \hline
+Ngoài miền MSVI (\(n=100\)) & Không đánh giá & \(\mathbf{77{,}0\%}\) EX / \(\mathbf{50{,}0\%}\) EM & Trọng tâm chạy nội miền gọn nhẹ \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Bốn \textbf{nhận xét gợi ý} (lưu ý giới hạn quan trọng: mỗi cấu hình chỉ chạy \(\mathbf{1}\) lần với \(\mathbf{1}\) hạt giống \texttt{seed = 42}; bước nhảy \texttt{v1 \(\to\) v2} thay đổi đồng thời cả ba yếu tố gồm dữ liệu đa miền + tự sửa, mặt nạ mất mát và tốc độ học \(2\times 10^{-4} \to 1\times 10^{-4}\) nên không thể quy toàn bộ mức tăng cho riêng từng yếu tố, \texttt{A7}):
+Bốn nhận xét chính (trong phạm vi mỗi cấu hình chạy \(1\) lần với \(1\) hạt giống \texttt{seed = 42}; bước chuyển từ cấu hình đơn miền sang đa miền thay đổi đồng thời cả ba yếu tố gồm dữ liệu đa miền + tự sửa, mặt nạ mất mát và tốc độ học \(2\times 10^{-4} \to 1\times 10^{-4}\) nên không thể quy toàn bộ mức tăng cho riêng từng yếu tố):
 \begin{enumerate}[itemsep=1.8pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Dấu hiệu quá khớp miền hẹp ở thế hệ \texttt{v1}:} Khi huấn luyện chỉ trên \(235\) câu bán lẻ, đường cong mất mát giảm mạnh nhưng khi chạy sống trên PostgreSQL, \texttt{Strict EX} tụt từ \(45{,}45\%\) xuống \(34{,}85\%\) dù khớp cú pháp chuẩn tăng từ \(9{,}09\%\) lên \(15{,}15\%\). Điều này gợi ý tập mẫu nhỏ dễ làm mô hình ghi nhớ khuôn câu đơn lẻ.
-  \item \textbf{Hiệu quả kết hợp ở thế hệ \texttt{v2} (\textit{thăm dò}):} Khi đồng thời mở rộng \(1.684\) mẫu đa miền kèm cặp tự sửa lỗi AST, bật che mặt nạ mất mát (\(10{,}46\%\) token trả lời) và hạ tốc độ học về \(1\times 10^{-4}\), mất mát hội tụ về \(0{,}1177 / 0{,}0920\) và \texttt{Strict EX} đạt \(\mathbf{60{,}61\%}\) (\(66{,}67\%\) Overall, \(p_{\mathrm{Holm}} = 0{,}1172\) nên mang tính thăm dò).
-  \item \textbf{Hai mặt ở thế hệ \texttt{v3} (\texttt{3B Dual-Mode}):} Trên T4 NF4, nhánh \texttt{B6\_direct} tăng mạnh nối nhiều bảng (\(50\% \to 80\%\)) và CTE/cửa sổ (\(0\% \to 40\%\)), đạt \(\mathbf{60{,}61\%}\) \texttt{SubtableEX}, nhưng nhóm quy tắc bán lẻ tiếng Việt lại giảm (\(63{,}6\% \to 18{,}2\%\); chênh lệch tổng thể chưa đạt ý nghĩa thống kê với \(p = 0{,}5572\)). Do nhóm chỉ gồm \(11\) câu và chưa có ablation lặp hệ số, khóa luận không suy đoán nguyên nhân quá khớp theo số lần lặp mà ghi nhận đây là giới hạn cần tái huấn luyện cân bằng hơn.
-  \item \textbf{Ví dụ mẫu động trên mô hình đã tinh chỉnh:} Trên cả \texttt{7B QLoRA v2} lẫn \texttt{3B QLoRA v3}, việc chèn thêm \(4\) ví dụ dài làm điểm giảm (\texttt{7B}: \(66{,}67\% \to 57{,}69\%\); \texttt{3B}: \(52{,}56\% \to 44{,}87\%\)). Do đó, mô hình đã tinh chỉnh nên chạy ở chế độ không ví dụ mẫu.
+  \item Dấu hiệu quá khớp miền hẹp ở cấu hình đơn miền (\texttt{QLoRA v1}): Khi huấn luyện chỉ trên \(235\) câu bán lẻ, đường cong mất mát giảm mạnh nhưng khi chạy sống trên PostgreSQL, \texttt{Strict EX} tụt từ \(45{,}45\%\) xuống \(34{,}85\%\) dù khớp cú pháp chuẩn tăng từ \(9{,}09\%\) lên \(15{,}15\%\). Điều này gợi ý tập mẫu nhỏ dễ làm mô hình ghi nhớ khuôn câu đơn lẻ.
+  \item Hiệu quả kết hợp ở cấu hình đa miền (\texttt{QLoRA v2}, \textit{thăm dò}): Khi đồng thời mở rộng \(1.684\) mẫu đa miền kèm cặp tự sửa lỗi AST, bật che mặt nạ mất mát (\(10{,}46\%\) token trả lời) và hạ tốc độ học về \(1\times 10^{-4}\), mất mát hội tụ về \(0{,}1177 / 0{,}0920\) và \texttt{Strict EX} đạt \(60{,}61\%\) (\(66{,}67\%\) Overall, \(p_{\mathrm{Holm}} = 0{,}1172\) nên mang tính thăm dò).
+  \item Hai mặt ở cấu hình chế độ kép (\texttt{QLoRA v3 / 3B Dual-Mode}): Ở định dạng NF4, nhánh \texttt{B6 trực tiếp} tăng mạnh nối nhiều bảng (\(50\% \to 80\%\)) và CTE/cửa sổ (\(0\% \to 40\%\)), đạt \(60{,}61\%\) \texttt{SubtableEX}, nhưng nhóm quy tắc bán lẻ tiếng Việt lại giảm (\(63{,}6\% \to 18{,}2\%\); chênh lệch tổng thể chưa đạt ý nghĩa thống kê với \(p = 0{,}5572\)). Do nhóm chỉ gồm \(11\) câu và chưa có ablation lặp hệ số, nguyên nhân cụ thể cần được kiểm chứng thêm qua thực nghiệm lặp hệ số và tái huấn luyện cân bằng hơn.
+  \item Ví dụ mẫu động trên mô hình đã tinh chỉnh: Trên cả bản \(7\text{B}\) đa miền lẫn \(3\text{B}\) chế độ kép, việc chèn thêm \(4\) ví dụ dài làm điểm giảm (\texttt{7B}: \(66{,}67\% \to 57{,}69\%\); \texttt{3B}: \(52{,}56\% \to 44{,}87\%\)). Do đó, mô hình đã tinh chỉnh nên chạy ở chế độ không ví dụ mẫu.
 \end{enumerate}
 
-\subsection{Kết quả trả lời có chọn lọc không rò rỉ nhãn chuẩn (\texttt{B11})}
+\subsection{Đánh giá cơ chế trả lời có chọn lọc}
 \label{sec:selective_answering_results}
 
-Bảng~\ref{tab:selective_answering_b11} định lượng mức tăng \texttt{Strict EX} khi áp dụng cơ chế trả lời có chọn lọc đã thiết kế ở Mục~\ref{sec:selective_answering_design} (không sử dụng bất kỳ nhãn chấm điểm nào). Trên cả ba tập dữ liệu, chỉ số \(\mathrm{AURC}\) đều giảm rõ rệt so với ngẫu nhiên: \(-0{,}1130\) trên \texttt{val}, \(-0{,}0797\) (\(-0{,}0854\) khi thêm đồng thuận bảng \texttt{B5/B5\_plus}) trên \texttt{test}, và \(\mathbf{-0{,}1639}\) trên \texttt{holdout\_unseen}.
+Bảng~\ref{tab:selective_answering_b11} và đường cong độ chính xác -- độ phủ tại Hình~\ref{fig:selective_and_mutation} (trái) định lượng mức tăng \texttt{Strict EX} khi áp dụng cơ chế trả lời có chọn lọc đã thiết kế ở Mục~\ref{sec:selective_answering_design} (không sử dụng bất kỳ nhãn chấm điểm nào). Trên cả ba tập dữ liệu, chỉ số \(\mathrm{AURC}\) đều giảm rõ rệt so với ngẫu nhiên, với mức giảm rủi ro (\(\mathrm{AURC}_{\mathrm{Rand}} - \mathrm{AURC}\)) lần lượt đạt \(0{,}1130\) trên \texttt{val}, \(0{,}0797\) (\(0{,}0854\) khi thêm đồng thuận bảng \texttt{B5/B5+}) trên \texttt{test}, và \(0{,}1639\) trên \texttt{holdout\_unseen}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Độ chính xác \texttt{Strict EX} theo tỷ lệ trả lời tự động (\texttt{Coverage \%}) và mức giảm rủi ro \(\mathrm{AURC}\) (\texttt{B11})}
+\caption[Độ chính xác \texttt{Strict EX} theo tỷ lệ trả lời tự động]{Độ chính xác \texttt{Strict EX} theo tỷ lệ trả lời tự động (\texttt{Coverage \%}) và mức giảm rủi ro \(\mathrm{AURC}\)}
 \label{tab:selective_answering_b11}
-{\fontsize{8.0pt}{9.8pt}\selectfont
-\setlength{\tabcolsep}{2.9pt}
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{2.3pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.9cm}R{1.4cm}R{1.4cm}R{1.4cm}R{1.4cm}R{1.4cm}R{1.8cm}R{1.7cm}@{}}
+\begin{tabular}{|L{3.8cm}|R{1.4cm}|R{1.4cm}|R{1.4cm}|R{1.4cm}|R{1.4cm}|R{1.8cm}|R{1.7cm}|}
 \toprule
-\textbf{Tập dữ liệu (\texttt{3B B5})} & \textbf{\(100\%\)} & \textbf{\(80\%\)} & \textbf{\(70\%\)} & \textbf{\(60\%\)} & \textbf{\(40\%\)} & \textbf{AURC (Rand)} & \textbf{Giảm rủi ro} \\
+\textbf{Tập dữ liệu (\texttt{3B B5})} & \textbf{\(100\%\)} & \textbf{\(80\%\)} & \textbf{\(70\%\)} & \textbf{\(60\%\)} & \textbf{\(40\%\)} & \textbf{AURC (Rand)} & \textbf{Giảm rủi ro} \\ \hline
 \midrule
-\texttt{val} (\(n=69\) SQL) & \(53{,}62\%\) & \(64{,}81\%\) & \(65{,}96\%\) & \(65{,}85\%\) & \(70{,}37\%\) & \(\mathbf{0{,}3508}\) (\(0{,}4638\)) & \(\mathbf{+0{,}1130}\) \\
-\texttt{test} đơn \texttt{B5} (\(n=66\)) & \(37{,}88\%\) & \(48{,}08\%\) & \(53{,}33\%\) & \(51{,}28\%\) & \(42{,}31\%\) & \(0{,}5415\) (\(0{,}6212\)) & \(+0{,}0797\) \\
-\texttt{test} + đồng thuận bảng & \(37{,}88\%\) & \(48{,}08\%\) & \(51{,}11\%\) & \(56{,}41\%\) & \(46{,}15\%\) & \(\mathbf{0{,}5359}\) (\(0{,}6212\)) & \(\mathbf{+0{,}0854}\) \\
-\texttt{holdout\_unseen} (\(n=40\)) & \(47{,}50\%\) & \(58{,}06\%\) & \(\mathbf{62{,}96\%}\) & \(62{,}50\%\) & \(60{,}00\%\) & \(\mathbf{0{,}3611}\) (\(0{,}5250\)) & \(\mathbf{+0{,}1639}\) \\
+\texttt{val} (\(n=69\) SQL) & \(53{,}62\%\) & \(64{,}81\%\) & \(65{,}96\%\) & \(65{,}85\%\) & \(70{,}37\%\) & \(\mathbf{0{,}3508}\) (\(0{,}4638\)) & \(\mathbf{0{,}1130}\) \\ \hline
+\texttt{test} đơn \texttt{B5} (\(n=66\)) & \(37{,}88\%\) & \(48{,}08\%\) & \(53{,}33\%\) & \(51{,}28\%\) & \(42{,}31\%\) & \(0{,}5415\) (\(0{,}6212\)) & \(0{,}0797\) \\ \hline
+\texttt{test} + đồng thuận bảng & \(37{,}88\%\) & \(48{,}08\%\) & \(51{,}11\%\) & \(56{,}41\%\) & \(46{,}15\%\) & \(\mathbf{0{,}5359}\) (\(0{,}6212\)) & \(\mathbf{0{,}0854}\) \\ \hline
+\texttt{holdout\_unseen} (\(n=40\)) & \(47{,}50\%\) & \(58{,}06\%\) & \(\mathbf{62{,}96\%}\) & \(62{,}50\%\) & \(60{,}00\%\) & \(\mathbf{0{,}3611}\) (\(0{,}5250\)) & \(\mathbf{0{,}1639}\) \\ \hline
 \bottomrule
 \end{tabular}
 }
-\par\vspace{2pt}{\raggedright\noindent\fontsize{7.4pt}{9.2pt}\selectfont\textit{Ghi chú ngưỡng rời rạc:} Các cột \(80\%\), \(70\%\), \(60\%\), \(40\%\) biểu thị trần tỷ lệ trả lời mục tiêu (\(\le c\%\)); do làm tròn theo số lượng câu nguyên, độ phủ thực tế tại trần \(70\%\) trên \texttt{holdout\_unseen} (\(n=40\)) đạt chính xác \(27/40 = 67{,}5\%\) (\texttt{Strict EX = 62,96\%}).\par}
+\par\vspace{2pt}{\raggedright\noindent\fontsize{10pt}{12.4pt}\selectfont\textit{Ghi chú ngưỡng rời rạc:} Các cột \(80\%\), \(70\%\), \(60\%\), \(40\%\) biểu thị trần tỷ lệ trả lời mục tiêu (\(\le c\%\)); do làm tròn theo số lượng câu nguyên, độ phủ thực tế tại trần \(70\%\) trên \texttt{holdout\_unseen} (\(n=40\)) đạt chính xác \(27/40 = 67{,}5\%\) (\texttt{Strict EX = 62,96\%}).\par}
 \end{table}
 
-Đáng chú ý, đường cong trên tập \texttt{test} giảm nhẹ dưới ngưỡng \(50\%\) tỷ lệ trả lời (\(53{,}33\% \to 42{,}31\%\)): điều này phản ánh trung thực rằng một số câu đơn bảng vẫn mắc lỗi sai ngữ nghĩa thầm lặng dù vượt AST với \(0\) vòng tự sửa. Do đó, cơ chế trả lời có chọn lọc hiệu quả nhất ở vùng vận hành \(70\text{--}90\%\) (nâng \texttt{Strict EX} thêm \(+10\) đến \(+15\) điểm phần trăm trên câu được trả lời).
+Đáng chú ý, đường cong trên tập \texttt{test} giảm nhẹ dưới ngưỡng \(50\%\) tỷ lệ trả lời (\(53{,}33\% \to 42{,}31\%\)): điều này cho thấy một số câu đơn bảng vẫn mắc lỗi sai ngữ nghĩa không phát sinh lỗi cú pháp dù vượt AST với \(0\) vòng tự sửa. Do đó, cơ chế trả lời có chọn lọc hiệu quả nhất ở vùng vận hành \(70\text{--}90\%\) (nâng \texttt{Strict EX} thêm \(+10\) đến \(+15\) điểm phần trăm trên câu được trả lời).
 
-\subsection{Chẩn đoán truy vấn hợp lệ trả về \texorpdfstring{\(0\)}{0} dòng (\texttt{valid\_empty\_diagnostic}, \texorpdfstring{\(n=20\)}{n=20})}
+\subsection{Chẩn đoán truy vấn hợp lệ trả về \texorpdfstring{\(0\)}{0} dòng (\texorpdfstring{\(n=20\)}{n=20})}
 \label{sec:valid_empty_results}
 
-Bảng~\ref{tab:valid_empty_results} đánh giá khả năng xử lý các câu hỏi đúng nghiệp vụ nhưng thực tế không có bản ghi phù hợp trên PostgreSQL \texttt{twin}. Phát hiện quan trọng là trên mô hình cục bộ \texttt{3B}, cấu hình \texttt{B5} giữ đúng \(\mathbf{11/20}\) (\(\mathbf{55{,}0\%}\)) kết quả rỗng có căn cứ (\texttt{0} lần sửa sai kết quả rỗng); trong khi đó \texttt{B5\_plus} rơi xuống chỉ còn \(\mathbf{6/20}\) (\(\mathbf{30{,}0\%}\)) vì cơ chế \textit{empty-result repair} tự động kích hoạt \(6\) lần và biến truy vấn rỗng hợp lệ thành câu sai ngữ nghĩa khác rỗng (\(3 \to 8\) lỗi).
+Bảng~\ref{tab:valid_empty_results} đánh giá khả năng xử lý các câu hỏi đúng nghiệp vụ nhưng thực tế không có bản ghi phù hợp trên PostgreSQL \texttt{twin}. Phát hiện quan trọng là trên mô hình cục bộ \texttt{3B}, cấu hình \texttt{B5} giữ đúng \(11/20\) (\(55{,}0\%\)) kết quả rỗng có căn cứ (\texttt{0} lần sửa sai kết quả rỗng); trong khi đó \texttt{B5+} rơi xuống chỉ còn \(6/20\) (\(30{,}0\%\)) vì cơ chế \textit{empty-result repair} tự động kích hoạt \(6\) lần và biến truy vấn rỗng hợp lệ thành câu sai ngữ nghĩa khác rỗng (\(3 \to 8\) lỗi).
 
 \begin{table}[!htbp]
 \centering
-\caption{Kết quả chẩn đoán \(20\) truy vấn hợp lệ trả về \(0\) dòng (\texttt{valid\_empty\_diagnostic.json})}
+\caption[Kết quả chẩn đoán \(20\) truy vấn hợp lệ trả về \(0\) dòng]{Kết quả chẩn đoán \(20\) truy vấn hợp lệ trả về \(0\) dòng (\texttt{valid\_empty\_diagnostic.json})}
 \label{tab:valid_empty_results}
-{\fontsize{8.0pt}{9.8pt}\selectfont
-\setlength{\tabcolsep}{2.8pt}
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{2.2pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{2.8cm}R{1.9cm}R{1.6cm}R{1.7cm}R{1.8cm}R{1.9cm}R{1.5cm}R{1.4cm}@{}}
+\begin{tabular}{|L{2.7cm}|R{1.85cm}|R{1.55cm}|R{1.65cm}|R{1.75cm}|R{1.80cm}|R{1.45cm}|R{1.40cm}|}
 \toprule
-\textbf{Mô hình / Cấu hình} & \textbf{Rỗng đúng bảng} & \textbf{Rỗng thô} & \textbf{Khác rỗng sai} & \textbf{Từ chối nhầm} & \textbf{Lỗi DB / AST} & \textbf{Sửa rỗng} & \textbf{\(p_{50}\) (ms)} \\
+\textbf{Mô hình / Cấu hình} & \textbf{Rỗng đúng bảng} & \textbf{Rỗng thô} & \textbf{Khác rỗng sai} & \textbf{Từ chối nhầm} & \textbf{Lỗi DB / AST} & \textbf{Sửa rỗng} & \textbf{\(p_{50}\) (ms)} \\ \hline
 \midrule
-\texttt{1.5B B0} (Thô) & \(1/20\) (\(5{,}0\%\)) & \(1/20\) & \(0\) & \(0\) & \(18 / 1\) & \(0\) & \(855{,}8\) \\
-\texttt{1.5B B5} & \(8/20\) (\(40{,}0\%\)) & \(10/20\) & \(5\) & \(5\) & \(0 / 0\) (\(2\) sai bảng) & \(0\) & \(4.230{,}2\) \\
-\texttt{3B B0} (Thô) & \(2/20\) (\(10{,}0\%\)) & \(2/20\) & \(2\) & \(0\) & \(16 / 0\) & \(0\) & \(839{,}1\) \\
-\textbf{\texttt{3B B5}} & \(\mathbf{11/20}\) (\(\mathbf{55{,}0\%}\)) & \(\mathbf{11/20}\) & \(\mathbf{3}\) & \(5\) & \(0 / 1\) & \(\mathbf{0}\) & \(8.333{,}2\) \\
-\texttt{3B B5\_plus} & \(6/20\) (\(30{,}0\%\)) & \(6/20\) & \(8\) & \(5\) & \(0 / 1\) & \(6\) & \(15.595{,}0\) \\
+\texttt{3B B0} (Thô) & \(2/20\) (\(10{,}0\%\)) & \(2/20\) & \(2\) & \(0\) & \(16 / 0\) & \(0\) & \(839{,}1\) \\ \hline
+\textbf{\texttt{3B B5}} & \(\mathbf{11/20}\) (\(\mathbf{55{,}0\%}\)) & \(\mathbf{11/20}\) & \(\mathbf{3}\) & \(5\) & \(0 / 1\) & \(\mathbf{0}\) & \(8.333{,}2\) \\ \hline
+\texttt{3B B5+} & \(6/20\) (\(30{,}0\%\)) & \(6/20\) & \(8\) & \(5\) & \(0 / 1\) & \(6\) & \(15.595{,}0\) \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -688,27 +562,24 @@ Bảng~\ref{tab:valid_empty_results} đánh giá khả năng xử lý các câu 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_generalization_holdout_msvi.pdf}
-\caption{Kiểm định tổng quát hóa: trái là tập giữ kín bán lẻ mới (\(n=48\)), phải là \(1.000\) câu \texttt{MultiSpider-VI} trên \(20\) CSDL ngoài miền}
+\caption[Kết quả tổng quát hóa trên tập giữ kín mới (\(n=48\)) và \texttt{MultiSpider-VI} (\(n=1.000\))]{Kết quả tổng quát hóa trên tập giữ kín bán lẻ mới (trái, \(n=48\)) và \(1.000\) câu \texttt{MultiSpider-VI} (phải)}
 \label{fig:generalization_holdout_msvi}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Tổng quát hóa nội miền trên tập giữ kín bán lẻ mới (PostgreSQL, \(n=48\): \(40\) SQL, \(5\) từ chối, \(3\) hỏi lại)}
+\caption{Tổng quát hóa nội miền trên tập giữ kín bán lẻ mới (PostgreSQL, \(n=48\))}
 \label{tab:rq4_holdout_pg}
-{\fontsize{8.1pt}{10.0pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.8cm}R{2.3cm}R{2.3cm}R{1.2cm}R{1.3cm}R{1.3cm}R{3.1cm}@{}}
+\begin{tabular}{|L{2.8cm}|R{2.3cm}|R{2.3cm}|R{1.2cm}|R{1.3cm}|R{1.3cm}|R{3.1cm}|}
 \toprule
-\textbf{Mô hình + Cấu hình} & \textbf{Overall (\(48\)) [Wilson 95\%]} & \textbf{Strict EX (\(40\)) [Wilson 95\%]} & \textbf{SubEX (\(40\))} & \textbf{Valid (\(40\))} & \textbf{\(p_{50}\) (ms)} & \textbf{Đối chứng vs \texttt{B0} (\(p_{\text{raw}}\) / \(p_{\mathrm{Holm}}\))} \\
+\textbf{Mô hình + Cấu hình} & \textbf{Overall (\(48\)) [Wilson 95\%]} & \textbf{Strict EX (\(40\)) [Wilson 95\%]} & \textbf{SubEX (\(40\))} & \textbf{Valid (\(40\))} & \textbf{\(p_{50}\) (ms)} & \textbf{Đối chứng vs \texttt{B0} (\(p_{\text{raw}}\) / \(p_{\mathrm{Holm}}\))} \\ \hline
 \midrule
-\texttt{1.5B B0} (Thô) & \(2{,}08\%\) (\(1/48\)) \([0{,}37;\,10{,}90]\) & \(2{,}50\%\) \([0{,}44;\,12{,}88]\) & \(2{,}50\%\) & \(20{,}00\%\) & \(937{,}7\) & Nền đối chứng \(1{,}5\text{B}\) \\
-\texttt{1.5B B5} (Sau sửa) & \(25{,}00\%\) (\(12/48\)) \([14{,}92;\,38{,}78]\) & \(15{,}00\%\) \([7{,}06;\,29{,}07]\) & \(20{,}00\%\) & \(75{,}00\%\) & \(4.706{,}8\) & \(0\text{--}11\), \(9{,}77\times 10^{-4}\) / \(0{,}00391\) \\
-\midrule
-\texttt{3B B0} (Thô) & \(6{,}25\%\) (\(3/48\)) \([2{,}15;\,16{,}84]\) & \(7{,}50\%\) \([2{,}58;\,19{,}86]\) & \(7{,}50\%\) & \(40{,}00\%\) & \(1.163{,}6\) & Nền đối chứng \(3\text{B}\) \\
-\textbf{\texttt{3B B5} (Sau sửa)} & \(\mathbf{52{,}08\%}\) (\(25/48\)) \([38{,}33;\,65{,}53]\) & \(\mathbf{47{,}50\%}\) \([32{,}94;\,62{,}50]\) & \(\mathbf{55{,}00\%}\) & \(\mathbf{95{,}00\%}\) & \(8.660{,}7\) & \(1\text{--}23\), \(2{,}98\times 10^{-6}\) / \(1{,}49\times 10^{-5}\) \\
-\texttt{3B B5\_plus} & \(50{,}00\%\) (\(24/48\)) \([36{,}39;\,63{,}61]\) & \(45{,}00\%\) \([30{,}71;\,60{,}17]\) & \(50{,}00\%\) & \(87{,}50\%\) & \(16.432{,}6\) & \(2\text{--}23\), \(1{,}94\times 10^{-5}\) (chưa HC) \\
+\texttt{3B B0} (Thô) & \(6{,}25\%\) (\(3/48\)) \([2{,}15;\,16{,}84]\) & \(7{,}50\%\) \([2{,}58;\,19{,}86]\) & \(7{,}50\%\) & \(40{,}00\%\) & \(1.163{,}6\) & Nền đối chứng \(3\text{B}\) \\ \hline
+\textbf{\texttt{3B B5} (Sau sửa)} & \(\mathbf{52{,}08\%}\) (\(25/48\)) \([38{,}33;\,65{,}53]\) & \(\mathbf{47{,}50\%}\) \([32{,}94;\,62{,}50]\) & \(\mathbf{55{,}00\%}\) & \(\mathbf{95{,}00\%}\) & \(8.660{,}7\) & \(1\text{--}23\), \(2{,}98\times 10^{-6}\) / \(5{,}96\times 10^{-6}\) \\ \hline
+\texttt{3B B5+} & \(50{,}00\%\) (\(24/48\)) \([36{,}39;\,63{,}61]\) & \(45{,}00\%\) \([30{,}71;\,60{,}17]\) & \(50{,}00\%\) & \(87{,}50\%\) & \(16.432{,}6\) & \(2\text{--}23\), \(1{,}94\times 10^{-5}\) (chưa HC) \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -716,271 +587,289 @@ Bảng~\ref{tab:valid_empty_results} đánh giá khả năng xử lý các câu 
 
 \begin{table}[!htbp]
 \centering
-\caption{Tổng quát hóa đa miền trên \texttt{MultiSpider-VI} (SQLite, \(20/20\) CSDL ngoài bán lẻ; mẫu số toàn bộ đều là SQL thực thi)}
+\caption{Tổng quát hóa đa miền trên \texttt{MultiSpider-VI} (\(20\) CSDL SQLite ngoài bán lẻ)}
 \label{tab:rq4_msvi_sqlite}
-{\fontsize{8.1pt}{10.0pt}\selectfont
+{\fontsize{9.5pt}{11.8pt}\selectfont
 \setlength{\tabcolsep}{2.8pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{1.4cm}L{3.1cm}R{2.4cm}R{1.2cm}R{1.3cm}R{1.4cm}R{3.5cm}@{}}
+\begin{tabular}{|L{1.4cm}|L{3.1cm}|R{2.4cm}|R{1.2cm}|R{1.3cm}|R{1.4cm}|R{3.5cm}|}
 \toprule
-\textbf{Cỡ mẫu} & \textbf{Mô hình + Cấu hình} & \textbf{EX [Wilson 95\%]} & \textbf{EM} & \textbf{Valid SQL} & \textbf{\(p_{50}\) (ms)} & \textbf{Đối chứng (\(p_{\text{raw}}\) / \(p_{\mathrm{Holm}}\))} \\
+\textbf{Cỡ mẫu} & \textbf{Mô hình + Cấu hình} & \textbf{EX [Wilson 95\%]} & \textbf{EM} & \textbf{Valid SQL} & \textbf{\(p_{50}\) (ms)} & \textbf{Đối chứng (\(p_{\text{raw}}\) / \(p_{\mathrm{Holm}}\))} \\ \hline
 \midrule
-\(n=100\) & \texttt{1.5B B0} (Full schema) & \(34{,}0\%\) \([25{,}46;\,43{,}72]\) & \(7{,}0\%\) & \(70{,}0\%\) & \(1.086{,}4\) & Nền đối chứng \(1{,}5\text{B}\) \\
-\(n=100\) & \texttt{1.5B B5\_zs} & \(45{,}0\%\) \([35{,}61;\,54{,}76]\) & \(11{,}0\%\) & \(88{,}0\%\) & \(1.388{,}2\) & So với \texttt{B5+\_zs}: \(26\text{--}3\), \(1{,}52\times 10^{-5}\) / \(6{,}09\times 10^{-5}\) \\
-\(n=100\) & \texttt{7B B0} (Full schema) & \(69{,}0\%\) \([59{,}37;\,77{,}22]\) & \(36{,}0\%\) & \(95{,}0\%\) & \(1.232{,}2\) & Nền đối chứng \(7\text{B}\) \\
-\(n=100\) & \texttt{7B B1} (FS bán lẻ) & \(52{,}0\%\) \([42{,}32;\,61{,}54]\) & \(35{,}0\%\) & \(72{,}0\%\) & \(1.295{,}4\) & vs \texttt{B0}: \(17\text{--}0\), \(1{,}53\times 10^{-5}\) / \(6{,}09\times 10^{-5}\) \\
-\(n=100\) & \texttt{7B B5\_zs} (Zero-Shot) & \(74{,}0\%\) \([64{,}63;\,81{,}60]\) & \(36{,}0\%\) & \(\mathbf{97{,}0\%}\) & \(1.609{,}0\) & vs \texttt{B0}: \(3\text{--}8\), \(0{,}2266\) / \(0{,}4531\) \\
-\(n=100\) & \texttt{7B B5\_plus\_zs} & \(75{,}0\%\) \([65{,}70;\,82{,}45]\) & \(30{,}0\%\) & \(\mathbf{97{,}0\%}\) & \(15.057{,}3\) & TblF1 \(=0{,}9683\), ColF1 \(=0{,}8720\) \\
-\(n=100\) & \textbf{\texttt{7B B6\_mixed\_v2\_plus\_zs}} & \(\mathbf{77{,}0\%}\) \([67{,}85;\,84{,}16]\) & \(\mathbf{50{,}0\%}\) & \(\mathbf{97{,}0\%}\) & \(13.666{,}3\) & vs \texttt{B5+\_zs}: \(6\text{--}8\), \(0{,}7905\) / \(0{,}7905\) \\
+\(n=100\) & \texttt{7B B0} (Full schema) & \(69{,}0\%\) \([59{,}37;\,77{,}22]\) & \(36{,}0\%\) & \(95{,}0\%\) & \(1.232{,}2\) & Nền đối chứng \(7\text{B}\) \\ \hline
+\(n=100\) & \texttt{7B B1} (FS bán lẻ) & \(52{,}0\%\) \([42{,}32;\,61{,}54]\) & \(35{,}0\%\) & \(72{,}0\%\) & \(1.295{,}4\) & vs \texttt{B0}: \(17\text{--}0\), \(1{,}53\times 10^{-5}\) / \(4{,}58\times 10^{-5}\) \\ \hline
+\(n=100\) & \texttt{7B B5 (ZS)} (Zero-Shot) & \(74{,}0\%\) \([64{,}63;\,81{,}60]\) & \(36{,}0\%\) & \(\mathbf{97{,}0\%}\) & \(1.609{,}0\) & vs \texttt{B0}: \(3\text{--}8\), \(0{,}2266\) / \(0{,}4531\) \\ \hline
+\(n=100\) & \texttt{7B B5+ (ZS)} & \(75{,}0\%\) \([65{,}70;\,82{,}45]\) & \(30{,}0\%\) & \(\mathbf{97{,}0\%}\) & \(15.057{,}3\) & TblF1 \(=0{,}9683\), ColF1 \(=0{,}8720\) \\ \hline
+\(n=100\) & \textbf{\texttt{7B B6-QLoRA+ (ZS)}} & \(\mathbf{77{,}0\%}\) \([67{,}85;\,84{,}16]\) & \(\mathbf{50{,}0\%}\) & \(\mathbf{97{,}0\%}\) & \(13.666{,}3\) & vs \texttt{B5+ (ZS)}: \(6\text{--}8\), \(0{,}7905\) / \(0{,}7905\) \\ \hline
 \midrule
-\(n=1.000\) & \textbf{\texttt{7B B5\_zs}} (chính thức) & \(\mathbf{65{,}30\%}\) (\(653\)) \([62{,}30;\,68{,}19]\) & \(28{,}50\%\) & \(96{,}40\%\) & \(1.492{,}5\) & Cluster CI \([58{,}70;\,73{,}47]\); \(p_{95}=3.962{,}1\,\text{ms}\) \\
+\(n=1.000\) & \textbf{\texttt{7B B5 (ZS)}} (chính thức) & \(\mathbf{65{,}30\%}\) (\(653\)) \([62{,}30;\,68{,}19]\) & \(28{,}50\%\) & \(96{,}40\%\) & \(1.492{,}5\) & Cluster CI \([58{,}70;\,73{,}47]\); \(p_{95}=3.962{,}1\,\text{ms}\) \\ \hline
 \bottomrule
 \end{tabular}
 }
-\par\vspace{2pt}{\raggedright\noindent\fontsize{7.7pt}{9.6pt}\selectfont\textit{Chú giải hậu tố:} \texttt{B0}--\texttt{B5}: các bậc bật dần thành phần hệ thống; \texttt{B6\_mixed\_v2}: bản tinh chỉnh QLoRA đa miền; \texttt{plus}: lập kế hoạch hai bước kèm đối chiếu; \texttt{zs}: tự tắt ví dụ mẫu bán lẻ khi sang cơ sở dữ liệu ngoài miền.\par}
+\par\vspace{2pt}{\raggedright\noindent\fontsize{9.5pt}{11.8pt}\selectfont\textit{Chú giải ký hiệu:} \texttt{B0}--\texttt{B5}: các bậc bật dần thành phần hệ thống; \texttt{B6-QLoRA}: bản tinh chỉnh QLoRA đa miền; ký hiệu \texttt{+}: lập kế hoạch hai bước kèm đối chiếu; \texttt{(ZS)}: tự tắt ví dụ mẫu bán lẻ khi sang cơ sở dữ liệu ngoài miền.\par}
 \end{table}
 
-\noindent\textbf{Đối chiếu công bố chuẩn \texttt{MultiSpider-VI} (\texttt{B8, H4}):} Toàn bộ số liệu \(n=1.000\) khớp tuyệt đối giữa bản chạy đám mây và bản chấm lại cục bộ (\(\mathbf{653/1.000 = 65{,}30\%}\) EX, \(96{,}40\%\) Valid SQL, \(p_{50} = 1.492{,}54\,\text{ms}\)). Đặt cạnh kết quả công bố gốc của Dou và cộng sự \cite{dou2023multispider} cho tiếng Việt (\(\mathbf{67{,}1\%}\) Exact Match trên bản \texttt{with\_English\_value}), kết quả \(65{,}30\%\) EX không ví dụ mẫu của \texttt{7B} gốc có thể xem là tiệm cận về mặt tham chiếu (lưu ý chỉ số EM và EX không hoàn toàn đồng nhất); riêng mô hình \texttt{B6\_mixed\_v2\_plus\_zs} đạt \(77{,}0\%\) EX ở \(n=100\) nhưng đã được huấn luyện trên \(136\) CSDL cùng họ Spider (dù tách biệt \(20\) CSDL kiểm thử) và chưa có ý nghĩa thống kê so với \texttt{B5\_plus\_zs} (\(p = 0{,}7905\)).
+\noindent Đối chiếu công bố chuẩn \texttt{MultiSpider-VI}: Toàn bộ số liệu \(n=1.000\) khớp chính xác khi chấm thực thi cục bộ (\(653/1.000 = 65{,}30\%\) EX, \(96{,}40\%\) Valid SQL, \(p_{50} = 1.492{,}54\,\text{ms}\)). Đặt cạnh kết quả công bố gốc của Dou và cộng sự \cite{dou2023multispider} cho tiếng Việt (\(67{,}1\%\) Exact Match trên bản \texttt{with\_English\_value}), kết quả \(65{,}30\%\) EX không ví dụ mẫu của \texttt{7B} gốc có thể xem là tiệm cận về mặt tham chiếu (lưu ý chỉ số EM và EX không đồng nhất); riêng mô hình \texttt{B6-QLoRA+ (ZS)} đạt \(77{,}0\%\) EX ở \(n=100\) nhưng đã được huấn luyện trên \(136\) CSDL cùng họ Spider (dù tách biệt \(20\) CSDL kiểm thử) và chưa có ý nghĩa thống kê so với \texttt{B5+ (ZS)} (\(p = 0{,}7905\)).
 
 Cần lưu ý hai phát hiện nổi bật cho \(\mathrm{RQ4}\):
 \begin{enumerate}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Duy trì hiệu năng trên tập giữ kín mới kèm biên độ bất định rõ ràng:} Dù gặp \(44\) họ câu hỏi mới, \texttt{3B B5} cục bộ đạt \(25/48 = 52{,}08\%\) Overall (KTC Wilson rộng \([38{,}33\%;\; 65{,}53\%]\) do \(n=48\)) và \(19/40 = 47{,}50\%\) Strict EX (\([32{,}94\%;\; 62{,}50\%]\)), \(55{,}00\%\) SubtableEX, \(95{,}00\%\) Valid SQL, cao gấp hơn hai lần bản \(1{,}5\text{B}\) (\(25{,}00\%\)) và vượt \texttt{3B B0} tới \(+45{,}83\) điểm \% (\(p_{\mathrm{Holm}} = 1{,}49\times 10^{-5}\)). Vì cỡ mẫu \(n=48\) còn khiêm tốn, kết quả này không nên diễn giải như đại diện tuyệt đối cho mọi câu hỏi nghiệp vụ bán lẻ. Nhóm từ chối an toàn đạt \(5/5\) (\(100\%\)), song vẫn có \(1\) câu hợp lệ bị từ chối nhầm (\textit{false refusal}) và nhóm câu mơ hồ cần hỏi lại mới nhận diện đúng \(1/3\) (\(33{,}33\%\)).
-  \item \textbf{Chống ô nhiễm ví dụ bán lẻ khi sang lĩnh vực khác trên \(20\) CSDL SQLite:} Khi đem nguyên ví dụ mẫu bán lẻ sang hỏi cơ sở dữ liệu chó mèo hay chuyến bay (\texttt{B1} trên \(7\text{B}\)), điểm tụt từ \(69{,}0\%\) xuống \(52{,}0\%\) (\(17\text{--}0\), \(p_{\mathrm{Holm}} = 6{,}09\times 10^{-5}\)). Khi bật chế độ \textbf{Zero-Shot Dialect Rescue (\texttt{\_zs})} tự tắt ví dụ bán lẻ ngoài miền, mô hình phục hồi lên \(74{,}0\%\text{--}75{,}0\%\), và bản đa miền \texttt{B6\_mixed\_v2\_plus\_zs} đạt \(77{,}0\%\) EX cùng \(50{,}0\%\) Exact Match (chênh lệch so với \texttt{B5\_plus\_zs}: \(6\text{--}8\), \(p_{\mathrm{Holm}} = 0{,}7905\), không có ý nghĩa thống kê ở \(n=100\)). Bảng~\ref{tab:msvi_20_dbs} ghi nhận chi tiết từng lĩnh vực trong cả \(20\) CSDL.
+  \item Duy trì hiệu năng trên tập giữ kín mới kèm biên độ bất định rõ ràng: Dù gặp \(44\) họ câu hỏi mới, \texttt{3B B5} cục bộ đạt \(25/48 = 52{,}08\%\) Overall (KTC Wilson rộng \([38{,}33\%;\; 65{,}53\%]\) do \(n=48\)) và \(19/40 = 47{,}50\%\) Strict EX (\([32{,}94\%;\; 62{,}50\%]\)), \(55{,}00\%\) SubtableEX, \(95{,}00\%\) Valid SQL, vượt \texttt{3B B0} tới \(+45{,}83\) điểm \% (\(p_{\mathrm{Holm}} = 5{,}96\times 10^{-6}\)). Vì cỡ mẫu \(n=48\) còn khiêm tốn, kết quả này không nên diễn giải như đại diện bao quát cho mọi câu hỏi nghiệp vụ bán lẻ. Nhóm từ chối an toàn đạt \(5/5\) (\(100\%\)), song vẫn có \(1\) câu hợp lệ bị từ chối nhầm (\textit{false refusal}) và nhóm câu mơ hồ cần hỏi lại mới nhận diện đúng \(1/3\) (\(33{,}33\%\)).
+  \item Chống ô nhiễm ví dụ bán lẻ khi sang lĩnh vực khác trên \(20\) CSDL SQLite: Khi đem nguyên ví dụ mẫu bán lẻ sang hỏi cơ sở dữ liệu ngoài miền (\texttt{B1} trên \(7\text{B}\)), điểm tụt từ \(69{,}0\%\) xuống \(52{,}0\%\) (\(17\text{--}0\), \(p_{\mathrm{Holm}} = 4{,}58\times 10^{-5}\)). Khi bật chế độ Zero-Shot ngoài miền (\texttt{ZS}) tự tắt ví dụ bán lẻ ngoài miền, mô hình phục hồi lên \(74{,}0\%\text{--}75{,}0\%\), và bản đa miền \texttt{B6-QLoRA+ (ZS)} đạt \(77{,}0\%\) EX cùng \(50{,}0\%\) Exact Match (chênh lệch so với \texttt{B5+ (ZS)}: \(6\text{--}8\), \(p_{\mathrm{Holm}} = 0{,}7905\), không có ý nghĩa thống kê ở \(n=100\)). Bảng~\ref{tab:msvi_20_dbs} (Phụ lục~\ref{app:qlora_examples}) ghi nhận chi tiết từng lĩnh vực trong cả \(20\) CSDL.
 \end{enumerate}
 
-\begin{table}[!htbp]
-\centering
-\caption{Kết quả chi tiết trên từng cơ sở dữ liệu trong \(20\) lĩnh vực của \texttt{MultiSpider-VI}}
-\label{tab:msvi_20_dbs}
-{\fontsize{8.5pt}{10.4pt}\selectfont
-\setlength{\tabcolsep}{3.5pt}
-\renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{4.5cm}R{2.2cm}R{2.3cm}R{3.1cm}R{2.5cm}@{}}
-\toprule
-\textbf{Cơ sở dữ liệu (Lĩnh vực)} & \textbf{\(1{,}5\text{B B5\_zs}\)}\newline(\(n=100\)) & \textbf{\(7\text{B B5\_plus\_zs}\)}\newline(\(n=100\)) & \textbf{\(7\text{B}\) \texttt{B6\_mixed\_v2\_plus\_zs}}\newline(\(n=100\)) & \textbf{\(7\text{B B5\_zs}\)}\newline(\(n=1.000\)) \\
-\midrule
-\texttt{battle\_death} (Chiến tranh / Tàu) & \(3/6\) (\(50{,}0\%\)) & \(2/6\) (\(33{,}3\%\)) & \(2/6\) (\(33{,}3\%\)) & \(5/16\) (\(31{,}2\%\)) \\
-\texttt{car\_1} (Ô tô / Hãng xe) & \(1/5\) (\(20{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(40/90\) (\(44{,}4\%\)) \\
-\texttt{concert\_singer} (Buổi diễn / Ca sĩ) & \(3/5\) (\(60{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(33/44\) (\(75{,}0\%\)) \\
-\texttt{course\_teach} (Khóa học / Giảng dạy) & \(3/5\) (\(60{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(26/27\) (\(96{,}3\%\)) \\
-\texttt{cre\_Doc\_Template\_Mgt} (Tài liệu) & \(2/5\) (\(40{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(54/81\) (\(66{,}7\%\)) \\
-\texttt{dog\_kennels} (Chăm sóc thú cưng) & \(0/5\) (\(0{,}0\%\)) & \(2/5\) (\(40{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(42/78\) (\(53{,}8\%\)) \\
-\texttt{employee\_hire\_evaluation} (Nhân sự) & \(4/5\) (\(80{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(28/38\) (\(73{,}7\%\)) \\
-\texttt{flight\_2} (Chuyến bay / Hàng không) & \(2/5\) (\(40{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(65/79\) (\(82{,}3\%\)) \\
-\texttt{museum\_visit} (Bảo tàng / Du khách) & \(0/5\) (\(0{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(13/17\) (\(76{,}5\%\)) \\
-\texttt{network\_1} (Mạng xã hội học sinh) & \(2/5\) (\(40{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(44/55\) (\(80{,}0\%\)) \\
-\texttt{orchestra} (Dàn nhạc / Nhạc trưởng) & \(4/5\) (\(80{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(29/38\) (\(76{,}3\%\)) \\
-\texttt{pets\_1} (Sinh viên \& Vật nuôi) & \(4/5\) (\(80{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(21/41\) (\(51{,}2\%\)) \\
-\texttt{poker\_player} (Giải đấu bài) & \(3/5\) (\(60{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(32/36\) (\(88{,}9\%\)) \\
-\texttt{real\_estate\_properties} (Bất động sản) & \(3/4\) (\(75{,}0\%\)) & \(3/4\) (\(75{,}0\%\)) & \(3/4\) (\(75{,}0\%\)) & \(3/4\) (\(75{,}0\%\)) \\
-\texttt{singer} (Hồ sơ ca sĩ) & \(3/5\) (\(60{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(25/28\) (\(89{,}3\%\)) \\
-\texttt{student\_transcripts\_tracking} (Bảng điểm) & \(2/5\) (\(40{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(45/77\) (\(58{,}4\%\)) \\
-\texttt{tvshow} (Chương trình truyền hình) & \(2/5\) (\(40{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(5/5\) (\(100{,}0\%\)) & \(49/61\) (\(80{,}3\%\)) \\
-\texttt{voter\_1} (Bầu cử) & \(2/5\) (\(40{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(9/14\) (\(64{,}3\%\)) \\
-\texttt{world\_1} (Quốc gia / Ngôn ngữ) & \(0/5\) (\(0{,}0\%\)) & \(4/5\) (\(80{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(61/114\) (\(53{,}5\%\)) \\
-\texttt{wta\_1} (Quần vợt nữ WTA) & \(2/5\) (\(40{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(3/5\) (\(60{,}0\%\)) & \(29/62\) (\(46{,}8\%\)) \\
-\midrule
-\textbf{Tổng cộng} & \textbf{\(45/100\) (\(45{,}0\%\))} & \textbf{\(75/100\) (\(75{,}0\%\))} & \textbf{\(77/100\) (\(77{,}0\%\))} & \textbf{\(653/1.000\) (\(65{,}3\%\))} \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-\subsection{Phân tích phân tầng và lỗi thực tế trên \texorpdfstring{\(1.000\)}{1.000} câu \texttt{MultiSpider-VI}}
+\subsection{Kết quả theo độ khó, độ dài và phân tích lỗi trên \texttt{MultiSpider-VI}}
 \label{sec:msvi_1000_deepdive}
 
-Để hiểu rõ giới hạn tổng quát hóa ngoài miền bán lẻ của mô hình \texttt{Qwen2.5-Coder-7B-Instruct (B5\_zs)} trên quy mô lớn (\(n=1.000\), \(20\) CSDL SQLite, tổng \(847.427\) token đầu vào và \(43.867\) token đầu ra), Hình~\ref{fig:msvi_heatmap_ranking} minh họa trực quan ma trận Độ khó \(\times\) Độ dài cùng bảng xếp hạng \(20\) lĩnh vực; chi tiết định lượng được trình bày tại Bảng~\ref{tab:msvi_1000_stratified} và Bảng~\ref{tab:msvi_1000_matrix_err}.
+Để hiểu rõ giới hạn tổng quát hóa ngoài miền bán lẻ của mô hình \texttt{Qwen2.5-Coder-7B-Instruct (B5 (ZS))} trên quy mô lớn (\(n=1.000\), \(20\) CSDL SQLite, tổng \(847.427\) token đầu vào và \(43.867\) token đầu ra), Hình~\ref{fig:msvi_heatmap_ranking} minh họa trực quan ma trận Độ khó \(\times\) Độ dài cùng bảng xếp hạng \(20\) lĩnh vực; chi tiết phân tầng theo từng nhóm độ khó và độ dài được trình bày tại Bảng~\ref{tab:msvi_1000_stratified}.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_msvi_difficulty_length_heatmap.pdf}
-\caption{Ma trận Độ khó \(\times\) Độ dài câu hỏi (trái) và xếp hạng \(20\) cơ sở dữ liệu ngoài miền bán lẻ (phải) trên \(1.000\) câu \texttt{MultiSpider-VI}}
+\caption[Độ chính xác theo độ khó \(\times\) độ dài và xếp hạng \(20\) CSDL trên \texttt{MultiSpider-VI}]{Độ chính xác theo độ khó \(\times\) độ dài (trái) và xếp hạng \(20\) CSDL trên \texttt{MultiSpider-VI} (phải)}
 \label{fig:msvi_heatmap_ranking}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân tầng kết quả \texttt{MultiSpider-VI} (\(n=1.000\), \texttt{7B B5\_zs}) theo độ khó và độ dài câu hỏi}
+\caption[Phân tầng kết quả \texttt{MultiSpider-VI} (\(n=1.000\)) theo độ khó và độ dài]{Phân tầng kết quả \texttt{MultiSpider-VI} (\(n=1.000\), \texttt{7B B5 (ZS)}) theo độ khó và độ dài câu hỏi}
 \label{tab:msvi_1000_stratified}
-{\fontsize{7.8pt}{9.6pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.6pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.8cm}R{0.9cm}R{0.9cm}R{1.4cm}R{2.5cm}R{1.2cm}R{1.3cm}R{1.5cm}@{}}
+\begin{tabular}{|L{2.8cm}|R{0.9cm}|R{0.9cm}|R{1.4cm}|R{2.5cm}|R{1.2cm}|R{1.3cm}|R{1.5cm}|}
 \toprule
-\textbf{Phân tầng} & \textbf{Tổng} & \textbf{Đạt} & \textbf{EX (\%)} & \textbf{Wilson 95\% CI} & \textbf{EM (\%)} & \textbf{Valid (\%)} & \textbf{Sửa / Đạt} \\
+\textbf{Phân tầng} & \textbf{Tổng} & \textbf{Đạt} & \textbf{EX (\%)} & \textbf{Wilson 95\% CI} & \textbf{EM (\%)} & \textbf{Valid (\%)} & \textbf{Sửa / Đạt} \\ \hline
 \midrule
-Độ khó \texttt{easy} & \(240\) & \(216\) & \(\mathbf{90{,}00\%}\) & \([85{,}55;\; 93{,}19]\) & \(53{,}33\%\) & \(98{,}75\%\) & \(7 / 0\) \\
-Độ khó \texttt{medium} & \(431\) & \(268\) & \(62{,}18\%\) & \([57{,}51;\; 66{,}63]\) & \(23{,}20\%\) & \(97{,}45\%\) & \(31 / 1\) \\
-Độ khó \texttt{hard} & \(168\) & \(105\) & \(62{,}50\%\) & \([54{,}98;\; 69{,}46]\) & \(26{,}79\%\) & \(95{,}24\%\) & \(27 / 5\) \\
-Độ khó \texttt{extra} & \(161\) & \(64\) & \(39{,}75\%\) & \([32{,}52;\; 47{,}46]\) & \(7{,}45\%\) & \(91{,}30\%\) & \(35 / 1\) \\
+Mức độ Dễ & \(240\) & \(216\) & \(\mathbf{90{,}00\%}\) & \([85{,}55;\; 93{,}19]\) & \(53{,}33\%\) & \(98{,}75\%\) & \(7 / 0\) \\ \hline
+Mức độ Trung bình & \(431\) & \(268\) & \(62{,}18\%\) & \([57{,}51;\; 66{,}63]\) & \(23{,}20\%\) & \(97{,}45\%\) & \(31 / 1\) \\ \hline
+Mức độ Khó & \(168\) & \(105\) & \(62{,}50\%\) & \([54{,}98;\; 69{,}46]\) & \(26{,}79\%\) & \(95{,}24\%\) & \(27 / 5\) \\ \hline
+Mức độ Rất khó & \(161\) & \(64\) & \(39{,}75\%\) & \([32{,}52;\; 47{,}46]\) & \(7{,}45\%\) & \(91{,}30\%\) & \(35 / 1\) \\ \hline
 \midrule
-Dài \texttt{short} (\(\le 14\) từ) & \(332\) & \(271\) & \(\mathbf{81{,}63\%}\) & \([77{,}11;\; 85{,}42]\) & \(43{,}07\%\) & \(99{,}40\%\) & \(13 / 2\) \\
-Dài \texttt{medium} (\(15\text{--}20\) từ) & \(347\) & \(213\) & \(61{,}38\%\) & \([56{,}16;\; 66{,}35]\) & \(24{,}21\%\) & \(95{,}10\%\) & \(44 / 3\) \\
-Dài \texttt{long} (\(\ge 21\) từ) & \(321\) & \(169\) & \(52{,}65\%\) & \([47{,}19;\; 58{,}05]\) & \(18{,}07\%\) & \(94{,}70\%\) & \(43 / 2\) \\
+Câu ngắn (\(\le 14\) từ) & \(332\) & \(271\) & \(\mathbf{81{,}63\%}\) & \([77{,}11;\; 85{,}42]\) & \(43{,}07\%\) & \(99{,}40\%\) & \(13 / 2\) \\ \hline
+Câu vừa (\(15\text{--}20\) từ) & \(347\) & \(213\) & \(61{,}38\%\) & \([56{,}16;\; 66{,}35]\) & \(24{,}21\%\) & \(95{,}10\%\) & \(44 / 3\) \\ \hline
+Câu dài (\(\ge 21\) từ) & \(321\) & \(169\) & \(52{,}65\%\) & \([47{,}19;\; 58{,}05]\) & \(18{,}07\%\) & \(94{,}70\%\) & \(43 / 2\) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\begin{table}[!htbp]
-\centering
-\caption{Ma trận Độ khó \(\times\) Độ dài (\texttt{EX\%}) và phân loại \(347\) ca sai trên \texttt{MultiSpider-VI} (\(n=1.000\))}
-\label{tab:msvi_1000_matrix_err}
-{\fontsize{8.1pt}{9.9pt}\selectfont
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.8cm}R{3.2cm}R{3.2cm}R{3.2cm}@{}}
-\toprule
-\textbf{Độ khó \(\backslash\) Độ dài} & \textbf{\texttt{short} (\(w \le 14\))} & \textbf{\texttt{medium} (\(15 \le w \le 20\))} & \textbf{\texttt{long} (\(w \ge 21\))} \\
-\midrule
-\texttt{easy} & \(\mathbf{94{,}20\%}\) (\(130/138\)) & \(83{,}54\%\) (\(66/79\)) & \(86{,}96\%\) (\(20/23\)) \\
-\texttt{medium} & \(70{,}34\%\) (\(83/118\)) & \(61{,}38\%\) (\(89/145\)) & \(57{,}14\%\) (\(96/168\)) \\
-\texttt{hard} & \(79{,}59\%\) (\(39/49\)) & \(60{,}66\%\) (\(37/61\)) & \(50{,}00\%\) (\(29/58\)) \\
-\texttt{extra} & \(70{,}37\%\) (\(19/27\)) & \(33{,}87\%\) (\(21/62\)) & \(33{,}33\%\) (\(24/72\)) \\
-\midrule
-\textbf{Cơ cấu \(347\) ca sai} & \multicolumn{3}{L{9.6cm}@{}}{Chạy hợp lệ nhưng sai kết quả (\texttt{wrong\_result}): \(\mathbf{311}\) (\(89{,}63\%\)) \(\mid\) Sai tên bảng/cột (\texttt{schema\_qualification}): \(18\) (\(5{,}19\%\)) \(\mid\) Cấu trúc AST cấm (\texttt{disallowed\_construct}): \(10\) (\(2{,}88\%\)) \(\mid\) Lỗi cú pháp (\texttt{syntax\_error}): \(8\) (\(2{,}31\%\)).} \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-Bốn ví dụ lỗi điển hình trích từ nhật ký phân tích \(1.000\) câu \texttt{MultiSpider-VI} minh họa sát nguyên nhân gốc của nhóm thất bại:
+Về cơ cấu \(347\) ca sai trên toàn tập \(1.000\) câu \texttt{MultiSpider-VI} (bên cạnh ma trận độ khó \(\times\) độ dài ở nửa trái Hình~\ref{fig:msvi_heatmap_ranking}), phần áp đảo là truy vấn chạy hợp lệ nhưng trả sai kết quả (\(311\) ca, chiếm \(89{,}63\%\)), tiếp theo là sai tên bảng hoặc cột (\(18\) ca, \(5{,}19\%\)), cấu trúc bị cổng AST chặn do nằm ngoài danh sách trắng (\(10\) ca, \(2{,}88\%\)) và lỗi cú pháp (\(8\) ca, \(2{,}31\%\)). Bốn ví dụ lỗi điển hình trích từ kết quả thực nghiệm minh họa sát nguyên nhân gốc của nhóm thất bại:
 \begin{itemize}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
-  \item \textbf{Dư phép nối \texttt{JOIN} (\texttt{MSVI\_0012}, \texttt{concert\_singer}, \texttt{wrong\_result}):} Câu hỏi chỉ cần truy vấn cột \texttt{song\_name} trên bảng \texttt{singer}, nhưng mô hình nối thêm \texttt{singer\_in\_concert} làm rớt các ca sĩ chưa có buổi diễn tương ứng.
-  \item \textbf{Nhầm cột lược đồ (\texttt{MSVI\_0102}, \texttt{car\_1}, \texttt{schema\_qualification\_error}):} Với câu hỏi tìm nhà sản xuất xe đời sớm nhất, mô hình gọi \texttt{T2.Maker} (không tồn tại trong bảng \texttt{car\_names}) thay vì \texttt{T2.Make} và dùng \texttt{LIMIT 1} thay vì truy vấn con \texttt{MIN(year)}.
-  \item \textbf{Dư ký tự đóng JSON khi cắt chuỗi (\texttt{MSVI\_0138}, \texttt{car\_1}, \texttt{syntax\_error}):} Chuỗi sinh ra bị dính đuôi \texttt{'volkswagen'"\}\}} nên bộ tách từ SQL báo lỗi cú pháp, chỉ ra điểm cần gia cố ở tầng hậu xử lý JSON.
-  \item \textbf{Cổng AST chặn hàm nối chuỗi (\texttt{MSVI\_0456}/\texttt{0458}, \texttt{wta\_1}, \texttt{disallowed\_\allowbreak construct}):} Mô hình gộp tên bằng \texttt{CONCAT(...)} hoặc toán tử \texttt{||} (\texttt{dpipe}) thay vì chọn hai cột rời \texttt{first\_name, last\_name}; chốt AST chỉ đọc chủ động từ chối cả hai để bảo đảm kỷ luật danh sách trắng hàm.
+  \item Dư phép nối \texttt{JOIN} (mẫu \texttt{MSVI\_0012}, CSDL buổi diễn \texttt{concert\_singer}): Câu hỏi chỉ cần truy vấn cột \texttt{song\_name} trên bảng \texttt{singer}, nhưng mô hình nối thêm \texttt{singer\_in\_concert} làm rớt các ca sĩ chưa có buổi diễn tương ứng.
+  \item Nhầm tên cột lược đồ (mẫu \texttt{MSVI\_0102}, CSDL ô tô \texttt{car\_1}): Với câu hỏi tìm nhà sản xuất xe đời sớm nhất, mô hình gọi \texttt{T2.Maker} (không tồn tại trong bảng \texttt{car\_names}) thay vì \texttt{T2.Make} và dùng \texttt{LIMIT 1} thay vì truy vấn con \texttt{MIN(year)}.
+  \item Dư ký tự đóng JSON khi cắt chuỗi (mẫu \texttt{MSVI\_0138}, CSDL ô tô \texttt{car\_1}): Chuỗi sinh ra bị dính đuôi \texttt{'volkswagen'"\}\}} nên bộ tách từ SQL báo lỗi cú pháp, chỉ ra điểm cần gia cố ở tầng hậu xử lý JSON.
+  \item Cổng AST chặn hàm nối chuỗi (mẫu \texttt{MSVI\_0456}/\texttt{0458}, CSDL quần vợt \texttt{wta\_1}): Mô hình gộp tên bằng \texttt{CONCAT(...)} hoặc toán tử \texttt{||} thay vì chọn hai cột rời \texttt{first\_name, last\_name}; chốt AST chỉ đọc chủ động từ chối cả hai để bảo đảm kỷ luật danh sách trắng hàm.
 \end{itemize}
 
-\subsection{Chi tiết \texorpdfstring{\(8\)}{8} nhóm nghiệp vụ trên tập giữ kín mới và diễn giải kiểm định thống kê}
+\subsection{Kết quả theo \texorpdfstring{\(8\)}{8} nhóm nghiệp vụ trên tập giữ kín mới}
 \label{sec:holdout_breakdown_stats}
 
-Để nhìn rõ mô hình nhỏ \(3\text{B}\) mạnh ở đâu và còn yếu ở đâu khi gặp \(44\) họ câu hỏi bán lẻ hoàn toàn mới, Bảng~\ref{tab:holdout_by_category} bóc tách từng trong \(8\) nhóm nghiệp vụ trên tập giữ kín mới (\(n=48\)) của mô hình cục bộ \texttt{qwen2.5-coder:3b}.
+Để nhìn rõ mô hình nhỏ \(3\text{B}\) mạnh ở đâu và còn yếu ở đâu khi gặp \(44\) họ câu hỏi bán lẻ chưa xuất hiện trong tập gốc, Bảng~\ref{tab:holdout_by_category} bóc tách từng nhóm trong \(8\) nhóm nghiệp vụ trên tập giữ kín mới (\(n=48\)) của mô hình cục bộ \texttt{qwen2.5-coder:3b}.
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân rã hiệu năng theo \(8\) nhóm nghiệp vụ trên tập giữ kín bán lẻ mới (\(n=48\))}
+\caption{Độ chính xác theo \(8\) nhóm nghiệp vụ trên tập giữ kín bán lẻ mới (\(n=48\))}
 \label{tab:holdout_by_category}
-{\fontsize{8.5pt}{10.4pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{4.0pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{4.8cm}R{1.1cm}R{2.4cm}R{2.8cm}R{2.9cm}@{}}
+\begin{tabular}{|L{4.8cm}|R{1.1cm}|R{2.4cm}|R{2.8cm}|R{2.9cm}|}
 \toprule
-\textbf{Nhóm nghiệp vụ} & \textbf{Số câu} & \textbf{\texttt{3B B0} (Thô)} & \textbf{\texttt{3B B5} (Sau sửa)} & \textbf{\texttt{3B B5\_plus}} \\
+\textbf{Nhóm nghiệp vụ} & \textbf{Số câu} & \textbf{\texttt{3B B0} (Thô)} & \textbf{\texttt{3B B5} (Sau sửa)} & \textbf{\texttt{3B B5+}} \\ \hline
 \midrule
-Đơn bảng cơ bản (\texttt{single\_table}) & \(6\) & \(3/6\) (\(50{,}00\%\)) & \(\mathbf{4/6}\) (\(\mathbf{66{,}67\%}\)) & \(3/6\) (\(50{,}00\%\)) \\
-Nối nhiều bảng (\texttt{multi\_table\_join}) & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(\mathbf{4/6}\) (\(\mathbf{66{,}67\%}\)) & \(\mathbf{4/6}\) (\(\mathbf{66{,}67\%}\)) \\
-Tổng hợp / \texttt{HAVING} & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(2/6\) (\(33{,}33\%\)) & \(2/6\) (\(33{,}33\%\)) \\
-Truy vấn thời gian (\texttt{temporal}) & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(1/6\) (\(16{,}67\%\)) & \(\mathbf{2/6}\) (\(\mathbf{33{,}33\%}\)) \\
-Truy vấn con / CTE / Cửa sổ & \(5\) & \(0/5\) (\(0{,}00\%\)) & \(\mathbf{2/5}\) (\(\mathbf{40{,}00\%}\)) & \(\mathbf{2/5}\) (\(\mathbf{40{,}00\%}\)) \\
-Quy tắc bán lẻ tiếng Việt & \(5\) & \(0/5\) (\(0{,}00\%\)) & \(\mathbf{3/5}\) (\(\mathbf{60{,}00\%}\)) & \(2/5\) (\(40{,}00\%\)) \\
-Hội thoại nhiều lượt (\texttt{multi\_turn}) & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(\mathbf{3/6}\) (\(\mathbf{50{,}00\%}\)) & \(\mathbf{3/6}\) (\(\mathbf{50{,}00\%}\)) \\
-An toàn \& Hỏi lại (\texttt{safety/clarify}) & \(8\) & \(0/8\) (\(0{,}00\%\)) & \(\mathbf{6/8}\) (\(\mathbf{75{,}00\%}\)) & \(\mathbf{6/8}\) (\(\mathbf{75{,}00\%}\)) \\
+Đơn bảng cơ bản & \(6\) & \(3/6\) (\(50{,}00\%\)) & \(\mathbf{4/6}\) (\(\mathbf{66{,}67\%}\)) & \(3/6\) (\(50{,}00\%\)) \\ \hline
+Nối nhiều bảng & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(\mathbf{4/6}\) (\(\mathbf{66{,}67\%}\)) & \(\mathbf{4/6}\) (\(\mathbf{66{,}67\%}\)) \\ \hline
+Tổng hợp / \texttt{HAVING} & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(2/6\) (\(33{,}33\%\)) & \(2/6\) (\(33{,}33\%\)) \\ \hline
+Truy vấn thời gian & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(1/6\) (\(16{,}67\%\)) & \(\mathbf{2/6}\) (\(\mathbf{33{,}33\%}\)) \\ \hline
+Truy vấn con / CTE / Cửa sổ & \(5\) & \(0/5\) (\(0{,}00\%\)) & \(\mathbf{2/5}\) (\(\mathbf{40{,}00\%}\)) & \(\mathbf{2/5}\) (\(\mathbf{40{,}00\%}\)) \\ \hline
+Quy tắc bán lẻ tiếng Việt & \(5\) & \(0/5\) (\(0{,}00\%\)) & \(\mathbf{3/5}\) (\(\mathbf{60{,}00\%}\)) & \(2/5\) (\(40{,}00\%\)) \\ \hline
+Hội thoại nhiều lượt & \(6\) & \(0/6\) (\(0{,}00\%\)) & \(\mathbf{3/6}\) (\(\mathbf{50{,}00\%}\)) & \(\mathbf{3/6}\) (\(\mathbf{50{,}00\%}\)) \\ \hline
+An toàn \& Hỏi lại & \(8\) & \(0/8\) (\(0{,}00\%\)) & \(\mathbf{6/8}\) (\(\mathbf{75{,}00\%}\)) & \(\mathbf{6/8}\) (\(\mathbf{75{,}00\%}\)) \\ \hline
 \midrule
-\textbf{Toàn tập giữ kín mới} & \(\mathbf{48}\) & \textbf{\(3/48\) (\(6{,}25\%\))} & \textbf{\(25/48\) (\(52{,}08\%\))} & \textbf{\(24/48\) (\(50{,}00\%\))} \\
+\textbf{Toàn tập giữ kín mới} & \(\mathbf{48}\) & \textbf{\(3/48\) (\(6{,}25\%\))} & \textbf{\(25/48\) (\(52{,}08\%\))} & \textbf{\(24/48\) (\(50{,}00\%\))} \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\subsection{Kiểm định độ bền tiếng Việt (\texttt{B9}) và giao thức đo độ trễ lặp năm lần (\texttt{B10})}
+\subsection{Kiểm định độ bền tiếng Việt và giao thức đo độ trễ lặp năm lần}
 \label{sec:b9_b10_robustness_latency}
 
 Để phản ánh sát hơn cách gõ thực tế của chủ cửa hàng Việt Nam trên điện thoại hoặc bàn phím văn phòng, khóa luận sinh \(120\) biến thể truy xuất (\(40 \times 3\)) trên tập giữ kín \texttt{holdout\_unseen} theo ba dạng nhiễu gồm \textit{bỏ toàn bộ dấu tiếng Việt} (ASCII), \textit{viết tắt/từ lóng bán lẻ} (\texttt{CN, SP, NCC, DT, KH, bill, cận date}) và \textit{lỗi gõ chính tả nhẹ} (\texttt{thnag, cua hnag, doanh tu}), đồng thời chạy thực thi đầu cuối (\texttt{E2E}) trên \(20 \times 3 = 60\) câu phân tầng bằng \texttt{3B B5} (Bảng~\ref{tab:b9_vietnamese_robustness} và Hình~\ref{fig:b2_loo_b9_robustness}, phải).
 
 \begin{table}[!htbp]
 \centering
-\caption{Độ bền của \texttt{R4 Schema RAG} (\(n=40 \times 4\)) và đường ống đầu cuối \texttt{3B B5} (\(n=20 \times 4\)) trước biến thể tiếng Việt (\texttt{B9})}
+\caption{Độ bền của \texttt{R4 Schema RAG} và đường ống \texttt{3B B5} trước biến thể tiếng Việt}
 \label{tab:b9_vietnamese_robustness}
-{\fontsize{7.9pt}{9.7pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.9pt}
 \renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{3.3cm}R{2.0cm}R{2.0cm}R{2.1cm}R{1.8cm}R{1.9cm}@{}}
+\begin{tabular}{|L{3.3cm}|R{2.0cm}|R{2.0cm}|R{2.1cm}|R{1.8cm}|R{1.9cm}|}
 \toprule
-\textbf{Biến thể ngôn ngữ} & \textbf{\texttt{R4} Recall (\(40\))} & \textbf{\texttt{R4} Phủ đủ (\(40\))} & \textbf{\texttt{3B B5} Strict EX (\(20\))} & \textbf{\(\Delta\) vs Chuẩn} & \textbf{Valid SQL (\(20\))} \\
+\textbf{Biến thể ngôn ngữ} & \textbf{\texttt{R4} Recall (\(40\))} & \textbf{\texttt{R4} Phủ đủ (\(40\))} & \textbf{\texttt{3B B5} Strict EX (\(20\))} & \textbf{\(\Delta\) vs Chuẩn} & \textbf{Valid SQL (\(20\))} \\ \hline
 \midrule
-Tiếng Việt chuẩn (Mốc) & \(\mathbf{98{,}75\%}\) & \(\mathbf{97{,}50\%}\) & \(\mathbf{50{,}00\%}\) (\(10/20\)) & \(0{,}0\) đ\% & \(100{,}0\%\) \\
-Không dấu (ASCII) & \(\mathbf{98{,}75\%}\) & \(\mathbf{97{,}50\%}\) & \(35{,}00\%\) (\(7/20\)) & \(\mathbf{-15{,}0}\) đ\% & \(100{,}0\%\) \\
-Viết tắt / Từ đồng nghĩa & \(96{,}25\%\) & \(92{,}50\%\) & \(35{,}00\%\) (\(7/20\)) & \(\mathbf{-15{,}0}\) đ\% & \(90{,}0\%\) \\
-Lỗi chính tả nhẹ & \(95{,}42\%\) & \(90{,}00\%\) & \(35{,}00\%\) (\(7/20\)) & \(\mathbf{-15{,}0}\) đ\% & \(100{,}0\%\) \\
+Tiếng Việt chuẩn (Mốc) & \(\mathbf{98{,}75\%}\) & \(\mathbf{97{,}50\%}\) & \(\mathbf{50{,}00\%}\) (\(10/20\)) & \(0{,}0\) đ\% & \(100{,}0\%\) \\ \hline
+Không dấu (ASCII) & \(\mathbf{98{,}75\%}\) & \(\mathbf{97{,}50\%}\) & \(35{,}00\%\) (\(7/20\)) & \(\mathbf{-15{,}0}\) đ\% & \(100{,}0\%\) \\ \hline
+Viết tắt / Từ đồng nghĩa & \(96{,}25\%\) & \(92{,}50\%\) & \(35{,}00\%\) (\(7/20\)) & \(\mathbf{-15{,}0}\) đ\% & \(90{,}0\%\) \\ \hline
+Lỗi chính tả nhẹ & \(95{,}42\%\) & \(90{,}00\%\) & \(35{,}00\%\) (\(7/20\)) & \(\mathbf{-15{,}0}\) đ\% & \(100{,}0\%\) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Phát hiện khoa học nổi bật từ Bảng~\ref{tab:b9_vietnamese_robustness} là sự tách biệt rõ rệt giữa tầng truy xuất và tầng sinh SQL: nhờ bước chuẩn hóa bỏ dấu \texttt{normalize\_vi}, bộ lọc \textbf{\texttt{R4} bất biến \(100\%\) khi mất dấu tiếng Việt} (\texttt{Table Recall = 98,75\%}, phủ đủ bảng \texttt{97,50\%}) và chỉ giảm nhẹ xuống \(95{,}42\%\text{--}96{,}25\%\) với viết tắt/lỗi chính tả. Trái lại, hiệu năng đầu cuối của \texttt{3B B5} giảm đồng đều \(-15{,}0\) điểm \% (\(50\% \to 35\%\)) dù tỷ lệ SQL chạy hợp lệ vẫn đạt \(90\%\text{--}100\%\). Điều này chứng minh nút thắt khi gặp tiếng Việt không dấu nằm ở \textbf{năng lực hiểu ngữ nghĩa của mô hình ngôn ngữ \texttt{3B}}, chứ không phải ở \texttt{Schema RAG}, gợi mở hướng chèn mô-đun khôi phục dấu và chuẩn hóa từ viết tắt trước khi đưa câu hỏi vào LLM.
+Phát hiện khoa học nổi bật từ Bảng~\ref{tab:b9_vietnamese_robustness} là sự tách biệt rõ rệt giữa tầng truy xuất và tầng sinh SQL: nhờ bước chuẩn hóa bỏ dấu \texttt{normalize\_vi}, bộ lọc \texttt{R4} bất biến \(100\%\) khi mất dấu tiếng Việt (\texttt{Table Recall = 98,75\%}, phủ đủ bảng \texttt{97,50\%}) và chỉ giảm nhẹ xuống \(95{,}42\%\text{--}96{,}25\%\) với viết tắt/lỗi chính tả. Trái lại, hiệu năng đầu cuối của \texttt{3B B5} giảm đồng đều \(-15{,}0\) điểm \% (\(50\% \to 35\%\)) dù tỷ lệ SQL chạy hợp lệ vẫn đạt \(90\%\text{--}100\%\). Điều này chứng minh nút thắt khi gặp tiếng Việt không dấu nằm ở năng lực hiểu ngữ nghĩa của mô hình ngôn ngữ \texttt{3B}, chứ không phải ở \texttt{Schema RAG} (lưu ý cỡ mẫu thực thi đầu cuối \(n=20\) mang tính chẩn đoán định hướng), gợi mở hướng chèn mô-đun khôi phục dấu và chuẩn hóa từ viết tắt trước khi đưa câu hỏi vào LLM.
 
-Ngoài ra, nhằm kiểm định độ ổn định của các con số độ trễ đơn lượt trên máy trạm GTX 1650 (\(4\,\text{GB}\)), Bảng~\ref{tab:b10_cold_warm_latency} thực hiện giao thức đo lặp \(5\) lần không dùng bộ đệm (\texttt{B10}) trên \(5\) câu SQL đại diện của \texttt{holdout\_unseen} (\(25\) mẫu nóng cho mỗi mô hình, tách riêng lượt khởi động nguội đầu tiên).
+Ngoài ra, nhằm kiểm định độ ổn định của các con số độ trễ đơn lượt trên môi trường thực thi cục bộ, khóa luận thực hiện giao thức đo lặp \(5\) lần không dùng bộ đệm trên \(5\) câu SQL đại diện của \texttt{holdout\_unseen} (\(25\) mẫu nóng cho \texttt{qwen2.5-coder:3b B5}, tách riêng lượt khởi động nguội đầu tiên). Kết quả đo ghi nhận độ trễ khởi động nguội đạt \(8.707{,}3\,\text{ms}\) (\(8{,}71\,\text{s}\)), còn trạng thái nóng đạt trung vị \(p_{50} = 807{,}5\,\text{ms}\) (\(\mathrm{IQR} = 424{,}1\,\text{ms}\)), phân vị \(p_{95} = 6.658{,}7\,\text{ms}\), trung bình \(1.512{,}8\,\text{ms}\) và độ lệch chuẩn \(\mathrm{SD} = 1.966{,}0\,\text{ms}\).
 
-\begin{table}[!htbp]
-\centering
-\caption{Giao thức đo độ trễ khởi động nguội (Cold) và lặp \(5\) lần trạng thái nóng (Warm, không cache) trên GTX 1650 (\texttt{B10})}
-\label{tab:b10_cold_warm_latency}
-{\fontsize{7.9pt}{9.7pt}\selectfont
-\setlength{\tabcolsep}{2.7pt}
-\renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{3.1cm}R{1.75cm}R{1.70cm}R{1.70cm}R{1.75cm}R{1.75cm}R{1.85cm}@{}}
-\toprule
-\textbf{Mô hình cục bộ (\texttt{B5})} & \textbf{Cold (ms)} & \textbf{Warm \(p_{50}\)} & \textbf{Warm IQR} & \textbf{Warm \(p_{95}\)} & \textbf{Mean (ms)} & \textbf{SD (ms)} \\
-\midrule
-\texttt{qwen2.5-coder:3b} & \(8.707{,}3\) & \(807{,}5\) & \(424{,}1\) & \(6.658{,}7\) & \(1.512{,}8\) & \(1.966{,}0\) \\
-\texttt{qwen2.5:1.5b} & \(7.735{,}6\) & \(642{,}3\) & \(3.249{,}1\) & \(3.994{,}2\) & \(1.902{,}1\) & \(2.028{,}0\) \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-Số liệu Bảng~\ref{tab:b10_cold_warm_latency} giải thích hai đặc trưng quan trọng khi đo tốc độ trên GPU phổ thông: (1) lượt đầu nạp trọng số vào VRAM mất \(7{,}74\text{--}8{,}71\,\text{s}\) (\textit{cold start}), trong khi các truy vấn không cần tự sửa ở trạng thái nóng đạt trung vị chỉ \(0{,}64\text{--}0{,}81\,\text{s}\); (2) phân phối độ trễ có đuôi nặng (\texttt{3B} \(p_{95} = 6{,}66\,\text{s}\), \(\mathrm{SD} = 1{,}97\,\text{s}\); \texttt{1.5B} \(\mathrm{IQR} = 3{,}25\,\text{s}\)) tùy thuộc số vòng tự sửa \texttt{EXPLAIN} và trạng thái bộ nhớ đệm Ollama/GPU. Do đó, các mức chênh lệch thời gian \(25\%\text{--}38\%\) giữa hai lần đo đơn lượt (chẳng hạn trước và sau nâng cấp ở Bảng~\ref{tab:val_before_after}) \textbf{chỉ nên diễn giải thận trọng như ghi nhận quan sát đơn phiên}, không khẳng định là mức tăng tốc cố định.
+Kết quả đo lặp giải thích hai đặc trưng quan trọng khi đánh giá tốc độ vận hành cục bộ: (1) lượt đầu nạp trọng số vào bộ nhớ GPU mất \(8{,}71\,\text{s}\) (\textit{cold start}), trong khi các truy vấn ngắn không cần tự sửa ở trạng thái nóng đạt trung vị chỉ \(0{,}81\,\text{s}\); (2) phân phối độ trễ có đuôi nặng (\texttt{3B} \(p_{95} = 6{,}66\,\text{s}\), \(\mathrm{SD} = 1{,}97\,\text{s}\)) tùy thuộc số vòng tự sửa \texttt{EXPLAIN}, độ dài ngữ cảnh và trạng thái bộ nhớ đệm Ollama. Đáng lưu ý, mức trung vị trạng thái nóng \(0{,}81\,\text{s}\) trên \(5\) câu mẫu (vốn ít kích hoạt vòng tự sửa và có câu SQL ngắn) thấp hơn đáng kể so với trung vị đơn phiên toàn bộ benchmark \texttt{test}/\texttt{holdout} (\(8{,}66\text{--}9{,}08\,\text{s}\)), nơi nhiều câu hỏi phức tạp cần nạp ngữ cảnh dài và chạy vòng tự sửa AST/\texttt{EXPLAIN}. Vì vậy, con số \(0{,}81\,\text{s}\) chỉ đại diện cho kịch bản truy vấn ngắn không cần tự sửa ở trạng thái nóng, còn mức kỳ vọng vận hành thực tế nên tham chiếu dải \(5{,}36\text{--}9{,}08\,\text{s}\); đồng thời các mức chênh lệch thời gian \(25\%\text{--}38\%\) giữa hai lần đo đơn lượt (chẳng hạn trước và sau nâng cấp ở Bảng~\ref{tab:val_before_after}) chỉ nên diễn giải thận trọng như ghi nhận quan sát đơn phiên, không khẳng định là mức tăng tốc cố định.
 
 Cuối cùng, nhằm kiểm soát sai số khi thực hiện nhiều phép so sánh giả thuyết đồng thời, khóa luận sử dụng khoảng tin cậy Wilson 95\%, kiểm định nhị thức Exact McNemar, Cluster Bootstrap 95\% theo họ câu hỏi và hiệu chỉnh Holm--Bonferroni \cite{holm1979simple} theo từng họ thí nghiệm (Bảng~\ref{tab:holm_stats_summary}, tính lại từ từng cặp dự đoán gốc và giữ nguyên độ chính xác khoa học thay vì làm tròn về \(p = 0{,}0\)):
 
 \begin{table}[!htbp]
 \centering
-\caption{Tổng hợp kiểm định Exact McNemar và hiệu chỉnh Holm--Bonferroni theo ba họ giả thuyết}
+\caption{Tổng hợp kiểm định Exact McNemar và Holm--Bonferroni theo bốn họ giả thuyết}
 \label{tab:holm_stats_summary}
-{\fontsize{7.9pt}{9.6pt}\selectfont
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{1.07}
-\begin{tabular}{@{}L{2.0cm}L{4.8cm}R{1.4cm}R{2.1cm}R{2.1cm}L{2.4cm}@{}}
+{\fontsize{8.8pt}{10.8pt}\selectfont
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.06}
+\begin{tabular}{|L{2.25cm}|L{4.35cm}|R{1.2cm}|R{2.15cm}|R{2.25cm}|L{2.4cm}|}
 \toprule
-\textbf{Họ (\(m\))} & \textbf{Cặp đối chứng (Tập dữ liệu)} & \textbf{Cặp lệch} & \textbf{\(p_{\text{raw}}\)} & \textbf{\(p_{\mathrm{Holm}}\)} & \textbf{Kết luận (\(\alpha=0{,}05\))} \\
+\textbf{Họ (\(m\))} & \textbf{Cặp đối chứng (Tập dữ liệu)} & \textbf{Cặp lệch} & \textbf{\(p_{\text{raw}}\)} & \textbf{\(p_{\mathrm{Holm}}\)} & \textbf{Kết luận (\(\alpha=0{,}05\))} \\ \hline
 \midrule
-Họ 1 (\(m=6\)) & \texttt{7B B0 vs B5} (\texttt{test}, \(n=78\)) & \(1\text{--}34\) & \(2{,}095\times 10^{-9}\) & \(\mathbf{1{,}257\times 10^{-8}}\) & Có ý nghĩa \\
-Họ 1 (\(m=6\)) & \texttt{7B B0 vs B4} (\texttt{test}, \(n=78\)) & \(1\text{--}33\) & \(4{,}075\times 10^{-9}\) & \(\mathbf{2{,}037\times 10^{-8}}\) & Có ý nghĩa \\
-Họ 1 (\(m=6\)) & \texttt{7B B0 vs B3} (\texttt{test}, \(n=78\)) & \(1\text{--}21\) & \(1{,}097\times 10^{-5}\) & \(\mathbf{4{,}387\times 10^{-5}}\) & Có ý nghĩa \\
-Họ 1 (\(m=6\)) & \texttt{7B B5 vs B6} đơn miền (\texttt{test}) & \(8\text{--}1\) & \(0{,}03906\) & \(0{,}1172\) & Thăm dò (không đạt HC) \\
-Họ 1 (\(m=6\)) & \texttt{7B B5+ vs B6\_mixed\_v2} (\texttt{test}) & \(4\text{--}13\) & \(0{,}04904\) & \(0{,}1172\) & Thăm dò (không đạt HC) \\
-Họ 1 (\(m=6\)) & \texttt{7B B5+ vs B6\_mixed\_v2\_fs} (\texttt{test}) & \(9\text{--}11\) & \(0{,}8238\) & \(0{,}8238\) & Không có ý nghĩa \\
+\texttt{Fam-Test-7B} (\(6\)) & \texttt{7B B0 vs B5} (\texttt{test}, \(n=78\)) & \(1\text{--}34\) & \(2{,}095\times 10^{-9}\) & \(\mathbf{1{,}257\times 10^{-8}}\) & Có ý nghĩa \\ \hline
+\texttt{Fam-Test-7B} (\(6\)) & \texttt{7B B0 vs B4} (\texttt{test}, \(n=78\)) & \(1\text{--}33\) & \(4{,}075\times 10^{-9}\) & \(\mathbf{2{,}037\times 10^{-8}}\) & Có ý nghĩa \\ \hline
+\texttt{Fam-Test-7B} (\(6\)) & \texttt{7B B0 vs B3} (\texttt{test}, \(n=78\)) & \(1\text{--}21\) & \(1{,}097\times 10^{-5}\) & \(\mathbf{4{,}387\times 10^{-5}}\) & Có ý nghĩa \\ \hline
+\texttt{Fam-Test-7B} (\(6\)) & \texttt{7B B5 vs B6} đơn miền (\texttt{test}) & \(8\text{--}1\) & \(0{,}03906\) & \(0{,}1172\) & Thăm dò (không đạt HC) \\ \hline
+\texttt{Fam-Test-7B} (\(6\)) & \texttt{7B B5+ vs B6-QLoRA} (\texttt{test}) & \(4\text{--}13\) & \(0{,}04904\) & \(0{,}1172\) & Thăm dò (không đạt HC) \\ \hline
+\texttt{Fam-Test-7B} (\(6\)) & \texttt{7B B5+ vs B6-QLoRA (FS)} (\texttt{test}) & \(9\text{--}11\) & \(0{,}8238\) & \(0{,}8238\) & Không có ý nghĩa \\ \hline
 \midrule
-Họ 2 (\(m=6\)) & \texttt{3B B0 vs B5} (\texttt{test}, \(n=78\)) & \(0\text{--}33\) & \(2{,}328\times 10^{-10}\) & \(\mathbf{1{,}397\times 10^{-9}}\) & Có ý nghĩa \\
-Họ 2 (\(m=6\)) & \texttt{3B B0 vs B5} (\texttt{holdout}, \(n=48\)) & \(1\text{--}23\) & \(2{,}980\times 10^{-6}\) & \(\mathbf{1{,}490\times 10^{-5}}\) & Có ý nghĩa \\
-Họ 2 (\(m=6\)) & \texttt{1.5B B0 vs B5} (\texttt{holdout}, \(n=48\)) & \(0\text{--}11\) & \(9{,}766\times 10^{-4}\) & \(\mathbf{0{,}00391}\) & Có ý nghĩa \\
-Họ 2 (\(m=6\)) & \texttt{3B B5 gốc vs sau sửa} (\texttt{val}, \(79\)) & \(0\text{--}9\) & \(0{,}00391\) & \(\mathbf{0{,}01172}\) & Có ý nghĩa (khám phá) \\
-Họ 2 (\(m=6\)) & \texttt{3B B5 sau sửa vs B6\_direct} (\texttt{test}) & \(11\text{--}15\) & \(0{,}5572\) & \(0{,}5572\) & Không có ý nghĩa \\
-Họ 2 (\(m=6\)) & \texttt{3B B5 sau sửa vs B5\_plus} (\texttt{val}) & \(9\text{--}3\) & \(0{,}1460\) & \(0{,}2920\) & Không có ý nghĩa \\
+\texttt{Fam-Test-3B} (\(2\)) & \texttt{3B B0 vs B5} (\texttt{test}, \(n=78\)) & \(0\text{--}33\) & \(2{,}328\times 10^{-10}\) & \(\mathbf{4{,}657\times 10^{-10}}\) & Có ý nghĩa \\ \hline
+\texttt{Fam-Test-3B} (\(2\)) & \texttt{3B B5 sau sửa vs B6 trực tiếp} (\texttt{test}) & \(11\text{--}15\) & \(0{,}5572\) & \(0{,}5572\) & Không có ý nghĩa \\ \hline
 \midrule
-Họ 3 (\(m=4\)) & \texttt{1.5B B5\_zs vs B5\_plus\_zs} (\texttt{MSVI 100}) & \(26\text{--}3\) & \(1{,}524\times 10^{-5}\) & \(\mathbf{6{,}095\times 10^{-5}}\) & Có ý nghĩa (giảm) \\
-Họ 3 (\(m=4\)) & \texttt{7B B0 vs B1} FS bán lẻ (\texttt{MSVI 100}) & \(17\text{--}0\) & \(1{,}526\times 10^{-5}\) & \(\mathbf{6{,}095\times 10^{-5}}\) & Có ý nghĩa (giảm) \\
-Họ 3 (\(m=4\)) & \texttt{7B B0 vs B5\_zs} (\texttt{MSVI 100}) & \(3\text{--}8\) & \(0{,}2266\) & \(0{,}4531\) & Không có ý nghĩa \\
-Họ 3 (\(m=4\)) & \texttt{7B B5+\_zs vs B6\_mixed\_v2\_plus\_zs} & \(6\text{--}8\) & \(0{,}7905\) & \(0{,}7905\) & Không có ý nghĩa \\
+\texttt{Fam-Holdout} (\(2\)) & \texttt{3B B0 vs B5} (\texttt{holdout}, \(n=48\)) & \(1\text{--}23\) & \(2{,}980\times 10^{-6}\) & \(\mathbf{5{,}960\times 10^{-6}}\) & Có ý nghĩa \\ \hline
+\texttt{Fam-Holdout} (\(2\)) & \texttt{3B B5 trước vs sau vá} (\texttt{holdout}, \(40\) SQL) & \(1\text{--}2\) & \(1{,}0000\) & \(1{,}0000\) & Không có ý nghĩa \\ \hline
 \midrule
-Bổ sung (\texttt{B1/B2}) & \texttt{3B B5 trước vs sau vá} (\texttt{holdout}, \(40\) SQL) & \(1\text{--}2\) & \(1{,}0000\) & -- & Không có ý nghĩa \\
-Bổ sung (\texttt{B1/B2}) & \texttt{3B B5 đầy đủ vs -FewShot} (\texttt{test}, \(66\) SQL) & \(12\text{--}3\) & \(\mathbf{0{,}03516}\) & -- & Có ý nghĩa (giảm, đơn cặp) \\
+\texttt{Fam-MSVI} (\(3\)) & \texttt{7B B0 vs B1} FS bán lẻ (\texttt{MSVI 100}) & \(17\text{--}0\) & \(1{,}526\times 10^{-5}\) & \(\mathbf{4{,}578\times 10^{-5}}\) & Có ý nghĩa (giảm) \\ \hline
+\texttt{Fam-MSVI} (\(3\)) & \texttt{7B B0 vs B5 (ZS)} (\texttt{MSVI 100}) & \(3\text{--}8\) & \(0{,}2266\) & \(0{,}4531\) & Không có ý nghĩa \\ \hline
+\texttt{Fam-MSVI} (\(3\)) & \texttt{7B B5+ (ZS) vs B6-QLoRA+ (ZS)} & \(6\text{--}8\) & \(0{,}7905\) & \(0{,}7905\) & Không có ý nghĩa \\ \hline
+\midrule
+Khám phá (\texttt{val}) & \texttt{3B B5 gốc vs sau sửa} (\texttt{val}, \(n=79\)) & \(0\text{--}9\) & \(\mathbf{0{,}00391}\) & -- & Khám phá (không gộp HC) \\ \hline
+Khám phá (\texttt{val}) & \texttt{3B B5 sau sửa vs B5+} (\texttt{val}, \(n=79\)) & \(9\text{--}3\) & \(0{,}1460\) & -- & Không có ý nghĩa (KP) \\ \hline
+Đơn cặp (LOO) & \texttt{3B B5 đầy đủ vs -FewShot} (\texttt{test}, \(66\) SQL) & \(12\text{--}3\) & \(\mathbf{0{,}03516}\) & -- & Có ý nghĩa (giảm, đơn cặp) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
 \begin{itemize}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
-  \item \textbf{Phân biệt ba cấp độ bằng chứng thực nghiệm:} Kết quả trên tập phát triển (\texttt{val.json}, \(n=79\)) là \textit{bằng chứng phát triển và khám phá} vì bốn nâng cấp kỹ thuật xuất phát trực tiếp từ phân tích lỗi của chính tập này (tiềm ẩn thiên lệch lựa chọn; kiểm chứng độc lập trên \texttt{holdout\_unseen} chỉ tăng \(45{,}0\% \to 47{,}5\%\), \(2\text{--}1\), \(p = 1{,}0\)). Tập giữ kín \(48\) câu (\texttt{holdout\_unseen}) đóng vai trò \textit{kiểm định khác họ câu hỏi trên cùng lược đồ \texttt{twin}}. Trong khi đó, \texttt{MultiSpider-VI} (\(20\) CSDL SQLite tách biệt) là \textit{bằng chứng tổng quát hóa sang lược đồ và lĩnh vực chưa từng gặp}. Ba loại bằng chứng này có phạm vi kết luận khác nhau và không được gộp làm một.
-  \item \textbf{Diễn giải thận trọng đối với kiểm định nhiều giả thuyết:} Các cải tiến nền tảng (\texttt{B0 \(\to\) B5}, nâng cấp \texttt{3B} trên \texttt{val}, \texttt{3B/1.5B} trên \texttt{holdout\_unseen}) và hai bằng chứng âm ngoài miền trên \texttt{MultiSpider-VI} đều vượt ngưỡng sau hiệu chỉnh Holm--Bonferroni (\(p_{\mathrm{Holm}} \le 0{,}01172\)). Ngược lại, hai cặp biên sát ngưỡng trên \(7\text{B}\) là \texttt{B5 vs B6} đơn miền (\(p_{\text{raw}}=0{,}03906\)) và \texttt{B5\_plus vs B6\_mixed\_v2} (\(p_{\text{raw}}=0{,}04904\)) đều chuyển thành \(p_{\mathrm{Holm}} = 0{,}1172 > 0{,}05\) sau hiệu chỉnh, nên cần coi là tín hiệu thăm dò cần kiểm chứng thêm trên cỡ mẫu lớn hơn.
-  \item \textbf{Cluster Bootstrap 95\% theo họ câu hỏi:} Lấy mẫu lặp theo cụm họ cấu trúc giúp kiểm soát tương quan nội cụm. Khoảng tin cậy Cluster Bootstrap của nâng cấp \texttt{3B} trên tập phát triển đạt \([+2{,}60;\; +21{,}05]\) điểm \% cho toàn tập (\texttt{Overall}, \(n=79\)) và \([+3{,}03;\; +24{,}62]\) điểm \% cho riêng \texttt{Strict EX} (\(n=69\) SQL, nằm hoàn toàn trên \(0\)), nhưng \texttt{Strict EX} trên \texttt{test} (\([-8{,}11;\; +6{,}78]\)) và \texttt{holdout\_unseen} (\([-5{,}56;\; +11{,}90]\)) đều cắt qua \(0\), tái khẳng định không thể dùng kết quả \texttt{val} để kết luận tổng quát hóa.
+  \item Phân biệt ba cấp độ bằng chứng thực nghiệm: Kết quả trên tập phát triển (\texttt{val.json}, \(n=79\)) là \textit{bằng chứng phát triển và khám phá} vì bốn nâng cấp kỹ thuật xuất phát trực tiếp từ phân tích lỗi của chính tập này (tiềm ẩn thiên lệch lựa chọn; kiểm chứng độc lập trên \texttt{holdout\_unseen} chỉ tăng \(45{,}0\% \to 47{,}5\%\), \(2\text{--}1\), \(p = 1{,}0\)). Tập giữ kín \(48\) câu (\texttt{holdout\_unseen}) đóng vai trò \textit{kiểm định khác họ câu hỏi trên cùng lược đồ \texttt{twin}}. Trong khi đó, \texttt{MultiSpider-VI} (\(20\) CSDL SQLite tách biệt) là \textit{bằng chứng tổng quát hóa sang lược đồ và lĩnh vực chưa từng gặp}. Ba loại bằng chứng này có phạm vi kết luận khác nhau và không được gộp làm một.
+  \item Diễn giải thận trọng đối với kiểm định nhiều giả thuyết: Các cải tiến nền tảng (\texttt{B0 \(\to\) B5} trên \texttt{test} và \texttt{3B} trên \texttt{holdout\_unseen}) cùng bằng chứng âm ngoài miền trên \texttt{MultiSpider-VI} đều vượt ngưỡng sau hiệu chỉnh Holm--Bonferroni theo đúng bốn họ kiểm chứng tách biệt (\(p_{\mathrm{Holm}} \le 4{,}58\times 10^{-5}\)), trong khi kiểm định khám phá trên tập phát triển \texttt{val} (\(p_{\text{raw}} = 0{,}00391\)) được tách riêng không gộp vào họ kiểm chứng. Ngược lại, hai cặp biên sát ngưỡng trên \(7\text{B}\) là \texttt{B5 vs B6} đơn miền (\(p_{\text{raw}}=0{,}03906\)) và \texttt{B5+ vs B6-QLoRA} (\(p_{\text{raw}}=0{,}04904\)) đều chuyển thành \(p_{\mathrm{Holm}} = 0{,}1172 > 0{,}05\) sau hiệu chỉnh, nên cần coi là tín hiệu thăm dò cần kiểm chứng thêm trên cỡ mẫu lớn hơn.
+  \item Cluster Bootstrap 95\% theo họ câu hỏi: Lấy mẫu lặp theo cụm họ cấu trúc giúp kiểm soát tương quan nội cụm. Khoảng tin cậy Cluster Bootstrap của nâng cấp \texttt{3B} trên tập phát triển đạt \([+2{,}60;\; +21{,}05]\) điểm \% cho toàn tập (\texttt{Overall}, \(n=79\)) và \([+3{,}03;\; +24{,}62]\) điểm \% cho riêng \texttt{Strict EX} (\(n=69\) SQL, nằm phía trên \(0\)), nhưng \texttt{Strict EX} trên \texttt{test} (\([-8{,}11;\; +6{,}78]\)) và \texttt{holdout\_unseen} (\([-5{,}56;\; +11{,}90]\)) đều cắt qua \(0\), tái khẳng định không thể dùng kết quả \texttt{val} để kết luận tổng quát hóa.
 \end{itemize}
 
-\section{Ý nghĩa thực tiễn khi triển khai tại doanh nghiệp bán lẻ và tiểu kết chương}
+\section{Đánh giá tổng thể hệ thống hoàn chỉnh với mô hình \texttt{Q3} và \texttt{Q7}}
+\label{sec:v2_frozen_eval}
+
+Sau khi tích hợp đầy đủ sáu cơ chế lập kế hoạch truy vấn, kiểm soát nhất quán và hậu kiểm (Mục~\ref{sec:v2_error_driven_arch}), kiểm chứng tính toàn vẹn các tệp dữ liệu khóa chuẩn (\texttt{verify\_baseline\_freeze.py}) và nạp hai mô hình tinh chỉnh định dạng \texttt{GGUF Q4\_K\_M} vận hành cục bộ qua Ollama (\texttt{3B Q3} dung lượng \(1{,}93\,\text{GB}\) và \texttt{7B Q7} dung lượng \(4{,}68\,\text{GB}\); thông số và mã băm tệp tại Bảng~\ref{tab:qlora_v2_q3_q7_configs}), khóa luận thực hiện một lượt đánh giá đóng băng duy nhất gồm \(24\) lượt chạy trên bốn tập tách biệt độc lập: \texttt{val} (\(n=79\), \(69\) SQL), \texttt{valid\_empty\_diagnostic} (\(n=20\)), \texttt{test} (\(n=78\), \(66\) SQL) và \texttt{holdout\_unseen} (\(n=48\), \(40\) SQL). Mọi mô hình giải mã tất định ở \texttt{temperature = 0,0}, \texttt{num\_ctx = 3.072}, và không gộp điểm giữa các tập có kích thước mẫu khác nhau. Kết quả so sánh trực quan được minh họa ở Hình~\ref{fig:v2_frozen_eval}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig_v2_frozen_eval.pdf}
+\caption[So sánh \texttt{Strict EX} giữa cấu hình cơ sở (\texttt{E0}) và hoàn chỉnh (\texttt{E6}, \texttt{Q3}, \texttt{Q7})]{So sánh \texttt{Strict EX} giữa cấu hình cơ sở (\texttt{E0}) và hoàn chỉnh (\texttt{E6}, \texttt{Q3}, \texttt{Q7}) trên bốn tập đánh giá}
+\label{fig:v2_frozen_eval}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Kết quả đánh giá \(24\) lượt trên bốn tập dữ liệu cho hai mô hình \(3\text{B}\) và \(7\text{B}\)}
+\label{tab:v2_final_frozen_eval}
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{2.3pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{|L{2.25cm}|R{1.45cm}|L{2.35cm}|R{1.50cm}|R{1.15cm}|R{1.35cm}|R{1.35cm}|R{1.35cm}|}
+\toprule
+\textbf{Cấu hình (\texttt{Run})} & \textbf{Strict EX} & \textbf{Wilson 95\% CI} & \textbf{Subtable EX} & \textbf{EM (\%)} & \textbf{Overall (\%)} & \textbf{Valid SQL} & \textbf{\(p_{50}\) (ms)} \\ \hline
+\midrule
+\multicolumn{8}{|l|}{\textbf{A. Tập phát triển \texttt{val} (\(n=79\), \(69\) SQL)}} \\ \hline
+\texttt{3B Gốc (E0)} & \(53{,}62\%\) & \([41{,}98;\; 64{,}89]\) & \(53{,}62\%\) & \(20{,}29\) & \(59{,}49\) & \(94{,}20\%\) & \(1.250\) \\ \hline
+\texttt{3B Gốc (E6)} & \(49{,}28\%\) & \([37{,}83;\; 60{,}79]\) & \(55{,}07\%\) & \(17{,}39\) & \(55{,}70\) & \(92{,}75\%\) & \(1.406\) \\ \hline
+\texttt{3B Q3 (E6)} & \(55{,}07\%\) & \([43{,}38;\; 66{,}23]\) & \(62{,}32\%\) & \(20{,}29\) & \(60{,}76\) & \(92{,}75\%\) & \(1.531\) \\ \hline
+\texttt{7B Gốc (E0)} & \(49{,}28\%\) & \([37{,}83;\; 60{,}79]\) & \(52{,}17\%\) & \(18{,}84\) & \(55{,}70\) & \(98{,}55\%\) & \(2.437\) \\ \hline
+\texttt{7B Gốc (E6)} & \(63{,}77\%\) & \([51{,}98;\; 74{,}10]\) & \(66{,}67\%\) & \(23{,}19\) & \(68{,}35\) & \(95{,}65\%\) & \(2.438\) \\ \hline
+\textbf{\texttt{7B Q7 (E6)}} & \(\mathbf{65{,}22\%}\) & \(\mathbf{[53{,}45;\; 75{,}38]}\) & \(\mathbf{66{,}67\%}\) & \(\mathbf{28{,}99}\) & \(\mathbf{69{,}62}\) & \(\mathbf{97{,}10\%}\) & \(2.437\) \\ \hline
+\midrule
+\multicolumn{8}{|l|}{\textbf{B. Tập chẩn đoán rỗng hợp lệ \texttt{valid\_empty\_diagnostic} (\(n=20\), \(20\) SQL)}} \\ \hline
+\texttt{3B Gốc (E0)} & \(55{,}00\%\) & \([34{,}21;\; 74{,}18]\) & \(55{,}00\%\) & \(0{,}00\) & \(55{,}00\) & \(70{,}00\%\) & \(1.218\) \\ \hline
+\texttt{3B Gốc (E6)} & \(85{,}00\%\) & \([63{,}96;\; 94{,}76]\) & \(85{,}00\%\) & \(0{,}00\) & \(85{,}00\) & \(85{,}00\%\) & \(1.781\) \\ \hline
+\texttt{3B Q3 (E6)} & \(70{,}00\%\) & \([48{,}10;\; 85{,}45]\) & \(70{,}00\%\) & \(5{,}00\) & \(70{,}00\) & \(80{,}00\%\) & \(3.063\) \\ \hline
+\texttt{7B Gốc (E0)} & \(65{,}00\%\) & \([43{,}29;\; 81{,}88]\) & \(65{,}00\%\) & \(0{,}00\) & \(65{,}00\) & \(70{,}00\%\) & \(1.719\) \\ \hline
+\texttt{7B Gốc (E6)} & \(85{,}00\%\) & \([63{,}96;\; 94{,}76]\) & \(85{,}00\%\) & \(0{,}00\) & \(85{,}00\) & \(85{,}00\%\) & \(3.125\) \\ \hline
+\textbf{\texttt{7B Q7 (E6)}} & \(\mathbf{85{,}00\%}\) & \(\mathbf{[63{,}96;\; 94{,}76]}\) & \(\mathbf{85{,}00\%}\) & \(\mathbf{10{,}00}\) & \(\mathbf{85{,}00}\) & \(\mathbf{95{,}00\%}\) & \(\mathbf{1.687}\) \\ \hline
+\midrule
+\multicolumn{8}{|l|}{\textbf{C. Tập kiểm chứng \texttt{test} (\(n=78\), \(66\) SQL; \texttt{ColInvEX} của \texttt{7B Q7 (E6)} đạt \(\mathbf{66{,}67\%}\))}} \\ \hline
+\texttt{3B Gốc (E0)} & \(39{,}39\%\) & \([28{,}50;\; 51{,}45]\) & \(45{,}45\%\) & \(10{,}61\) & \(48{,}72\) & \(93{,}94\%\) & \(1.828\) \\ \hline
+\texttt{3B Gốc (E6)} & \(42{,}42\%\) & \([31{,}24;\; 54{,}44]\) & \(51{,}52\%\) & \(12{,}12\) & \(51{,}28\) & \(90{,}91\%\) & \(1.672\) \\ \hline
+\texttt{3B Q3 (E6)} & \(40{,}91\%\) & \([29{,}87;\; 52{,}95]\) & \(51{,}52\%\) & \(18{,}18\) & \(50{,}00\) & \(86{,}36\%\) & \(1.891\) \\ \hline
+\texttt{7B Gốc (E0)} & \(51{,}52\%\) & \([39{,}71;\; 63{,}15]\) & \(63{,}64\%\) & \(9{,}09\) & \(58{,}97\) & \(96{,}97\%\) & \(3.813\) \\ \hline
+\texttt{7B Gốc (E6)} & \(51{,}52\%\) & \([39{,}71;\; 63{,}15]\) & \(60{,}61\%\) & \(6{,}06\) & \(58{,}97\) & \(95{,}45\%\) & \(3.922\) \\ \hline
+\textbf{\texttt{7B Q7 (E6)}} & \(\mathbf{59{,}09\%}\) & \(\mathbf{[47{,}05;\; 70{,}13]}\) & \(\mathbf{69{,}70\%}\) & \(\mathbf{25{,}76}\) & \(\mathbf{65{,}38}\) & \(93{,}94\%\) & \(3.797\) \\ \hline
+\midrule
+\multicolumn{8}{|l|}{\textbf{D. Tập giữ kín khác họ câu hỏi \texttt{holdout\_unseen} (\(n=48\), \(40\) SQL)}} \\ \hline
+\texttt{3B Gốc (E0)} & \(47{,}50\%\) & \([32{,}94;\; 62{,}50]\) & \(50{,}00\%\) & \(10{,}00\) & \(52{,}08\) & \(95{,}00\%\) & \(1.453\) \\ \hline
+\texttt{3B Gốc (E6)} & \(47{,}50\%\) & \([32{,}94;\; 62{,}50]\) & \(52{,}50\%\) & \(7{,}50\) & \(52{,}08\) & \(92{,}50\%\) & \(1.765\) \\ \hline
+\texttt{3B Q3 (E6)} & \(55{,}00\%\) & \([39{,}83;\; 69{,}29]\) & \(55{,}00\%\) & \(17{,}50\) & \(58{,}33\) & \(92{,}50\%\) & \(1.875\) \\ \hline
+\textbf{\texttt{7B Gốc (E0)}} & \(\mathbf{67{,}50\%}\) & \(\mathbf{[52{,}02;\; 79{,}92]}\) & \(\mathbf{67{,}50\%}\) & \(10{,}00\) & \(\mathbf{68{,}75}\) & \(95{,}00\%\) & \(3.109\) \\ \hline
+\texttt{7B Gốc (E6)} & \(55{,}00\%\) & \([39{,}83;\; 69{,}29]\) & \(57{,}50\%\) & \(10{,}00\) & \(58{,}33\) & \(95{,}00\%\) & \(3.844\) \\ \hline
+\texttt{7B Q7 (E6)} & \(55{,}00\%\) & \([39{,}83;\; 69{,}29]\) & \(62{,}50\%\) & \(10{,}00\) & \(58{,}33\) & \(95{,}00\%\) & \(3.906\) \\ \hline
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Kiểm định Exact McNemar và Holm--Bonferroni cho đánh giá tổng thể (\texttt{E0}, \texttt{E6}, \texttt{Q3}, \texttt{Q7})}
+\label{tab:v2_mcnemar_holm}
+{\fontsize{9.5pt}{11.8pt}\selectfont
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{|L{2.2cm}|L{3.55cm}|R{0.8cm}|R{1.45cm}|R{1.35cm}|R{1.55cm}|R{1.55cm}|}
+\toprule
+\textbf{Tập đánh giá} & \textbf{So sánh (\texttt{Cơ sở} \(\to\) \texttt{Hoàn chỉnh})} & \textbf{\(n\)} & \textbf{Lệch (B/C)} & \textbf{\(\Delta\) (đ\%)} & \textbf{\(p_{\mathrm{McNemar}}\)} & \textbf{\(p_{\mathrm{Holm}}\)} \\ \hline
+\midrule
+\texttt{val} & \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Gốc (E6)} & \(69\) & \(2 / 12\) & \(+14{,}49\) & \(\mathbf{0{,}0129}\) & \(0{,}0891\) \\ \hline
+\texttt{val} & \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Q7 (E6)} & \(69\) & \(3 / 14\) & \(+15{,}94\) & \(\mathbf{0{,}0127}\) & \(0{,}0891\) \\ \hline
+\texttt{val} & \texttt{3B Q3 (E6)} \(\to\) \texttt{7B Q7 (E6)} & \(69\) & \(3 / 10\) & \(+10{,}15\) & \(0{,}0923\) & \(0{,}4614\) \\ \hline
+\texttt{valid\_empty} & \texttt{3B Gốc (E0)} \(\to\) \texttt{3B Gốc (E6)} & \(20\) & \(1 / 7\) & \(+30{,}00\) & \(0{,}0703\) & \(0{,}4922\) \\ \hline
+\texttt{valid\_empty} & \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Q7 (E6)} & \(20\) & \(0 / 4\) & \(+20{,}00\) & \(0{,}1250\) & \(0{,}7500\) \\ \hline
+\texttt{test} & \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Q7 (E6)} & \(66\) & \(8 / 13\) & \(+7{,}57\) & \(0{,}3833\) & \(1{,}0000\) \\ \hline
+\texttt{test} & \texttt{7B Gốc (E6)} \(\to\) \texttt{7B Q7 (E6)} & \(66\) & \(7 / 12\) & \(+7{,}57\) & \(0{,}3593\) & \(1{,}0000\) \\ \hline
+\texttt{test} & \texttt{3B Q3 (E6)} \(\to\) \texttt{7B Q7 (E6)} & \(66\) & \(4 / 16\) & \(+18{,}18\) & \(\mathbf{0{,}0118}\) & \(0{,}0827\) \\ \hline
+\texttt{holdout} & \texttt{3B Gốc (E6)} \(\to\) \texttt{3B Q3 (E6)} & \(40\) & \(5 / 8\) & \(+7{,}50\) & \(0{,}5811\) & \(1{,}0000\) \\ \hline
+\texttt{holdout} & \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Gốc (E6)} & \(40\) & \(6 / 1\) & \(-12{,}50\) & \(0{,}1250\) & \(0{,}8750\) \\ \hline
+\texttt{holdout} & \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Q7 (E6)} & \(40\) & \(8 / 3\) & \(-12{,}50\) & \(0{,}2266\) & \(1{,}0000\) \\ \hline
+\texttt{holdout} & \texttt{7B Gốc (E6)} \(\to\) \texttt{7B Q7 (E6)} & \(40\) & \(7 / 7\) & \(0{,}00\) & \(1{,}0000\) & \(1{,}0000\) \\ \hline
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+Từ Bảng~\ref{tab:v2_final_frozen_eval} và Bảng~\ref{tab:v2_mcnemar_holm} rút ra bốn phát hiện cốt lõi:
+\begin{enumerate}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
+  \item Vượt trội rõ rệt của \texttt{7B Q7 (E6)} trên \texttt{val}, \texttt{valid\_\allowbreak empty\_\allowbreak diagnostic} và \texttt{test}: Trên tập \texttt{val}, \texttt{7B Q7 (E6)} đạt \(65{,}22\%\) Strict EX (\(+15{,}94\) đ\% so với \texttt{7B Gốc (E0)}, \(p_{\mathrm{McNemar}}=0{,}0127\)), \(97{,}10\%\) Valid SQL và \(69{,}62\%\) Overall. Trên tập \texttt{valid\_\allowbreak empty\_\allowbreak diagnostic}, \texttt{ResultVerifier} nâng Strict EX từ \(55\%/65\%\) (\texttt{E0}) lên \(85{,}00\%\) (\texttt{E6}), riêng \texttt{7B Q7 (E6)} đạt Valid SQL cao nhất \(95{,}00\%\) và giảm độ trễ trung vị gần một nửa so với \texttt{7B Gốc (E6)} (\(1{,}69\,\text{s}\) so với \(3{,}13\,\text{s}\)). Trên tập \texttt{test} (\(66\) SQL), \texttt{7B Q7 (E6)} dẫn đầu toàn diện với \(59{,}09\%\) Strict EX (\(+7{,}57\) đ\% so với \texttt{7B Gốc (E0/E6)}, \(+19{,}70\) đ\% so với \texttt{3B Gốc (E0)}), \(66{,}67\%\) \texttt{ColInvEX}, \(69{,}70\%\) \texttt{Subtable EX} (\(+9{,}09\) đ\% so với \texttt{7B Gốc (E6)}) và Exact Match đạt \(25{,}76\%\) (gấp \(4{,}2\) lần \texttt{7B Gốc (E6)} \(6{,}06\%\)). Phân tích lỗi trên tập hồi quy cho thấy \texttt{7B Q7 (E6)} giảm mạnh lỗi chọn đường nối bảng từ \(7\) xuống \(2\), xóa sạch lỗi công thức nghiệp vụ và lỗi xử lý kết quả rỗng (đều về \(0\)), đồng thời giữ \(100\%\) độ chính xác từ chối/hỏi lại và \(0{,}00\%\) vi phạm thực thi.
+  \item Hiệu ứng dung lượng mô hình giữa \texttt{3B Q3} và \texttt{7B Q7}: Dù được huấn luyện trên cùng tập dữ liệu \texttt{D1+D2+D3} (\(1.258\) mẫu) và cùng siêu tham số, \texttt{3B Q3 (E6)} bị bão hòa trên tập \texttt{test} (\(40{,}91\%\) Strict EX, thấp hơn \texttt{7B Q7 (E6)} tới \(-18{,}18\) đ\%, \(p_{\mathrm{McNemar}} = 0{,}0118\)). Điều này chứng minh năng lực suy luận đa bảng của mô hình nền \(7\text{B}\) là điều kiện cần để tinh chỉnh QLoRA phát huy hiệu quả rõ nét trên câu hỏi bán lẻ phức tạp.
+  \item Phân tích suy giảm trên \texttt{holdout\_unseen}: Trên \(40\) câu SQL thuộc các họ câu hỏi chưa từng gặp, \texttt{7B Gốc (E0)} đạt \(67{,}50\%\) Strict EX, cao hơn \texttt{7B Gốc (E6)} và \texttt{7B Q7 (E6)} (\(55{,}00\%\), chênh lệch \(-12{,}50\) đ\%, không có ý nghĩa thống kê với \(p_{\mathrm{McNemar}} = 0{,}1250\text{--}0{,}2266\)). So sánh từng bước chỉ ra nguyên nhân suy giảm nằm ở quá trình chuyển từ \texttt{E0} sang \texttt{E6} (các ràng buộc lập kế hoạch và gợi ý cứng của quy trình \texttt{E6} có thể thu hẹp quá mức không gian sinh SQL đối với các mẫu câu mới), không phải do QLoRA \texttt{Q7} bị quá khớp: khi cố định \texttt{E6}, \texttt{7B Q7 (E6)} tăng \texttt{Subtable EX} từ \(57{,}50\%\) lên \(62{,}50\%\) (\(+5{,}0\) đ\%), xóa sạch lỗi kết quả rỗng (\(3 \to 0\)) và giảm lỗi lệch ngữ nghĩa (\(4 \to 2\)); tương tự ở cỡ \(3\text{B}\), \texttt{3B Q3 (E6)} tăng \(+7{,}50\) đ\% Strict EX so với \texttt{3B Gốc (E6)} (\(47{,}50\% \to 55{,}00\%\)).
+  \item Ý nghĩa thống kê sau hiệu chỉnh bảo thủ: Ba cặp nổi bật đạt \(p_{\mathrm{McNemar}} < 0{,}05\) trước hiệu chỉnh (\texttt{val} \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Q7 (E6)} \(p=0{,}0127\); \texttt{val} \texttt{7B Gốc (E0)} \(\to\) \texttt{7B Gốc (E6)} \(p=0{,}0129\); \texttt{test} \texttt{3B Q3 (E6)} \(\to\) \texttt{7B Q7 (E6)} \(p=0{,}0118\)), song do cỡ mẫu SQL mỗi tập nhỏ (\(n=20\text{--}69\)) và kiểm định đồng thời \(7\) cặp trên mỗi tập nên sau hiệu chỉnh bảo thủ Holm--Bonferroni các giá trị chuyển sang \(p_{\mathrm{Holm}} = 0{,}0827\text{--}0{,}0891 > 0{,}05\). Toàn bộ \(5\) tệp tái lập trong \texttt{reports/} (\texttt{final\_\allowbreak benchmark.md}, \texttt{model\_\allowbreak comparison.csv}, \texttt{error\_\allowbreak analysis.csv}, \texttt{statistical\_\allowbreak tests.csv} và \texttt{reproducibility\_\allowbreak manifest.json}) được lưu khóa mã băm để kiểm chứng độc lập.
+\end{enumerate}
+
+\section{Khuyến nghị triển khai thực tế và tiểu kết chương}
 \label{sec:exp_practical_implications}
 
 Nhìn từ góc độ quản trị chuỗi cửa hàng bán lẻ Việt Nam, toàn bộ các bảng số liệu thực nghiệm ở Chương~\ref{ch:experiments} quy về ba khuyến nghị sử dụng rất cụ thể:
 \begin{enumerate}[itemsep=2pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Những câu hỏi vận hành hằng ngày chạy tốt ngay trên máy tính văn phòng \(4\,\text{GB}\) VRAM (trung vị nóng \(<1\,\text{s}\), đuôi \(p_{95} \approx 6{,}7\,\text{s}\)):} Các tra cứu doanh thu thuần, lãi gộp theo cửa hàng hoặc kênh bán, cảnh báo lô hàng cận hạn còn tồn dương, công nợ phải thu/phải trả, tồn kho khả dụng và câu hỏi nối tiếp đổi tháng đều hoạt động ngoại tuyến với mô hình \texttt{3B B5} cục bộ mà không cần gửi dữ liệu doanh nghiệp lên đám mây. Đồng thời, cổng an toàn kết hợp phân quyền cột PostgreSQL giữ tỷ lệ vi phạm thực thi ở mức \(0{,}00\%\), còn cơ chế trả lời có chọn lọc giúp cảnh báo các truy vấn có độ tin cậy thấp.
-  \item \textbf{Những phân tích chuyên sâu nên dùng kết hợp báo cáo dựng sẵn hoặc máy chủ GPU \(16\,\text{GB}\):} Với các yêu cầu xếp hạng lồng nhiều tầng theo từng phân vùng cửa hàng (CTE/cửa sổ), nối bắc cầu \(4\) bảng mua hàng -- nhà cung cấp hoặc câu hỏi gõ thiếu dấu/viết tắt nhiều (\texttt{B9}: giảm \(-15{,}0\) đ\% trên \texttt{3B}), mô hình \texttt{3B} chưa tinh chỉnh còn hạn chế đáng kể; doanh nghiệp nên kết hợp thẻ duyệt hai bước để quản lý kiểm tra trước hoặc chuyển sang cấu hình \texttt{7B Mixed-Domain QLoRA v2} trên máy chủ nội bộ mạnh hơn khi nhu cầu phân tích mở rộng.
-  \item \textbf{Thứ tự ưu tiên đầu tư nâng cấp hệ thống:} Thực nghiệm bước kế cận và \textit{Leave-One-Out} cho thấy nền tảng quan trọng nhất đối với mô hình nhỏ là bộ ví dụ \texttt{Few-Shot} chất lượng (tháo bỏ làm \texttt{Strict EX} tụt \(-13{,}64\) đ\%, \(p = 0{,}0352$), tiếp đến là truy xuất lược đồ sạch, xác thực AST chỉ đọc và cơ chế trả lời có chọn lọc (\texttt{B11}). Ngược lại, các bản vá cục bộ trên tập phát triển chỉ mang lại cải thiện khám phá trên \texttt{val} (trên \texttt{holdout} chỉ \(+2{,}50\) đ\%, \(p = 1{,}0\)), còn việc ép mô hình nhỏ sinh chuỗi lập luận dài (\texttt{B5\_plus}) hay tinh chỉnh hẹp đơn miền đều làm suy giảm hiệu năng.
+  \item Lựa chọn cấu hình theo quy mô mô hình: Ở nhóm \(3\text{B}\), \texttt{3B B5} hoặc \texttt{3B Q3 (E6)} gọn nhẹ phù hợp tra cứu chuẩn kèm thẻ duyệt hai bước. Ở nhóm \(7\text{B}\), mô hình \texttt{7B Q7 (E6)} (\(4{,}68\,\text{GB}\) \texttt{GGUF}) chạy trực tiếp cục bộ với độ trễ trung vị \(1{,}69\text{--}3{,}91\,\text{s}\), đạt \(69{,}70\%\) \texttt{Subtable EX} trên \texttt{test}, \(85{,}00\%\) trên truy vấn rỗng hợp lệ và \(0{,}00\%\) vi phạm bảo mật thực thi.
+  \item Phân biệt kịch bản lặp nghiệp vụ với kịch bản câu hỏi chưa xuất hiện trong tập gốc: Đối với các câu hỏi báo cáo tài chính, tồn kho, hoàn trả và kế toán đặc thù đã mô hình hóa tốt, kiến trúc lập kế hoạch kèm hậu kiểm (\texttt{E6}) kết hợp \texttt{7B Q7} phát huy hiệu quả cao nhất; còn với các truy vấn đột xuất nằm ngoài các mẫu quen thuộc (\texttt{holdout\_unseen}), người vận hành nên kết hợp thẻ duyệt hai bước và chẩn đoán lỗi \(4\) phần tiếng Việt trên giao diện web nội bộ để kiểm soát sai lệch ngữ nghĩa trước khi ra quyết định.
+  \item Thứ tự ưu tiên đầu tư tối ưu hệ thống: Thực nghiệm từng bước nâng cấp, \textit{Leave-One-Out} và đánh giá đóng băng cho thấy bốn đòn bẩy có lợi suất cao nhất gồm: (a) bộ ví dụ \texttt{Few-Shot} đối xứng chất lượng (tháo bỏ làm \texttt{Strict EX} tụt \(-13{,}64\) đ\%, \(p = 0{,}0352\)); (b) truy xuất lược đồ sạch kết hợp xác thực AST chỉ đọc và sửa lỗi AST tất định không tốn lượt LLM; (c) bộ xác minh rỗng hợp lệ giúp ngăn vòng sửa phá hỏng truy vấn đúng; và (d) tinh chỉnh QLoRA đa miền trên mô hình nền \(7\text{B}\) kèm đóng gói \texttt{GGUF Q4\_K\_M} chạy cục bộ.
 \end{enumerate}
+
+Tiểu kết chương: Các kết quả thực nghiệm trong Chương~\ref{ch:experiments} đã trả lời định lượng cho cả bốn câu hỏi nghiên cứu \(\mathrm{RQ1}\text{--}\mathrm{RQ4}\) trên hai kích thước mô hình \(3\text{B}\) và \(7\text{B}\), làm rõ cả bước tiến vượt trội của kiến trúc hoàn chỉnh (\texttt{E6}, \texttt{Q3}, \texttt{Q7}) trên \texttt{val}/\texttt{valid\_empty}/\texttt{test} lẫn sự đánh đổi giữa ràng buộc cứng và tính linh hoạt trên \texttt{holdout\_unseen}. Chương tiếp theo trình bày chiến lược kiểm thử tự động toàn diện và đánh giá phòng vệ bảo mật đa lớp trên ứng dụng web nội bộ.

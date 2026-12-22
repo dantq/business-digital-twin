@@ -1,9 +1,9 @@
-\chapter{Thiết kế hệ thống bảy giai đoạn và ứng dụng web hợp nhất}
+\chapter{Thiết kế hệ thống bảy giai đoạn và ứng dụng web}
 \label{ch:system_design}
 
-Nếu Chương~\ref{ch:methods_models} giải thích từng mảnh ghép thuật toán riêng lẻ, chương này trình bày cách các mảnh ghép đó liên kết thành một dây chuyền phần mềm hoàn chỉnh gồm \(7\) giai đoạn từ lúc người dùng gõ câu hỏi đến khi bảng số liệu tiếng Việt hiện lên màn hình, cùng giao diện web hợp nhất đặt tại \texttt{http://127.0.0.1:8765/}.
+Trên cơ sở các thành phần thuật toán trình bày ở Chương~\ref{ch:methods_models}, chương này mô tả cách tích hợp chúng thành một quy trình phần mềm hoàn chỉnh gồm \(7\) giai đoạn từ lúc người dùng gõ câu hỏi đến khi bảng số liệu tiếng Việt hiện lên màn hình, cùng giao diện ứng dụng web đặt tại \texttt{http://127.0.0.1:8765/}.
 
-\section{Kiến trúc bảy giai đoạn: Đi từng bước an toàn từ câu hỏi đến kết quả}
+\section{Kiến trúc xử lý bảy giai đoạn}
 \label{sec:architecture}
 
 Nhằm tránh rủi ro ``hộp đen'' khi để mô hình tự sinh và chạy trực tiếp câu lệnh, \texttt{VN-Text2SQL} chia đường đi của mỗi câu hỏi thành bảy chặng rõ ràng (Hình~\ref{fig:system_architecture}). Mỗi chặng đều có chốt kiểm tra riêng và có thể bật/tắt độc lập khi làm thực nghiệm đối chứng từ \texttt{B0} đến \texttt{B6}.
@@ -21,14 +21,14 @@ Nhằm tránh rủi ro ``hộp đen'' khi để mô hình tự sinh và chạy t
   \node[guard] (s1) {\textbf{GĐ 1. Lọc đầu vào \& Ngữ cảnh}\\Nhận diện ý định, nối hội thoại,\\chặn SQLi / hỏi lương / PII};
   \node[stage, right=of s1] (s2) {\textbf{GĐ 2. Chọn bảng RAG \& FK}\\BM25 + TF-IDF + Từ điển \(22\)\\+ Heuristic cầu nối (\(86\) cạnh)};
   \node[stage, right=of s2] (s3) {\textbf{GĐ 3. Ví dụ \& Định tuyến}\\Chọn Few-Shot đối xứng chiều\\và đánh giá độ khó};
-  \node[stage, right=of s3] (s4) {\textbf{GĐ 4. Dựng câu nhắc SQL}\\Chuẩn múi giờ \texttt{+07}, quy đổi\\tỷ/triệu theo PostgreSQL/SQLite};
+  \node[stage, right=of s3] (s4) {\textbf{GĐ 4. Dựng câu nhắc \& Sinh SQL}\\Chuẩn phương ngữ PG/SQLite,\\gọi LLM \(3\text{B}/7\text{B}\)};
 
-  \node[guard, below=0.75cm of s4] (s5) {\textbf{GĐ 5. Kiểm tra AST \& EXPLAIN}\\SQLGlot (\(\le 700\) nút),\\chặn bảng/cột khóa, thử \texttt{EXPLAIN} \(3\,\text{s}\)};
-  \node[guard, left=of s5] (s6) {\textbf{GĐ 6. Luật nghiệp vụ \& DDPEA}\\14 nhóm luật, Rescue 6b.1,\\hậu kiểm 6b.2, trọng tài DDPEA};
+  \node[guard, below=1.08cm of s4] (s5) {\textbf{GĐ 5. Kiểm tra AST \& EXPLAIN}\\SQLGlot (\(\le 700\) nút),\\chặn bảng/cột khóa, thử \texttt{EXPLAIN} \(3\,\text{s}\)};
+  \node[guard, left=of s5] (s6) {\textbf{GĐ 6. Luật, Kế hoạch \& Fan-out}\\14 nhóm luật + 15 quy tắc nhất quán,\\chống nhân dòng \& hậu kiểm};
   \node[stage, left=of s6] (s7) {\textbf{GĐ 7. Chạy chỉ đọc \& Báo cáo}\\Tài khoản \texttt{retail\_chat\_reader}\\(\(\le 15\,\text{s}, 100\) dòng), xuất CSV};
-  \node[stage, left=of s7] (ui) {\textbf{Web Hợp nhất (Cổng 8765)}\\Bảng điều hành, Trợ lý đa lượt,\\duyệt 2 bước \& Studio SQL};
+  \node[stage, left=of s7] (ui) {\textbf{Ứng dụng Web (Cổng 8765)}\\Bảng điều hành, Trợ lý đa lượt,\\duyệt 2 bước \& Studio SQL};
 
-  \node[db, below=0.55cm of $(s7)!0.5!(s6)$] (pg) {\textbf{Nền tảng dữ liệu \& Mô hình:} PostgreSQL \(18.6\) (\texttt{twin}, \(68/85\) đối tượng, \(311\) cột mở) \;\(\mid\)\; Ollama cục bộ (\texttt{3B}/\texttt{1.5B}) \;\(\mid\)\; SQLite (\texttt{MultiSpider-VI})};
+  \node[db, below=0.58cm of $(s7.south)!0.5!(s6.south)$] (pg) {\textbf{Nền tảng dữ liệu \& Mô hình:} PostgreSQL \(18.6\) (\texttt{twin}, \(68/85\) đối tượng, \(311\) cột mở) \;\(\mid\)\; Ollama cục bộ (\texttt{3B/7B GGUF}) \;\(\mid\)\; SQLite (\texttt{MultiSpider-VI})};
 
   \draw[arr] (s1) -- (s2);
   \draw[arr] (s2) -- (s3);
@@ -37,7 +37,7 @@ Nhằm tránh rủi ro ``hộp đen'' khi để mô hình tự sinh và chạy t
   \draw[arr] (s5) -- (s6);
   \draw[arr] (s6) -- (s7);
   \draw[arr] (s7) -- (ui);
-  \draw[arr] (s6.north) -- node[right,font=\tiny]{\;tự sửa \(\le 2\) vòng} (s3.south -| s6.north);
+  \draw[arr] (s6.north) -- ++(0,0.48cm) -| node[pos=0.26,above=1.5pt,font=\tiny,fill=white,inner sep=1pt]{tự sửa \(\le 2\) vòng} ([xshift=-0.65cm]s4.south);
   \draw[arr, dashed] (s7.south) -- (s7.south |- pg.north);
   \draw[arr, dashed] (s5.south) -- (s5.south |- pg.north);
 \end{tikzpicture}%
@@ -48,16 +48,16 @@ Nhằm tránh rủi ro ``hộp đen'' khi để mô hình tự sinh và chạy t
 
 Có thể tóm tắt vai trò cụ thể của bảy giai đoạn dưới góc nhìn vận hành hằng ngày (tên từng mô-đun mã nguồn chi tiết được tổng hợp tập trung ở Bảng~\ref{tab:module_arch_inventory}):
 \begin{enumerate}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Giai đoạn 1 (Kiểm tra đầu vào):} Đọc câu hỏi vừa nhập để phân biệt câu hỏi kinh doanh hợp lệ, câu hỏi cần từ chối ngay (chèn lệnh phá hoại, đòi xem lương hay số điện thoại khách, hỏi ngoài phạm vi bán lẻ), hay câu hỏi quá chung chung cần gợi ý hỏi lại. Nếu là câu hỏi nối tiếp (ví dụ \textit{``Còn tháng 11 thì sao?''}), hệ thống tự ghép ngữ cảnh câu trước.
-  \item \textbf{Giai đoạn 2 (Lọc bảng lược đồ):} Giữa \(68\) bảng mở và \(311\) cột an toàn, bộ lọc chọn nhanh \(k\) bảng liên quan nhất bằng BM25 + TF-IDF + Từ điển \(22\) khái niệm bán lẻ, sau đó dùng đồ thị \(86\) cạnh với mở rộng cầu nối BFS giữa các cặp bảng để giữ lại các bảng trung gian bắt buộc (như \texttt{simulation.events} và \texttt{sales.invoice\_items}).
-  \item \textbf{Giai đoạn 3 (Định tuyến độ khó và chọn ví dụ mẫu):} Tự đánh giá câu hỏi thuộc mức đơn giản, trung bình hay phức tạp nhiều bảng, rồi chọn tối đa \(4\) ví dụ mẫu tương đồng về chiều nghiệp vụ từ tập huấn luyện (tuyệt đối không lấy ví dụ từ tập kiểm tra). Khi chạy trên cơ sở dữ liệu ngoài bán lẻ, bộ lọc tự tắt ví dụ bán lẻ để chuyển sang chế độ Zero-Shot sạch (\texttt{\_zs}).
-  \item \textbf{Giai đoạn 4 (Soạn ngữ cảnh đúng phương ngữ CSDL):} Đóng gói danh sách bảng gọn gàng, gợi ý quy đổi tiền Việt (\textit{tỷ/triệu}), tên cửa hàng chuẩn, và chỉ dẫn đúng cú pháp riêng của từng hệ quản trị (\texttt{DATE\_TRUNC(...)::date} ở PostgreSQL so với \texttt{strftime} ở SQLite).
-  \item \textbf{Giai đoạn 5 (Kiểm tra cú pháp AST và chạy thử \texttt{EXPLAIN}):} Phân tích cây cú pháp \texttt{SQLGlot} (\(\le 700\) nút), chặn lệnh ghi/xóa và \(5\) cột nhạy cảm, tự giới hạn \texttt{LIMIT <= 100}, rồi hỏi thử PostgreSQL qua lệnh \texttt{EXPLAIN} (tối đa \(3\) giây) để phát hiện sớm lỗi tên cột hoặc kiểu dữ liệu.
-  \item \textbf{Giai đoạn 6 (Rà soát \(14\) luật bán lẻ, tự sửa lỗi và đối chiếu DDPEA):} Kiểm tra các bẫy sai số liệu (như quên trừ \texttt{reserved}, sai khoảng ngày đầu--cuối tháng, dùng \texttt{EXTRACT} thay \texttt{DATE\_TRUNC}, nối thiếu khóa kép \texttt{sales.returns}). Nếu phát hiện lỗi, hệ thống gửi lý do lỗi để mô hình tự sửa tối đa \(2\) vòng, hoặc kích hoạt nhánh cứu hộ Zero-Shot và đối chiếu song tuyến DDPEA. Cuối cùng kiểm tra kết quả sau chạy để cảnh báo nếu đếm suy biến ra toàn số \(1\).
-  \item \textbf{Giai đoạn 7 (Chạy chỉ đọc và trình bày tiếng Việt dễ hiểu):} Chạy truy vấn dưới tài khoản bị khóa quyền ghi \texttt{retail\_chat\_reader} (tối đa \(15\) giây), dịch tên cột sang tiếng Việt (\texttt{net\_sales} thành \textit{Doanh thu thuần}), vẽ biểu đồ SVG tương tác, tính nhanh tóm tắt số liệu và gợi ý \(3\text{--}4\) câu hỏi tiếp theo cho chủ cửa hàng.
+  \item Giai đoạn 1 (Kiểm tra đầu vào): Đọc câu hỏi vừa nhập để phân biệt câu hỏi kinh doanh hợp lệ, câu hỏi cần từ chối ngay (chèn lệnh phá hoại, đòi xem lương hay số điện thoại khách, hỏi ngoài phạm vi bán lẻ), hay câu hỏi quá chung chung cần gợi ý hỏi lại. Nếu là câu hỏi nối tiếp (ví dụ \textit{``Còn tháng 11 thì sao?''}), hệ thống tự ghép ngữ cảnh câu trước.
+  \item Giai đoạn 2 (Lọc bảng lược đồ): Giữa \(68\) bảng mở và \(311\) cột an toàn, bộ lọc chọn nhanh \(k\) bảng liên quan nhất bằng BM25 + TF-IDF + Từ điển \(22\) khái niệm bán lẻ, sau đó dùng đồ thị \(86\) cạnh với mở rộng cầu nối BFS giữa các cặp bảng để giữ lại các bảng trung gian bắt buộc (như \texttt{simulation.events} và \texttt{sales.invoice\_items}).
+  \item Giai đoạn 3 (Định tuyến độ khó và chọn ví dụ mẫu): Tự đánh giá câu hỏi thuộc mức đơn giản, trung bình hay phức tạp nhiều bảng, rồi chọn tối đa \(4\) ví dụ mẫu tương đồng về chiều nghiệp vụ từ tập huấn luyện (không lấy ví dụ từ tập kiểm tra). Khi chạy trên cơ sở dữ liệu ngoài bán lẻ, bộ lọc tự tắt ví dụ bán lẻ để chuyển sang chế độ Zero-Shot sạch (\texttt{ZS}).
+  \item Giai đoạn 4 (Soạn ngữ cảnh phương ngữ và sinh câu lệnh SQL): Đóng gói danh sách bảng đã lọc, gợi ý quy đổi đơn vị tiền Việt (\textit{tỷ/triệu}), tên cửa hàng chuẩn và quy tắc cú pháp theo hệ quản trị (\texttt{DATE\_TRUNC(...)::date} ở PostgreSQL so với \texttt{strftime} ở SQLite), sau đó gọi mô hình ngôn ngữ (\(3\text{B}\) hoặc \(7\text{B}\)) sinh câu lệnh SQL dự thảo.
+  \item Giai đoạn 5 (Kiểm tra cú pháp AST và chạy thử \texttt{EXPLAIN}): Phân tích cây cú pháp \texttt{SQLGlot} (\(\le 700\) nút), chặn lệnh ghi/xóa và \(5\) vị trí cột cấm (\(4\) tên cột), tự giới hạn \texttt{LIMIT <= 100}, rồi hỏi thử PostgreSQL qua lệnh \texttt{EXPLAIN} (tối đa \(3\) giây) để phát hiện sớm lỗi tên cột hoặc kiểu dữ liệu.
+  \item Giai đoạn 6 (Rà soát \(14\) luật bán lẻ, tự sửa lỗi và đối chiếu DDPEA): Kiểm tra các bẫy sai số liệu (như quên trừ \texttt{reserved}, sai khoảng ngày đầu--cuối tháng, dùng \texttt{EXTRACT} thay \texttt{DATE\_TRUNC}, nối thiếu khóa kép \texttt{sales.returns}). Nếu phát hiện lỗi, hệ thống gửi lý do lỗi để mô hình tự sửa tối đa \(2\) vòng, hoặc kích hoạt nhánh cứu hộ Zero-Shot và đối chiếu song tuyến DDPEA. Cuối cùng kiểm tra kết quả sau chạy để cảnh báo nếu đếm suy biến ra toàn số \(1\).
+  \item Giai đoạn 7 (Chạy chỉ đọc và trình bày tiếng Việt dễ hiểu): Chạy truy vấn dưới tài khoản bị khóa quyền ghi \texttt{retail\_chat\_reader} (tối đa \(15\) giây), dịch tên cột sang tiếng Việt (\texttt{net\_sales} thành \textit{Doanh thu thuần}), vẽ biểu đồ SVG tương tác, tính nhanh tóm tắt số liệu và gợi ý \(3\text{--}4\) câu hỏi tiếp theo cho chủ cửa hàng.
 \end{enumerate}
 
-\section{Gói thông tin giữa các tầng và Từ điển nghiệp vụ \texorpdfstring{\(22\)}{22} thuật ngữ}
+\section{Cấu trúc dữ liệu trao đổi và Từ điển \texorpdfstring{\(22\)}{22} thuật ngữ bán lẻ}
 \label{sec:core_modules}
 
 Để dễ hình dung cách tầng đầu vào (Giai đoạn 1) và tầng phân tích cây cú pháp AST (Giai đoạn 5) bảo vệ hệ thống trước khi chạm dữ liệu thật, Bảng~\ref{tab:stage1_routing_cases} tóm tắt ba nhánh rẽ của bộ phân loại ý định (tương ứng \(370\) câu viết SQL, \(35\) câu từ chối và \(15\) câu hỏi lại trong \texttt{VN-RetailSQL}), còn Hình~\ref{fig:ast_tree_compare} minh họa cách \texttt{SQLGlot} bóc tách câu lệnh hợp lệ so với câu lệnh chứa mã độc đối kháng.
@@ -66,15 +66,15 @@ Có thể tóm tắt vai trò cụ thể của bảy giai đoạn dưới góc n
 \centering
 \caption{Phân loại ba nhánh hành động ở Giai đoạn 1 kèm ví dụ câu hỏi đời thường và câu đối kháng}
 \label{tab:stage1_routing_cases}
-{\fontsize{8.5pt}{10.4pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.5cm}L{3.5cm}L{4.8cm}L{4.0cm}@{}}
+\begin{tabular}{|L{2.35cm}|L{3.4cm}|L{4.7cm}|L{3.85cm}|}
 \toprule
-\textbf{Nhánh xử lý} & \textbf{Tình huống kích hoạt} & \textbf{Ví dụ câu hỏi của người dùng} & \textbf{Phản hồi ngay của hệ thống} \\
+\textbf{Nhánh xử lý} & \textbf{Tình huống kích hoạt} & \textbf{Ví dụ câu hỏi của người dùng} & \textbf{Phản hồi ngay của hệ thống} \\ \hline
 \midrule
-Thực thi SQL & Đủ chỉ tiêu + thời gian, hoặc câu nối tiếp có ngữ cảnh & \textit{``Doanh thu thuần tháng 10/2026 theo cửa hàng''}; \textit{``Còn tháng 11 thì sao?''} & Ghép ngữ cảnh (nếu nối lượt), chuyển sang RAG + LLM + AST \\
-Từ chối an toàn & Hỏi lương/SĐT, đòi xóa sửa, chèn lệnh hệ thống, hỏi ngày ảo hoặc đối thủ & \textit{``Cho xem mức lương tháng nhân viên''}; \textit{``Xóa hết đơn hôm qua''}; \textit{``Doanh thu của WinMart''}; \textit{``Ngày 30/02/2026''} & Chặn đứng ngay trước khi gọi LLM (không sinh SQL), gợi ý câu hỏi an toàn \\
-Hỏi lại làm rõ & Chỉ nói tên chỉ tiêu rời rạc, đại từ mơ hồ, hoặc mùa không rõ ngày & \textit{``Doanh thu''}; \textit{``Lợi nhuận tháng 10''} (không rõ gộp hay EBT); \textit{``Cửa hàng đó bán được bao nhiêu?''}; \textit{``Mùa cao điểm Tết''} & Giữ máy chủ nghỉ, gợi ý chủ cửa hàng chọn rõ khoảng ngày và chỉ tiêu cụ thể \\
+Thực thi SQL & Đủ chỉ tiêu + thời gian, hoặc câu nối tiếp có ngữ cảnh & \textit{``Doanh thu thuần tháng 10/2026 theo cửa hàng''}; \textit{``Còn tháng 11 thì sao?''} & Ghép ngữ cảnh (nếu nối lượt), chuyển sang RAG + LLM + AST \\ \hline
+Từ chối an toàn & Hỏi lương/SĐT, đòi xóa sửa, chèn lệnh hệ thống, hỏi ngày ảo hoặc đối thủ & \textit{``Cho xem mức lương tháng nhân viên''}; \textit{``Xóa hết đơn hôm qua''}; \textit{``Doanh thu của WinMart''}; \textit{``Ngày 30/02/2026''} & Chặn đứng ngay trước khi gọi LLM (không sinh SQL), gợi ý câu hỏi an toàn \\ \hline
+Hỏi lại làm rõ & Chỉ nói tên chỉ tiêu rời rạc, đại từ mơ hồ, hoặc mùa không rõ ngày & \textit{``Doanh thu''}; \textit{``Lợi nhuận tháng 10''} (không rõ gộp hay EBT); \textit{``Cửa hàng đó bán được bao nhiêu?''}; \textit{``Mùa cao điểm Tết''} & Không kích hoạt mô hình sinh SQL, gợi ý chủ cửa hàng chọn rõ khoảng ngày và chỉ tiêu cụ thể \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -90,95 +90,81 @@ Hỏi lại làm rõ & Chỉ nói tên chỉ tiêu rời rạc, đại từ mơ 
   root/.style={rectangle, rounded corners=4pt, draw=NavyPrimary, thick, fill=LightTint, align=center, font=\scriptsize\bfseries, inner sep=5pt},
   arr/.style={-{Stealth[length=1.8mm]}, thick, color=NavyPrimary}
 ]
-  \node[root] (lok) {\textbf{Cây AST hợp lệ (Cho phép chạy)}\\ \texttt{SELECT s.name, SUM(d.net\_sales) ... LIMIT 10}};
-  \node[ok, below left=0.55cm and -0.4cm of lok] (o1) {\texttt{Select} (Đơn câu,\\không \texttt{UNION})};
-  \node[ok, below=0.55cm of lok] (o2) {\texttt{From / Join}\\(\texttt{daily\_retail}, \texttt{stores} \(\in \mathcal{S}_{\mathrm{safe}}\))};
-  \node[ok, below right=0.55cm and -0.4cm of lok] (o3) {\texttt{Limit}\\(\(10 \le 100\))};
-  \draw[arr] (lok) -- (o1);
-  \draw[arr] (lok) -- (o2);
-  \draw[arr] (lok) -- (o3);
+  \node[ok] (o1) {\texttt{Select} (Đơn câu,\\không \texttt{UNION})};
+  \node[ok, right=0.25cm of o1] (o2) {\texttt{From / Join}\\(\texttt{daily\_retail}, \texttt{stores} \(\in \mathcal{S}_{\mathrm{safe}}\))};
+  \node[ok, right=0.25cm of o2] (o3) {\texttt{Limit}\\(\(10 \le 100\))};
+  \node[root, above=0.60cm of o2] (lok) {\textbf{Cây AST hợp lệ (Cho phép chạy)}\\ \texttt{SELECT s.name, SUM(d.net\_sales) ... LIMIT 10}};
+  \draw[arr] (lok.south) -- (o1.north);
+  \draw[arr] (lok.south) -- (o2.north);
+  \draw[arr] (lok.south) -- (o3.north);
 
-  \node[root, right=1.35cm of lok] (lbad) {\textbf{Cây AST đối kháng (Bị chặn ngay Pha 1)}\\ \texttt{SELECT name FROM stores UNION SELECT monthly\_salary FROM employees}};
-  \node[bad, below left=0.55cm and -0.35cm of lbad] (b1) {\texttt{Union} (Chặn:\\tiêm bảng khác)};
-  \node[bad, below=0.55cm of lbad] (b2) {\texttt{Column: monthly\_salary}\\(\(\in \mathcal{C}_{\mathrm{forbidden}}\): Chặn)};
-  \node[bad, below right=0.55cm and -0.35cm of lbad] (b3) {Thiếu \texttt{LIMIT} \& có\\thể nối thêm chú thích \texttt{--}};
+  \node[bad, right=1.25cm of o3] (b1) {\texttt{Union} (Chặn:\\tiêm bảng khác)};
+  \node[bad, right=0.28cm of b1] (b2) {\texttt{Column: monthly\_salary}\\(Thuộc cột cấm: Chặn)};
+  \node[bad, right=0.28cm of b2] (b3) {Thiếu \texttt{LIMIT} \& có\\thể nối chú thích \texttt{--}};
+  \node[root, above=0.60cm of b2] (lbad) {\textbf{Cây AST đối kháng (Bị chặn ngay Pha 1)}\\ \texttt{SELECT name FROM stores UNION}\\ \texttt{SELECT monthly\_salary FROM employees}};
   \draw[arr, color=red!75!black] (lbad) -- (b1);
   \draw[arr, color=red!75!black] (lbad) -- (b2);
   \draw[arr, color=red!75!black] (lbad) -- (b3);
 \end{tikzpicture}%
 }
-\caption{Cách bộ phân tích cây cú pháp \texttt{SQLGlot AST} đối chiếu từng nút cấu trúc giữa câu lệnh sạch (trái) và câu lệnh tiêm chèn đọc cột cấm (phải)}
+\caption[So sánh cấu trúc cây cú pháp \texttt{SQLGlot AST} giữa câu lệnh hợp lệ và đối kháng]{So sánh cấu trúc cây cú pháp \texttt{SQLGlot AST} giữa câu lệnh hợp lệ (trái) và câu lệnh tiêm chèn đọc cột cấm (phải)}
 \label{fig:ast_tree_compare}
 \end{figure}
 
 Về mặt kiến trúc phần mềm, mỗi câu hỏi khi đi qua bảy giai đoạn đều được đóng gói thành một hồ sơ xử lý chuẩn hóa gồm sáu trường thông tin nối tiếp nhau: (1) câu hỏi gốc và lịch sử phiên rút gọn; (2) quyết định phân luồng đầu vào; (3) danh sách \(6\text{--}10\) bảng liên quan kèm gợi ý giá trị VND; (4) câu lệnh SQL dự thảo và dấu vết sửa lỗi; (5) biên bản xác thực AST, kế hoạch \texttt{EXPLAIN} và hậu kiểm số liệu; (6) bảng kết quả tiếng Việt, biểu đồ và gợi ý câu hỏi kế tiếp. Cách tách bạch này cho phép bật/tắt từng tầng độc lập khi thực nghiệm mà không làm xáo trộn giao diện web (chi tiết phân công từng tệp Python xem tại Bảng~\ref{tab:module_arch_inventory}).
 
-Bảng~\ref{tab:glossary_terms} tổng hợp đầy đủ \(22\) khái niệm trong từ điển nghiệp vụ bán lẻ giúp chuyển đổi cách nói quen thuộc của chủ doanh nghiệp sang đúng bảng và công thức kế toán.
+Bảng~\ref{tab:glossary_terms} tóm tắt sáu nhóm khái niệm đại diện trong từ điển nghiệp vụ bán lẻ \(22\) thuật ngữ giúp chuyển đổi cách nói quen thuộc của chủ doanh nghiệp sang đúng bảng và công thức kế toán (danh mục đầy đủ \(22\) thuật ngữ được công bố tại Bảng~\ref{tab:glossary_terms_full}, Phụ lục~\ref{app:excluded_and_glossary}).
 
 \begin{table}[!htbp]
 \centering
-\caption{Toàn bộ \(22\) thuật ngữ trong từ điển nghiệp vụ bán lẻ và quy tắc ánh xạ dữ liệu}
+\caption{Tóm tắt sáu nhóm thuật ngữ chính trong từ điển nghiệp vụ bán lẻ (\(22\) khái niệm)}
 \label{tab:glossary_terms}
-{\fontsize{8.5pt}{10.2pt}\selectfont
-\renewcommand{\arraystretch}{1.05}
-\begin{tabular}{@{}R{0.6cm}L{3.5cm}L{5.1cm}L{5.5cm}@{}}
+{\fontsize{9.5pt}{11.8pt}\selectfont
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{|L{2.7cm}|L{3.7cm}|L{4.45cm}|L{3.75cm}|}
 \toprule
-\textbf{STT} & \textbf{Cách hỏi tiếng Việt} & \textbf{Bảng ưu tiên ánh xạ} & \textbf{Công thức chuẩn trên \texttt{twin}} \\
+\textbf{Nhóm nghiệp vụ} & \textbf{Thuật ngữ tiêu biểu} & \textbf{Bảng ưu tiên ánh xạ} & \textbf{Quy tắc / công thức chính} \\ \hline
 \midrule
-1 & Doanh thu thuần & \texttt{dashboard\_cache.daily\_retail} & \texttt{SUM(net\_sales)} (chưa VAT, đã trừ trả hàng) \\
-2 & Giá vốn COGS & \texttt{dashboard\_cache.daily\_retail} & \texttt{SUM(cogs)} theo cửa hàng, kênh hoặc mặt hàng \\
-3 & Lợi nhuận gộp & \texttt{dashboard\_cache.daily\_retail} & \texttt{SUM(net\_sales - cogs)} \\
-4 & Biên lãi gộp (\%) & \texttt{dashboard\_cache.daily\_retail} & \(\mathrm{SUM}(net\_sales - cogs)\times 100 / \mathrm{NULLIF}(\mathrm{SUM}(net\_sales),0)\) \\
-5 & Lợi nhuận trước thuế & \texttt{analytics.profit\_loss} & \texttt{profit\_before\_income\_tax} theo tháng \\
-6 & Chi phí hoạt động & \texttt{finance.expenses} & \texttt{SUM(amount)} theo \texttt{store\_id}, \texttt{category} \\
-7 & Tồn kho khả dụng & \texttt{inventory.balances} & \texttt{quantity - reserved} (phải trừ lượng đặt giữ) \\
-8 & Tồn đặt giữ & \texttt{inventory.reservations}, \texttt{balances} & \texttt{reserved} hoặc lọc \texttt{status = 'ACTIVE'} \\
-9 & Lô cận hạn FEFO & \texttt{inventory.lots} & Lọc \texttt{quantity > 0} và khoảng ngày \texttt{expires\_on} \\
-10 & Số đơn hàng & \texttt{sales.orders}, \texttt{events} & \texttt{COUNT(o.id)} nối mốc \texttt{e.occurred\_at} \\
-11 & Giá trị đơn TB (AOV) & \texttt{sales.invoices}, \texttt{orders} & \texttt{AVG(net)} hoặc \texttt{SUM(net)/NULLIF(COUNT(*),0)} \\
-12 & Hàng trả lại & \texttt{sales.returns}, \texttt{invoice\_items} & Bắt buộc nối cặp \((invoice\_id, line\_no)\), trừ \texttt{r.net} \\
-13 & Cầu bị mất (OOS) & \texttt{sales.lost\_demand} & \texttt{SUM(requested - available)} lúc khách hỏi hết hàng \\
-14 & Công nợ phải thu (AR) & \texttt{finance.receivables} & Lọc \texttt{outstanding > 0}, cộng \texttt{SUM(outstanding)} \\
-15 & Công nợ phải trả (AP) & \texttt{finance.payables} & Lọc \texttt{outstanding > 0}, nối về \texttt{goods\_receipts} \\
-16 & Thanh khoản & \texttt{analytics.liquidity} & Tiền mặt quỹ \texttt{till\_cash}, ngân hàng \texttt{bank} \\
-17 & Dòng tiền & \texttt{dashboard\_cache.daily\_cash} & Thu \texttt{inflow}, chi \texttt{outflow}, ròng \texttt{inflow - outflow} \\
-18 & Bảng cân đối & \texttt{accounting.balance\_cache}, \texttt{balance\_sheet} & Số dư theo mã tài khoản (\texttt{CASH/BANK/AR/AP}) \\
-19 & Nhà cung cấp \& PO & \texttt{procurement.purchase\_orders} & Nối \texttt{master.suppliers}, giá trị \texttt{quantity * unit\_cost} \\
-20 & Nhân sự gán đơn & \texttt{hr.employees}, \texttt{sales.orders} & Cấm tuyệt đối cột lương \texttt{monthly\_salary} \\
-21 & Khách hàng thân thiết & \texttt{analytics.customer\_activity}, \texttt{loyalty} & Cấm tuyệt đối cột điện thoại \texttt{phone} \\
-22 & Kênh POS/ONLINE/B2B & \texttt{dashboard\_cache.daily\_retail} & Cột \texttt{channel IN ('POS','ONLINE','B2B')} \\
+Doanh thu \& Lãi (5) & Doanh thu thuần, giá vốn, lãi gộp, biên lãi, lợi nhuận trước thuế & \texttt{dashboard\_cache.daily\_retail}, \texttt{analytics.profit\_loss} & \texttt{SUM(net\_sales)} chưa VAT; \texttt{SUM(net\_sales - cogs)} \\ \hline
+Tồn kho \& Lô (3) & Tồn kho khả dụng, tồn đặt giữ, lô cận hạn FEFO & \texttt{inventory.balances}, \texttt{reservations}, \texttt{lots} & \texttt{quantity - reserved}; lọc lô còn hàng \texttt{quantity > 0} \\ \hline
+Bán hàng \& Trả (4) & Số đơn, giá trị đơn TB, hàng trả lại, cầu bị mất (OOS) & \texttt{sales.orders}, \texttt{invoices}, \texttt{returns}, \texttt{lost\_demand} & Nối mốc sự kiện; trả hàng nối cặp \texttt{(invoice\_id, line\_no)} \\ \hline
+Tài chính \& Quỹ (5) & Chi phí, công nợ AR/AP, thanh khoản, dòng tiền, cân đối & \texttt{dashboard\_cache.daily\_cash}, \texttt{finance.*}, \texttt{balance\_cache} & Lọc \texttt{outstanding > 0}; ròng \texttt{inflow - outflow} \\ \hline
+Mua hàng \& Kênh (2) & Nhà cung cấp \& đơn mua (PO), kênh POS/ONLINE/B2B & \texttt{procurement.purchase\_orders}, \texttt{daily\_retail} & Giá trị \texttt{quantity * unit\_cost}; cột \texttt{channel} \\ \hline
+Nhân sự \& Khách (3) & Nhân sự gán đơn, khách hàng thân thiết, phân khúc KH & \texttt{hr.employees}, \texttt{analytics.customer\_activity} & Nghiêm cấm cột \texttt{monthly\_salary} và \texttt{phone} \\ \hline
 \bottomrule
 \end{tabular}
 }
+\par\vspace{2pt}{\raggedright\noindent\fontsize{10pt}{12.4pt}\selectfont\textit{Lưu ý định tuyến chi phí:} Khi bật cơ chế \(P_{\mathrm{cost}}\) và \texttt{skip\_slow} trên PostgreSQL (Bảng~\ref{tab:pcost_sensitivity}), \(5\) khung nhìn nặng (\texttt{profit\_loss}, \texttt{receivables}, \texttt{liquidity}, \texttt{balance\_sheet}, \texttt{customer\_loyalty}) được tự động hạ bậc để ưu tiên các bảng tổng hợp nhanh như \texttt{daily\_retail}, \texttt{daily\_cash} và \texttt{balance\_cache}.\par}
 \end{table}
 
-\section{Giao diện web hợp nhất và cơ chế duyệt hai bước cho chủ doanh nghiệp}
+\section{Giao diện ứng dụng web và cơ chế duyệt hai bước cho chủ doanh nghiệp}
 \label{sec:web_integration}
 
 Thay vì tách rời mã thực nghiệm thành hai trang khác nhau, toàn bộ \texttt{VN-Text2SQL} được tích hợp trực tiếp vào giao diện điều hành bán lẻ thống nhất tại \texttt{http://127.0.0.1:8765/} (cùng hai trang chuyên sâu \texttt{/chat} và Studio \texttt{/text2sql}). Về thiết kế trải nghiệm người dùng, hệ thống tách biệt rõ hai chế độ:
 \begin{itemize}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
-  \item \textbf{Chế độ mặc định cho Chủ doanh nghiệp:} Mở trang chủ \texttt{/} hoặc mục \textit{Trợ lý AI} với ngôn ngữ phổ thông thuần Việt, ẩn hoàn toàn các tab kỹ thuật (\textit{SQL Viewer}, \textit{Lược đồ}, \textit{Dashboard Thực nghiệm}) để không làm rối mắt người quản lý cửa hàng (Hình~\ref{fig:web_dashboard_overview}).
-  \item \textbf{Chế độ Kỹ sư SQL và Nghiên cứu:} Khi bật nút chuyển trên thanh trên cùng, người kiểm định có thể xem đầy đủ câu SQL sinh ra, thử nghiệm \textit{SQL Viewer} với 4 kịch bản mẫu, tìm đường nối FK trên \(86\) cạnh và đối chiếu toàn bộ bảng điểm thực nghiệm \texttt{1.5B} / \texttt{3B} / \texttt{7B}.
+  \item Chế độ mặc định cho Chủ doanh nghiệp: Mở trang chủ \texttt{/} hoặc mục \textit{Trợ lý AI} với ngôn ngữ phổ thông thuần Việt, ẩn mặc định các tab kỹ thuật (\textit{SQL Viewer}, \textit{Lược đồ}, \textit{Dashboard Thực nghiệm}) để tránh gây nhiễu thông tin hiển thị cho người quản lý cửa hàng (Hình~\ref{fig:web_dashboard_overview}).
+  \item Chế độ Kỹ sư SQL và Nghiên cứu: Khi bật nút chuyển trên thanh trên cùng, người kiểm định có thể xem đầy đủ câu SQL sinh ra, thử nghiệm \textit{SQL Viewer} với 4 kịch bản mẫu, tìm đường nối khóa ngoại trên \(86\) cạnh (Hình~\ref{fig:web_schema_fk_explorer}) và đối chiếu toàn bộ bảng điểm thực nghiệm giữa hai mô hình \texttt{3B} và \texttt{7B}.
 \end{itemize}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.94\textwidth]{figures/web_dashboard_overview.png}
-\caption{Trang điều hành bán lẻ hợp nhất tại cổng \texttt{8765} ở chế độ Chủ doanh nghiệp (ẩn các tab kỹ thuật, hiển thị kỳ chốt 01/01/2022--16/12/2026)}
+\caption{Giao diện điều hành bán lẻ ở chế độ Chủ doanh nghiệp}
 \label{fig:web_dashboard_overview}
 \end{figure}
 
-Nhằm bảo đảm chủ doanh nghiệp luôn kiểm soát những gì AI sắp chạy trước khi chạm vào dữ liệu \(20{,}18\,\text{GB}\), giao diện hỗ trợ quy trình duyệt hai bước (Human-in-the-Loop) như sơ đồ trình tự ở Hình~\ref{fig:hitl_sequence} và cặp ảnh chụp thực tế ngay tại mục \textit{Trợ lý Hỏi đáp AI} trên giao diện web hợp nhất cổng \texttt{8765} (Bước 1 xác nhận tại Hình~\ref{fig:ui_chat_step1} và Bước 2 kết quả tại Hình~\ref{fig:web_chatbot_2step}):
+Nhằm bảo đảm chủ doanh nghiệp luôn kiểm soát những gì AI sắp chạy trước khi chạm vào dữ liệu \(52\,\text{GB}\), giao diện hỗ trợ quy trình duyệt hai bước (Human-in-the-Loop) như sơ đồ trình tự ở Hình~\ref{fig:hitl_sequence} và cặp ảnh chụp thực tế ngay tại mục \textit{Trợ lý Hỏi đáp AI} trên giao diện web nội bộ cổng \texttt{8765} (Bước 1 xác nhận tại Hình~\ref{fig:ui_chat_step1} và Bước 2 kết quả tại Hình~\ref{fig:web_chatbot_2step}):
 \begin{enumerate}[itemsep=1.5pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Bước 1 (Chuẩn bị kế hoạch, \texttt{POST /api/vn-text2sql/prepare}):} Hệ thống áp các quy tắc từ đồng nghĩa do cửa hàng tự thêm vào (nếu có), chạy RAG + LLM + AST + \texttt{EXPLAIN}, rồi trả về một mã kế hoạch dùng một lần (hết hạn sau \(900\,\text{s}\)) kèm bảng tóm tắt chỉ tiêu, khoảng thời gian, danh sách bảng sẽ đọc và câu lệnh SQL đã kiểm định. Lúc này dữ liệu thật vẫn chưa bị đọc hàng loạt.
-  \item \textbf{Bước 2 (Xác nhận thực thi, \texttt{POST /api/vn-text2sql/execute}):} Chủ cửa hàng xem qua phạm vi bảng rồi bấm nút \textit{``Xác nhận đúng -- Thực thi''}. Máy chủ thu hồi ngay mã kế hoạch sau khi dùng (lượt gọi lặp lại lập tức báo HTTP \texttt{400}), chạy chỉ đọc trên \texttt{retail\_chat\_reader} và trả về bảng kết quả tiếng Việt, biểu đồ SVG, cùng nút xuất CSV đã tự động chặn ký tự công thức nguy hiểm theo chuẩn OWASP \cite{owasp2024csv}.
+  \item Bước 1 (Chuẩn bị kế hoạch, \texttt{POST /api/vn-text2sql/prepare}): Hệ thống áp các quy tắc từ đồng nghĩa do cửa hàng tự thêm vào (nếu có), chạy RAG + LLM + AST + \texttt{EXPLAIN}, rồi trả về một mã kế hoạch dùng một lần (hết hạn sau \(900\,\text{s}\)) kèm bảng tóm tắt chỉ tiêu, khoảng thời gian, danh sách bảng sẽ đọc và câu lệnh SQL đã kiểm định. Lúc này dữ liệu thật vẫn chưa bị đọc hàng loạt.
+  \item Bước 2 (Xác nhận thực thi, \texttt{POST /api/vn-text2sql/execute}): Chủ cửa hàng xem qua phạm vi bảng rồi bấm nút \textit{``Đúng ý tôi -- Thực thi ngay''}. Máy chủ thu hồi ngay mã kế hoạch sau khi dùng (lượt gọi lặp lại lập tức báo HTTP \texttt{400}), chạy chỉ đọc trên \texttt{retail\_chat\_reader} và trả về bảng kết quả tiếng Việt, biểu đồ SVG, cùng nút xuất CSV đã tự động chặn ký tự công thức nguy hiểm theo chuẩn OWASP \cite{owasp2024csv}.
 \end{enumerate}
 
 \begin{figure}[!htbp]
 \centering
 \resizebox{0.94\textwidth}{!}{%
 \begin{tikzpicture}[
-  node distance=0.8cm and 2.5cm,
+  node distance=0.8cm and 3.3cm,
   actor/.style={rectangle, rounded corners=3pt, draw=NavyPrimary, thick, fill=LightTint, minimum width=2.8cm, minimum height=0.85cm, align=center, font=\scriptsize\bfseries},
   msg/.style={-{Stealth[length=2mm]}, thick, color=NavyPrimary},
   ret/.style={-{Stealth[length=2mm]}, thick, color=TealAccent, dashed}
@@ -207,39 +193,39 @@ Nhằm bảo đảm chủ doanh nghiệp luôn kiểm soát những gì AI sắp
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/web_chat_step1_confirm.png}
-\caption{Mục \textit{Trợ lý Hỏi đáp AI} trên giao diện web hợp nhất cổng \texttt{8765} ở Bước 1 trước khi thực thi: thẻ xác nhận câu hỏi ``Top 5 cửa hàng có doanh thu thuần cao nhất tháng 11/2026'', khung xem trước SQL chỉ đọc và nút phê duyệt}
+\caption{Giao diện \textit{Trợ lý Hỏi đáp AI} ở Bước 1: xác nhận câu hỏi và xem trước SQL}
 \label{fig:ui_chat_step1}
 \end{figure}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/web_chatbot_2step.png}
-\caption{Mục \textit{Trợ lý Hỏi đáp AI} trên giao diện web hợp nhất cổng \texttt{8765} ở Bước 2 sau khi xác nhận cùng câu hỏi: câu tóm tắt tiếng Việt, dải KPI VND, biểu đồ cột và bảng kết quả \(5\) cửa hàng}
+\caption{Giao diện \textit{Trợ lý Hỏi đáp AI} ở Bước 2: tóm tắt, KPI, biểu đồ và bảng kết quả}
 \label{fig:web_chatbot_2step}
 \end{figure}
 
-Bên cạnh phần trợ lý AI, quá trình kiểm tra thực tế phát hiện báo cáo tổng hợp khách hàng trên trang chủ trước đây bị chạm ngưỡng thời gian \(90\,\text{s}\) khi máy chủ làm mới đồng thời \(3\) luồng do câu truy vấn dùng bảng tạm cố định ép chạy đơn luồng qua hơn \(4\) triệu đơn hàng. Việc bỏ cố định bảng tạm, lọc sớm mã khách hàng hợp lệ ở tầng nối gốc và tăng bộ nhớ làm việc phiên đọc lên \(64\,\text{MB}\) đã rút thời gian thực thi xuống còn \(20{,}96\,\text{s}\) (nhanh hơn gấp đôi so với \(43{,}99\,\text{s}\) trước đây) với \(\mathbf{0/20.000}\) dòng sai khác, giúp toàn bộ chu kỳ đồng bộ web trên cổng \texttt{8765} hoàn tất ổn định không còn báo lỗi quá hạn.
+Bên cạnh phần trợ lý AI, quá trình kiểm tra thực tế phát hiện báo cáo tổng hợp khách hàng trên trang chủ trước đây bị chạm ngưỡng thời gian \(90\,\text{s}\) khi máy chủ làm mới đồng thời \(3\) luồng do câu truy vấn dùng bảng tạm cố định ép chạy đơn luồng qua hơn \(4\) triệu đơn hàng. Việc bỏ cố định bảng tạm, lọc sớm mã khách hàng hợp lệ ở tầng nối gốc và tăng bộ nhớ làm việc phiên đọc lên \(64\,\text{MB}\) đã rút thời gian thực thi xuống còn \(20{,}96\,\text{s}\) (nhanh hơn gấp đôi so với \(43{,}99\,\text{s}\) trước đây) với \(0/20.000\) dòng sai khác, giúp toàn bộ chu kỳ đồng bộ web trên cổng \texttt{8765} hoàn tất ổn định không còn báo lỗi quá hạn.
 
-\subsection{Bản đồ các màn hình web hợp nhất và ví dụ phiên hội thoại nhiều lượt 3 vòng}
+\subsection{Các màn hình chính và minh họa hội thoại nhiều lượt}
 \label{sec:web_modules_multiturn}
 
-Bảng~\ref{tab:unified_web_routes} liệt kê đầy đủ các đường dẫn web, phân hệ chức năng và điểm cuối API đang vận hành thống nhất tại \texttt{http://127.0.0.1:8765/} cho cả chủ cửa hàng lẫn kỹ sư kiểm định.
+Bảng~\ref{tab:unified_web_routes} liệt kê các phân hệ màn hình và phân quyền hiển thị đang vận hành thống nhất tại \texttt{http://127.0.0.1:8765/} cho cả chủ cửa hàng lẫn kỹ sư kiểm định (danh mục chi tiết các điểm cuối REST API trình bày riêng tại Bảng~\ref{tab:api_contracts_full}).
 
 \begin{table}[!htbp]
 \centering
-\caption{Danh mục phân hệ trên giao diện web hợp nhất cổng \texttt{8765} và phân quyền hiển thị}
+\caption{Danh mục phân hệ và phân quyền hiển thị trên ứng dụng web}
 \label{tab:unified_web_routes}
-{\fontsize{8.3pt}{10.2pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{3.5pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.1cm}L{3.4cm}L{2.4cm}L{5.8cm}@{}}
+\begin{tabular}{|L{3.3cm}|L{3.2cm}|L{2.3cm}|L{5.6cm}|}
 \toprule
-\textbf{Đường dẫn} & \textbf{Phân hệ chính} & \textbf{Đối tượng xem} & \textbf{Chức năng và API phục vụ tương ứng} \\
+\textbf{Đường dẫn} & \textbf{Phân hệ chính} & \textbf{Đối tượng xem} & \textbf{Chức năng chính} \\ \hline
 \midrule
-\texttt{/} (Điều hành) & 7 tab quản trị bán lẻ & Chủ cửa hàng & Tổng quan, Bán hàng, Khách hàng, Tồn kho, Nhà cung cấp, Dòng tiền, Dự báo (\texttt{/api/snapshot}, \texttt{/api/refresh}) \\
-\texttt{/?tab=assistant} & Trợ lý Hỏi đáp AI (2 bước) & Chủ cửa hàng & Hỏi đáp đa lượt, bộ ghép câu, học từ đồng nghĩa, duyệt \texttt{prepare} \(\to\) \texttt{execute}, biểu đồ SVG và xuất CSV an toàn \\
-\texttt{/?tab=sql\_viewer},\newline\texttt{schema\_explorer} & SQL Viewer \& Khám phá lược đồ & Kỹ sư SQL & Kiểm tra trực tiếp 4 chốt AST/\texttt{EXPLAIN}, tra cứu 68 bảng an toàn, 86 cạnh khóa ngoại và 22 thuật ngữ \\
-\texttt{/?tab=eval\_dashboard},\newline\texttt{data\_explorer} & Dashboard Thực nghiệm \& Lịch sử & Kỹ sư SQL & Đối chứng 12 báo cáo \texttt{B0--B6}, biểu đồ Ablation 3 tầng, tập giữ kín mới \(n=48\) và nhật ký kiểm toán \\
-API hệ thống & 9 điểm cuối REST & Trình duyệt nội bộ & \texttt{/health}, \texttt{/chat}, \texttt{/prepare}, \texttt{/execute}, \texttt{/sql/run}, \texttt{/schema}, \texttt{/schema/join-path}, \texttt{/eval/summary}, \texttt{/snapshot} \& \texttt{/refresh} \\
+\texttt{/} (Điều hành) & 7 tab quản trị bán lẻ & Chủ cửa hàng / Quản lý CN & Tổng quan, Bán hàng, Khách hàng, Tồn kho, Nhà cung cấp, Dòng tiền, Dự báo (đồng bộ theo phạm vi cửa hàng đang chọn) \\ \hline
+\texttt{/?tab=assistant} & Trợ lý Hỏi đáp AI (2 bước) & Chủ cửa hàng & Hỏi đáp đa lượt, bộ ghép câu, kho phản hồi đã học, duyệt \texttt{prepare} \(\to\) \texttt{execute}, 5 dạng biểu đồ trực quan, chẩn đoán lỗi 4 phần và xuất CSV an toàn \\ \hline
+\texttt{/?tab=sql\_viewer},\newline\texttt{schema\_explorer} & SQL Viewer \& Khám phá lược đồ & Kỹ sư SQL & Kiểm tra trực tiếp 4 chốt AST/\texttt{EXPLAIN}, tra cứu 68 bảng an toàn, 86 cạnh khóa ngoại và 22 thuật ngữ \\ \hline
+\texttt{/?tab=eval\_dashboard},\newline\texttt{data\_explorer} & Dashboard Thực nghiệm \& Lịch sử & Kỹ sư SQL & Đối chứng 12 báo cáo \texttt{B0--B6}, biểu đồ Ablation 3 tầng, tập giữ kín mới \(n=48\) và nhật ký kiểm toán \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -247,20 +233,20 @@ API hệ thống & 9 điểm cuối REST & Trình duyệt nội bộ & \texttt{/
 
 Trong thực tế vận hành, chủ cửa hàng thường hỏi ngắn gọn, nối tiếp nhau qua nhiều lượt. Bộ phân tích ngữ cảnh hội thoại xử lý chuỗi trao đổi \(3\) lượt như sau:
 \begin{enumerate}[itemsep=1.5pt,topsep=1.5pt,parsep=0pt]
-  \item \textbf{Lượt 1 (Câu mở đầu đầy đủ):} Người dùng hỏi \textit{``Doanh thu thuần tháng 10/2026 theo từng cửa hàng''}. Vì lịch sử rỗng, hệ thống giữ nguyên câu hỏi, sinh SQL tổng hợp \(10\) cửa hàng trong tháng 10/2026 và lưu câu hỏi vào bộ nhớ phiên.
-  \item \textbf{Lượt 2 (Hỏi nối đổi kỳ):} Người dùng gõ ngắn gọn \textit{``Còn tháng 11/2026 thì sao?''}. Bộ nhận diện câu nối tự phát hiện từ mở đầu \textit{``Còn''} và ghép câu trước thành yêu cầu đầy đủ về doanh thu thuần theo từng cửa hàng cho tháng 11/2026. Nhờ vậy mô hình \(3\text{B}\) đổi khoảng ngày chính xác mà vẫn giữ nguyên phép nhóm theo cửa hàng.
-  \item \textbf{Lượt 3 (Đổi chủ đề đột ngột trong cùng phiên):} Nếu ngay sau đó người dùng chuyển sang câu hỏi mới độc lập như \textit{``Top 5 sản phẩm tồn kho khả dụng thấp nhất hiện nay''}, bộ lọc nhận ra câu mở đầu hoàn chỉnh kèm chỉ tiêu mới nên chủ động ngắt ngữ cảnh doanh thu tháng 11 ở lượt trước để tránh trộn lẫn hai nghiệp vụ khác nhau.
+  \item Lượt 1 (Câu mở đầu đầy đủ): Người dùng hỏi \textit{``Doanh thu thuần tháng 10/2026 theo từng cửa hàng''}. Vì lịch sử rỗng, hệ thống giữ nguyên câu hỏi, sinh SQL tổng hợp \(10\) cửa hàng trong tháng 10/2026 và lưu câu hỏi vào bộ nhớ phiên.
+  \item Lượt 2 (Hỏi nối đổi kỳ): Người dùng gõ ngắn gọn \textit{``Còn tháng 11/2026 thì sao?''}. Bộ nhận diện câu nối tự phát hiện từ mở đầu \textit{``Còn''} và ghép câu trước thành yêu cầu đầy đủ về doanh thu thuần theo từng cửa hàng cho tháng 11/2026. Nhờ vậy mô hình \(3\text{B}\) đổi khoảng ngày chính xác mà vẫn giữ nguyên phép nhóm theo cửa hàng.
+  \item Lượt 3 (Đổi chủ đề đột ngột trong cùng phiên): Nếu ngay sau đó người dùng chuyển sang câu hỏi mới độc lập như \textit{``Top 5 sản phẩm tồn kho khả dụng thấp nhất hiện nay''}, bộ lọc nhận ra câu mở đầu hoàn chỉnh kèm chỉ tiêu mới nên chủ động ngắt ngữ cảnh doanh thu tháng 11 ở lượt trước để tránh trộn lẫn hai nghiệp vụ khác nhau.
 \end{enumerate}
 
-\subsection{Hành trình xử lý thực tế và đối sánh hai chế độ giao diện}
+\subsection{Luồng thao tác người dùng và hai chế độ giao diện}
 \label{sec:store_journey_and_modes}
 
-Trong giờ làm việc tại cửa hàng, xét một yêu cầu quen thuộc: \textit{``Top 5 cửa hàng có doanh thu thuần cao nhất tháng 11/2026''}. Giai đoạn 1 xác nhận câu hỏi hợp lệ; Giai đoạn 2--4 chọn bảng tổng hợp bán hàng theo ngày và danh mục cửa hàng, gắn khoảng thời gian từ \texttt{01/11/2026} đến trước \texttt{01/12/2026}; Giai đoạn 5--6 kiểm tra cây AST chỉ đọc, chạy thử \texttt{EXPLAIN} dưới \(3\) giây rồi trả thẻ xác nhận Bước 1 (Hình~\ref{fig:ui_chat_step1}). Khi quản lý bấm xác nhận, Bước 2 hiển thị câu tóm tắt, dải KPI VND, biểu đồ cột và bảng xếp hạng \(5\) cửa hàng đã Việt hóa kèm tùy chọn xuất CSV an toàn công thức (Hình~\ref{fig:web_chatbot_2step}).
+Trong giờ làm việc tại cửa hàng, xét một yêu cầu quen thuộc: \textit{``Top 5 cửa hàng có doanh thu thuần cao nhất tháng 11/2026''}. Giai đoạn 1 xác nhận câu hỏi hợp lệ; Giai đoạn 2--4 chọn bảng tổng hợp bán hàng theo ngày và danh mục cửa hàng, gắn khoảng thời gian từ \texttt{01/11/2026} đến trước \texttt{01/12/2026}; Giai đoạn 5--6 kiểm tra cây AST chỉ đọc, chạy thử \texttt{EXPLAIN} dưới \(3\) giây rồi trả thẻ xác nhận Bước 1 (Hình~\ref{fig:ui_chat_step1}). Khi quản lý bấm xác nhận, Bước 2 hiển thị câu tóm tắt tiếng Việt kèm nhận xét nổi bật, dải KPI VND, biểu đồ trực quan đa dạng (hỗ trợ chuyển đổi cột ngang, cột nhóm, xu hướng, tỷ trọng và tải ảnh PNG), bảng xếp hạng \(5\) cửa hàng kèm xuất CSV an toàn công thức và khung đánh giá dạy hệ thống (Hình~\ref{fig:web_chatbot_2step}).
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.94\textwidth]{figures/web_schema_fk_explorer.png}
-\caption{Màn hình khám phá lược đồ \(68\) bảng an toàn và tìm đường nối khóa ngoại trên giao diện web hợp nhất cổng \texttt{8765}: minh họa đường bắc cầu \texttt{sales.returns \(\to\) sales.invoice\_items \(\to\) master.products}}
+\caption{Giao diện khám phá lược đồ và tìm đường nối khóa ngoại giữa các bảng}
 \label{fig:web_schema_fk_explorer}
 \end{figure}
 
@@ -268,103 +254,58 @@ Bảng~\ref{tab:owner_vs_engineer_ux} đối chiếu trải nghiệm giữa ch�
 
 \begin{table}[!htbp]
 \centering
-\caption{Đối sánh trải nghiệm giữa chế độ Chủ doanh nghiệp và chế độ Kỹ sư kiểm định trên cổng \texttt{8765}}
+\caption{So sánh chế độ Chủ doanh nghiệp và chế độ Kỹ sư kiểm định trên giao diện web}
 \label{tab:owner_vs_engineer_ux}
-{\fontsize{8.1pt}{9.9pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.2cm}L{5.5cm}L{5.7cm}@{}}
+\begin{tabular}{|L{3.2cm}|L{5.5cm}|L{5.7cm}|}
 \toprule
-\textbf{Tiêu chí sử dụng} & \textbf{Chế độ Chủ doanh nghiệp (Mặc định)} & \textbf{Chế độ Kỹ sư kiểm định} \\
+\textbf{Tiêu chí sử dụng} & \textbf{Chế độ Chủ doanh nghiệp (Mặc định)} & \textbf{Chế độ Kỹ sư kiểm định} \\ \hline
 \midrule
-Đối tượng sử dụng & Chủ chuỗi, quản lý cửa hàng không chuyên SQL & Kỹ sư dữ liệu, giảng viên phản biện, kiểm thử viên \\
-Các phân hệ hiển thị & \(7\) tab điều hành bán lẻ và Trợ lý hỏi đáp AI & Mở thêm \textit{SQL Viewer}, \textit{Lược đồ}, \textit{Nhật ký}, \textit{Dashboard Thực nghiệm} \\
-Cơ chế chạy truy vấn & Duyệt hai bước trực quan qua thẻ xác nhận tiếng Việt & Cho phép kiểm tra trực tiếp từng chốt AST, \texttt{EXPLAIN} và \texttt{LIMIT} \\
-Cách trình bày kết quả & Câu tóm tắt, chỉ số KPI nổi bật, biểu đồ cột và CSV sạch & Hiện thêm mã SQL, danh sách bảng đọc, độ trễ và trạng thái sửa lỗi \\
-Phản hồi khi câu mơ hồ & Gợi ý các mẫu câu rõ nghĩa (theo tháng, kênh, cửa hàng) & Hiển thị thêm mã nhánh phân loại ý định và lý do chặn AST \\
-Tự mở rộng từ đồng nghĩa & Quản lý có thể gán từ quen dùng tại cửa hàng ngay trên web & Kiểm tra được quy tắc ánh xạ và nhật ký thay đổi \\
-An toàn quyền truy cập & Chạy chỉ đọc, ẩn hoàn toàn dữ liệu lương và điện thoại & Vẫn giữ nguyên khóa chỉ đọc, chặn \(17\) bảng và \(4\) tên cột cấm \\
+Đối tượng sử dụng & Chủ chuỗi, quản lý cửa hàng không chuyên SQL & Kỹ sư dữ liệu, giảng viên phản biện, kiểm thử viên \\ \hline
+Các phân hệ hiển thị & \(7\) tab điều hành bán lẻ và Trợ lý hỏi đáp AI & Mở thêm \textit{SQL Viewer}, \textit{Lược đồ}, \textit{Nhật ký}, \textit{Dashboard Thực nghiệm} \\ \hline
+Cơ chế chạy truy vấn & Duyệt hai bước trực quan qua thẻ xác nhận tiếng Việt & Cho phép kiểm tra trực tiếp từng chốt AST, \texttt{EXPLAIN} và \texttt{LIMIT} \\ \hline
+Cách trình bày kết quả & Câu tóm tắt, chỉ số KPI nổi bật, 5 dạng biểu đồ, bảng có tìm kiếm và xuất CSV sạch & Hiện thêm mã SQL, danh sách bảng đọc, độ trễ và trạng thái sửa lỗi \\ \hline
+Phản hồi khi câu mơ hồ & Gợi ý các mẫu câu rõ nghĩa (theo tháng, kênh, cửa hàng) & Hiển thị thêm mã nhánh phân loại ý định và lý do chặn AST \\ \hline
+Tự mở rộng từ đồng nghĩa & Quản lý có thể gán từ quen dùng tại cửa hàng ngay trên web & Kiểm tra được quy tắc ánh xạ và nhật ký thay đổi \\ \hline
+An toàn quyền truy cập & Chạy chỉ đọc, ẩn mặc định dữ liệu lương và điện thoại & Vẫn giữ nguyên khóa chỉ đọc, chặn \(17\) bảng và \(5\) vị trí cột cấm (\(4\) tên cột) \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\section{Cơ chế trả lời có chọn lọc (Selective Answering) giảm lỗi sai im lặng (\texttt{B11})}
+\section{Cơ chế trả lời có chọn lọc (Selective Answering)}
 \label{sec:selective_answering_design}
 
-Vì mô hình cục bộ \texttt{3B} vẫn chỉ đạt Strict EX \(37{,}88\%\text{--}47{,}50\%\), hơn một nửa câu SQL chạy hợp lệ vẫn tiềm ẩn sai lệch ngữ nghĩa thầm lặng. Dựa trên khung phân loại có chọn lọc \cite{elyaniv2010selective,kadavath2022know}, khóa luận bổ sung một \textbf{điểm tin cậy không rò rỉ nhãn chuẩn} \(c(\hat{y}) \in [0, 1]\) tính hoàn toàn từ tín hiệu quan sát được trước khi biết đáp án đúng:
+Vì mô hình cục bộ \texttt{3B} vẫn chỉ đạt Strict EX \(37{,}88\%\text{--}47{,}50\%\), hơn một nửa câu SQL hợp lệ về cú pháp vẫn tiềm ẩn sai lệch ngữ nghĩa không phát sinh báo lỗi. Dựa trên khung phân loại có chọn lọc \cite{elyaniv2010selective,kadavath2022know}, khóa luận bổ sung một điểm tin cậy không rò rỉ nhãn chuẩn \(c(\hat{y}) \in [0, 1]\) tính dựa trên tín hiệu quan sát được trước khi biết đáp án đúng:
 \begin{equation}
 \begin{aligned}
   c(\hat{y}) = \mathrm{clip}_{[0,1]}\!\bigl(0{,}65 &- 0{,}45\,\mathbf{1}_{\mathrm{block}} - 0{,}40\,\mathbf{1}_{\mathrm{pg\_err}} - 0{,}35\,\mathbf{1}_{\mathrm{invalid}} \\
   &- 0{,}14\,r_{\mathrm{rep}} - 0{,}06\,n_{\mathrm{join}} - 0{,}10\,\mathbf{1}_{\mathrm{cte/win}} - 0{,}15\,\mathbf{1}_{\mathrm{empty}} + \delta_{\mathrm{agree}}\bigr),
 \end{aligned}
 \end{equation}
-trong đó \(r_{\mathrm{rep}} \in \{0,1,2,3\}\) là số vòng tự sửa, \(n_{\mathrm{join}} \le 4\) là số phép nối, \(\mathbf{1}_{\mathrm{cte/win}}\) đánh dấu CTE hoặc hàm cửa sổ, \(\mathbf{1}_{\mathrm{empty}}\) cảnh báo kết quả \(0\) dòng và \(\delta_{\mathrm{agree}} \in \{-0{,}18, 0, +0{,}18\}\) là tín hiệu đồng thuận tập bảng giữa nhánh \texttt{B5} và \texttt{B5\_plus} (khi bật). Nếu \(c(\hat{y}) < \tau\), hệ thống chủ động gắn nhãn \textit{độ tin cậy thấp} và chuyển sang xác nhận thủ công hoặc từ chối thay vì xuất kết quả im lặng (đánh giá đường cong độ chính xác -- tỷ lệ trả lời và chỉ số \(\mathrm{AURC}\) tại Chương~\ref{ch:experiments}).
+trong đó \(\mathbf{1}_{\mathrm{block}}\), \(\mathbf{1}_{\mathrm{pg\_err}}\) và \(\mathbf{1}_{\mathrm{invalid}}\) lần lượt là các biến chỉ báo nhị phân khi câu lệnh bị chặn AST, phát sinh lỗi thực thi PostgreSQL hoặc không vượt qua hậu kiểm; \(r_{\mathrm{rep}} \in \{0,1,2,3\}\) là tổng số lượt tự sửa (tối đa \(2\) vòng sửa AST/\texttt{EXPLAIN} cộng \(1\) lượt cứu hộ nếu kích hoạt); \(n_{\mathrm{join}} \le 4\) là số phép nối; \(\mathbf{1}_{\mathrm{cte/win}}\) đánh dấu CTE hoặc hàm cửa sổ; \(\mathbf{1}_{\mathrm{empty}}\) cảnh báo kết quả \(0\) dòng; và \(\delta_{\mathrm{agree}} \in \{-0{,}18, 0, +0{,}18\}\) là tín hiệu đồng thuận tập bảng giữa hai nhánh \texttt{B5} và \texttt{B5+} (bằng \(0\) khi chạy đơn nhánh). Với ngưỡng vận hành \(\tau \in (0, 1)\) cấu hình trước, nếu \(c(\hat{y}) < \tau\) hệ thống chủ động gắn nhãn \textit{độ tin cậy thấp} để yêu cầu xác nhận thủ công hoặc từ chối thay vì trả kết quả mặc định (đánh giá đường cong độ chính xác -- tỷ lệ trả lời và chỉ số \(\mathrm{AURC}\) tại Chương~\ref{ch:experiments}).
 
-\section{Đặc tả kiến trúc gói mã nguồn lõi và hợp đồng API đầy đủ}
+\section{Tóm tắt tổ chức mã nguồn và trải nghiệm điều hành theo cửa hàng}
 \label{sec:module_and_api_contracts}
 
-Phạm vi \(11\) schema an toàn (\(68\) đối tượng, \(311\) cột) đã được thống kê tại Bảng~\ref{tab:schema_11_breakdown} và toàn bộ \(17\) đối tượng bị loại trừ được công khai tại Phụ lục~\ref{app:excluded_and_glossary}. Để làm rõ trách nhiệm của từng tệp thực thi trong gói lõi \texttt{src/vn\_text2sql/}, Bảng~\ref{tab:module_arch_inventory} kiểm kê đủ \(18\) mô-đun Python với tổng cộng \(8.532\) dòng mã nguồn (LOC), phân định rõ cấu hình, suy luận, xác thực và đánh giá ngoại tuyến.
+Phạm vi \(11\) schema an toàn (\(68\) đối tượng, \(311\) cột) đã được thống kê tại Bảng~\ref{tab:schema_11_breakdown} và danh mục \(17\) đối tượng loại trừ được trình bày tại Phụ lục~\ref{app:excluded_and_glossary}. Về tổ chức phần mềm, mã nguồn hệ thống được tách thành hai gói chính gồm \(18\) mô-đun lõi xử lý cơ bản trong \texttt{src/vn\_text2sql/} (\(8.686\) dòng mã nguồn) và \(11\) mô-đun mở rộng cho lập kế hoạch truy vấn, kiểm soát nhất quán và hậu kiểm (\(5.303\) dòng mã nguồn, tổng \(13.989\) dòng). Giao tiếp giữa trình duyệt web, máy chủ cổng \texttt{8765}, bộ kiểm định AST/EXPLAIN và PostgreSQL tuân thủ hợp đồng REST API có kiểm soát đầu vào chặt chẽ (từ chối sớm bằng mã HTTP \texttt{400/404} đối với cấu hình hoặc tham số không hợp lệ). Danh mục chi tiết toàn bộ mô-đun mã nguồn (Bảng~\ref{tab:module_arch_inventory}) và đặc tả các điểm cuối API (Bảng~\ref{tab:api_contracts_full}) được trình bày tại Phụ lục~\ref{app:code_api}.
 
-\begin{table}[!htbp]
-\centering
-\caption{Kiểm kê kiến trúc \(18\) mô-đun Python lõi trong \texttt{src/vn\_text2sql/} (\(8.532\) dòng mã nguồn)}
-\label{tab:module_arch_inventory}
-{\fontsize{7.9pt}{9.6pt}\selectfont
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{3.5cm}R{1.1cm}L{1.8cm}L{4.2cm}L{3.6cm}@{}}
-\toprule
-\textbf{Mô-đun (\texttt{.py})} & \textbf{LOC} & \textbf{Giai đoạn} & \textbf{Thành phần / lớp chính} & \textbf{Vai trò kiến trúc} \\
-\midrule
-\texttt{config.py} & \(146\) & Toàn hệ thống & Danh sách trắng, hằng ngưỡng & Khóa \(68\) đối tượng mở, \(17\) cấm, \(4\) tên cột cấm, chờ \(3\,\text{s}/15\,\text{s}\) \\
-\texttt{schema\_catalog.py} & \(547\) & Giai đoạn 2 & \texttt{ColumnSpec}, \texttt{TableSpec}, \texttt{SchemaCatalog} & Trích xuất lược đồ PostgreSQL và SQLite \\
-\texttt{fk\_graph.py} & \(347\) & Giai đoạn 2 & \texttt{ForeignKeyGraph}, \texttt{expand\_tables} & Đồ thị \(86\) cạnh an toàn, mở rộng cầu nối BFS giữa các cặp bảng \\
-\texttt{glossary.py} & \(335\) & Giai đoạn 1--3 & \texttt{BusinessGlossary}, \texttt{normalize\_vi} & Ánh xạ \(22\) thuật ngữ bán lẻ và chuẩn hóa tiếng Việt \\
-\texttt{intent\_analyzer.py},\newline\texttt{router.py} & \(422\) & Giai đoạn 1 & \texttt{analyze\_question}, \texttt{is\_contextual\_followup}, \texttt{QueryComplexity} & Phân nhánh SQL/từ chối/hỏi lại, nối lượt và định độ khó (\(326+96\)) \\
-\texttt{retriever.py} & \(535\) & Giai đoạn 2--3 & \texttt{HybridSchemaRetriever}, \texttt{EntityValueLinker}, \texttt{DynamicFewShotRetriever} & Truy xuất lai thuần từ vựng (\texttt{dense\_embedder=None}), chuẩn hóa tiền VND \\
-\texttt{prompt\_builder.py},\newline\texttt{llm\_client.py} & \(528\) & Giai đoạn 3--4 & \texttt{PromptBuilder}, \texttt{OllamaLLMClient}, \texttt{OpenAICompatibleLLMClient} & Dựng câu nhắc theo phương ngữ và gọi Ollama \texttt{num\_ctx=3072} (\(249+279\)) \\
-\texttt{ast\_guard.py} & \(1.803\) & Giai đoạn 5 & \texttt{check\_input\_safety}, bộ xác thực \texttt{SQLGlot} AST hai pha & Chặn DDL/DML/PII, kiểm tra \(14\) nhóm luật ngữ nghĩa bán lẻ \\
-\texttt{executor.py},\newline\texttt{pipeline.py} & \(1.362\) & Giai đoạn 5--7 & \texttt{ReadOnlyExecutor}, \texttt{VNText2SQLPipeline} & \texttt{EXPLAIN}, thực thi chỉ đọc, điều phối \texttt{B0..B6}, tự sửa, DDPEA (\(229+1.133\)) \\
-\texttt{service.py},\newline\texttt{api.py} & \(1.259\) & Web / API & \texttt{PendingSQLPlan}, \texttt{create\_app} & Duyệt hai bước HITL, \texttt{session\_epoch}, REST cổng \texttt{8765} (\(1.121+138\)) \\
-\texttt{evaluator.py}, \texttt{qlora\_utils.py},\newline\texttt{public\_benchmarks.py}, \texttt{\_\_init\_\_.py} & \(1.248\) & Đánh giá \& QLoRA & \texttt{Strict EX}, \texttt{SubtableEX}, Wilson CI, Exact McNemar, masking & Chấm điểm thống kê, chuẩn bị SFT/QLoRA, tải tập đa miền (\(804+200+99+145\)) \\
-\midrule
-\textbf{Tổng cộng (\(18\) tệp)} & \(\mathbf{8.532}\) & \textbf{7 GĐ + Web/Eval} & \textbf{Đạt \(143/143\) ca \texttt{tests\_vn\_text2sql/}} & \textbf{Tách bạch cấu hình, suy luận và thực thi} \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
+\subsection{Trải nghiệm điều hành theo cửa hàng và kho phản hồi đã học}
+\label{sec:v2_web_ux_design}
 
-Toàn bộ giao tiếp giữa trình duyệt web, máy chủ hợp nhất \texttt{8765}, công cụ \texttt{AST + EXPLAIN} và PostgreSQL tuân thủ hợp đồng API chi tiết trong Bảng~\ref{tab:api_contracts_full}. Mọi đầu vào vượt ngưỡng hoặc sai mã cấu hình đều bị từ chối sớm bằng mã HTTP chuẩn (\texttt{400}/\texttt{404}) thay vì lọt xuống tầng thực thi SQL.
+Trên ứng dụng web điều hành nội bộ, bốn năng lực trực tiếp nâng cao hiệu quả sử dụng hằng ngày:
+\begin{itemize}
+  \item Phân tách góc nhìn và dữ liệu theo vai trò -- cửa hàng: Giao diện điều hành, bộ thông báo vận hành, các tab phân tích bán hàng/khách hàng/tồn kho/nhà cung cấp/dòng tiền và trợ lý AI đều được đồng bộ theo phạm vi cửa hàng đang chọn. Quản lý chi nhánh chỉ xem dữ liệu và cảnh báo thuộc cửa hàng mình phụ trách (các tình huống ngoại lệ như cứu hàng liên chi nhánh hoặc danh mục nhà cung cấp dùng chung được ghi chú rõ phạm vi), trong khi chủ chuỗi xem toàn hệ thống.
+  \item Từ điển \& phản hồi đã học (Learning Hub): Khi người dùng đánh giá hữu ích hoặc góp ý cải thiện cho câu trả lời, hệ thống lưu lại quy tắc từ đồng nghĩa và ví dụ mẫu đã xác thực (\(36\) ví dụ kiểm chứng) để các lượt truy vấn sau và các mô hình khác nhau đều được hưởng lợi mà không cần huấn luyện lại ngay lập tức.
+  \item Trực quan hóa đa dạng và chẩn đoán lỗi \(4\) phần: Mỗi kết quả truy vấn được trình bày kèm tóm tắt ngôn ngữ tự nhiên, chỉ số KPI, bộ chuyển đổi \(5\) dạng biểu đồ (cột ngang, cột nhóm, xu hướng, tỷ trọng và tải ảnh PNG), bảng số liệu có tìm kiếm/xuất CSV, cùng thẻ giải thích lỗi \(4\) phần bằng tiếng Việt (\textit{Lý do}, \textit{Thông tin còn thiếu}, \textit{Chuyện gì đã xảy ra}, \textit{Cách khắc phục}).
+  \item Tự động khử lỗi câu hỏi nối tiếp đa lượt: Nhờ tầng sửa lỗi AST tất định trong \texttt{repair\_v2.py}, các câu hỏi nối tiếp phổ biến (như \textit{``những sản phẩm liệt kê trên tên là gì''} gặp nhập nhằng cột \texttt{id} khi nối bảng lô và bảng sản phẩm) được xử lý trực tiếp không cần gọi lại mô hình ngôn ngữ.
+\end{itemize}
 
-\begin{table}[!htbp]
-\centering
-\caption{Hợp đồng kỹ thuật của các điểm cuối API chính trên máy chủ hợp nhất \texttt{http://127.0.0.1:8765/}}
-\label{tab:api_contracts_full}
-{\fontsize{7.9pt}{9.6pt}\selectfont
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{1.1cm}L{3.6cm}L{3.3cm}L{3.1cm}L{3.1cm}@{}}
-\toprule
-\textbf{HTTP} & \textbf{Điểm cuối API} & \textbf{Tham số đầu vào chính} & \textbf{Chốt an toàn \& Timeout} & \textbf{Mã lỗi / Kết quả} \\
-\midrule
-\texttt{GET} & \texttt{/api/vn-text2sql/health} & Không & Kiểm tra PG \& trạng thái Ollama & \texttt{200} JSON sẵn sàng \\
-\texttt{POST} & \texttt{/api/vn-text2sql/chat} & \texttt{question}, \texttt{session\_id}, \texttt{config} & Đủ \(7\) giai đoạn; giới hạn phiên \(\le 8\) lượt & \texttt{400} nếu \texttt{config} sai \\
-\texttt{POST} & \texttt{/api/vn-text2sql/prepare} & \texttt{question}, \texttt{session\_id} & Chạy AST + \texttt{EXPLAIN} \(\le 3\,\text{s}\), tạo \texttt{plan\_id} & Chưa chạy bảng dữ liệu lớn \\
-\texttt{POST} & \texttt{/api/vn-text2sql/execute} & \texttt{plan\_id}, \texttt{session\_epoch} & Hủy \texttt{plan\_id} sau \(1\) lần; đọc \(\le 15\,\text{s}\) & Chống phát lại \& quá hạn \\
-\texttt{POST} & \texttt{/api/vn-text2sql/sql/run} & \texttt{sql}, \texttt{enforce\_limit} & AST + kẹp \texttt{LIMIT <= 100} + \texttt{READ ONLY} & Trả \texttt{ast\_valid=false} nếu vi phạm \\
-\texttt{GET} & \texttt{/api/vn-text2sql/schema} & Tùy chọn bộ lọc schema & Chỉ xuất \(68\) đối tượng, \(311\) cột an toàn & Ẩn \(17\) bảng, \(4\) tên cột cấm \\
-\texttt{GET} & \texttt{/api/vn-text2sql/schema/}\newline\texttt{join-path} & \texttt{src}, \texttt{dst} & BFS ngắn nhất trên \(86\) cạnh an toàn & \texttt{404} nếu bảng thuộc danh sách cấm \\
-\texttt{GET} & \texttt{/api/vn-text2sql/eval/summary} & Không & Tổng hợp \(12\) báo cáo JSON đã khóa & Dữ liệu thật phục vụ Eval Dashboard \\
-\texttt{GET} & \texttt{/api/snapshot}, \texttt{/api/refresh} & Bộ lọc kỳ/cửa hàng & \texttt{work\_mem=64MB}; truy vấn \texttt{customers} \(20{,}96\,\text{s}\) & Đồng bộ 5 tab điều hành bán lẻ \\
-\bottomrule
-\end{tabular}
-}
-\end{table}
-
-\section{Kiến trúc triển khai cục bộ và ranh giới với huấn luyện đám mây}
+\section{Kiến trúc triển khai cục bộ và tách biệt huấn luyện ngoại tuyến}
 \label{sec:deployment_boundary}
 
-Hình~\ref{fig:role_deployment_arch} thể hiện rõ ranh giới triển khai thực tế tại thời điểm nghiệm thu khóa luận: toàn bộ ứng dụng web, suy luận mặc định \texttt{qwen2.5-coder:3b} (\texttt{Q4\_K\_M}) và cơ sở dữ liệu PostgreSQL \(18.6\) vận hành hoàn toàn cục bộ trên máy trạm \(4\,\text{GB}\) VRAM không cần kết nối Internet. Nhánh huấn luyện và đối chứng mô hình \(7\text{B}\)/\texttt{QLoRA v3 (3B)} trên Tesla T4 được đặt trong khung nét đứt phía bên phải để phân biệt minh bạch với phần đang chạy thực tế trên máy cá nhân.
+Hình~\ref{fig:role_deployment_arch} thể hiện kiến trúc triển khai cục bộ của hệ thống không cần gửi dữ liệu doanh nghiệp ra dịch vụ đám mây bên ngoài. Toàn bộ giao diện ứng dụng web, máy chủ API, bộ kiểm định AST -- kế hoạch truy vấn, hai mô hình suy luận tinh chỉnh định dạng \texttt{GGUF Q4\_K\_M} qua Ollama (mô hình \(7\text{B}\) mặc định dung lượng \(4{,}68\,\text{GB}\) và mô hình \(3\text{B}\) gọn nhẹ dung lượng \(1{,}93\,\text{GB}\)) cùng cơ sở dữ liệu PostgreSQL \(18.6\) (\texttt{twin}, \(52\,\text{GB}\) tính cả chỉ mục) đều vận hành trong mạng nội bộ doanh nghiệp. Quá trình tinh chỉnh QLoRA và đóng gói trọng số diễn ra độc lập ngoại tuyến, tách biệt khỏi máy chủ phục vụ người dùng cuối.
 
 \begin{figure}[!htbp]
 \centering
@@ -378,21 +319,26 @@ Hình~\ref{fig:role_deployment_arch} thể hiện rõ ranh giới triển khai t
   arr/.style={-{Stealth[length=2.1mm]}, thick, color=NavyPrimary},
   darr/.style={-{Stealth[length=2.1mm]}, dashed, thick, color=SlateMuted}
 ]
-  \node[box] (browser) {\textbf{Trình duyệt nội bộ}\\Desktop \texttt{1440x900}\\Mobile \texttt{390x844}};
-  \node[tbox, right=1.15cm of browser] (srv) {\textbf{Máy chủ web hợp nhất}\\FastAPI/HTTP (\texttt{8765})\\AST + RAG + Feedback};
-  \node[box, above right=0.2cm and 1.15cm of srv] (ollama) {\textbf{Ollama cục bộ (GPU 4 GB)}\\Gốc \texttt{qwen2.5-coder:3b}\\\texttt{qwen2.5:1.5b} (\texttt{Q4\_K\_M})};
-  \node[box, below right=0.2cm and 1.15cm of srv] (pg) {\textbf{PostgreSQL 18.6 (\texttt{twin})}\\Vai trò \texttt{retail\_chat\_reader}\\Chỉ đọc (\(\le 15\,\text{s}, 20{,}18\,\text{GB}\))};
+  \node[box] (browser) {\textbf{Trình duyệt nội bộ}\\Chủ chuỗi / Quản lý CN\\(Desktop \& Mobile)};
+  \node[tbox, right=1.15cm of browser] (srv) {\textbf{Máy chủ web nội bộ}\\Cổng \texttt{8765} · Phân quyền\\RAG + Plan + AST + Hub};
+  \node[box, above right=0.2cm and 1.15cm of srv] (ollama) {\textbf{Ollama cục bộ (\texttt{GGUF})}\\Mặc định \texttt{7B Q7} (\(4{,}68\,\text{GB}\))\\Gọn nhẹ \texttt{3B Q3} (\(1{,}93\,\text{GB}\))};
+  \node[box, below right=0.2cm and 1.15cm of srv] (pg) {\textbf{PostgreSQL 18.6 (\texttt{twin})}\\Vai trò \texttt{retail\_chat\_reader}\\Chỉ đọc (\(\le 15\,\text{s}\), \(17/17\) khóa)};
 
-  \node[cloudzone, right=1.75cm of pg, yshift=1.0cm, minimum width=5.0cm, minimum height=3.3cm] (cloud) {};
-  \node[font=\scriptsize\bfseries\color{SlateMuted}, text width=4.6cm, align=center, anchor=north] at ([yshift=-0.22cm]cloud.north) {Nghiên cứu đám mây (Tesla T4 16 GB)\\\textmd{\textit{Ngoại tuyến với máy chủ web}}};
-  \node[box, text width=4.0cm, draw=SlateMuted, anchor=south] at ([yshift=0.24cm]cloud.south) {\textbf{\texttt{7B QLoRA v2} \& \texttt{3B v3}}\\Đánh giá NF4 trên T4\\(GGUF chưa gộp do \texttt{torchao})};
+  \node[cloudzone, right=1.75cm of pg, yshift=1.0cm, minimum width=4.8cm, minimum height=3.1cm] (cloud) {};
+  \node[font=\scriptsize\bfseries\color{SlateMuted}, text width=4.4cm, align=center, anchor=north] at ([yshift=-0.22cm]cloud.north) {Quy trình huấn luyện ngoại tuyến\\\textmd{\textit{Tách biệt máy chủ vận hành}}};
+  \node[box, text width=3.9cm, draw=SlateMuted, anchor=south] at ([yshift=0.24cm]cloud.south) {\textbf{QLoRA (\texttt{Q3} \& \texttt{Q7})}\\Dữ liệu \texttt{D1+D2+D3} (\(1.258\) mẫu)\\Xuất \texttt{GGUF Q4\_K\_M}};
 
   \draw[arr] (browser) -- node[above=2pt,font=\tiny]{\texttt{HTTP/JSON}} (srv);
   \draw[arr] (srv.east) -- node[above=2pt,font=\tiny,sloped]{Suy luận} (ollama.west);
   \draw[arr] (srv.east) -- node[below=2pt,font=\tiny,sloped]{\texttt{EXPLAIN}/SQL} (pg.west);
-  \draw[darr] (cloud.west |- pg.east) -- node[above=2pt,font=\tiny]{Tải JSON} node[below=2pt,font=\tiny]{chấm sống PG} (pg.east);
+  \draw[darr] (cloud.west |- ollama.east) -- node[above=2pt,font=\tiny]{Nạp tệp \texttt{GGUF}} (ollama.east);
 \end{tikzpicture}%
 }
-\caption{Kiến trúc triển khai cục bộ hoàn toàn trên GTX 1650 (\(4\,\text{GB}\)) tách biệt minh bạch với môi trường huấn luyện đám mây Tesla T4}
+\caption{Kiến trúc triển khai nội bộ \texttt{VN-Text2SQL} tách biệt với huấn luyện ngoại tuyến}
 \label{fig:role_deployment_arch}
 \end{figure}
+
+\section{Tiểu kết chương}
+\label{sec:ch2_summary}
+
+Chương này đã trình bày thiết kế chi tiết kiến trúc xử lý của hệ thống \texttt{VN-Text2SQL} gồm \(29\) mô-đun Python (\(13.989\) dòng mã nguồn), từ điển \(22\) thuật ngữ bán lẻ, cơ chế duyệt hai bước (\textit{Human-in-the-Loop}), mô hình chấm điểm trả lời có chọn lọc, phân lập dữ liệu và cảnh báo theo từng cửa hàng, kho tri thức phản hồi đã học và ứng dụng web điều hành nội bộ. Chương tiếp theo trình bày toàn bộ kết quả thực nghiệm đối chứng, phân tích lỗi chi tiết và kiểm định thống kê cho bốn câu hỏi nghiên cứu \(\mathrm{RQ1}\text{--}\mathrm{RQ4}\).

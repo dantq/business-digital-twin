@@ -158,14 +158,42 @@ def _apply_synonyms(question: str) -> tuple[str, list[dict[str, str]]]:
     return rewritten, applied
 
 
-def _merged_column_labels() -> dict[str, str]:
+_TABLE_ID_LABELS_VI: dict[str, str] = {
+    "inventory.lots": "Mã lô hàng",
+    "master.products": "Mã sản phẩm",
+    "master.stores": "Mã cửa hàng",
+    "master.suppliers": "Mã nhà cung cấp",
+    "master.customers": "Mã khách hàng",
+    "sales.orders": "Mã đơn hàng",
+    "sales.invoices": "Mã hóa đơn",
+    "sales.returns": "Mã đơn trả hàng",
+    "procurement.purchase_orders": "Mã đơn mua (PO)",
+    "procurement.goods_receipts": "Mã phiếu nhập",
+    "finance.tax_settlements": "Mã quyết toán thuế",
+    "finance.expenses": "Mã chi phí",
+    "finance.payables": "Mã công nợ phải trả",
+    "finance.receivables": "Mã công nợ phải thu",
+    "accounting.assets": "Mã tài sản",
+    "hr.employees": "Mã nhân sự",
+}
+
+
+def _merged_column_labels(referenced_tables: list[str] | None = None) -> dict[str, str]:
     try:
         from .assistant import _TOOL_COLUMN_LABELS
         from .sql_chat import COLUMN_LABELS
+        from .ux_presenter import EXTRA_COLUMN_LABELS_VI
 
-        return {**_TOOL_COLUMN_LABELS, **COLUMN_LABELS}
+        merged = {**EXTRA_COLUMN_LABELS_VI, **_TOOL_COLUMN_LABELS, **COLUMN_LABELS}
     except Exception:
-        return {}
+        merged = {}
+    id_label = "Mã định danh"
+    for tbl in referenced_tables or []:
+        if tbl in _TABLE_ID_LABELS_VI:
+            id_label = _TABLE_ID_LABELS_VI[tbl]
+            break
+    merged["id"] = id_label
+    return merged
 
 
 def _try_non_sql_analytical_tool(
@@ -385,7 +413,7 @@ def _enrich_sql_response(res: dict[str, Any]) -> dict[str, Any]:
     out = dict(res)
     action = str(out.get("action") or "")
     rows = out.get("rows") or []
-    labels = _merged_column_labels()
+    labels = _merged_column_labels(out.get("referenced_tables"))
     col_keys = list(out.get("columns") or [])
     if not col_keys and rows and isinstance(rows[0], dict):
         col_keys = list(rows[0].keys())
@@ -398,31 +426,103 @@ def _enrich_sql_response(res: dict[str, Any]) -> dict[str, Any]:
     except Exception:
         pass
     out["column_labels"] = labels
-    out.setdefault("as_of", get_service().catalog.as_of)
+    svc = get_service()
+    out.setdefault("as_of", svc.catalog.as_of)
+    out.setdefault("start_date", getattr(svc.catalog, "start_date", "2022-01-01"))
     out["mode"] = f"VN-Text2SQL ({out.get('config', 'B5')} · {out.get('model', 'LLM')}) — RAG 68 bảng · Xác thực AST"
 
-    if action == "execute_sql" and rows and not out.get("error_category"):
+    if action == "execute_sql" and not out.get("error_category"):
         try:
-            from .sql_chat import format_business_answer
+            from .ux_presenter import build_rich_narrative, build_understanding_summary
 
-            biz_prose, stats = format_business_answer(
-                rows,
-                "",
-                None,
-                str(out.get("effective_question") or out.get("question") or ""),
+            narrative = build_rich_narrative(
+                rows=rows,
+                columns=col_keys,
+                question=str(out.get("effective_question") or out.get("question") or ""),
+                column_labels=labels,
+                as_of=str(out.get("as_of") or svc.catalog.as_of),
+                start_date=str(out.get("start_date") or "2022-01-01"),
+                existing_answer=str(out.get("answer_vi") or out.get("answer") or ""),
             )
-            if biz_prose:
-                out["answer_vi"] = biz_prose
-                out["answer"] = biz_prose
-            out["stats"] = stats
+            out["narrative"] = narrative
+            out["kpi_cards"] = narrative.get("kpi_cards") or []
+            out["recommended_chart"] = narrative.get("recommended_chart") or "hbar"
+            out["understanding_summary"] = build_understanding_summary(
+                question=str(out.get("question") or ""),
+                effective_question=str(out.get("effective_question") or out.get("question") or ""),
+                sql=out.get("sql"),
+                catalog=svc.catalog,
+                query_plan=out.get("query_plan"),
+                referenced_tables=out.get("referenced_tables"),
+                glossary_terms=out.get("glossary_terms"),
+                value_hints=out.get("value_hints"),
+                ast_valid=bool(out.get("ast_valid", True)),
+                semantic_valid=bool(out.get("semantic_valid", True)),
+                repair_attempts=int(out.get("repair_attempts") or 0),
+                column_labels=labels,
+            )
+            if rows:
+                try:
+                    from .sql_chat import format_business_answer
+
+                    _, stats = format_business_answer(
+                        rows,
+                        "",
+                        None,
+                        str(out.get("effective_question") or out.get("question") or ""),
+                    )
+                    out["stats"] = stats
+                except Exception:
+                    out["stats"] = {"total_rows": len(rows)}
+            else:
+                out["stats"] = {"total_rows": 0}
+            if narrative.get("narrative_vi"):
+                out["answer_vi"] = narrative["narrative_vi"]
+                out["answer"] = narrative["narrative_vi"]
         except Exception:
             out.setdefault("answer", out.get("answer_vi") or "")
-            out["stats"] = {"total_rows": len(rows)}
+            out.setdefault("stats", {"total_rows": len(rows)} if rows else None)
     else:
-        out.setdefault("answer", out.get("answer_vi") or out.get("error_message") or "")
+        try:
+            from .ux_presenter import build_failure_explanation
+
+            diag = build_failure_explanation(
+                action=action,
+                question=str(out.get("question") or ""),
+                effective_question=str(out.get("effective_question") or out.get("question") or ""),
+                error_category=out.get("error_category"),
+                error_message=out.get("error_message"),
+                answer_vi=str(out.get("answer_vi") or out.get("answer") or ""),
+                sql=out.get("sql"),
+                catalog=svc.catalog,
+                referenced_tables=out.get("referenced_tables"),
+                repair_attempts=int(out.get("repair_attempts") or 0),
+                as_of=str(out.get("as_of") or svc.catalog.as_of),
+                start_date=str(out.get("start_date") or "2022-01-01"),
+            )
+            out["failure_diagnosis"] = diag
+            out["narrative"] = {
+                "headline": diag["headline"],
+                "highlights": diag["highlights"],
+                "caveat_vi": diag["caveat_vi"],
+                "narrative_vi": diag["narrative_vi"],
+            }
+            if diag.get("narrative_vi"):
+                out["answer_vi"] = diag["narrative_vi"]
+                out["answer"] = diag["narrative_vi"]
+        except Exception:
+            out.setdefault("answer", out.get("answer_vi") or out.get("error_message") or "")
         out.setdefault("stats", {"total_rows": len(rows)} if rows else None)
 
-    out["suggestions"] = _suggest_followups(out)
+    diag_suggs = (out.get("failure_diagnosis") or {}).get("suggested_questions") or []
+    base_suggs = _suggest_followups(out)
+    merged_suggs: list[str] = []
+    for s in [*diag_suggs, *base_suggs]:
+        if s and s not in merged_suggs:
+            merged_suggs.append(s)
+        if len(merged_suggs) >= 4:
+            break
+    out["suggestions"] = merged_suggs
     out["intent_key"] = (
         "vn_text2sql_sql"
         if action == "execute_sql"
@@ -433,6 +533,237 @@ def _enrich_sql_response(res: dict[str, Any]) -> dict[str, Any]:
         else "vn_text2sql"
     )
     return out
+
+
+_STORE_SCOPE_MAP: dict[int, tuple[str, tuple[str, ...]]] = {
+    1: ("Cửa hàng Q.1 — Bến Nghé", ("q.1", "q1", "quan 1", "ben nghe")),
+    2: ("Cửa hàng Q.3 — Võ Thị Sáu", ("q.3", "q3", "quan 3", "vo thi sau")),
+    3: ("Cửa hàng Q.5 — Chợ Lớn", ("q.5", "q5", "quan 5", "cho lon")),
+    4: ("Cửa hàng Q.7 — Phú Mỹ Hưng", ("q.7", "q7", "quan 7", "phu my hung")),
+    5: ("Cửa hàng Bình Thạnh — Hàng Xanh", ("binh thanh", "hang xanh")),
+    6: ("Cửa hàng Phú Nhuận — Phan Xích Long", ("phu nhuan", "phan xich long")),
+    7: ("Cửa hàng Tân Bình — Cộng Hòa", ("tan binh", "cong hoa")),
+    8: ("Cửa hàng Gò Vấp — Quang Trung", ("go vap", "quang trung")),
+    9: ("Cửa hàng TP. Thủ Đức — Thảo Điền", ("thu duc", "thao dien")),
+    10: ("Cửa hàng Q.10 — Ba Tháng Hai", ("q.10", "q10", "quan 10", "ba thang hai")),
+}
+
+_PLAN_SCOPE_META: dict[str, tuple[str | None, str | None]] = {}
+
+_HQ_FINANCE_RESTRICTED_RE = re.compile(
+    r"\b(bang can doi ke toan|tai san va no|thanh khoan|tien gui ngan hang|so du ngan hang|"
+    r"du no vay|khoan vay|can doi so phat sinh|quyet toan thue|von luu dong|chu ky chuyen doi tien mat|\bccc\b)\b"
+)
+
+_CROSS_STORE_COMPARE_RE = re.compile(
+    r"\b(toan chuoi|tat ca (cac )?(cua hang|chi nhanh)|so sanh (giua )?(cac )?(cua hang|chi nhanh)|"
+    r"cua hang nao cao nhat|cua hang nao thap nhat|chi nhanh nao cao nhat|chi nhanh nao thap nhat)\b"
+)
+
+_CHAIN_ONLY_EXCEPTION_RE = re.compile(
+    r"\b(bang can doi ke toan|tai san va no|thanh khoan|tien gui ngan hang|can doi so phat sinh|"
+    r"nha cung cap|nganh hang|danh muc san pham|gia ban niem yet|han su dung ngan nhat|"
+    r"quyet toan thue|hang thanh vien|khach hang b2b|lien chi nhanh|dieu chuyen)\b"
+)
+
+
+def _resolve_store_id(store_name: str | None) -> tuple[int | None, str]:
+    s = str(store_name or "").strip()
+    if not s:
+        return None, ""
+    s_norm, _ = _normalize_with_spans(s)
+    for sid, (canon, aliases) in _STORE_SCOPE_MAP.items():
+        c_norm, _ = _normalize_with_spans(canon)
+        if s_norm == c_norm or any(a in s_norm for a in aliases):
+            return sid, canon
+    return None, s
+
+
+def _detect_mentioned_stores(q_norm: str) -> set[int]:
+    found: set[int] = set()
+    for sid, (_, aliases) in _STORE_SCOPE_MAP.items():
+        for a in aliases:
+            if re.search(rf"(?<!\w){re.escape(a)}(?!\w)", q_norm):
+                found.add(sid)
+                break
+    return found
+
+
+def _apply_store_scope(
+    q_raw: str,
+    q_eff: str,
+    scope_store: str | None,
+    scope_role: str | None,
+) -> tuple[str, str, str, dict[str, Any] | None]:
+    """Enforce store-level data scope when viewing a single store (while keeping chain exceptions explicit).
+
+    Returns `(scoped_q_eff, scope_evidence, scope_notice_vi, refusal_payload_or_None)`.
+    """
+    sid, canon_store = _resolve_store_id(scope_store)
+    if sid is None:
+        return q_eff, "", "", None
+
+    q_norm, _ = _normalize_with_spans(q_eff)
+    mentioned = _detect_mentioned_stores(q_norm)
+    is_store_mgr = str(scope_role or "").strip().lower() == "store_mgr"
+
+    # Cross-store isolation for Store Manager when explicitly asking about another store or chain-wide HQ finance
+    other_stores = mentioned - {sid}
+    if is_store_mgr and other_stores:
+        other_names = ", ".join(_STORE_SCOPE_MAP[o][0] for o in sorted(other_stores))
+        msg = (
+            f"Bạn đang ở **Góc nhìn Cửa hàng trưởng — {canon_store}**, chỉ được xem dữ liệu của chi nhánh mình "
+            f"(không bao gồm {other_names}). Để xem chi nhánh khác hoặc so sánh toàn chuỗi, vui lòng chuyển sang "
+            "**Góc nhìn Chủ doanh nghiệp (Toàn chuỗi)** ở thanh trên cùng."
+        )
+        return q_eff, "", "", {
+            "requires_confirmation": False,
+            "plan_id": None,
+            "action": "refuse",
+            "question": q_raw,
+            "effective_question": q_eff,
+            "answer_vi": msg,
+            "answer": msg,
+            "ast_valid": False,
+            "rows": [],
+            "columns": [],
+            "row_count": 0,
+            "error_category": "store_scope_restricted",
+            "error_message": msg,
+            "scope_store": canon_store,
+            "scope_notice_vi": f"Giới hạn phạm vi chi nhánh: chỉ hiển thị dữ liệu của {canon_store}.",
+            "suggestions": [
+                f"Tổng doanh thu thuần và lợi nhuận gộp của {canon_store} trong tháng 11/2026.",
+                f"Top 5 sản phẩm có tồn kho khả dụng cao nhất tại {canon_store} hiện tại.",
+                f"Liệt kê các lô hàng sắp hết hạn trong 7 ngày tới tại {canon_store}.",
+            ],
+            "intent_key": "vn_text2sql_refuse",
+        }
+
+    if is_store_mgr and _HQ_FINANCE_RESTRICTED_RE.search(q_norm) and not mentioned:
+        msg = (
+            f"Bạn đang ở **Góc nhìn Cửa hàng trưởng — {canon_store}**. Số dư ngân hàng tập trung, bảng cân đối kế toán, "
+            "khoản vay và quyết toán thuế toàn doanh nghiệp thuộc quyền quản trị cấp **Chủ doanh nghiệp / CFO**. "
+            f"Bạn có thể hỏi doanh thu, lợi nhuận gộp, chi phí vận hành hoặc tồn kho riêng của **{canon_store}**."
+        )
+        return q_eff, "", "", {
+            "requires_confirmation": False,
+            "plan_id": None,
+            "action": "refuse",
+            "question": q_raw,
+            "effective_question": q_eff,
+            "answer_vi": msg,
+            "answer": msg,
+            "ast_valid": False,
+            "rows": [],
+            "columns": [],
+            "row_count": 0,
+            "error_category": "store_scope_restricted",
+            "error_message": msg,
+            "scope_store": canon_store,
+            "scope_notice_vi": f"Bảo mật phân quyền chi nhánh: ẩn tài chính tập trung Hội sở đối với {canon_store}.",
+            "suggestions": [
+                f"Tổng chi phí hoạt động của {canon_store} trong tháng 11/2026 là bao nhiêu?",
+                f"Tổng doanh thu thuần và lợi nhuận gộp của {canon_store} trong tháng 11/2026.",
+                f"Top 5 sản phẩm bị khách trả lại nhiều nhất tại {canon_store} trong tháng 11/2026.",
+            ],
+            "intent_key": "vn_text2sql_refuse",
+        }
+
+    if is_store_mgr and _CROSS_STORE_COMPARE_RE.search(q_norm) and sid not in mentioned:
+        msg = (
+            f"Bạn đang ở **Góc nhìn Cửa hàng trưởng — {canon_store}**, không hỗ trợ xếp hạng hay so sánh chéo các chi nhánh khác. "
+            "Để so sánh toàn chuỗi 10 cửa hàng, vui lòng chuyển sang **Góc nhìn Chủ doanh nghiệp (Toàn chuỗi)**."
+        )
+        return q_eff, "", "", {
+            "requires_confirmation": False,
+            "plan_id": None,
+            "action": "refuse",
+            "question": q_raw,
+            "effective_question": q_eff,
+            "answer_vi": msg,
+            "answer": msg,
+            "ast_valid": False,
+            "rows": [],
+            "columns": [],
+            "row_count": 0,
+            "error_category": "store_scope_restricted",
+            "error_message": msg,
+            "scope_store": canon_store,
+            "scope_notice_vi": f"Giới hạn phạm vi chi nhánh: chỉ hiển thị dữ liệu của {canon_store}.",
+            "suggestions": [
+                f"Tổng doanh thu thuần của {canon_store} theo từng kênh bán trong tháng 11/2026.",
+                f"Top 5 sản phẩm có tồn kho khả dụng cao nhất tại {canon_store} hiện tại.",
+                f"Liệt kê các lô hàng sắp hết hạn trong 7 ngày tới tại {canon_store}.",
+            ],
+            "intent_key": "vn_text2sql_refuse",
+        }
+
+    # Chain-only exception entities (no store_id column in DB) -> allow cleanly with explicit notice
+    if _CHAIN_ONLY_EXCEPTION_RE.search(q_norm) and not mentioned:
+        notice = (
+            f"Ngoại lệ phạm vi toàn chuỗi: câu hỏi này thuộc dữ liệu dùng chung toàn hệ thống "
+            f"(không tách riêng theo từng chi nhánh ngoài {canon_store})."
+        )
+        return q_eff, "", notice, None
+
+    # Store-scoped query: inject exact store_id/warehouse_id constraint into prompt & question
+    scope_evidence = (
+        f"[PHẠM VI CHI NHÁNH BẮT BUỘC] Người dùng đang chọn phạm vi riêng của '{canon_store}' "
+        f"(store_id = {sid}, warehouse_id = {sid}). Mọi truy vấn trên bảng có `store_id` hoặc `warehouse_id` "
+        f"PHẢI lọc đúng `store_id = {sid}` (hoặc `warehouse_id = {sid}`); không gộp các chi nhánh khác."
+    )
+    scoped_q = q_eff
+    if sid not in mentioned and not re.search(r"\b(tung cua hang|theo cua hang|toan chuoi|cac cua hang)\b", q_norm):
+        scoped_q = q_eff.rstrip("?.! ") + f" tại {canon_store}"
+    notice = f"Phạm vi chi nhánh đang bật: chỉ hiển thị dữ liệu của {canon_store}."
+    return scoped_q, scope_evidence, notice, None
+
+
+def _filter_tool_rows_by_store(tool_res: dict[str, Any], scope_store: str | None) -> dict[str, Any]:
+    sid, canon_store = _resolve_store_id(scope_store)
+    if sid is None or not isinstance(tool_res, dict):
+        return tool_res
+    rows = tool_res.get("rows")
+    if isinstance(rows, list) and rows and isinstance(rows[0], dict) and "store" in rows[0]:
+        filtered = [
+            r for r in rows
+            if r.get("store") == canon_store or r.get("target_store") == canon_store
+        ]
+        tool_res["rows"] = filtered
+        tool_res["row_count"] = len(filtered)
+        tool_res["scope_store"] = canon_store
+        tool_res["scope_notice_vi"] = (
+            f"Phạm vi chi nhánh: đã lọc kết quả công cụ riêng cho {canon_store} "
+            "(giữ lại các dòng luân chuyển liên chi nhánh có liên quan)."
+        )
+    elif canon_store:
+        tool_res["scope_store"] = canon_store
+        tool_res["scope_notice_vi"] = (
+            f"Ngoại lệ phạm vi toàn chuỗi: mô hình dự báo / công cụ này tính trên toàn hệ thống "
+            f"(không tách riêng cho {canon_store})."
+        )
+    return tool_res
+
+
+def _retrieve_verified_memory(question: str) -> tuple[str, list[tuple[str, str]], list[dict[str, Any]]]:
+    """Fetch top-2 human-verified few-shot examples from local SQLite to guide SQL generation."""
+    try:
+        from .feedback import retrieve_verified_examples
+
+        picked = retrieve_verified_examples(question, top_k=2, min_score=0.18)
+    except (sqlite3.Error, ImportError, OSError):
+        return "", [], []
+    if not picked:
+        return "", [], []
+    lines = ["[Ví dụ chuẩn đã được quản trị viên xác thực — ưu tiên tuân thủ cấu trúc SQL mẫu]"]
+    pairs: list[tuple[str, str]] = []
+    meta: list[dict[str, Any]] = []
+    for ex in picked:
+        lines.append(f"- Mẫu: {ex['question_vi']} => SQL: {ex['sql_text']}")
+        pairs.append((str(ex["question_vi"]), str(ex["sql_text"])))
+        meta.append({"example_id": ex["example_id"], "question_vi": ex["question_vi"], "score": ex["score"]})
+    return "\n".join(lines), pairs, meta
 
 
 def handle_chat_payload(
@@ -446,19 +777,31 @@ def handle_chat_payload(
     if not q_raw:
         raise ValueError("Câu hỏi không được để trống.")
 
+    scope_store = str(payload.get("scope_store") or "").strip() or None
+    scope_role = str(payload.get("scope_role") or "").strip() or None
+
     q_eff, learned_rules = _apply_synonyms(q_raw)
+    q_eff, scope_evidence, scope_notice, refusal = _apply_store_scope(q_raw, q_eff, scope_store, scope_role)
+    if refusal is not None:
+        return refusal
+
     if bool(payload.get("allow_tools", False)):
         tool_res = _try_non_sql_analytical_tool(q_raw, q_eff, snapshot_data, learned_rules)
         if tool_res is not None:
+            tool_res = _filter_tool_rows_by_store(tool_res, scope_store)
             sid = payload.get("session_id")
             if sid:
                 tool_res["history_turns"] = get_service().record_external_turn(sid, q_eff)
             return tool_res
 
+    mem_evidence, mem_pairs, mem_meta = _retrieve_verified_memory(q_eff)
+    combined_evidence = "\n".join(x for x in (scope_evidence, mem_evidence) if x)
     res = get_service().chat(
         question=q_raw,
         effective_question=q_eff,
         learned_rules=learned_rules,
+        extra_evidence=combined_evidence,
+        verified_few_shots=mem_pairs,
         session_id=payload.get("session_id"),
         config=str(payload.get("config") or "B5"),
         model=payload.get("model"),
@@ -466,6 +809,11 @@ def handle_chat_payload(
         few_shot_k=int(payload.get("few_shot_k", 4)),
         reset_session=bool(payload.get("reset_session", False)),
     )
+    res["learned_examples_used"] = mem_meta
+    if scope_store:
+        res["scope_store"] = scope_store
+    if scope_notice:
+        res["scope_notice_vi"] = scope_notice
     return _enrich_sql_response(res)
 
 
@@ -480,19 +828,31 @@ def handle_prepare_payload(
     if not q_raw:
         raise ValueError("Câu hỏi không được để trống.")
 
+    scope_store = str(payload.get("scope_store") or "").strip() or None
+    scope_role = str(payload.get("scope_role") or "").strip() or None
+
     q_eff, learned_rules = _apply_synonyms(q_raw)
+    q_eff, scope_evidence, scope_notice, refusal = _apply_store_scope(q_raw, q_eff, scope_store, scope_role)
+    if refusal is not None:
+        return refusal
+
     if bool(payload.get("allow_tools", False)):
         tool_res = _try_non_sql_analytical_tool(q_raw, q_eff, snapshot_data, learned_rules)
         if tool_res is not None:
+            tool_res = _filter_tool_rows_by_store(tool_res, scope_store)
             sid = payload.get("session_id")
             if sid:
                 tool_res["history_turns"] = get_service().record_external_turn(sid, q_eff)
             return tool_res
 
+    mem_evidence, mem_pairs, mem_meta = _retrieve_verified_memory(q_eff)
+    combined_evidence = "\n".join(x for x in (scope_evidence, mem_evidence) if x)
     res = get_service().prepare(
         question=q_raw,
         effective_question=q_eff,
         learned_rules=learned_rules,
+        extra_evidence=combined_evidence,
+        verified_few_shots=mem_pairs,
         session_id=payload.get("session_id"),
         config=str(payload.get("config") or "B5"),
         model=payload.get("model"),
@@ -500,16 +860,53 @@ def handle_prepare_payload(
         few_shot_k=int(payload.get("few_shot_k", 4)),
         reset_session=bool(payload.get("reset_session", False)),
     )
+    res["learned_examples_used"] = mem_meta
+    if scope_store:
+        res["scope_store"] = scope_store
+    if scope_notice:
+        res["scope_notice_vi"] = scope_notice
+    if res.get("requires_confirmation") and res.get("plan_id") and (scope_store or scope_notice):
+        if len(_PLAN_SCOPE_META) > 200:
+            _PLAN_SCOPE_META.clear()
+        _PLAN_SCOPE_META[str(res["plan_id"])] = (scope_store, scope_notice)
     if not res.get("requires_confirmation"):
         return _enrich_sql_response(res)
+    labels = _merged_column_labels(res.get("referenced_tables"))
+    res["column_labels"] = labels
     res["mode"] = f"VN-Text2SQL ({res.get('config', 'B5')} · {res.get('model', 'LLM')}) — RAG 68 bảng · Xác thực AST"
+    try:
+        from .ux_presenter import build_understanding_summary
+
+        res["understanding_summary"] = build_understanding_summary(
+            question=str(res.get("question") or q_raw),
+            effective_question=str(res.get("effective_question") or q_eff),
+            sql=res.get("sql"),
+            catalog=get_service().catalog,
+            query_plan=res.get("query_plan"),
+            referenced_tables=res.get("referenced_tables"),
+            glossary_terms=res.get("glossary_terms"),
+            value_hints=res.get("value_hints"),
+            ast_valid=bool(res.get("ast_valid", True)),
+            semantic_valid=bool(res.get("semantic_valid", True)),
+            repair_attempts=int(res.get("repair_attempts") or 0),
+            column_labels=labels,
+        )
+    except Exception:
+        pass
     return res
 
 
 def handle_execute_payload(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict) or not isinstance(payload.get("plan_id"), str):
         raise ValueError("plan_id không hợp lệ.")
-    res = get_service().execute_plan(payload["plan_id"])
+    pid = payload["plan_id"]
+    res = get_service().execute_plan(pid)
+    scoped = _PLAN_SCOPE_META.pop(pid, None)
+    if scoped:
+        if scoped[0]:
+            res["scope_store"] = scoped[0]
+        if scoped[1]:
+            res["scope_notice_vi"] = scoped[1]
     return _enrich_sql_response(res)
 
 

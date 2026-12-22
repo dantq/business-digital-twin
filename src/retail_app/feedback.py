@@ -77,6 +77,19 @@ def _connect(db_path):
             updated_at TEXT NOT NULL
         )'''
     )
+    connection.execute(
+        '''CREATE TABLE IF NOT EXISTS verified_examples (
+            example_id TEXT PRIMARY KEY,
+            question_vi TEXT NOT NULL,
+            question_norm TEXT NOT NULL,
+            sql_text TEXT NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            hit_count INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            source_feedback_id TEXT
+        )'''
+    )
     return connection
 
 
@@ -338,6 +351,11 @@ def get_learning_summary(db_path=None):
                FROM intent_feedback_stats
                ORDER BY (helpful_count + needs_improvement_count) DESC, intent_key'''
         ).fetchall()
+        example_rows = connection.execute(
+            '''SELECT example_id, question_vi, sql_text, note, enabled, hit_count, created_at, source_feedback_id
+               FROM verified_examples
+               ORDER BY enabled DESC, hit_count DESC, created_at DESC'''
+        ).fetchall()
         connection.commit()
     finally:
         connection.close()
@@ -347,6 +365,7 @@ def get_learning_summary(db_path=None):
     total_fb = total_helpful + total_needs
     helpful_rate = round(total_helpful / total_fb * 100, 1) if total_fb else None
     synonyms = [{**dict(r), 'enabled': bool(r['enabled'])} for r in synonym_rows]
+    verified_examples = [{**dict(r), 'enabled': bool(r['enabled'])} for r in example_rows]
     intent_scores = []
     for r in intent_rows:
         h = int(r['helpful_count'])
@@ -368,5 +387,203 @@ def get_learning_summary(db_path=None):
         'pending_items': [dict(r) for r in pending_rows],
         'synonyms': synonyms,
         'active_synonym_count': sum(1 for s in synonyms if s['enabled']),
+        'verified_examples': verified_examples,
+        'active_example_count': sum(1 for e in verified_examples if e['enabled']),
         'intent_scores': intent_scores,
     }
+
+
+def _tokenize_vi(text):
+    norm = _normalize_text(text or '')
+    tokens = [t for t in re.findall(r'[a-z0-9_]+', norm) if len(t) >= 2]
+    bigrams = [f'{tokens[i]}_{tokens[i + 1]}' for i in range(len(tokens) - 1)]
+    return set(tokens), set(bigrams)
+
+
+def add_verified_example(
+    question_vi,
+    sql_text,
+    *,
+    note='',
+    source_feedback_id=None,
+    catalog=None,
+    db_path=None,
+):
+    """Store a human-approved (question -> read-only SQL) example after AST safety validation."""
+    if not isinstance(question_vi, str):
+        raise ValueError('Câu hỏi mẫu phải là chuỗi.')
+    if not isinstance(sql_text, str):
+        raise ValueError('Câu lệnh SQL mẫu phải là chuỗi.')
+    q_clean = ' '.join(question_vi.strip().split())
+    sql_clean = sql_text.strip().rstrip(';')
+    note_clean = ' '.join(str(note or '').strip().split())[:240]
+    if not 5 <= len(q_clean) <= 500:
+        raise ValueError('Câu hỏi mẫu phải dài từ 5 đến 500 ký tự.')
+    if not 10 <= len(sql_clean) <= 4000:
+        raise ValueError('Câu lệnh SQL mẫu phải dài từ 10 đến 4000 ký tự.')
+    if source_feedback_id is not None:
+        if not isinstance(source_feedback_id, str) or not _FEEDBACK_ID.fullmatch(source_feedback_id):
+            raise ValueError('Mã phản hồi liên kết không hợp lệ.')
+
+    from vn_text2sql.ast_guard import check_input_safety, validate_sql_ast
+
+    safety = check_input_safety(q_clean, enforce_domain_scope=True)
+    if not safety.allowed:
+        raise ValueError(f'Câu hỏi không đạt kiểm tra an toàn: {safety.message}')
+    if catalog is None:
+        from vn_text2sql.config import METADATA_DIR
+        from vn_text2sql.schema_catalog import SchemaCatalog, extract_postgres_catalog
+
+        cache_path = METADATA_DIR / "schema_catalog.json"
+        catalog = SchemaCatalog.from_json(cache_path) if cache_path.exists() else extract_postgres_catalog()
+    ast_res = validate_sql_ast(sql_clean, catalog, enforce_limit=False)
+    if not ast_res.valid:
+        raise ValueError(f'SQL mẫu không đạt kiểm định AST chỉ đọc [{ast_res.error_category}]: {ast_res.error_message}')
+
+    q_norm = _normalize_text(q_clean)
+    now = datetime.now(timezone.utc).isoformat()
+    connection = _connect(db_path or FEEDBACK_DB)
+    try:
+        existing = connection.execute(
+            'SELECT example_id FROM verified_examples WHERE question_norm = ?',
+            (q_norm,),
+        ).fetchone()
+        if existing:
+            example_id = existing['example_id']
+            connection.execute(
+                '''UPDATE verified_examples
+                   SET question_vi=?, sql_text=?, note=?, enabled=1, created_at=?, source_feedback_id=COALESCE(?, source_feedback_id)
+                   WHERE example_id=?''',
+                (q_clean, sql_clean, note_clean, now, source_feedback_id, example_id),
+            )
+        else:
+            example_id = uuid4().hex
+            connection.execute(
+                '''INSERT INTO verified_examples
+                   (example_id, question_vi, question_norm, sql_text, note, enabled, hit_count, created_at, source_feedback_id)
+                   VALUES (?, ?, ?, ?, ?, 1, 0, ?, ?)''',
+                (example_id, q_clean, q_norm, sql_clean, note_clean, now, source_feedback_id),
+            )
+        if source_feedback_id is not None:
+            connection.execute(
+                '''UPDATE chat_feedback SET status='reviewed', reviewed_at=?
+                   WHERE feedback_id=? AND status='pending' ''',
+                (now, source_feedback_id),
+            )
+        connection.commit()
+        row = connection.execute(
+            '''SELECT example_id, question_vi, sql_text, note, enabled, hit_count, created_at, source_feedback_id
+               FROM verified_examples WHERE example_id=?''',
+            (example_id,),
+        ).fetchone()
+        return {**dict(row), 'enabled': bool(row['enabled'])}
+    finally:
+        connection.close()
+
+
+def toggle_verified_example(example_id, enabled, db_path=None):
+    if not isinstance(example_id, str) or not _FEEDBACK_ID.fullmatch(example_id):
+        raise ValueError('Mã ví dụ mẫu không hợp lệ.')
+    if not isinstance(enabled, bool):
+        raise ValueError('enabled phải là boolean.')
+    connection = _connect(db_path or FEEDBACK_DB)
+    try:
+        cursor = connection.execute(
+            'UPDATE verified_examples SET enabled=? WHERE example_id=?',
+            (1 if enabled else 0, example_id),
+        )
+        if cursor.rowcount != 1:
+            connection.rollback()
+            raise ValueError('Không tìm thấy ví dụ mẫu này.')
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def delete_verified_example(example_id, db_path=None):
+    if not isinstance(example_id, str) or not _FEEDBACK_ID.fullmatch(example_id):
+        raise ValueError('Mã ví dụ mẫu không hợp lệ.')
+    connection = _connect(db_path or FEEDBACK_DB)
+    try:
+        cursor = connection.execute('DELETE FROM verified_examples WHERE example_id=?', (example_id,))
+        if cursor.rowcount != 1:
+            connection.rollback()
+            raise ValueError('Không tìm thấy ví dụ mẫu này.')
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def list_verified_examples(enabled_only=False, db_path=None):
+    path = Path(db_path or FEEDBACK_DB)
+    if not path.exists():
+        return []
+    connection = _connect(path)
+    try:
+        where = 'WHERE enabled=1 ' if enabled_only else ''
+        rows = connection.execute(
+            f'''SELECT example_id, question_vi, question_norm, sql_text, note, enabled, hit_count, created_at, source_feedback_id
+                FROM verified_examples {where}ORDER BY hit_count DESC, created_at DESC'''
+        ).fetchall()
+        return [{**dict(r), 'enabled': bool(r['enabled'])} for r in rows]
+    finally:
+        connection.close()
+
+
+def retrieve_verified_examples(question_vi, *, top_k=2, min_score=0.22, db_path=None):
+    """Retrieve the most relevant human-verified examples to guide RAG + LLM generation."""
+    if not isinstance(question_vi, str) or not question_vi.strip():
+        return []
+    examples = list_verified_examples(enabled_only=True, db_path=db_path)
+    if not examples:
+        return []
+    q_toks, q_bi = _tokenize_vi(question_vi)
+    if not q_toks:
+        return []
+    scored = []
+    for ex in examples:
+        e_toks, e_bi = _tokenize_vi(ex['question_vi'])
+        if not e_toks:
+            continue
+        uni_inter = len(q_toks & e_toks)
+        uni_union = max(1, len(q_toks | e_toks))
+        bi_inter = len(q_bi & e_bi)
+        bi_union = max(1, len(q_bi | e_bi)) if (q_bi or e_bi) else 1
+        score = 0.65 * (uni_inter / uni_union) + 0.35 * (bi_inter / bi_union)
+        if score >= min_score:
+            scored.append((score, ex))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    picked = [{**ex, 'score': round(sc, 3)} for sc, ex in scored[:max(1, int(top_k))]]
+    if picked:
+        try:
+            connection = _connect(db_path or FEEDBACK_DB)
+            try:
+                connection.executemany(
+                    'UPDATE verified_examples SET hit_count = hit_count + 1 WHERE example_id = ?',
+                    [(p['example_id'],) for p in picked],
+                )
+                connection.commit()
+            finally:
+                connection.close()
+        except sqlite3.Error:
+            pass
+    return picked
+
+
+def export_verified_examples_jsonl(db_path=None):
+    """Export enabled verified examples as JSONL compatible with QLoRA D2_error_focused training."""
+    import json
+
+    examples = list_verified_examples(enabled_only=True, db_path=db_path)
+    lines = []
+    for idx, ex in enumerate(examples, start=1):
+        rec = {
+            'id': f'USER_VERIFIED_{idx:03d}',
+            'question_vi': ex['question_vi'],
+            'gold_sql': ex['sql_text'],
+            'note': ex['note'],
+            'source': 'human_verified_feedback',
+            'created_at': ex['created_at'],
+        }
+        lines.append(json.dumps(rec, ensure_ascii=False))
+    return ('\n'.join(lines) + ('\n' if lines else '')).encode('utf-8')

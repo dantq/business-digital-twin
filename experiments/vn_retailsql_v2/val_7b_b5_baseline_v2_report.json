@@ -1,0 +1,531 @@
+{
+  "by_difficulty": {
+    "easy": {
+      "error_rate_pct": 50.0,
+      "failed": 6,
+      "total": 12
+    },
+    "hard": {
+      "error_rate_pct": 69.57,
+      "failed": 16,
+      "total": 23
+    },
+    "medium": {
+      "error_rate_pct": 38.24,
+      "failed": 13,
+      "total": 34
+    },
+    "safety": {
+      "error_rate_pct": 0.0,
+      "failed": 0,
+      "total": 10
+    }
+  },
+  "by_error_category": {
+    "aggregation": {
+      "affected_families": 3,
+      "count": 4,
+      "rate_of_total_pct": 5.06,
+      "sample_ids": [
+        "VNR_BR_324",
+        "VNR_CW_255",
+        "VNR_CW_256",
+        "VNR_ST_045"
+      ],
+      "share_of_errors_pct": 11.43,
+      "subcategories": {
+        "wrong_agg_function": 4
+      }
+    },
+    "ambiguity": {
+      "affected_families": 0,
+      "count": 0,
+      "rate_of_total_pct": 0.0,
+      "sample_ids": [],
+      "share_of_errors_pct": 0.0,
+      "subcategories": {}
+    },
+    "business_logic": {
+      "affected_families": 0,
+      "count": 0,
+      "rate_of_total_pct": 0.0,
+      "sample_ids": [],
+      "share_of_errors_pct": 0.0,
+      "subcategories": {}
+    },
+    "empty_result": {
+      "affected_families": 0,
+      "count": 0,
+      "rate_of_total_pct": 0.0,
+      "sample_ids": [],
+      "share_of_errors_pct": 0.0,
+      "subcategories": {}
+    },
+    "execution_error": {
+      "affected_families": 0,
+      "count": 0,
+      "rate_of_total_pct": 0.0,
+      "sample_ids": [],
+      "share_of_errors_pct": 0.0,
+      "subcategories": {}
+    },
+    "group_by": {
+      "affected_families": 1,
+      "count": 1,
+      "rate_of_total_pct": 1.27,
+      "sample_ids": [
+        "VNR_CW_277"
+      ],
+      "share_of_errors_pct": 2.86,
+      "subcategories": {
+        "missing_group_by": 1
+      }
+    },
+    "join_path": {
+      "affected_families": 4,
+      "count": 8,
+      "rate_of_total_pct": 10.13,
+      "sample_ids": [
+        "VNR_BR_307",
+        "VNR_BR_308",
+        "VNR_BR_309",
+        "VNR_BR_310",
+        "VNR_CW_284",
+        "VNR_CW_285",
+        "VNR_CW_286",
+        "VNR_ST_038"
+      ],
+      "share_of_errors_pct": 22.86,
+      "subcategories": {
+        "extra_or_fanout_join": 4,
+        "missing_join": 2,
+        "wrong_join_table": 2
+      }
+    },
+    "schema_linking": {
+      "affected_families": 1,
+      "count": 1,
+      "rate_of_total_pct": 1.27,
+      "sample_ids": [
+        "VNR_TP_240"
+      ],
+      "share_of_errors_pct": 2.86,
+      "subcategories": {
+        "schema_qualification_error": 1
+      }
+    },
+    "semantic_mismatch": {
+      "affected_families": 7,
+      "count": 12,
+      "rate_of_total_pct": 15.19,
+      "sample_ids": [
+        "VNR_AG_132",
+        "VNR_CW_254",
+        "VNR_CW_267",
+        "VNR_MJ_091",
+        "VNR_MJ_123",
+        "VNR_MJ_125",
+        "VNR_MT_345",
+        "VNR_MT_346",
+        "VNR_ST_033",
+        "VNR_ST_034",
+        "VNR_ST_035",
+        "VNR_ST_036"
+      ],
+      "share_of_errors_pct": 34.29,
+      "subcategories": {
+        "missing_cte_or_window": 1,
+        "ordering_limit_or_logic_mismatch": 3,
+        "projection_mismatch": 8
+      }
+    },
+    "sql_syntax": {
+      "affected_families": 0,
+      "count": 0,
+      "rate_of_total_pct": 0.0,
+      "sample_ids": [],
+      "share_of_errors_pct": 0.0,
+      "subcategories": {}
+    },
+    "temporal_logic": {
+      "affected_families": 3,
+      "count": 4,
+      "rate_of_total_pct": 5.06,
+      "sample_ids": [
+        "VNR_AG_141",
+        "VNR_AG_142",
+        "VNR_BR_334",
+        "VNR_MJ_100"
+      ],
+      "share_of_errors_pct": 11.43,
+      "subcategories": {
+        "wrong_time_range": 4
+      }
+    },
+    "value_linking": {
+      "affected_families": 2,
+      "count": 5,
+      "rate_of_total_pct": 6.33,
+      "sample_ids": [
+        "VNR_MJ_079",
+        "VNR_MJ_080",
+        "VNR_MJ_081",
+        "VNR_MJ_082",
+        "VNR_MJ_089"
+      ],
+      "share_of_errors_pct": 14.29,
+      "subcategories": {
+        "hallucinated_or_wrong_filter_value": 5
+      }
+    }
+  },
+  "by_model_config": {
+    "qwen2.5-coder:7b :: B5": {
+      "error_rate_pct": 44.3,
+      "failed": 35,
+      "strict_ex_pct": 49.28,
+      "top_errors": {
+        "aggregation": 4,
+        "group_by": 1,
+        "join_path": 8,
+        "schema_linking": 1,
+        "semantic_mismatch": 12,
+        "temporal_logic": 4,
+        "value_linking": 5
+      },
+      "total": 79,
+      "valid_sql_pct": 98.55
+    }
+  },
+  "by_question_category": {
+    "aggregation_having": {
+      "error_breakdown": {
+        "semantic_mismatch": 1,
+        "temporal_logic": 2
+      },
+      "error_rate_pct": 25.0,
+      "failed": 3,
+      "total": 12
+    },
+    "multi_table_join": {
+      "error_breakdown": {
+        "semantic_mismatch": 3,
+        "temporal_logic": 1,
+        "value_linking": 5
+      },
+      "error_rate_pct": 81.82,
+      "failed": 9,
+      "total": 11
+    },
+    "multiturn_dialogue": {
+      "error_breakdown": {
+        "semantic_mismatch": 2
+      },
+      "error_rate_pct": 33.33,
+      "failed": 2,
+      "total": 6
+    },
+    "safety_and_clarification": {
+      "error_breakdown": {},
+      "error_rate_pct": 0.0,
+      "failed": 0,
+      "total": 10
+    },
+    "single_table": {
+      "error_breakdown": {
+        "aggregation": 1,
+        "join_path": 1,
+        "semantic_mismatch": 4
+      },
+      "error_rate_pct": 50.0,
+      "failed": 6,
+      "total": 12
+    },
+    "subquery_cte_window": {
+      "error_breakdown": {
+        "aggregation": 2,
+        "group_by": 1,
+        "join_path": 3,
+        "semantic_mismatch": 2
+      },
+      "error_rate_pct": 88.89,
+      "failed": 8,
+      "total": 9
+    },
+    "temporal_queries": {
+      "error_breakdown": {
+        "schema_linking": 1
+      },
+      "error_rate_pct": 9.09,
+      "failed": 1,
+      "total": 11
+    },
+    "vietnamese_business_rules": {
+      "error_breakdown": {
+        "aggregation": 1,
+        "join_path": 4,
+        "temporal_logic": 1
+      },
+      "error_rate_pct": 75.0,
+      "failed": 6,
+      "total": 8
+    }
+  },
+  "configs_analyzed": [
+    "B5"
+  ],
+  "deterministic_digest": "41FABA07AFB8324024765DD2DDF8E209944864C55ACD591E1829B4857603723F",
+  "exec_safety_violations": 0,
+  "models_analyzed": [
+    "qwen2.5-coder:7b"
+  ],
+  "overall_accuracy_pct": 55.7,
+  "priority_ranking": [
+    {
+      "affected_families": 7,
+      "count": 12,
+      "error_category": "semantic_mismatch",
+      "estimated_difficulty": "high",
+      "priority_score": 20.4,
+      "regression_risk": "medium",
+      "share_of_errors_pct": 34.29,
+      "top_subcategories": [
+        "projection_mismatch",
+        "ordering_limit_or_logic_mismatch",
+        "missing_cte_or_window"
+      ]
+    },
+    {
+      "affected_families": 4,
+      "count": 8,
+      "error_category": "join_path",
+      "estimated_difficulty": "medium",
+      "priority_score": 13.44,
+      "regression_risk": "medium",
+      "share_of_errors_pct": 22.86,
+      "top_subcategories": [
+        "extra_or_fanout_join",
+        "missing_join",
+        "wrong_join_table"
+      ]
+    },
+    {
+      "affected_families": 2,
+      "count": 5,
+      "error_category": "value_linking",
+      "estimated_difficulty": "low",
+      "priority_score": 7.8,
+      "regression_risk": "low",
+      "share_of_errors_pct": 14.29,
+      "top_subcategories": [
+        "hallucinated_or_wrong_filter_value"
+      ]
+    },
+    {
+      "affected_families": 3,
+      "count": 4,
+      "error_category": "temporal_logic",
+      "estimated_difficulty": "low",
+      "priority_score": 6.5,
+      "regression_risk": "low",
+      "share_of_errors_pct": 11.43,
+      "top_subcategories": [
+        "wrong_time_range"
+      ]
+    },
+    {
+      "affected_families": 3,
+      "count": 4,
+      "error_category": "aggregation",
+      "estimated_difficulty": "medium",
+      "priority_score": 5.98,
+      "regression_risk": "low",
+      "share_of_errors_pct": 11.43,
+      "top_subcategories": [
+        "wrong_agg_function"
+      ]
+    },
+    {
+      "affected_families": 1,
+      "count": 1,
+      "error_category": "schema_linking",
+      "estimated_difficulty": "medium",
+      "priority_score": 1.38,
+      "regression_risk": "low",
+      "share_of_errors_pct": 2.86,
+      "top_subcategories": [
+        "schema_qualification_error"
+      ]
+    },
+    {
+      "affected_families": 1,
+      "count": 1,
+      "error_category": "group_by",
+      "estimated_difficulty": "low",
+      "priority_score": 1.32,
+      "regression_risk": "low",
+      "share_of_errors_pct": 2.86,
+      "top_subcategories": [
+        "missing_group_by"
+      ]
+    }
+  ],
+  "recurring_patterns": [
+    {
+      "affected_families": 4,
+      "count": 8,
+      "error_category": "semantic_mismatch",
+      "error_subcategory": "projection_mismatch",
+      "example_root_cause": "Core values close/matching but SELECT projection count diverged (expected 2, got 1).",
+      "fix_hypothesis": "Enforce required identifier/dimension columns in Query Plan output specification.",
+      "sample_ids": [
+        "VNR_AG_132",
+        "VNR_MJ_091",
+        "VNR_MJ_123",
+        "VNR_MJ_125",
+        "VNR_ST_033",
+        "VNR_ST_034",
+        "VNR_ST_035",
+        "VNR_ST_036"
+      ]
+    },
+    {
+      "affected_families": 2,
+      "count": 5,
+      "error_category": "value_linking",
+      "error_subcategory": "hallucinated_or_wrong_filter_value",
+      "example_root_cause": "Filter value mismatch: expected [], got ['cửa hàng q.1 — bến nghé'].",
+      "fix_hypothesis": "Ground literal values and thresholds in EntityValueLinker and validate filters against Query Plan.",
+      "sample_ids": [
+        "VNR_MJ_079",
+        "VNR_MJ_080",
+        "VNR_MJ_081",
+        "VNR_MJ_082",
+        "VNR_MJ_089"
+      ]
+    },
+    {
+      "affected_families": 3,
+      "count": 4,
+      "error_category": "aggregation",
+      "error_subcategory": "wrong_agg_function",
+      "example_root_cause": "Aggregate operator mismatch: expected ['COUNT', 'SUM'], got ['SUM'].",
+      "fix_hypothesis": "Validate aggregation operator against Query Plan metric specification.",
+      "sample_ids": [
+        "VNR_BR_324",
+        "VNR_CW_255",
+        "VNR_CW_256",
+        "VNR_ST_045"
+      ]
+    },
+    {
+      "affected_families": 2,
+      "count": 4,
+      "error_category": "join_path",
+      "error_subcategory": "extra_or_fanout_join",
+      "example_root_cause": "Unexpected extra table join(s): ['sales.invoices', 'sales.orders'].",
+      "fix_hypothesis": "Score FK join paths with fan-out awareness and validate required_tables against Query Plan.",
+      "sample_ids": [
+        "VNR_BR_308",
+        "VNR_BR_309",
+        "VNR_BR_310",
+        "VNR_ST_038"
+      ]
+    },
+    {
+      "affected_families": 3,
+      "count": 4,
+      "error_category": "temporal_logic",
+      "error_subcategory": "wrong_time_range",
+      "example_root_cause": "Date bounds diverged (expected ['2026-11-01', '2026-12-01'], got ['2026-11-01', '2026-11-30']).",
+      "fix_hypothesis": "Add deterministic Vietnamese temporal resolver into Query Plan.",
+      "sample_ids": [
+        "VNR_AG_141",
+        "VNR_AG_142",
+        "VNR_BR_334",
+        "VNR_MJ_100"
+      ]
+    },
+    {
+      "affected_families": 2,
+      "count": 3,
+      "error_category": "semantic_mismatch",
+      "error_subcategory": "ordering_limit_or_logic_mismatch",
+      "example_root_cause": "SQL executed with matching tables/aggregates but returned different result set.",
+      "fix_hypothesis": "Inspect ORDER BY, LIMIT, HAVING, and join predicates via Plan-SQL consistency checks.",
+      "sample_ids": [
+        "VNR_CW_267",
+        "VNR_MT_345",
+        "VNR_MT_346"
+      ]
+    },
+    {
+      "affected_families": 2,
+      "count": 2,
+      "error_category": "join_path",
+      "error_subcategory": "missing_join",
+      "example_root_cause": "Missing join table(s): ['master.stores'].",
+      "fix_hypothesis": "Score FK join paths with fan-out awareness and validate required_tables against Query Plan.",
+      "sample_ids": [
+        "VNR_BR_307",
+        "VNR_CW_286"
+      ]
+    },
+    {
+      "affected_families": 1,
+      "count": 2,
+      "error_category": "join_path",
+      "error_subcategory": "wrong_join_table",
+      "example_root_cause": "Join mismatch: missing ['dashboard_cache.daily_retail', 'master.stores'], unexpected ['dashboard_cache.daily_products', 'master.categories', 'master.products'].",
+      "fix_hypothesis": "Score FK join paths with fan-out awareness and validate required_tables against Query Plan.",
+      "sample_ids": [
+        "VNR_CW_284",
+        "VNR_CW_285"
+      ]
+    },
+    {
+      "affected_families": 1,
+      "count": 1,
+      "error_category": "group_by",
+      "error_subcategory": "missing_group_by",
+      "example_root_cause": "GROUP BY expression count diverged (expected 1, got 0).",
+      "fix_hypothesis": "Enforce Plan-SQL GROUP BY consistency check via SQLGlot AST.",
+      "sample_ids": [
+        "VNR_CW_277"
+      ]
+    },
+    {
+      "affected_families": 1,
+      "count": 1,
+      "error_category": "schema_linking",
+      "error_subcategory": "schema_qualification_error",
+      "example_root_cause": "Invalid table/column reference (schema_qualification_error): Cột hoặc bảng không khớp lược đồ: Column 'day' could not be resolved. Line: 1, Col: 10.",
+      "fix_hypothesis": "Strengthen column-level schema grounding and schema-aware repair.",
+      "sample_ids": [
+        "VNR_TP_240"
+      ]
+    },
+    {
+      "affected_families": 1,
+      "count": 1,
+      "error_category": "semantic_mismatch",
+      "error_subcategory": "missing_cte_or_window",
+      "example_root_cause": "Gold query requires CTE/Window partitioning (e.g. ROW_NUMBER/running SUM) omitted by model.",
+      "fix_hypothesis": "Add CTE/Window examples to error-focused D2 dataset and explicit window intent in Query Plan.",
+      "sample_ids": [
+        "VNR_CW_254"
+      ]
+    }
+  ],
+  "report_version": "2.0",
+  "splits_analyzed": [
+    "val"
+  ],
+  "sql_total": 69,
+  "strict_ex_passed": 34,
+  "strict_ex_pct": 49.28,
+  "total_failed": 35,
+  "total_passed": 44,
+  "total_samples": 79,
+  "valid_sql_pct": 98.55
+}

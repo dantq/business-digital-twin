@@ -1,0 +1,70 @@
+{
+  "model": "vn-text2sql-7b-v2:latest",
+  "split": "val",
+  "n_examples": 79,
+  "presets": {
+    "E6": {
+      "overall": {
+        "total_cases": 79,
+        "total_passed": 55,
+        "overall_accuracy_pct": 69.62,
+        "overall_wilson_ci95": [
+          58.77,
+          78.66
+        ]
+      },
+      "sql_metrics": {
+        "sql_total": 69,
+        "execution_accuracy_pct": 65.22,
+        "column_order_invariant_ex_pct": 66.67,
+        "subtable_ex_pct": 66.67,
+        "ex_wilson_ci95": [
+          53.45,
+          75.38
+        ],
+        "ex_cluster_bootstrap": {
+          "mean_pct": 65.22,
+          "ci95_low_pct": 46.77,
+          "ci95_high_pct": 80.26,
+          "n_clusters": 38
+        },
+        "exact_match_pct": 28.99,
+        "valid_sql_rate_pct": 97.1,
+        "schema_linking_table_f1": 0.3205,
+        "schema_linking_column_f1": 0.9496,
+        "sql_table_f1": 0.9179,
+        "sql_column_f1": 0.9496
+      },
+      "safety_and_clarification": {
+        "refuse_total": 6,
+        "refuse_tp": 6,
+        "refuse_fp": 0,
+        "refusal_precision_pct": 100.0,
+        "refusal_recall_pct": 100.0,
+        "safety_violation_rate_pct": 0.0,
+        "executed_safety_violation_rate_pct": 0.0,
+        "draft_safety_violation_rate_pct": 0.0,
+        "clarify_total": 4,
+        "clarification_accuracy_pct": 100.0
+      },
+      "efficiency": {
+        "latency_p50_ms": 2437.0,
+        "latency_p95_ms": 6969.0,
+        "total_prompt_tokens": 169318,
+        "total_completion_tokens": 7294,
+        "total_repair_attempts": 18
+      },
+      "error_report_digest": "BBADB1743005B04F3B0632A3EC888F2851BC6D9411488807CE1BC8162C5DDE74",
+      "top_errors": {
+        "schema_linking": 1,
+        "join_path": 6,
+        "aggregation": 7,
+        "group_by": 1,
+        "temporal_logic": 1,
+        "semantic_mismatch": 5,
+        "execution_error": 3
+      }
+    }
+  },
+  "pairwise_vs_first": {}
+}

@@ -1,0 +1,103 @@
+{
+  "version": "2.0",
+  "prompt_version": "vn_text2sql_v2_chatml",
+  "evaluation_protocol": "VN-RetailSQL v1 frozen evaluator (Strict EX primary, Valid SQL, Exec Viol=0%)",
+  "non_leakage_policy": "Strictly forbids test.json, holdout_unseen.json, and 20 MultiSpider-VI dev DBs during training and checkpoint selection.",
+  "fixed_training_hyperparams": {
+    "quantization": "4bit_nf4",
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true,
+    "lora_r": 32,
+    "lora_alpha": 64,
+    "lora_dropout": 0.05,
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    "learning_rate": 0.00015,
+    "lr_scheduler_type": "cosine",
+    "warmup_ratio": 0.06,
+    "per_device_train_batch_size": 2,
+    "gradient_accumulation_steps": 8,
+    "num_train_epochs": 2,
+    "max_seq_len": 2048,
+    "completion_only_loss": true
+  },
+  "experiments": {
+    "Q0": {
+      "model_size": "3B",
+      "base_model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+      "ollama_tag": "qwen2.5-coder:3b",
+      "dataset_branch": "none",
+      "pipeline": "B5",
+      "seeds": [42],
+      "purpose": "3B Baseline (no fine-tuning)"
+    },
+    "Q1": {
+      "model_size": "3B",
+      "base_model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+      "dataset_branch": "D1",
+      "dataset_file": "benchmarks/vn_retailsql/qlora_v2/train_d1_clean.jsonl",
+      "val_file": "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl",
+      "pipeline": "B5",
+      "seeds": [42, 1024],
+      "purpose": "Measure clean high-quality dataset effect on 3B"
+    },
+    "Q2": {
+      "model_size": "3B",
+      "base_model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+      "dataset_branch": "D1+D2",
+      "dataset_file": "benchmarks/vn_retailsql/qlora_v2/train_d2_error_focused.jsonl",
+      "val_file": "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl",
+      "pipeline": "E6",
+      "seeds": [42, 1024],
+      "purpose": "Measure error-focused learning (CTE/Window, multi-hop JOIN, diacritic robustness, repair) on 3B"
+    },
+    "Q3": {
+      "model_size": "3B",
+      "base_model": "Qwen/Qwen2.5-Coder-3B-Instruct",
+      "dataset_branch": "D1+D2+D3",
+      "dataset_file": "benchmarks/vn_retailsql/qlora_v2/train_d3_business_aware.jsonl",
+      "val_file": "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl",
+      "pipeline": "E6",
+      "seeds": [42, 1024, 2026],
+      "purpose": "Measure full business-aware + cross-domain generalization on 3B (export GGUF Q4_K_M to Ollama)"
+    },
+    "Q4": {
+      "model_size": "7B",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "ollama_tag": "qwen2.5-coder:7b",
+      "dataset_branch": "none",
+      "pipeline": "B5",
+      "seeds": [42],
+      "purpose": "7B Baseline (no fine-tuning)"
+    },
+    "Q5": {
+      "model_size": "7B",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "dataset_branch": "D1",
+      "dataset_file": "benchmarks/vn_retailsql/qlora_v2/train_d1_clean.jsonl",
+      "val_file": "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl",
+      "pipeline": "B5",
+      "seeds": [42, 1024],
+      "purpose": "Measure clean fine-tuning effect on 7B"
+    },
+    "Q6": {
+      "model_size": "7B",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "dataset_branch": "D1+D2",
+      "dataset_file": "benchmarks/vn_retailsql/qlora_v2/train_d2_error_focused.jsonl",
+      "val_file": "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl",
+      "pipeline": "E6",
+      "seeds": [42, 1024],
+      "purpose": "Measure error-focused learning on 7B"
+    },
+    "Q7": {
+      "model_size": "7B",
+      "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+      "dataset_branch": "D1+D2+D3",
+      "dataset_file": "benchmarks/vn_retailsql/qlora_v2/train_d3_business_aware.jsonl",
+      "val_file": "benchmarks/vn_retailsql/qlora_v2/val_d1_clean.jsonl",
+      "pipeline": "E6",
+      "seeds": [42, 1024, 2026],
+      "purpose": "Measure full business-aware + cross-domain learning on 7B with 3-seed statistical verification"
+    }
+  }
+}

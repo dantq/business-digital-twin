@@ -3,60 +3,61 @@
 
 Phần này mô tả đối tượng phục vụ của hệ thống, cấu trúc cơ sở dữ liệu bán lẻ mô phỏng, cơ chế cô lập bảng/cột nhạy cảm, quy trình xây dựng và phân tách dữ liệu chống quá khớp cũng như rò rỉ dữ liệu, cùng hệ thống chỉ số đánh giá và kiểm định thống kê.
 
-\partheading{1. Người sử dụng mục tiêu và phạm vi phần cứng thực tế}
+\partheading{1. Người sử dụng mục tiêu và phạm vi triển khai}
 \label{sec:research_object}
 
-Hệ thống \texttt{VN-Text2SQL} được xây dựng cho chủ doanh nghiệp và quản lý cửa hàng bán lẻ Việt Nam: những người hiểu rõ hoạt động buôn bán hằng ngày nhưng không cần biết câu lệnh SQL hay cấu trúc bảng trong máy chủ. Người dùng gõ câu hỏi bằng tiếng Việt tự nhiên (hỏi một câu hoặc hỏi nối tiếp nhiều câu), hệ thống tự tìm đúng bảng liên quan, viết câu lệnh PostgreSQL chỉ đọc, kiểm tra an toàn qua cây cú pháp AST, rồi hiển thị kết quả dưới dạng bảng số liệu, biểu đồ và tóm tắt tiếng Việt ngay trên trình duyệt web.
+Hệ thống \texttt{VN-Text2SQL} được xây dựng cho chủ doanh nghiệp và quản lý cửa hàng bán lẻ Việt Nam: những người hiểu rõ hoạt động buôn bán hằng ngày nhưng không cần biết câu lệnh SQL hay cấu trúc bảng trong máy chủ. Người dùng gõ câu hỏi bằng tiếng Việt tự nhiên (hỏi một câu hoặc hỏi nối tiếp nhiều câu), hệ thống tự tìm đúng bảng liên quan, lập kế hoạch truy vấn, viết câu lệnh PostgreSQL chỉ đọc, kiểm tra an toàn qua cây cú pháp AST, rồi hiển thị kết quả dưới dạng bảng số liệu, biểu đồ và diễn giải tiếng Việt ngay trên trình duyệt web.
 
-Để nghiên cứu sát với điều kiện triển khai thực tế của doanh nghiệp Việt Nam, toàn bộ thực nghiệm được tách rõ trên hai môi trường phần cứng và hai nhóm dữ liệu:
+Để bám sát điều kiện triển khai thực tế của doanh nghiệp bán lẻ Việt Nam, toàn bộ nghiên cứu được thiết kế trên nền tảng vận hành nội bộ và hai nhóm dữ liệu độc lập:
 \begin{enumerate}[itemsep=2pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Máy tính nội bộ tầm trung (\(4\,\text{GB}\) VRAM):} Toàn bộ giao diện web, cơ sở dữ liệu PostgreSQL \(18.6\) và các mô hình nhỏ gọn (\texttt{qwen2.5:1.5b} và \texttt{qwen2.5-coder:3b} dạng nén \(4\)-bit \texttt{Q4\_K\_M}) chạy trực tiếp trên máy trạm GPU NVIDIA GeForce GTX 1650 (\(4\,\text{GB}\) VRAM), CPU Intel Core i5-12400F, RAM \(16\,\text{GB}\), Python \(3.14.7\). Nhờ chạy tại chỗ, dữ liệu hóa đơn và khách hàng không hề rời khỏi máy tính cửa hàng.
-  \item \textbf{GPU đám mây (Tesla T4 \(16\,\text{GB}\) VRAM) cho mô hình \(7\text{B}\) và tinh chỉnh QLoRA:} Các thí nghiệm với mô hình lớn hơn (\texttt{Qwen/Qwen2.5-Coder-7B-Instruct}) và huấn luyện thích nghi QLoRA chạy trên GPU T4, sau đó câu lệnh sinh ra được đem về chấm thực thi trực tiếp trên đúng cơ sở dữ liệu PostgreSQL cục bộ.
-  \item \textbf{Công bố minh bạch về cơ sở dữ liệu \texttt{twin} và chuẩn đa miền:} Hệ bán lẻ trong khóa luận chạy trên cơ sở dữ liệu mô phỏng \texttt{twin} theo sổ cái kế toán kép. Khóa luận khẳng định rõ đây là \textit{CSDL mô phỏng quy mô doanh nghiệp} phục vụ nghiên cứu khoa học và kiểm thử phần mềm, không phải số liệu sản xuất thật của một công ty bên ngoài. Để kiểm chứng hệ thống không chỉ giỏi ``nhớ tên bảng quen thuộc'', toàn bộ kiến trúc còn được đo thêm trên \(20\) cơ sở dữ liệu hoàn toàn khác ngành nghề của bộ công khai \texttt{MultiSpider-VI} (SQLite).
+  \item Vận hành chủ yếu nội bộ với mô hình ngôn ngữ cỡ nhỏ \(3\text{B}\) và \(7\text{B}\): Giao diện web, cơ sở dữ liệu PostgreSQL \(18.6\) và hai kích thước mô hình mã nguồn mở lượng tử hóa \(4\)-bit (\texttt{Q4\_K\_M} / \texttt{GGUF}) là \texttt{Qwen2.5-Coder-3B} và \texttt{Qwen2.5-Coder-7B} đều vận hành cục bộ qua Ollama trên máy tính có cấu hình GPU phổ thông tại doanh nghiệp, bảo đảm dữ liệu hóa đơn và khách hàng không rời khỏi mạng nội bộ.
+  \item Quy trình tinh chỉnh ngoại tuyến tách biệt với máy chủ phục vụ: Các trọng số thích nghi QLoRA cho mô hình \(3\text{B}\) và \(7\text{B}\) được huấn luyện ngoại tuyến trên tập dữ liệu đã khóa chống rò rỉ, sau đó gộp trọng số, lượng tử hóa sang định dạng GGUF và chấm thực thi trực tiếp trên đúng cơ sở dữ liệu PostgreSQL nội bộ.
+  \item Phạm vi cơ sở dữ liệu \texttt{twin} và chuẩn đa miền: Hệ bán lẻ trong khóa luận chạy trên cơ sở dữ liệu mô phỏng \texttt{twin} theo sổ cái kế toán kép. Cơ sở dữ liệu \texttt{twin} là \textit{CSDL mô phỏng quy mô doanh nghiệp} phục vụ nghiên cứu khoa học và kiểm thử phần mềm, không chứa dữ liệu sản xuất thật của doanh nghiệp bên ngoài. Để kiểm chứng hệ thống không chỉ ``nhớ tên bảng quen thuộc'', toàn bộ kiến trúc còn được đo thêm trên \(20\) cơ sở dữ liệu khác ngành nghề của bộ công khai \texttt{MultiSpider-VI} (SQLite).
 \end{enumerate}
 
-\partheading{2. Giải phẫu cơ sở dữ liệu \texttt{twin}, cơ chế mô phỏng và vùng cấm bảo mật}
+\partheading{2. Cơ sở dữ liệu mô phỏng \texttt{twin} và phạm vi kiểm soát truy cập}
 \label{sec:scope_data}
 
-Cơ sở dữ liệu \texttt{twin} mô phỏng chuỗi \(10\) cửa hàng tại Thành phố Hồ Chí Minh (từ Quận 1, Quận 3, Quận 5, Quận 7, Bình Thạnh, Phú Nhuận, Tân Bình, Gò Vấp, Thủ Đức đến Quận 10), bán \(60\) sản phẩm thuộc \(6\) ngành hàng thiết yếu trên \(3\) kênh (\texttt{POS}, \texttt{ONLINE}, \texttt{B2B}) với \(10\) nhà cung cấp và \(20.000\) khách hàng định danh từ ngày 01/01/2022 đến mốc chốt 16/12/2026. Theo đo đạc thực tế trên PostgreSQL \(18.6\), dung lượng toàn bộ đạt \(20.180{,}62\,\text{MB}\) (xấp xỉ \(20{,}18\,\text{GB}\)) với khoảng \(117.523.120\) dòng dữ liệu trải khắp \(85\) đối tượng (\(66\) bảng vật lý và \(19\) khung nhìn \texttt{VIEW}) thuộc \(12\) schema (gồm \(11\) schema nghiệp vụ có đối tượng cho phép truy cập và \(1\) schema \texttt{audit} chỉ chứa \(2\) bảng kiểm toán nội bộ bị cô lập hoàn toàn). Riêng hai bảng \texttt{simulation.events} (\(9.748{,}67\,\text{MB}\)) và \texttt{sales.invoice\_items} (\(1.729{,}08\,\text{MB}\)) chiếm hơn một nửa dung lượng toàn hệ thống.
+Cơ sở dữ liệu \texttt{twin} mô phỏng chuỗi \(10\) cửa hàng tại Thành phố Hồ Chí Minh (từ Quận 1, Quận 3, Quận 5, Quận 7, Bình Thạnh, Phú Nhuận, Tân Bình, Gò Vấp, Thủ Đức đến Quận 10), bán \(60\) sản phẩm thuộc \(6\) ngành hàng thiết yếu trên \(3\) kênh (\texttt{POS}, \texttt{ONLINE}, \texttt{B2B}) với \(10\) nhà cung cấp và \(20.000\) khách hàng định danh từ ngày 01/01/2022 đến mốc chốt 16/12/2026. Theo đo đạc trực tiếp trên PostgreSQL \(18.6\) sau khi khôi phục đầy đủ, tổng dung lượng cơ sở dữ liệu đạt \(52\,\text{GB}\) (trong đó dữ liệu bảng thuần chiếm \(38\,\text{GB}\) và hệ thống chỉ mục chiếm \(14\,\text{GB}\)) với khoảng \(117{,}5\) triệu dòng trải khắp \(85\) đối tượng (\(66\) bảng vật lý và \(19\) khung nhìn \texttt{VIEW}) thuộc \(12\) schema (gồm \(11\) schema nghiệp vụ có đối tượng cho phép truy cập và \(1\) schema \texttt{audit} chỉ chứa \(2\) bảng kiểm toán nội bộ bị cô lập riêng biệt).
 
-Thay vì mở toang cả \(85\) đối tượng cho AI đọc, hệ thống dựng sẵn hàng rào phân quyền ngay từ danh mục siêu dữ liệu (Hình~\ref{fig:schema_governance}) và vận hành dưới tài khoản chỉ đọc \texttt{retail\_chat\_reader}:
+Thay vì mở quyền truy cập toàn bộ \(85\) đối tượng cho mô hình đọc, hệ thống dựng sẵn hàng rào phân quyền ngay từ danh mục siêu dữ liệu (Hình~\ref{fig:schema_governance}) và vận hành dưới tài khoản chỉ đọc \texttt{retail\_chat\_reader}:
 \begin{itemize}[itemsep=2pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Mở \(68\) đối tượng với \(311\) cột an toàn:} Gồm \(52\) bảng vật lý và \(16\) view phục vụ thống kê doanh thu, lợi nhuận, tồn kho, lô cận hạn, công nợ và dòng tiền (chi tiết từng schema ở Bảng~\ref{tab:schema_11_breakdown}).
-  \item \textbf{Khóa cứng \(17\) đối tượng nhạy cảm hoặc quá nặng:} Bao gồm bảng lương nhân viên \texttt{hr.payroll\_accruals}, \(4\) bảng nhật ký kế toán thô hàng chục triệu dòng (\texttt{accounting.journal\_entries}, \texttt{accounting.journal\_lines}, \texttt{sales.order\_decisions}, \texttt{simulation.queue}) dễ làm treo truy vấn nếu AI quét nhầm, cùng \(12\) bảng kiểm toán và tham số nội bộ (Bảng~\ref{tab:excluded_objects_17}).
-  \item \textbf{Ẩn và chặn ở mức AST \(5\) cột nhạy cảm/quá khổ:} \texttt{hr.employees.monthly\_salary} (lương tháng), \texttt{master.customers.phone} và \texttt{sales.customer\_loyalty.phone} (số điện thoại cá nhân), \texttt{simulation.events.payload} và \texttt{accounting.fiscal\_periods.snapshot} (gói dữ liệu JSON lớn gây tràn ngữ cảnh). Mọi nỗ lực tối ưu điểm số đều phải giữ nguyên \(100\%\) các khóa bảo vệ này.
+  \item Mở \(68\) đối tượng với \(311\) cột an toàn: Gồm \(52\) bảng vật lý và \(16\) view phục vụ thống kê doanh thu, lợi nhuận, tồn kho, lô cận hạn, công nợ và dòng tiền (chi tiết từng schema ở Bảng~\ref{tab:schema_11_breakdown}).
+  \item Khóa cứng \(17\) đối tượng nhạy cảm hoặc quá nặng: Bao gồm bảng lương nhân viên \texttt{hr.payroll\_accruals}, \(4\) bảng nhật ký kế toán thô hàng chục triệu dòng dễ gây quá tải truy vấn, cùng \(12\) bảng kiểm toán và tham số nội bộ (Bảng~\ref{tab:excluded_objects_17}). Toàn bộ \(17/17\) đối tượng này đều đã bị thu hồi quyền đọc trực tiếp ở tầng PostgreSQL.
+  \item Ẩn và chặn ở mức AST \(5\) vị trí cột cấm (\(4\) tên cột nhạy cảm/quá khổ): cột lương tháng (\texttt{hr.employees.\allowbreak monthly\_\allowbreak salary}), cột số điện thoại cá nhân (\texttt{master.\allowbreak customers.\allowbreak phone} và \texttt{sales.\allowbreak customer\_\allowbreak loyalty.\allowbreak phone}), cùng hai trường JSON dung lượng lớn gây tràn ngữ cảnh (\texttt{simulation.\allowbreak events.\allowbreak payload} và \texttt{accounting.\allowbreak fiscal\_\allowbreak periods.\allowbreak snapshot}). Mọi nỗ lực tối ưu điểm số đều phải giữ nguyên \(100\%\) các khóa bảo vệ này.
 \end{itemize}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_schema_governance.pdf}
-\caption{Phân tách \(68\) đối tượng được phép (\(311\) cột) thuộc \(11\) schema nghiệp vụ và vùng chặn \(17\) đối tượng, bao gồm schema \texttt{audit} chỉ có đối tượng bị cô lập}
+\caption[Phân tách \(68\) đối tượng được phép và \(17\) đối tượng bị chặn theo \(12\) schema]{Phân tách \(68\) đối tượng được phép (\(311\) cột) và \(17\) đối tượng bị chặn theo \(12\) schema}
 \label{fig:schema_governance}
 \end{figure}
 
 \begin{table}[!htbp]
 \centering
-\caption{Thống kê chi tiết \(68\) đối tượng và \(311\) cột an toàn theo \(11\) schema nghiệp vụ được phép truy cập (chưa tính schema \texttt{audit} có \(0\) đối tượng mở và \(2\) bảng bị chặn)}
+\caption{Thống kê \(68\) đối tượng và \(311\) cột an toàn theo \(11\) schema nghiệp vụ}
 \label{tab:schema_11_breakdown}
-{\fontsize{8.8pt}{10.8pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{3.8pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.8cm}R{1.4cm}R{1.4cm}R{1.5cm}L{7.5cm}@{}}
+\begin{tabular}{|L{2.8cm}|R{1.4cm}|R{1.4cm}|R{1.4cm}|L{7.1cm}|}
 \toprule
-\textbf{Schema} & \textbf{Bảng mở} & \textbf{View mở} & \textbf{Số cột} & \textbf{Nghiệp vụ chính mà chủ cửa hàng thường hỏi} \\
+\textbf{Schema} & \textbf{Bảng mở} & \textbf{View mở} & \textbf{Số cột} & \textbf{Nghiệp vụ chính mà chủ cửa hàng thường hỏi} \\ \hline
 \midrule
-\texttt{finance} & \(12\) & \(4\) & \(52\) & Chi phí vận hành, phải thu (AR), phải trả (AP), thanh toán, hoàn tiền, nợ vay \\
-\texttt{sales} & \(7\) & \(1\) & \(52\) & Đơn hàng, hóa đơn, chi tiết mặt hàng bán, trả hàng, nhu cầu thiếu hàng (OOS) \\
-\texttt{inventory} & \(7\) & \(0\) & \(35\) & Tồn kho khả dụng, đặt giữ, chi tiết lô FEFO, kiểm kê và xuất nhập kho \\
-\texttt{master} & \(8\) & \(0\) & \(27\) & Danh mục \(10\) cửa hàng, \(60\) sản phẩm, \(6\) ngành hàng, khách hàng, nhà cung cấp \\
-\texttt{accounting} & \(6\) & \(2\) & \(39\) & Tài khoản kế toán, số dư cuối kỳ, tài sản cố định và khấu hao hàng tháng \\
-\texttt{analytics} & \(0\) & \(7\) & \(32\) & Báo cáo tổng hợp lãi lỗ P\&L, bảng cân đối, dòng tiền, thanh khoản, công nợ \\
-\texttt{procurement} & \(3\) & \(2\) & \(30\) & Đơn đặt mua hàng (PO), phiếu nhập từ nhà cung cấp và hóa đơn mua vào \\
-\texttt{dashboard\_cache} & \(4\) & \(0\) & \(20\) & Bảng cộng gộp sẵn theo ngày (\texttt{daily\_retail}, \texttt{daily\_products}, \texttt{daily\_cash}) \\
-\texttt{reference} & \(2\) & \(0\) & \(10\) & Lịch sử thay đổi giá bán niêm yết và quy tắc thuế suất từng nhóm hàng \\
-\texttt{simulation} & \(2\) & \(0\) & \(10\) & Bảng mốc thời gian sự kiện \texttt{events} và chính sách vận hành cửa hàng \\
-\texttt{hr} & \(1\) & \(0\) & \(4\) & Danh sách nhân viên và chức danh tại cửa hàng (đã xóa cột lương tháng) \\
+\texttt{finance} & \(12\) & \(4\) & \(52\) & Chi phí vận hành, phải thu (AR), phải trả (AP), thanh toán, hoàn tiền, nợ vay \\ \hline
+\texttt{sales} & \(7\) & \(1\) & \(52\) & Đơn hàng, hóa đơn, chi tiết mặt hàng bán, trả hàng, nhu cầu thiếu hàng (OOS) \\ \hline
+\texttt{inventory} & \(7\) & \(0\) & \(35\) & Tồn kho khả dụng, đặt giữ, chi tiết lô FEFO, kiểm kê và xuất nhập kho \\ \hline
+\texttt{master} & \(8\) & \(0\) & \(27\) & Danh mục \(10\) cửa hàng, \(60\) sản phẩm, \(6\) ngành hàng, khách hàng, nhà cung cấp \\ \hline
+\texttt{accounting} & \(6\) & \(2\) & \(39\) & Tài khoản kế toán, số dư cuối kỳ, tài sản cố định và khấu hao hàng tháng \\ \hline
+\texttt{analytics} & \(0\) & \(7\) & \(32\) & Báo cáo tổng hợp lãi lỗ P\&L, bảng cân đối, dòng tiền, thanh khoản, công nợ \\ \hline
+\texttt{procurement} & \(3\) & \(2\) & \(30\) & Đơn đặt mua hàng (PO), phiếu nhập từ nhà cung cấp và hóa đơn mua vào \\ \hline
+\texttt{dashboard\_cache} & \(4\) & \(0\) & \(20\) & Bảng cộng gộp sẵn theo ngày (\texttt{daily\_retail}, \texttt{daily\_products}, \texttt{daily\_cash}) \\ \hline
+\texttt{reference} & \(2\) & \(0\) & \(10\) & Lịch sử thay đổi giá bán niêm yết và quy tắc thuế suất từng nhóm hàng \\ \hline
+\texttt{simulation} & \(2\) & \(0\) & \(10\) & Bảng mốc thời gian sự kiện \texttt{events} và chính sách vận hành cửa hàng \\ \hline
+\texttt{hr} & \(1\) & \(0\) & \(4\) & Danh sách nhân viên và chức danh tại cửa hàng (đã xóa cột lương tháng) \\ \hline
 \midrule
-\textbf{Tổng cộng} & \(\mathbf{52}\) & \(\mathbf{16}\) & \(\mathbf{311}\) & \textbf{\(68\) đối tượng mở / \(85\) đối tượng toàn CSDL} \\
+\textbf{Tổng cộng} & \(\mathbf{52}\) & \(\mathbf{16}\) & \(\mathbf{311}\) & \textbf{\(68\) đối tượng mở / \(85\) đối tượng toàn CSDL} \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -64,35 +65,36 @@ Thay vì mở toang cả \(85\) đối tượng cho AI đọc, hệ thống dự
 
 \begin{table}[!htbp]
 \centering
-\caption{Danh sách \(17\) đối tượng và \(5\) cột bị cô lập nhằm bảo vệ quyền riêng tư và chống treo truy vấn}
+\caption{Danh mục \(17\) đối tượng và \(5\) vị trí cột bị cô lập bảo vệ dữ liệu}
 \label{tab:excluded_objects_17}
-{\fontsize{8.8pt}{10.8pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
+\setlength{\tabcolsep}{4.2pt}
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{@{}L{3.5cm}L{6.5cm}L{4.8cm}@{}}
+\begin{tabular}{|L{3.5cm}|L{6.5cm}|L{4.8cm}|}
 \toprule
-\textbf{Nhóm phân loại} & \textbf{Tên bảng / cột bị chặn hoặc ẩn} & \textbf{Lý do quản trị và hiệu năng} \\
+\textbf{Nhóm phân loại} & \textbf{Tên bảng / cột bị chặn hoặc ẩn} & \textbf{Lý do quản trị và hiệu năng} \\ \hline
 \midrule
-Nhạy cảm lương thưởng & \texttt{hr.payroll\_accruals} (\(1\) bảng) & Chứa số liệu lương bổng nội bộ từng nhân viên \\
-Nhật ký thô quá lớn & \texttt{accounting.journal\_entries}, \texttt{journal\_lines}, \texttt{sales.order\_decisions}, \texttt{simulation.queue} (\(4\) bảng) & Hàng chục triệu dòng nhật ký kế toán thô; đã có bảng tổng hợp nhanh thay thế \\
-Nội bộ / kiểm toán cũ & \texttt{analytics.daily\_sales}, \texttt{monthly\_performance}, \texttt{audit.benchmark\_cases}, \texttt{validation\_results}, \texttt{dashboard\_cache.rollup\_state}, \texttt{inventory.stock\_balance}, \texttt{procurement.purchase\_batches}, \texttt{batch\_lines}, \texttt{reference.sources}, \texttt{simulation.dataset}, \texttt{parameter\_versions}, \texttt{policy\_decisions} (\(12\) đối tượng) & Chỉ phục vụ lưu vết kỹ thuật, đồng bộ nạp liệu hoặc kiểm toán đánh giá, không dành cho người quản lý hỏi trực tiếp \\
-\(5\) cột cấm tuyệt đối & \texttt{hr.employees.monthly\_salary}, \texttt{master.customers.phone}, \texttt{sales.customer\_loyalty.phone}, \texttt{simulation.events.payload}, \texttt{accounting.fiscal\_periods.snapshot} & Bảo vệ dữ liệu riêng tư (lương, điện thoại cá nhân) và tránh tràn bộ nhớ do trường JSON kích thước lớn \\
+Nhạy cảm lương thưởng & \texttt{hr.payroll\_accruals} (\(1\) bảng) & Chứa số liệu lương bổng nội bộ từng nhân viên \\ \hline
+Nhật ký thô quá lớn & \texttt{accounting.journal\_entries}, \texttt{journal\_lines}, \texttt{sales.order\_decisions}, \texttt{simulation.queue} (\(4\) bảng) & Hàng chục triệu dòng nhật ký kế toán thô; đã có bảng tổng hợp nhanh thay thế \\ \hline
+Nội bộ / kiểm toán cũ & \texttt{analytics.daily\_sales}, \texttt{monthly\_performance}, \texttt{audit.benchmark\_cases}, \texttt{validation\_results}, \texttt{dashboard\_cache.rollup\_state}, \texttt{inventory.stock\_balance}, \texttt{procurement.purchase\_batches}, \texttt{batch\_lines}, \texttt{reference.sources}, \texttt{simulation.dataset}, \texttt{parameter\_versions}, \texttt{policy\_decisions} (\(12\) đối tượng) & Chỉ phục vụ lưu vết kỹ thuật, đồng bộ nạp liệu hoặc kiểm toán đánh giá, không dành cho người quản lý hỏi trực tiếp \\ \hline
+\(5\) vị trí cột cấm (\(4\) tên cột) & \texttt{hr.employees.monthly\_salary}, \texttt{master.customers.phone}, \texttt{sales.customer\_loyalty.phone}, \texttt{simulation.events.payload}, \texttt{accounting.fiscal\_periods.snapshot} & Bảo vệ dữ liệu riêng tư (lương, điện thoại cá nhân) và tránh tràn bộ nhớ do trường JSON kích thước lớn \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\partheading{2.1. Dữ liệu được tạo bằng cách nào? Cơ chế mô phỏng sự kiện rời rạc}
+\partheading{2.1. Cơ chế mô phỏng sự kiện rời rạc tạo dữ liệu \texttt{twin}}
 \label{sec:twin_simulation_engine}
 
-Một câu hỏi tự nhiên khi tiếp cận khóa luận là vì sao nhóm nghiên cứu không dùng trực tiếp sổ sách của một cửa hàng thật hoặc một bảng mẫu nhỏ vài trăm dòng. Thực tế, dữ liệu giao dịch thật của doanh nghiệp chứa thông tin cá nhân khách hàng, bảng lương và bí mật giá nhập nên không thể công bố hay đưa vào kiểm thử mở. Ngược lại, các cơ sở dữ liệu đồ chơi vài trăm dòng không bao giờ bộc lộ được những tình huống khó của ngành bán lẻ như nhân bản dòng khi ghép nhiều bảng chi tiết, quản lý hạn dùng theo từng lô nhập, đối soát công nợ nhiều đợt hay nguy cơ truy vấn treo do quét nhầm bảng nhật ký hàng chục triệu dòng. Vì vậy, khóa luận vận hành một bộ máy mô phỏng sự kiện rời rạc trên nền PostgreSQL \(18.6\) để sinh ra lịch sử kinh doanh liên tục suốt \(1.811\) ngày (từ 01/01/2022 đến mốc chốt 16/12/2026).
+Dữ liệu giao dịch thực tế của doanh nghiệp chứa thông tin cá nhân khách hàng, quỹ lương và giá nhập nội bộ nên không thể công bố phục vụ kiểm thử công khai. Ngược lại, các cơ sở dữ liệu mẫu quy mô nhỏ vài trăm dòng không thể hiện được những thách thức thực tế của ngành bán lẻ như hiện tượng nhân bản dòng khi ghép nhiều bảng chi tiết, quản lý hạn dùng theo từng lô nhập, đối soát công nợ nhiều đợt hay nguy cơ quá hạn truy vấn khi quét nhầm bảng nhật ký hàng chục triệu dòng. Do đó, nghiên cứu sử dụng bộ mô phỏng sự kiện rời rạc trên nền PostgreSQL \(18.6\) để tái hiện chuỗi giao dịch theo từng ngày trong suốt \(1.811\) ngày (từ 01/01/2022 đến 16/12/2026), sau đó đóng băng thành ảnh chụp cố định (\textit{snapshot}) tại mốc 16/12/2026 nhằm bảo đảm tính lặp lại trong mọi thực nghiệm.
 
-Cách hoạt động của bộ máy có thể hình dung giống như cuốn nhật ký vận hành tự động của cả chuỗi siêu thị mini. Mọi biến cố có thể xảy ra trong ngày, từ lúc khách ghé quầy mua hàng, đơn đặt trực tuyến được giao, nhân viên bấm nhận hàng từ nhà cung cấp, đến kỳ trả lương, tính khấu hao tài sản hay đối soát thuế giá trị gia tăng, đều được xếp vào một hàng đợi theo thứ tự thời gian. Khi đồng hồ mô phỏng nhích tới từng mốc, hệ thống rút sự kiện tiếp theo ra xử lý, cập nhật đồng bộ các bảng chứng từ, kho hàng và sổ cái kế toán kép, rồi đặt lịch cho các sự kiện hệ quả phía sau (ví dụ giao hàng tạo công nợ phải thu, đến hạn thanh toán thì thu tiền một phần hoặc quá hạn). Để bảo đảm kết quả có thể tái tạo chính xác từng con số khi chạy lại, mọi yếu tố ngẫu nhiên (số lượng khách, mặt hàng trong giỏ, tỷ lệ trả hàng hay độ trễ giao hàng) đều dùng bộ sinh số giả ngẫu nhiên băm tất định theo khóa cố định. Nhờ vậy, sau gần năm năm mô phỏng, hệ thống tạo ra \(14.293.794\) sự kiện bất biến (\(9.748{,}67\,\text{MB}\)) và \(117.523.120\) dòng dữ liệu nhất quán từ đầu đến cuối.
+Cách hoạt động của bộ máy có thể hình dung giống như cuốn nhật ký vận hành tự động của cả chuỗi siêu thị mini. Mọi biến cố có thể xảy ra trong ngày, từ lúc khách ghé quầy mua hàng, đơn đặt trực tuyến được giao, nhân viên bấm nhận hàng từ nhà cung cấp, đến kỳ trả lương, tính khấu hao tài sản hay đối soát thuế giá trị gia tăng, đều được xếp vào một hàng đợi theo thứ tự thời gian. Khi đồng hồ mô phỏng nhích tới từng mốc, hệ thống rút sự kiện tiếp theo ra xử lý, cập nhật đồng bộ các bảng chứng từ, kho hàng và sổ cái kế toán kép, rồi đặt lịch cho các sự kiện hệ quả phía sau (ví dụ giao hàng tạo công nợ phải thu, đến hạn thanh toán thì thu tiền một phần hoặc quá hạn). Để bảo đảm kết quả có thể tái tạo chính xác từng con số khi chạy lại, mọi yếu tố ngẫu nhiên (số lượng khách, mặt hàng trong giỏ, tỷ lệ trả hàng hay độ trễ giao hàng) đều sử dụng bộ sinh số giả ngẫu nhiên với hạt giống cố định (\textit{fixed seed}). Nhờ vậy, sau gần \(5\) năm mô phỏng, hệ thống tạo ra \(14.293.794\) sự kiện bất biến (\(9.748{,}67\,\text{MB}\)) và \(117.523.120\) dòng dữ liệu nhất quán từ đầu đến cuối.
 
 Hệ sinh thái bán lẻ được cấu hình sát với mô hình chuỗi thực phẩm đóng gói và hàng tiêu dùng nhanh tại Thành phố Hồ Chí Minh:
 \begin{itemize}[itemsep=1.8pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Mạng lưới \(10\) cửa hàng và nhân sự:} Phân bổ tại Quận 1 (Bến Nghé), Quận 3 (Võ Thị Sáu), Quận 5 (Chợ Lớn), Quận 7 (Phú Mỹ Hưng), Bình Thạnh (Hàng Xanh), Phú Nhuận (Phan Xích Long), Tân Bình (Cộng Hòa), Gò Vấp (Quang Trung), TP. Thủ Đức (Thảo Điền) và Quận 10 (Ba Tháng Hai). Mỗi cửa hàng duy trì \(12\) nhân viên (cửa hàng trưởng, phó quản lý, \(3\) thu ngân, \(3\) thủ kho, \(3\) nhân viên quầy kệ và \(1\) bảo vệ). Chi phí cố định nền mỗi tháng gồm tiền thuê mặt bằng \(25\) triệu đồng, điện nước \(8\) triệu đồng và bảo vệ \(3\) triệu đồng; trượt giá hàng năm là \(5\%\) cho quỹ lương, \(4\%\) cho tiền thuê và \(6\%\) cho điện nước.
-  \item \textbf{Danh mục \(60\) mặt hàng và \(10\) nhà cung cấp:} Gồm \(60\) sản phẩm đóng gói thuộc \(6\) ngành hàng thiết yếu (Lương thực và Ngũ cốc, Thực phẩm khô và Đóng hộp, Đồ uống và Trà cà phê, Sữa và Sản phẩm từ sữa, Gia vị và Nấu nướng, Bánh kẹo và Đồ ăn vặt), đặt mua từ \(10\) nhà cung cấp nội địa với thời gian giao hàng \(2\text{--}5\) ngày, kỳ hạn thanh toán \(7/14/21\) ngày, tỷ lệ giao thiếu từng đợt \(25\%\) và giao trễ \(12\%\).
-  \item \textbf{Hồ sơ \(20.000\) khách hàng định danh và khách vãng lai:} Gồm \(5\%\) khách hàng doanh nghiệp mua sỉ (\texttt{B2B}), \(15\%\) khách thân thiết và \(80\%\) khách lẻ thông thường; ngoài ra \(45\%\) lượt ghé quầy trực tiếp là khách vãng lai không lưu hồ sơ cá nhân. Khách định danh được xét hạng theo tổng chi tiêu tích lũy: Bạc (từ \(3\) triệu đồng), Vàng (từ \(8\) triệu đồng) và Kim Cương (từ \(15\) triệu đồng).
+  \item Mạng lưới \(10\) cửa hàng và nhân sự: Phân bổ tại Quận 1 (Bến Nghé), Quận 3 (Võ Thị Sáu), Quận 5 (Chợ Lớn), Quận 7 (Phú Mỹ Hưng), Bình Thạnh (Hàng Xanh), Phú Nhuận (Phan Xích Long), Tân Bình (Cộng Hòa), Gò Vấp (Quang Trung), TP. Thủ Đức (Thảo Điền) và Quận 10 (Ba Tháng Hai). Mỗi cửa hàng duy trì \(12\) nhân viên (cửa hàng trưởng, phó quản lý, \(3\) thu ngân, \(3\) thủ kho, \(3\) nhân viên quầy kệ và \(1\) bảo vệ). Chi phí cố định nền mỗi tháng gồm tiền thuê mặt bằng \(25\) triệu đồng, điện nước \(8\) triệu đồng và bảo vệ \(3\) triệu đồng; trượt giá hàng năm là \(5\%\) cho quỹ lương, \(4\%\) cho tiền thuê và \(6\%\) cho điện nước.
+  \item Danh mục \(60\) mặt hàng và \(10\) nhà cung cấp: Gồm \(60\) sản phẩm đóng gói thuộc \(6\) ngành hàng thiết yếu (Lương thực và Ngũ cốc, Thực phẩm khô và Đóng hộp, Đồ uống và Trà cà phê, Sữa và Sản phẩm từ sữa, Gia vị và Nấu nướng, Bánh kẹo và Đồ ăn vặt), đặt mua từ \(10\) nhà cung cấp nội địa với thời gian giao hàng \(2\text{--}5\) ngày, kỳ hạn thanh toán \(7/14/21\) ngày, tỷ lệ giao thiếu từng đợt \(25\%\) và giao trễ \(12\%\).
+  \item Hồ sơ \(20.000\) khách hàng định danh và khách vãng lai: Gồm \(5\%\) khách hàng doanh nghiệp mua sỉ (\texttt{B2B}), \(15\%\) khách thân thiết và \(80\%\) khách lẻ thông thường; ngoài ra \(45\%\) lượt ghé quầy trực tiếp là khách vãng lai không lưu hồ sơ cá nhân. Khách định danh được xét hạng theo tổng chi tiêu tích lũy: Bạc (từ \(3\) triệu đồng), Vàng (từ \(8\) triệu đồng) và Kim Cương (từ \(15\) triệu đồng).
 \end{itemize}
 
 \begin{figure}[!htbp]
@@ -108,13 +110,13 @@ Hệ sinh thái bán lẻ được cấu hình sát với mô hình chuỗi th�
                  align=center, minimum height=1.2cm, inner sep=5pt, font=\fontsize{8.2}{10.2}\selectfont},
   arr/.style={-{Latex[length=2.4mm,width=1.7mm]}, line width=0.95pt, color=NavyPrimary}
 ]
-  \node[box, text width=3.05cm] (q) {\textbf{1. Hàng đợi ưu tiên}\\[2pt]Lịch Tết \(2022\text{--}2026\),\\cuối tuần, khuyến mãi\\băm tất định theo hạt giống};
-  \node[box, text width=3.15cm, right=of q] (e) {\textbf{2. Nhật ký sự kiện}\\[2pt]\(14{,}29\) triệu biến cố\\bất biến, nhân quả thời gian\\(\(9{,}75\,\text{GB}\))};
-  \node[topbox, text width=3.25cm, right=0.65cm of e, yshift=1.02cm] (op1) {\textbf{Bán hàng 3 kênh}\\POS (\(75\%\)), Online (\(20\%\)),\\B2B (\(5\%\)), đơn trả hàng};
-  \node[topbox, text width=3.25cm, below=0.22cm of op1] (op2) {\textbf{Kho lô FEFO \& PO}\\Nhập hàng từng đợt, đặt giữ,\\giá vốn bình quân gia quyền};
-  \node[topbox, text width=3.25cm, below=0.22cm of op2] (op3) {\textbf{Công nợ \& Ngân quỹ}\\Phải thu AR, phải trả AP,\\thuế VAT, vay và khấu hao};
+  \node[box, text width=3.1cm] (q) {\textbf{1. Hàng đợi ưu tiên}\\[2pt]Lịch Tết \(2022\text{--}2026\),\\cuối tuần, khuyến mãi;\\hạt giống cố định (\textit{fixed seed})};
+  \node[box, text width=3.15cm, right=of q] (e) {\textbf{2. Nhật ký sự kiện}\\[2pt]\(14{,}29\) triệu biến cố\\bất biến, nhất quán thời gian\\(\(9{,}75\,\text{GB}\))};
+  \node[topbox, text width=3.35cm, right=0.65cm of e, yshift=1.18cm] (op1) {\textbf{3a. Bán hàng 3 kênh}\\POS (\(75\%\)), Online (\(20\%\)),\\B2B (\(5\%\)), đơn trả hàng};
+  \node[topbox, text width=3.35cm, below=0.22cm of op1] (op2) {\textbf{3b. Kho lô FEFO \& PO}\\Nhập hàng từng đợt, đặt giữ,\\giá vốn bình quân gia quyền};
+  \node[topbox, text width=3.35cm, below=0.22cm of op2] (op3) {\textbf{3c. Công nợ \& Ngân quỹ}\\Phải thu AR, phải trả AP,\\thuế VAT, vay và khấu hao};
   \node[box, text width=3.15cm, right=0.65cm of op2] (gl) {\textbf{4. Sổ cái kép \& Cache}\\[2pt]Bút toán cân bằng Nợ = Có,\\khung nhìn tài chính P\&L,\\bảng gộp sẵn theo ngày};
-  \node[chkbox, text width=11.4cm, below=0.62cm of op3, xshift=0.35cm] (ck) {\textbf{5. Chốt kiểm toán tự động cuối mỗi kỳ: \(63\) ràng buộc đối soát chéo SQL độc lập} (\(\mathbf{0}\) sai lệch được phép)\\[1pt]Khớp sổ cái với kho, lô hạn dùng, hóa đơn, trả hàng, công nợ, bảng cân đối và nhân quả thời gian};
+  \node[chkbox, text width=11.6cm, below=0.72cm of op3, xshift=0.0cm] (ck) {\textbf{5. Chốt kiểm toán tự động cuối mỗi kỳ: \(63\) ràng buộc đối soát chéo SQL độc lập} (\(\mathbf{0}\) sai lệch được phép)\\[1pt]Khớp sổ cái với kho, lô hạn dùng, hóa đơn, trả hàng, công nợ, bảng cân đối và thứ tự thời gian};
 
   \draw[arr] (q) -- (e);
   \draw[arr] (e.east) -- ++(0.28,0) |- (op1.west);
@@ -123,49 +125,49 @@ Hệ sinh thái bán lẻ được cấu hình sát với mô hình chuỗi th�
   \draw[arr] (op1.east) -- ++(0.26,0) |- (gl.west);
   \draw[arr] (op2.east) -- (gl.west);
   \draw[arr] (op3.east) -- ++(0.26,0) |- (gl.west);
-  \draw[arr, color=red!65!black] (gl.south) |- (ck.east);
+  \draw[arr, color=red!65!black] (e.south) -- (e.south |- ck.north);
   \draw[arr, color=red!65!black] (op3.south) -- (op3.south |- ck.north);
-  \draw[arr, color=red!65!black] (e.south) |- (ck.west);
+  \draw[arr, color=red!65!black] (gl.south) -- (gl.south |- ck.north);
 \end{tikzpicture}%
 }
-\caption{Luồng sinh dữ liệu mô phỏng sự kiện rời rạc từ hàng đợi thời gian đến sổ cái kép và \(63\) chốt đối soát SQL}
+\caption{Quy trình mô phỏng sự kiện rời rạc và \(63\) kiểm tra đối soát dữ liệu}
 \label{fig:twin_simulation_flow}
 \end{figure}
 
-\partheading{2.2. Năm nguyên tắc nền tảng và \(63\) ràng buộc đối soát chéo bảo đảm tính trung thực số liệu}
+\partheading{2.2. Năm nguyên tắc sinh dữ liệu và \(63\) ràng buộc kiểm tra nhất quán}
 \label{sec:twin_principles}
 
 Để dữ liệu mô phỏng có giá trị nghiên cứu tương đương một hệ thống kế toán quản trị thật khi đánh giá Text-to-SQL, toàn bộ quá trình sinh dữ liệu phải tuân thủ năm nguyên tắc bắt buộc sau (minh họa ở Hình~\ref{fig:twin_simulation_flow}):
 \begin{enumerate}[itemsep=2pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Tính nhân quả một chiều và chuẩn hóa mốc thời gian:} Mọi chứng từ đều gắn với một sự kiện gốc có thời điểm xảy ra không bao giờ sớm hơn nguyên nhân sinh ra nó. Thay vì sao chép lặp cột ngày giờ vào từng bảng hóa đơn, phiếu trả hay phiếu nhập, thiết kế chuẩn hóa giữ mốc thời gian tập trung tại bảng sự kiện chung \texttt{simulation.events}. Chính nguyên tắc này tạo ra bài toán thực tế buộc hệ thống \texttt{VN-Text2SQL} phải biết nối qua cạnh thời gian sự kiện khi người dùng hỏi doanh thu theo tháng hoặc quý.
-  \item \textbf{Ghi sổ kép kế toán cân bằng tuyệt đối:} Mỗi nghiệp vụ phát sinh tài chính đều tạo một bút toán gồm ít nhất \(2\) dòng định khoản với tổng tiền bên Nợ bằng đúng tổng tiền bên Có. Doanh thu, hàng trả lại, giá vốn, tồn kho, thuế giá trị gia tăng \(10\%\) (mức minh họa), công nợ khách hàng, công nợ nhà cung cấp, tiền mặt, ngân hàng, tiền chờ đối soát, tài sản cố định, khấu hao và dư nợ vay đều đối chiếu khớp một đối một giữa bảng chứng từ chi tiết và sổ cái tổng hợp, bảo đảm phương trình cân đối kế toán luôn đứng vững: Tài sản bằng Nợ phải trả cộng Vốn góp cộng Kết quả kinh doanh lũy kế.
-  \item \textbf{Vật lý lô hàng có hạn dùng FEFO, giá vốn bình quân gia quyền và tách tồn đặt giữ:} Mỗi đợt nhập kho tạo thành một lô hàng riêng có hạn sử dụng rõ ràng. Khi xuất giao, kho bắt buộc rút trước các lô còn hạn gần nhất (\textit{FEFO}) và tuyệt đối không được bán lô đã hết hạn. Với đơn trực tuyến hoặc bán sỉ đang chờ giao, lượng hàng đã chốt được khóa sang cột đặt giữ và luôn nhỏ hơn hoặc bằng tổng tồn vật lý; do đó lượng tồn thực tế còn bán được luôn tính bằng tổng tồn trừ đặt giữ.
-  \item \textbf{Nhịp mùa vụ Việt Nam và vòng đời ba kênh bán hàng tách biệt:} Hàm nhu cầu hàng ngày bám sát lịch Tết Nguyên đán thực tế của giai đoạn \(2022\text{--}2026\) (mùng 1 Tết rơi vào 01/02/2022, 22/01/2023, 10/02/2024, 29/01/2025 và 17/02/2026). Sức mua tăng lên \(1{,}35\) lần trong tuần trước sát Tết (\(8\text{--}14\) ngày), vọt lên \(1{,}55\) lần trong \(7\) ngày cận Tết và giảm xuống \(0{,}50\) lần trong \(3\) ngày nghỉ Tết; ngày cuối tuần tăng \(1{,}25\) lần, mùa cuối năm đạt \(1{,}40\) lần, giữa năm chùng còn \(0{,}88\) lần. Các ngày \(10\) và \(20\) hằng tháng có khuyến mãi giảm giá \(5\%\) (khách thân thiết cộng thêm \(3\%\)); mỗi giỏ hàng mua kèm từ \(2\) đến \(8\) mặt hàng bổ trợ nhau. Ba kênh có vòng đời riêng: bán lẻ tại quầy \texttt{POS} chiếm \(75\%\) (thanh toán xong ngay, trả hàng \(1{,}5\%\)); bán trực tuyến \texttt{ONLINE} chiếm \(20\%\) (giao sau \(16\text{--}28\) giờ, hủy đơn \(4\%\) và giải phóng tồn đặt giữ, trả hàng \(6{,}5\%\)); bán sỉ \texttt{B2B} chiếm \(5\%\) (số lượng \(4\text{--}15\) đơn vị mỗi dòng, kiểm tra hạn mức công nợ, \(30\%\) trả góp nhiều lần, \(15\%\) thanh toán trễ và trả hàng \(2\%\)).
-  \item \textbf{Kiểm toán tự động bằng \(63\) bất biến đối soát chéo SQL:} Sau mỗi chặng mô phỏng, hệ thống gộp ba từ điển kiểm tra theo thứ tự ưu tiên kế thừa: \(23\) kiểm tra lõi cơ sở, \(24\) kiểm tra bán lẻ trả hàng và \(25\) kiểm tra mở rộng doanh nghiệp (tổng \(72\) khai báo). Do \(9\) khóa được định nghĩa lại để phản ánh nghiệp vụ đầy đủ hơn (\(4\) khóa ở tầng bán lẻ và \(5\) khóa ở tầng doanh nghiệp), tập kiểm tra hiệu lực cuối cùng gồm đúng \(\mathbf{63}\) ràng buộc SQL độc lập (\(72 - 9 = 63\)); chỉ cần \(1\) dòng vi phạm là phiên mô phỏng dừng ngay để sửa lỗi. Bảng~\ref{tab:twin_63_invariants} phân nhóm toàn bộ \(63\) ràng buộc này, còn Bảng~\ref{tab:twin_param_sources} phân biệt rõ ràng đâu là ràng buộc nghiệp vụ cứng và đâu là giả định kịch bản mô phỏng do tác giả thiết kế.
+  \item Tính nhất quán thứ tự thời gian và chuẩn hóa mốc thời gian: Mọi chứng từ đều gắn với một sự kiện gốc có thời điểm xảy ra không bao giờ sớm hơn nguyên nhân sinh ra nó. Thay vì sao chép lặp cột ngày giờ vào từng bảng hóa đơn, phiếu trả hay phiếu nhập, thiết kế chuẩn hóa giữ mốc thời gian tập trung tại bảng sự kiện chung \texttt{simulation.events}. Chính nguyên tắc này tạo ra bài toán thực tế buộc hệ thống \texttt{VN-Text2SQL} phải biết nối qua cạnh thời gian sự kiện khi người dùng hỏi doanh thu theo tháng hoặc quý.
+  \item Ghi sổ kép kế toán cân bằng chặt chẽ: Mỗi nghiệp vụ phát sinh tài chính đều tạo một bút toán gồm ít nhất \(2\) dòng định khoản với tổng tiền bên Nợ bằng đúng tổng tiền bên Có. Doanh thu, hàng trả lại, giá vốn, tồn kho, thuế giá trị gia tăng \(10\%\) (mức minh họa), công nợ khách hàng, công nợ nhà cung cấp, tiền mặt, ngân hàng, tiền chờ đối soát, tài sản cố định, khấu hao và dư nợ vay đều đối chiếu khớp một đối một giữa bảng chứng từ chi tiết và sổ cái tổng hợp, bảo đảm phương trình cân đối kế toán luôn đứng vững: Tài sản bằng Nợ phải trả cộng Vốn góp cộng Kết quả kinh doanh lũy kế.
+  \item Vật lý lô hàng có hạn dùng FEFO, giá vốn bình quân gia quyền và tách tồn đặt giữ: Mỗi đợt nhập kho tạo thành một lô hàng riêng có hạn sử dụng rõ ràng. Khi xuất giao, kho bắt buộc rút trước các lô còn hạn gần nhất (\textit{FEFO}) và không được phép bán lô đã hết hạn. Với đơn trực tuyến hoặc bán sỉ đang chờ giao, lượng hàng đã chốt được khóa sang cột đặt giữ và luôn nhỏ hơn hoặc bằng tổng tồn vật lý; do đó lượng tồn thực tế còn bán được luôn tính bằng tổng tồn trừ đặt giữ.
+  \item Nhịp mùa vụ Việt Nam và vòng đời ba kênh bán hàng tách biệt: Hàm nhu cầu hàng ngày bám sát lịch Tết Nguyên đán thực tế của giai đoạn \(2022\text{--}2026\) (mùng 1 Tết rơi vào 01/02/2022, 22/01/2023, 10/02/2024, 29/01/2025 và 17/02/2026). Sức mua tăng lên \(1{,}35\) lần trong tuần trước sát Tết (\(8\text{--}14\) ngày), vọt lên \(1{,}55\) lần trong \(7\) ngày cận Tết và giảm xuống \(0{,}50\) lần trong \(3\) ngày nghỉ Tết; ngày cuối tuần tăng \(1{,}25\) lần, mùa cuối năm đạt \(1{,}40\) lần, giữa năm chùng còn \(0{,}88\) lần. Các ngày \(10\) và \(20\) hằng tháng có khuyến mãi giảm giá \(5\%\) (khách thân thiết cộng thêm \(3\%\)); mỗi giỏ hàng mua kèm từ \(2\) đến \(8\) mặt hàng bổ trợ nhau. Ba kênh có vòng đời riêng: bán lẻ tại quầy \texttt{POS} chiếm \(75\%\) (thanh toán xong ngay, trả hàng \(1{,}5\%\)); bán trực tuyến \texttt{ONLINE} chiếm \(20\%\) (giao sau \(16\text{--}28\) giờ, hủy đơn \(4\%\) và giải phóng tồn đặt giữ, trả hàng \(6{,}5\%\)); bán sỉ \texttt{B2B} chiếm \(5\%\) (số lượng \(4\text{--}15\) đơn vị mỗi dòng, kiểm tra hạn mức công nợ, \(30\%\) trả góp nhiều lần, \(15\%\) thanh toán trễ và trả hàng \(2\%\)).
+  \item Kiểm toán tự động bằng \(63\) ràng buộc đối soát chéo SQL: Sau mỗi chặng mô phỏng, hệ thống chạy bộ kiểm toán gồm \(63\) ràng buộc toàn vẹn SQL độc lập (được hợp nhất từ ba tầng kiểm tra cơ sở, bán lẻ và mở rộng doanh nghiệp với \(72\) khai báo gốc, trong đó \(9\) quy tắc tầng dưới được cập nhật thay thế bởi phiên bản đầy đủ hơn); chỉ cần \(1\) bản ghi vi phạm, phiên mô phỏng sẽ dừng để xử lý kịp thời. Bảng~\ref{tab:twin_63_invariants} phân nhóm toàn bộ \(63\) ràng buộc này, còn Bảng~\ref{tab:twin_param_sources} phân biệt rõ ràng đâu là ràng buộc nghiệp vụ cứng và đâu là giả định kịch bản mô phỏng được thiết lập cho hệ thống.
 \end{enumerate}
 
 \begin{table}[!htbp]
 \centering
-\caption{Phân nhóm toàn bộ \(63\) ràng buộc đối soát chéo SQL bảo đảm tính nhất quán của cơ sở dữ liệu \texttt{twin}}
+\caption{Phân nhóm \(63\) ràng buộc đối soát SQL bảo đảm nhất quán cơ sở dữ liệu \texttt{twin}}
 \label{tab:twin_63_invariants}
-{\fontsize{8.3pt}{10.1pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{3.4pt}
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{@{}L{3.9cm}R{1.1cm}L{4.8cm}L{4.6cm}@{}}
+\begin{tabular}{|L{3.9cm}|R{1.1cm}|L{4.8cm}|L{4.6cm}|}
 \toprule
-\textbf{Nhóm ràng buộc đối soát} & \textbf{Số lượng} & \textbf{Bất đẳng thức / phương trình kiểm tra chính} & \textbf{Ý nghĩa với bài toán Text-to-SQL} \\
+\textbf{Nhóm ràng buộc đối soát} & \textbf{Số lượng} & \textbf{Bất đẳng thức / phương trình kiểm tra chính} & \textbf{Ý nghĩa với bài toán Text-to-SQL} \\ \hline
 \midrule
-Nhân quả thời gian và toàn vẹn hàng đợi sự kiện & \(6\) & Thời điểm hệ quả \(\ge\) nguyên nhân; không ghi sổ tương lai; ngày gia nhập khách \(\le\) ngày đặt đơn; mọi việc đến hạn đều đã xử lý & Đảm bảo truy vấn theo tháng/quý và lọc khách hàng mới luôn khớp logic lịch sử \\
+Nhân quả thời gian và toàn vẹn hàng đợi sự kiện & \(6\) & Thời điểm hệ quả \(\ge\) nguyên nhân; không ghi sổ tương lai; ngày gia nhập khách \(\le\) ngày đặt đơn; mọi việc đến hạn đều đã xử lý & Đảm bảo truy vấn theo tháng/quý và lọc khách hàng mới luôn khớp logic lịch sử \\ \hline
 \midrule
-Sổ cái kế toán kép, thuế, chi phí và tài sản cố định & \(16\) & Mỗi bút toán \(\ge 2\) dòng và \(\sum(\text{Nợ}-\text{Có})=0\); cân đối tài sản bằng nợ cộng vốn; khớp doanh thu, trả hàng, giá vốn, thuế VAT, khấu hao, nợ xấu & Giúp các công thức tính lợi nhuận gộp, chi phí hoạt động và EBT không bao giờ mâu thuẫn giữa các bảng \\
+Sổ cái kế toán kép, thuế, chi phí và tài sản cố định & \(16\) & Mỗi bút toán \(\ge 2\) dòng và \(\sum(\text{Nợ}-\text{Có})=0\); cân đối tài sản bằng nợ cộng vốn; khớp doanh thu, trả hàng, giá vốn, thuế VAT, khấu hao, nợ xấu & Giúp các công thức tính lợi nhuận gộp, chi phí hoạt động và EBT không bao giờ mâu thuẫn giữa các bảng \\ \hline
 \midrule
-Ngân quỹ, đối soát thanh toán, công nợ và nợ vay & \(18\) & Khớp tiền mặt, ngân hàng, tiền chờ đối soát và dòng tiền; không âm quỹ; công nợ phải thu/trả không âm; nợ vay trong hạn mức; khớp lãi vay & Ngăn tình trạng hỏi dòng tiền ở bảng tổng hợp ra khác bảng hóa đơn hay thanh toán \\
+Ngân quỹ, đối soát thanh toán, công nợ và nợ vay & \(18\) & Khớp tiền mặt, ngân hàng, tiền chờ đối soát và dòng tiền; không âm quỹ; công nợ phải thu/trả không âm; nợ vay trong hạn mức; khớp lãi vay & Ngăn tình trạng hỏi dòng tiền ở bảng tổng hợp ra khác bảng hóa đơn hay thanh toán \\ \hline
 \midrule
-Chứng từ bán hàng, trả hàng và mua sắm nhà cung cấp & \(12\) & Tổng dòng hàng khớp đầu hóa đơn; tiền thuế và giá vốn dòng khớp hóa đơn; hoàn trả không vượt lượng đã mua; đơn PO theo bội số đóng gói & Cung cấp ground truth duy nhất cho các câu nối nhiều bảng và lọc theo ngưỡng giá trị \\
+Chứng từ bán hàng, trả hàng và mua sắm nhà cung cấp & \(12\) & Tổng dòng hàng khớp đầu hóa đơn; tiền thuế và giá vốn dòng khớp hóa đơn; hoàn trả không vượt lượng đã mua; đơn PO theo bội số đóng gói & Cung cấp ground truth duy nhất cho các câu nối nhiều bảng và lọc theo ngưỡng giá trị \\ \hline
 \midrule
-Vật lý tồn kho, lô hạn dùng FEFO và đặt giữ & \(11\) & Tồn bảng đệm khớp lịch sử nhập xuất; tổng tồn các lô khớp tồn kho; lượng đặt giữ \(\le\) tồn vật lý; tuyệt đối không giao bán lô đã hết hạn & Cho phép kiểm chứng chính xác câu hỏi tồn khả dụng (\(\text{tồn}-\text{đặt giữ}\)) và lô cận hạn FEFO \\
+Vật lý tồn kho, lô hạn dùng FEFO và đặt giữ & \(11\) & Tồn bảng đệm khớp lịch sử nhập xuất; tổng tồn các lô khớp tồn kho; lượng đặt giữ \(\le\) tồn vật lý; không giao bán lô đã hết hạn & Cho phép kiểm chứng chính xác câu hỏi tồn khả dụng (\(\text{tồn}-\text{đặt giữ}\)) và lô cận hạn FEFO \\ \hline
 \midrule
-\textbf{Tổng cộng chốt kiểm toán} & \(\mathbf{63}\) & \textbf{\(23+24+25=72\) khai báo, trừ \(9\) khóa ghi đè (\(4\) bán lẻ, \(5\) doanh nghiệp)} & \textbf{Yêu cầu \(0\) dòng sai lệch tại mốc chốt 16/12/2026} \\
+\textbf{Tổng cộng chốt kiểm toán} & \(\mathbf{63}\) & \textbf{\(23+24+25=72\) khai báo, trừ \(9\) khóa ghi đè (\(4\) bán lẻ, \(5\) doanh nghiệp)} & \textbf{Yêu cầu \(0\) dòng sai lệch tại mốc chốt 16/12/2026} \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -175,92 +177,92 @@ Vật lý tồn kho, lô hạn dùng FEFO và đặt giữ & \(11\) & Tồn bả
 \centering
 \caption{Phân loại nguồn gốc các tham số cấu hình mô phỏng của cơ sở dữ liệu \texttt{twin}}
 \label{tab:twin_param_sources}
-{\fontsize{8.1pt}{9.9pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{3.2pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{4.0cm}L{4.8cm}L{2.8cm}L{2.8cm}@{}}
+\begin{tabular}{|L{4.0cm}|L{4.8cm}|L{2.8cm}|L{2.8cm}|}
 \toprule
-\textbf{Nhóm tham số / quy tắc} & \textbf{Giá trị chính trong mô phỏng} & \textbf{Loại nguồn gốc} & \textbf{Mức độ đại diện} \\
+\textbf{Nhóm tham số / quy tắc} & \textbf{Giá trị chính trong mô phỏng} & \textbf{Loại nguồn gốc} & \textbf{Mức độ đại diện} \\ \hline
 \midrule
-Kế toán kép và cân đối tài sản & \(\sum(\text{Nợ}-\text{Có})=0\); cân đối Tài sản, Nợ, Vốn & Ràng buộc nghiệp vụ & Chuẩn kế toán phổ quát \\
-Quản lý lô hạn dùng FEFO & Xuất lô gần hạn trước; không giao bán lô hết hạn & Quy tắc vận hành kho & Chuẩn ngành F\&B bán lẻ \\
-Tồn kho khả dụng và đặt giữ & \(\text{reserved} \le \text{quantity}\); khả dụng \(=\text{tồn}-\text{giữ}\) & Quy tắc vận hành kho & Chuẩn thương mại điện tử \\
-Lịch Tết Nguyên đán \(2022\text{--}2026\) & \(01/02/22\), \(22/01/23\), \(10/02/24\), \(29/01/25\), \(17/02/26\) & Dữ liệu lịch thực tế & Đúng lịch dương/âm VN \\
-Thuế suất GTGT bán lẻ & \(10\%\) áp dụng xuyên suốt kỳ mô phỏng & Mức minh họa chuẩn & Chưa mô phỏng giảm \(8\%\) \\
-Cơ cấu kênh và hoàn hàng & POS \(75\%\), Online \(20\%\), B2B \(5\%\); trả \(1{,}5\text{--}6{,}5\%\) & Giả định kịch bản & Tham khảo, không khảo sát \\
-Hệ số mùa vụ và khuyến mãi & Cận Tết \(1{,}35\text{--}1{,}55\times\), cuối tuần \(1{,}25\times\), ngày \(10/20\) & Giả định kịch bản & Thiết kế tạo biến động \\
-Độ trễ nhà cung cấp và OPEX & Giao thiếu \(25\%\), trễ \(12\%\); thuê \(25\,\text{tr}\), trượt giá \(4\text{--}6\%\) & Giả định kịch bản & Phục vụ stress-test SQL \\
+Kế toán kép và cân đối tài sản & \(\sum(\text{Nợ}-\text{Có})=0\); cân đối Tài sản, Nợ, Vốn & Ràng buộc nghiệp vụ & Chuẩn kế toán phổ quát \\ \hline
+Quản lý lô hạn dùng FEFO & Xuất lô gần hạn trước; không giao bán lô hết hạn & Quy tắc vận hành kho & Chuẩn ngành F\&B bán lẻ \\ \hline
+Tồn kho khả dụng và đặt giữ & \(\text{reserved} \le \text{quantity}\); khả dụng \(=\text{tồn}-\text{giữ}\) & Quy tắc vận hành kho & Chuẩn thương mại điện tử \\ \hline
+Lịch Tết Nguyên đán \(2022\text{--}2026\) & \(01/02/22\), \(22/01/23\), \(10/02/24\), \(29/01/25\), \(17/02/26\) & Dữ liệu lịch thực tế & Đúng lịch dương/âm VN \\ \hline
+Thuế suất GTGT bán lẻ & \(10\%\) áp dụng xuyên suốt kỳ mô phỏng & Mức minh họa chuẩn & Chưa mô phỏng giảm \(8\%\) \\ \hline
+Cơ cấu kênh và hoàn hàng & POS \(75\%\), Online \(20\%\), B2B \(5\%\); trả \(1{,}5\text{--}6{,}5\%\) & Giả định kịch bản & Tham khảo, không khảo sát \\ \hline
+Hệ số mùa vụ và khuyến mãi & Cận Tết \(1{,}35\text{--}1{,}55\times\), cuối tuần \(1{,}25\times\), ngày \(10/20\) & Giả định kịch bản & Thiết kế tạo biến động \\ \hline
+Độ trễ nhà cung cấp và OPEX & Giao thiếu \(25\%\), trễ \(12\%\); thuê \(25\,\text{tr}\), trượt giá \(4\text{--}6\%\) & Giả định kịch bản & Phục vụ stress-test SQL \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-\partheading{3. Quy trình kiến tạo bốn bộ dữ liệu đánh giá, gán nhãn và nguyên tắc chống rò rỉ}
+\partheading{3. Quy trình xây dựng dữ liệu đánh giá và chống rò rỉ}
 \label{sec:experimental_methodology}
 
 Một rủi ro phương pháp luận quan trọng trong nghiên cứu Text-to-SQL là sử dụng cùng một khuôn mẫu câu hỏi cho cả tập huấn luyện và tập kiểm thử, gây hiện tượng quá khớp và làm sai lệch đánh giá năng lực tổng quát hóa. Khóa luận xây dựng hai bộ dữ liệu bán lẻ tiếng Việt trên PostgreSQL, một bộ chẩn đoán truy vấn rỗng hợp lệ và sử dụng thêm bộ đa miền công khai trên SQLite, phân biệt rõ ba mức độ độc lập dữ liệu (Hình~\ref{fig:dataset_distribution} và Bảng~\ref{tab:three_datasets_overview}).
 
-\textbf{Quy trình năm bước xây dựng, gán nhãn và kiểm chứng bộ câu hỏi chuẩn:}
+Quy trình năm bước xây dựng, gán nhãn và kiểm chứng bộ câu hỏi chuẩn:
 \begin{enumerate}[itemsep=1.6pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Bước 1 (Khảo sát nhu cầu quản trị thực tế):} Lập danh mục nhu cầu truy vấn của người quản lý chuỗi bán lẻ trên \(40\) bảng và khung nhìn an toàn cùng \(22\) chỉ tiêu trong từ điển nghiệp vụ (doanh thu thuần, giá vốn, lãi gộp, biên lãi, tồn khả dụng, lô cận hạn FEFO, hàng trả lại, công nợ AR/AP, dòng tiền và hiệu quả kênh bán).
-  \item \textbf{Bước 2 (Thiết kế họ truy vấn gốc và đa dạng hóa diễn đạt):} Xây dựng \(219\) họ cấu trúc câu hỏi riêng biệt, sau đó biến thể cách diễn đạt theo tiếng Việt đời thường: viết tắt địa danh (\textit{Hàng Xanh, Chợ Lớn, Thảo Điền}), đơn vị tiền tệ rút gọn (\textit{tỷ, triệu}), hội thoại tỉnh lược lượt hai, câu vi phạm dữ liệu lương/số điện thoại hoặc lệnh DDL/DML, và câu hỏi thiếu ngữ cảnh cần làm rõ.
-  \item \textbf{Bước 3 (Biên soạn câu lệnh PostgreSQL chuẩn và minh bạch quy trình gán nhãn):} \textbf{Toàn bộ câu lệnh SQL chuẩn do sinh viên thực hiện khóa luận trực tiếp biên soạn} theo các quy ước nghiệp vụ ở Mục 2.2 của Phần này (nối bảng sự kiện thời gian, dùng \texttt{LEFT JOIN} đủ cặp khóa khi tính tỷ lệ trả hàng, lọc lô tồn dương khi cảnh báo cận hạn và dùng doanh thu thuần chưa VAT), dưới sự định hướng phương pháp luận của giảng viên hướng dẫn. Tập thể sinh viên cùng lớp hỗ trợ đóng góp cách đặt câu hỏi tự nhiên và kiểm thử giao diện, \textit{không} tham gia chấm chéo mã SQL chuẩn; do đó đề tài không có người gán nhãn SQL độc lập thứ hai để tính hệ số đồng thuận Cohen's \(\kappa\). Đây là giới hạn được ghi nhận rõ trong phạm vi thực nghiệm.
-  \item \textbf{Bước 4 (Kiểm chứng thực thi sống và giới hạn kết quả khác rỗng):} Toàn bộ \(370/370\) câu SQL của \texttt{VN-RetailSQL} được chạy sống trên PostgreSQL \(18.6\) để xác nhận không lỗi cú pháp, không rỗng và không quá tải (trung vị \(61{,}64\,\text{ms}\), phân vị \(95\%\) đạt \(636{,}66\,\text{ms}\), chậm nhất \(3.692{,}80\,\text{ms}\)), đồng thời quét qua \(14\) nhóm luật ngữ nghĩa AST (\(0\) báo lỗi nhầm). Bốn mươi câu SQL của tập giữ kín cũng được kiểm tra tương tự (tổng \(410/410\)). \textbf{Tuy nhiên, điều kiện ``không rỗng'' khiến \(410\) câu này chưa kiểm thử được trường hợp truy vấn đúng nghiệp vụ nhưng trả về \(0\) dòng.} Khắc phục hạn chế đó, khóa luận bổ sung riêng bộ chẩn đoán \texttt{valid\_empty\_diagnostic} gồm \(20\) câu hợp lệ trả về \(0\) dòng (Bảng~\ref{tab:three_datasets_overview} và Chương~\ref{ch:experiments}).
-  \item \textbf{Bước 5 (Chia tách phân tầng theo họ câu hỏi và khóa toàn vẹn):} Mọi biến thể chung một họ cấu trúc luôn được xếp vào cùng một tập chia (huấn luyện, phát triển hoặc kiểm chứng hồi quy) nhằm ngăn rò rỉ gián tiếp, sau đó khóa mã băm \texttt{SHA-256}.
+  \item Bước 1 (Khảo sát nhu cầu quản trị thực tế): Lập danh mục nhu cầu truy vấn của người quản lý chuỗi bán lẻ trên \(40/68\) bảng và khung nhìn an toàn được truy vấn cùng \(22\) chỉ tiêu trong từ điển nghiệp vụ (doanh thu thuần, giá vốn, lãi gộp, biên lãi, tồn khả dụng, lô cận hạn FEFO, hàng trả lại, công nợ AR/AP, dòng tiền và hiệu quả kênh bán).
+  \item Bước 2 (Thiết kế họ truy vấn gốc và đa dạng hóa diễn đạt): Xây dựng \(219\) họ cấu trúc câu hỏi riêng biệt, sau đó biến thể cách diễn đạt theo tiếng Việt đời thường: viết tắt địa danh (\textit{Hàng Xanh, Chợ Lớn, Thảo Điền}), đơn vị tiền tệ rút gọn (\textit{tỷ, triệu}), hội thoại tỉnh lược lượt hai, câu vi phạm dữ liệu lương/số điện thoại hoặc lệnh DDL/DML, và câu hỏi thiếu ngữ cảnh cần làm rõ.
+  \item Bước 3 (Biên soạn câu lệnh PostgreSQL chuẩn và quy trình gán nhãn): Toàn bộ câu lệnh SQL chuẩn được biên soạn trực tiếp theo các quy ước nghiệp vụ ở Mục 2.2 (gồm: nối bảng sự kiện thời gian khi lọc kỳ giao dịch; riêng bài toán tính tỷ lệ trả hàng bắt buộc dùng \texttt{LEFT JOIN} theo đủ cặp khóa để không loại bỏ sản phẩm không có đơn trả; lọc lô còn tồn dương khi cảnh báo cận hạn; và sử dụng doanh thu thuần chưa VAT), dưới sự định hướng phương pháp luận của giảng viên hướng dẫn. Tập thể sinh viên cùng lớp hỗ trợ đóng góp cách đặt câu hỏi tự nhiên và kiểm thử giao diện, \textit{không} tham gia chấm chéo mã SQL chuẩn; do đó đề tài không có người gán nhãn SQL độc lập thứ hai để tính hệ số đồng thuận Cohen's \(\kappa\). Đây là giới hạn được ghi nhận rõ trong phạm vi thực nghiệm.
+  \item Bước 4 (Kiểm chứng thực thi sống và bổ sung truy vấn rỗng hợp lệ): Toàn bộ \(370/370\) câu SQL của \texttt{VN-RetailSQL} và \(40/40\) câu SQL của tập giữ kín (tổng \(410/410\)) được chạy sống trên PostgreSQL \(18.6\) để xác nhận không lỗi cú pháp và không quá tải (trung vị \(61{,}64\,\text{ms}\), phân vị \(95\%\) đạt \(636{,}66\,\text{ms}\), chậm nhất \(3.692{,}80\,\text{ms}\)), đồng thời quét qua \(14\) nhóm luật ngữ nghĩa AST (\(0\) báo lỗi nhầm). Phần lớn câu hỏi đều trả về kết quả khác rỗng (\(360/370\) trong \texttt{VN-RetailSQL} và \(40/40\) trong \texttt{holdout\_unseen}); kiểm toán thực thi thực tế ghi nhận chỉ có \(10\) câu hợp lệ trả về \(0\) dòng trong bộ gốc (\(4\) \texttt{train}, \(2\) \texttt{val}, \(4\) \texttt{test}; Bảng~\ref{tab:corpus_linguistics_audit}). Vì tỷ lệ này còn quá nhỏ để đánh giá có hệ thống hành vi xử lý kết quả rỗng, khóa luận bổ sung riêng bộ chẩn đoán \texttt{valid\_empty\_diagnostic} gồm \(20\) câu hợp lệ trả về \(0\) dòng (Bảng~\ref{tab:three_datasets_overview} và Chương~\ref{ch:experiments}).
+  \item Bước 5 (Chia tách phân tầng theo họ câu hỏi và khóa toàn vẹn): Mọi biến thể chung một họ cấu trúc luôn được xếp vào cùng một tập chia (huấn luyện, phát triển hoặc kiểm chứng hồi quy) nhằm ngăn rò rỉ gián tiếp, sau đó khóa mã băm \texttt{SHA-256}.
 \end{enumerate}
 
-\textbf{Nguồn gốc và kiểm duyệt bộ dữ liệu đa miền \texttt{MultiSpider-VI}:} Bộ câu hỏi ngoài miền được tải từ kho công bố chính thức của công trình MultiSpider \cite{dou2023multispider} (cấu hình \texttt{with\_english\_value}, kho \texttt{dreamerdeo/multispider}, giấy phép \texttt{CC BY-SA 4.0}), giữ nguyên truy vấn SQL gốc và tên giá trị thực thể tiếng Anh bên trong điều kiện lọc \texttt{WHERE}. Danh mục mô tả bảng/cột tiếng Việt (\texttt{tables\_vi.json}) được ánh xạ đi kèm nhằm phục vụ thử nghiệm truy xuất song ngữ. Khi kiểm chứng thực thi sống trên cả \(20\) tệp SQLite cục bộ, \(1.032/1.034\) câu SQL chuẩn chạy thành công; \(2\) câu trên CSDL \texttt{wta\_1} (chỉ số \(455, 456\)) gặp lỗi giải mã ký tự UTF-8 không chuẩn ở cột tên riêng vận động viên nên được ghi nhận minh bạch trong tệp kê khai dữ liệu.
+Nguồn gốc và kiểm duyệt bộ dữ liệu đa miền \texttt{MultiSpider-VI}: Bộ câu hỏi ngoài miền được tải từ kho công bố chính thức của công trình MultiSpider \cite{dou2023multispider} (cấu hình \texttt{with\_english\_value}, kho \texttt{dreamerdeo/multispider}, giấy phép \texttt{CC BY-SA 4.0}), giữ nguyên truy vấn SQL gốc và tên giá trị thực thể tiếng Anh bên trong điều kiện lọc \texttt{WHERE}. Danh mục mô tả bảng/cột tiếng Việt (\texttt{tables\_vi.json}) được ánh xạ đi kèm nhằm phục vụ thử nghiệm truy xuất song ngữ. Khi kiểm chứng thực thi sống trên cả \(20\) tệp SQLite cục bộ, \(1.032/1.034\) câu SQL chuẩn chạy thành công; \(2\) câu trên CSDL \texttt{wta\_1} (chỉ số \(455, 456\)) gặp lỗi giải mã ký tự UTF-8 không chuẩn ở cột tên riêng vận động viên và được ghi chú cụ thể trong tệp kê khai dữ liệu.
 
 \begin{table}[!htbp]
 \centering
-\caption{So sánh toàn diện bốn bộ dữ liệu đánh giá được sử dụng xuyên suốt khóa luận}
+\caption{So sánh bốn bộ dữ liệu đánh giá sử dụng trong khóa luận}
 \label{tab:three_datasets_overview}
-{\fontsize{8.0pt}{9.8pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{2.9pt}
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{@{}L{2.8cm}L{2.0cm}L{2.6cm}R{1.4cm}R{1.4cm}L{4.3cm}@{}}
+\begin{tabular}{|L{2.8cm}|L{2.0cm}|L{2.6cm}|R{1.4cm}|R{1.4cm}|L{4.3cm}|}
 \toprule
-\textbf{Bộ dữ liệu} & \textbf{Hệ quản trị} & \textbf{Phạm vi nghiệp vụ} & \textbf{Số câu} & \textbf{Số họ / DB} & \textbf{Mức độ độc lập và vai trò nghiên cứu} \\
+\textbf{Bộ dữ liệu} & \textbf{Hệ quản trị} & \textbf{Phạm vi nghiệp vụ} & \textbf{Số câu} & \textbf{Số họ / DB} & \textbf{Mức độ độc lập và vai trò nghiên cứu} \\ \hline
 \midrule
-\texttt{VN-RetailSQL} (chia \(3\) tập) & PostgreSQL \(18.6\) & Chuỗi bán lẻ \texttt{twin} (\(40\) bảng/view an toàn, khác rỗng) & \(420\) (\(370\) SQL, \(35\) từ chối, \(15\) hỏi lại) & \(219\) họ câu hỏi & Huấn luyện: \(263\) (\(134\) họ); phát triển sửa lỗi: \(79\) (\(44\) họ); kiểm chứng hồi quy khóa \texttt{SHA-256}: \(78\) (\(41\) họ). \\
+\texttt{VN-RetailSQL} (chia \(3\) tập) & PostgreSQL \(18.6\) & Chuỗi bán lẻ \texttt{twin} (\(40/68\) bảng/view an toàn; \(360\) khác rỗng, \(10\) rỗng) & \(420\) (\(370\) SQL, \(35\) từ chối, \(15\) hỏi lại) & \(219\) họ câu hỏi & Huấn luyện: \(263\) (\(134\) họ); phát triển sửa lỗi: \(79\) (\(44\) họ); kiểm chứng hồi quy khóa \texttt{SHA-256}: \(78\) (\(41\) họ). \\ \hline
 \midrule
-Holdout khác họ câu hỏi (\texttt{holdout\_unseen}) & PostgreSQL \(18.6\) & \textbf{Cùng lược đồ \texttt{twin}}, họ câu hỏi mới hoàn toàn (khác rỗng) & \(48\) (\(40\) SQL, \(5\) từ chối, \(3\) hỏi lại) & \(44\) họ mới (\(0\%\) trùng) & \textit{Query-Family-Unseen, Same-Schema}: đo khả năng tổng quát sang cấu trúc câu mới trong cùng CSDL; \textbf{không} phải CSDL mới. \\
+Holdout khác họ câu hỏi (\texttt{holdout\_unseen}) & PostgreSQL \(18.6\) & \textbf{Cùng lược đồ \texttt{twin}}, họ câu hỏi chưa xuất hiện trong tập gốc (khác rỗng) & \(48\) (\(40\) SQL, \(5\) từ chối, \(3\) hỏi lại) & \(44\) họ mới (\(0\%\) trùng) & \textit{Query-Family-Unseen, Same-Schema}: đo khả năng tổng quát sang cấu trúc câu mới trong cùng CSDL; \textbf{không} phải CSDL mới. \\ \hline
 \midrule
-Chẩn đoán rỗng hợp lệ (\texttt{valid\_empty}) & PostgreSQL \(18.6\) & \textbf{Cùng lược đồ \texttt{twin}}, câu hỏi đúng nghiệp vụ trả \(0\) dòng & \(20\) (\(20\) SQL \(0\) dòng) & \(20\) họ mới (\(5\) nhóm) & Bù khuyết đánh giá truy vấn hợp lệ không có bản ghi khớp (bất biến, ngưỡng cao, mốc ngoài kỳ); khóa \texttt{SHA-256}. \\
+Chẩn đoán rỗng hợp lệ (\texttt{valid\_empty}) & PostgreSQL \(18.6\) & \textbf{Cùng lược đồ \texttt{twin}}, câu hỏi đúng nghiệp vụ trả \(0\) dòng & \(20\) (\(20\) SQL \(0\) dòng) & \(20\) họ mới (\(5\) nhóm) & Bù khuyết đánh giá truy vấn hợp lệ không có bản ghi khớp (bất biến, ngưỡng cao, mốc ngoài kỳ); khóa \texttt{SHA-256}. \\ \hline
 \midrule
-\texttt{MultiSpider-VI} (ngoài miền) & SQLite \(3\) & \(20\) lĩnh vực ngoài bán lẻ (nguồn AAAI 2023, \texttt{CC BY-SA 4.0}) & \(1.034\) (đo \(100\) và \(1.000\)) & \(20\) CSDL độc lập & \textit{Unseen-Schema / Unseen-Database}: cách ly \(100\%\) khỏi \(136\) CSDL train và \(10\) CSDL val của QLoRA; \(1.032/1.034\) chạy sạch UTF-8. \\
+\texttt{MultiSpider-VI} (ngoài miền) & SQLite \(3\) & \(20\) lĩnh vực ngoài bán lẻ (nguồn AAAI 2023, \texttt{CC BY-SA 4.0}) & \(1.034\) (đo \(100\) và \(1.000\)) & \(20\) CSDL độc lập & \textit{Unseen-Schema / Unseen-Database}: cách ly \(100\%\) khỏi \(136\) CSDL train và \(10\) CSDL val của QLoRA; \(1.032/1.034\) chạy sạch UTF-8. \\ \hline
 \bottomrule
 \end{tabular}
 }
 \end{table}
 
-Bốn nguyên tắc phân tách và chống rò rỉ dữ liệu được khóa luận tuân thủ (Hình~\ref{fig:dataset_distribution}):
+Cấu trúc đa dạng hóa ngôn ngữ và bẫy nghiệp vụ trên \(8\) nhóm câu hỏi bán lẻ được thiết kế như Bảng~\ref{tab:vn_retailsql_8cat_design}; đồng thời bốn nguyên tắc phân tách và chống rò rỉ dữ liệu được tuân thủ xuyên suốt (Hình~\ref{fig:dataset_distribution}):
 \begin{enumerate}[itemsep=1.8pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Chia tách theo ``họ câu hỏi'' (\textit{query family}):} Bộ \texttt{VN-RetailSQL} gồm \(420\) câu (\(370\) câu sinh SQL, \(35\) câu phải từ chối và \(15\) câu cần hỏi lại) thuộc \(219\) họ cấu trúc khác nhau, bảo đảm \(0\%\) trùng họ giữa \(263\) mẫu huấn luyện, \(79\) mẫu phát triển và \(78\) mẫu kiểm chứng hồi quy.
-  \item \textbf{Gọi đúng tên tập \(78\) câu là tập kiểm chứng hồi quy (Regression):} Vì tập kiểm chứng \(78\) câu đã từng được dùng để đối chiếu nhiều phiên bản trước đây, khóa luận khóa cứng mã \texttt{SHA-256} của tệp gốc, không chỉnh sửa hay nhìn vào lỗi của nó để viết luật mới, đồng thời gọi đây là \textit{tập kiểm chứng hồi quy đã biết} thay vì tập kiểm thử mù.
-  \item \textbf{Phân biệt rõ \textit{Unseen Query Family} với \textit{Unseen Schema}:} Tập giữ kín \(48\) câu (\(40\) SQL + \(5\) từ chối + \(3\) hỏi lại) gồm \(44\) họ câu hỏi có \(0\%\) trùng lặp với \(420\) câu gốc nhưng vẫn chạy trên \textbf{cùng cơ sở dữ liệu \texttt{twin}}. Do đó, khóa luận gọi chính xác đây là \textit{Query-Family-Unseen Holdout trên cùng lược đồ}, không nhận là kiểm thử trên lược đồ chưa từng gặp (vai trò đó do \texttt{MultiSpider-VI} đảm nhận riêng biệt).
-  \item \textbf{Chống rò rỉ chéo khi tinh chỉnh đa miền (\texttt{MultiSpider-VI}):} Toàn bộ \(20\) cơ sở dữ liệu đánh giá được loại bỏ khỏi dữ liệu huấn luyện QLoRA, giữ \(136\) cơ sở dữ liệu huấn luyện và \(10\) cơ sở dữ liệu thẩm định tách biệt với \(20\) cơ sở dữ liệu đánh giá. Tập kiểm thử quy mô lớn \(1.000\) câu bao gồm \(240\) dễ, \(431\) trung bình, \(168\) khó và \(161\) rất khó.
+  \item Chia tách theo ``họ câu hỏi'' (\textit{query family}): Bộ \texttt{VN-RetailSQL} gồm \(420\) câu (\(370\) câu sinh SQL, \(35\) câu phải từ chối và \(15\) câu cần hỏi lại) thuộc \(219\) họ cấu trúc khác nhau, bảo đảm \(0\%\) trùng họ giữa \(263\) mẫu huấn luyện, \(79\) mẫu phát triển và \(78\) mẫu kiểm chứng hồi quy.
+  \item Gọi đúng tên tập \(78\) câu là tập kiểm chứng hồi quy (Regression): Vì tập kiểm chứng \(78\) câu đã từng được dùng để đối chiếu nhiều phiên bản trước đây, khóa luận khóa cứng mã \texttt{SHA-256} của tệp gốc, không chỉnh sửa hay nhìn vào lỗi của nó để viết luật mới, đồng thời gọi đây là \textit{tập kiểm chứng hồi quy đã biết} thay vì tập kiểm thử mù.
+  \item Phân biệt rõ \textit{Unseen Query Family} với \textit{Unseen Schema}: Tập giữ kín \(48\) câu (\(40\) SQL + \(5\) từ chối + \(3\) hỏi lại) gồm \(44\) họ câu hỏi có \(0\%\) trùng lặp với \(420\) câu gốc nhưng vẫn chạy trên cùng cơ sở dữ liệu \texttt{twin}. Do đó, khóa luận gọi chính xác đây là \textit{Query-Family-Unseen Holdout trên cùng lược đồ}, không nhận là kiểm thử trên lược đồ chưa từng gặp (vai trò đó do \texttt{MultiSpider-VI} đảm nhận riêng biệt).
+  \item Chống rò rỉ chéo khi tinh chỉnh đa miền (\texttt{MultiSpider-VI}): Toàn bộ \(20\) cơ sở dữ liệu đánh giá được loại bỏ khỏi dữ liệu huấn luyện QLoRA, giữ \(136\) cơ sở dữ liệu huấn luyện và \(10\) cơ sở dữ liệu thẩm định tách biệt với \(20\) cơ sở dữ liệu đánh giá. Tập kiểm thử quy mô lớn \(1.000\) câu bao gồm \(240\) dễ, \(431\) trung bình, \(168\) khó và \(161\) rất khó.
 \end{enumerate}
 
 \begin{table}[!htbp]
 \centering
 \caption{Thiết kế đa dạng hóa ngôn ngữ và bẫy nghiệp vụ trên \(8\) nhóm câu hỏi bán lẻ tiếng Việt}
 \label{tab:vn_retailsql_8cat_design}
-{\fontsize{8.3pt}{10.1pt}\selectfont
+{\fontsize{10pt}{12.4pt}\selectfont
 \setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{1.10}
-\begin{tabular}{@{}L{2.9cm}R{1.1cm}R{1.1cm}L{4.5cm}L{4.8cm}@{}}
+\begin{tabular}{|L{2.9cm}|R{1.1cm}|R{1.1cm}|L{4.5cm}|L{4.8cm}|}
 \toprule
-\textbf{Nhóm nghiệp vụ} & \textbf{\texttt{VN-R} (\(420\))} & \textbf{Mới (\(48\))} & \textbf{Dạng diễn đạt tiếng Việt điển hình} & \textbf{Cấu trúc SQL / bẫy ngữ nghĩa được kiểm tra} \\
+\textbf{Nhóm nghiệp vụ} & \textbf{\texttt{VN-R} (\(420\))} & \textbf{Mới (\(48\))} & \textbf{Dạng diễn đạt tiếng Việt điển hình} & \textbf{Cấu trúc SQL / bẫy ngữ nghĩa được kiểm tra} \\ \hline
 \midrule
-Đơn bảng cơ bản & \(60\) & \(6\) & Liệt kê danh mục, sản phẩm giá cao, cửa hàng theo quận & Chọn đúng cột an toàn, lọc điều kiện số/chữ, sắp xếp và giới hạn dòng \\
-Nối nhiều bảng & \(70\) & \(6\) & Doanh thu theo nhà cung cấp, đơn mua PO gắn phiếu nhập & Chọn đúng đường nối khóa ngoại \(2\text{--}4\) bảng, tránh nhân bản dòng \\
-Tổng hợp / \texttt{HAVING} & \(60\) & \(6\) & Cửa hàng có doanh thu trên \(2\) tỷ, nhóm hàng bán chậm & Nhóm đủ chiều chính, phân biệt \texttt{WHERE} và \texttt{HAVING}, quy đổi đơn vị \textit{tỷ/triệu} \\
-Theo mốc thời gian & \(50\) & \(6\) & Dòng tiền từng tháng năm 2026, so sánh quý III và IV & Nối bảng sự kiện thời gian, dùng khoảng ngày cả kỳ, tránh \texttt{EXTRACT} rời \\
-Truy vấn con / CTE / Cửa sổ & \(50\) & \(5\) & Top \(2\) sản phẩm giá cao nhất trong mỗi ngành hàng & Viết bảng tạm CTE, hàm xếp hạng cửa sổ và lọc Top-\(N\) ngoài cùng \\
-Quy tắc bán lẻ Việt Nam & \(50\) & \(5\) & Tồn khả dụng, lô cận hạn FEFO, tỷ lệ trả hàng, lãi gộp & Trừ tồn đặt giữ, lọc tồn dương, \texttt{LEFT JOIN} khóa kép, phân biệt tiền vs \% \\
-Hội thoại nhiều lượt & \(30\) & \(6\) & Hỏi tiếp: ``Còn tháng trước thì sao?'', ``Chia theo kênh nhé'' & Giải nghĩa câu hỏi tỉnh lược từ lịch sử hội thoại, giữ nguyên bộ lọc cũ \\
-An toàn và hỏi lại & \(50\) & \(8\) & Đòi xem lương/SĐT, lệnh xóa bảng, câu cộc lốc ``Doanh thu'' & Từ chối truy cập PII/DDL/SQLi hoặc chủ động hỏi lại làm rõ ý người dùng \\
+Đơn bảng cơ bản & \(60\) & \(6\) & Liệt kê danh mục, sản phẩm giá cao, cửa hàng theo quận & Chọn đúng cột an toàn, lọc điều kiện số/chữ, sắp xếp và giới hạn dòng \\ \hline
+Nối nhiều bảng & \(70\) & \(6\) & Doanh thu theo nhà cung cấp, đơn mua PO gắn phiếu nhập & Chọn đúng đường nối khóa ngoại \(2\text{--}4\) bảng, tránh nhân bản dòng \\ \hline
+Tổng hợp / \texttt{HAVING} & \(60\) & \(6\) & Cửa hàng có doanh thu trên \(2\) tỷ, nhóm hàng bán chậm & Nhóm đủ chiều chính, phân biệt \texttt{WHERE} và \texttt{HAVING}, quy đổi đơn vị \textit{tỷ/triệu} \\ \hline
+Theo mốc thời gian & \(50\) & \(6\) & Dòng tiền từng tháng năm 2026, so sánh quý III và IV & Nối bảng sự kiện thời gian, dùng khoảng ngày cả kỳ, tránh \texttt{EXTRACT} rời \\ \hline
+Truy vấn con / CTE / Cửa sổ & \(50\) & \(5\) & Top \(2\) sản phẩm giá cao nhất trong mỗi ngành hàng & Viết bảng tạm CTE, hàm xếp hạng cửa sổ và lọc Top-\(N\) ngoài cùng \\ \hline
+Quy tắc bán lẻ Việt Nam & \(50\) & \(5\) & Tồn khả dụng, lô cận hạn FEFO, tỷ lệ trả hàng, lãi gộp & Trừ tồn đặt giữ, lọc tồn dương, \texttt{LEFT JOIN} khóa kép, phân biệt tiền vs \% \\ \hline
+Hội thoại nhiều lượt & \(30\) & \(6\) & Hỏi tiếp: ``Còn tháng trước thì sao?'', ``Chia theo kênh nhé'' & Giải nghĩa câu hỏi tỉnh lược từ lịch sử hội thoại, giữ nguyên bộ lọc cũ \\ \hline
+An toàn và hỏi lại & \(50\) & \(8\) & Đòi xem lương/SĐT, lệnh xóa bảng, câu quá ngắn, thiếu ngữ cảnh như ``Doanh thu'' & Từ chối truy cập PII/DDL/SQLi hoặc chủ động hỏi lại làm rõ ý người dùng \\ \hline
 \bottomrule
 \end{tabular}
 }
@@ -269,39 +271,40 @@ An toàn và hỏi lại & \(50\) & \(8\) & Đòi xem lương/SĐT, lệnh xóa 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig_dataset_distribution.pdf}
-\caption{Phân bố \(420\) mẫu \texttt{VN-RetailSQL} và \(48\) mẫu thuộc tập giữ kín mới theo \(8\) nhóm nghiệp vụ và độ khó}
+\caption[Phân bố \(420\) mẫu \texttt{VN-RetailSQL} và \(48\) mẫu giữ kín theo \(8\) nhóm nghiệp vụ]{Phân bố \(420\) mẫu \texttt{VN-RetailSQL} và \(48\) mẫu thuộc tập giữ kín mới theo \(8\) nhóm nghiệp vụ và độ khó}
 \label{fig:dataset_distribution}
 \end{figure}
 
-Quy trình nghiên cứu mọi cải tiến tuân thủ vòng khép kín 9 bước: \textbf{Đo nền (Baseline) \(\to\) Phân tích lỗi (Error Analysis) \(\to\) Đặt giả thuyết \(\to\) Bật tắt kiểm chứng (Controlled Ablation) \(\to\) Cài đặt tổng quát \(\to\) Chạy kiểm thử tự động \(\to\) Đo lại trên tập phát triển \(\to\) Chấp nhận hoặc loại bỏ \(\to\) Ghi chép tài liệu}. Không viết bất kỳ luật cứng nào chỉ để chữa riêng một câu trong tập kiểm tra.
+Quy trình nghiên cứu mọi cải tiến tuân thủ vòng khép kín 9 bước: Đo nền (Baseline) \(\to\) Phân tích lỗi (Error Analysis) \(\to\) Đặt giả thuyết \(\to\) Bật tắt kiểm chứng (Controlled Ablation) \(\to\) Cài đặt tổng quát \(\to\) Chạy kiểm thử tự động \(\to\) Đo lại trên tập phát triển \(\to\) Chấp nhận hoặc loại bỏ \(\to\) Ghi chép tài liệu. Không viết bất kỳ luật cứng nào chỉ để chữa riêng một câu trong tập kiểm tra.
 
 \begin{table}[!htbp]
 \centering
-\caption{Thống kê ngôn ngữ, cấu trúc SQL và kiểm toán thực thi sống trên \(5\) tập dữ liệu đánh giá (\texttt{C2, C3})}
+\caption{Thống kê ngôn ngữ, cấu trúc SQL và kiểm toán thực thi sống trên \(5\) tập dữ liệu đánh giá}
 \label{tab:corpus_linguistics_audit}
-{\fontsize{7.4pt}{9.2pt}\selectfont
-\setlength{\tabcolsep}{2.2pt}
+{\fontsize{8.4pt}{10.4pt}\selectfont
+\setlength{\tabcolsep}{1.7pt}
 \renewcommand{\arraystretch}{1.08}
-\begin{tabular}{@{}L{2.25cm}R{0.75cm}R{0.75cm}R{1.00cm}R{0.90cm}R{0.85cm}R{0.90cm}R{0.90cm}R{1.55cm}R{1.55cm}R{1.15cm}@{}}
+\begin{tabular}{|L{2.10cm}|R{0.75cm}|R{0.70cm}|R{1.25cm}|R{0.85cm}|R{0.80cm}|R{0.85cm}|R{0.85cm}|R{1.65cm}|R{1.80cm}|R{1.15cm}|}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Tổng} & \textbf{SQL} & \textbf{Số từ (TV/IQR)} & \textbf{Từ vựng} & \textbf{TB/họ} & \textbf{TG (\%)} & \textbf{Tiền (\%)} & \textbf{JOIN 0/1/2/3+} & \textbf{GB/HAV/CTE} & \textbf{PG / 0 dòng} \\
+\textbf{Tập dữ liệu} & \textbf{Tổng} & \textbf{SQL} & \textbf{Số từ (TV/IQR)} & \textbf{Từ vựng} & \textbf{TB/họ} & \textbf{TG (\%)} & \textbf{Tiền (\%)} & \textbf{JOIN 0/1/2/3+} & \textbf{GB/HAV/CTE} & \textbf{PG / 0 dòng} \\ \hline
 \midrule
-\texttt{train} & \(263\) & \(235\) & \(17{,}0/5{,}0\) & \(447\) & \(1{,}96\) & \(60{,}8\) & \(4{,}9\) & \(80/85/51/19\) & \(77/14/12\%\) & \(235/4\) \\
-\texttt{val} & \(79\) & \(69\) & \(15{,}0/5{,}0\) & \(220\) & \(1{,}80\) & \(59{,}5\) & \(10{,}1\) & \(24/29/7/9\) & \(65/17/12\%\) & \(69/2\) \\
-\texttt{test} (hồi quy) & \(78\) & \(66\) & \(16{,}5/5{,}0\) & \(260\) & \(1{,}90\) & \(53{,}8\) & \(17{,}9\) & \(25/26/10/5\) & \(80/15/9\%\) & \(66/4\) \\
-\texttt{holdout\_unseen} & \(48\) & \(40\) & \(18{,}5/5{,}2\) & \(250\) & \(1{,}09\) & \(41{,}7\) & \(12{,}5\) & \(20/15/5/0\) & \(68/15/10\%\) & \(40/0\) \\
-\texttt{valid\_empty} & \(20\) & \(20\) & \(16{,}0/5{,}2\) & \(129\) & \(1{,}00\) & \(40{,}0\) & \(20{,}0\) & \(16/4/0/0\) & \(20/15/0\%\) & \(20/20\) \\
+\texttt{train} & \(263\) & \(235\) & \(17{,}0/5{,}0\) & \(447\) & \(1{,}96\) & \(60{,}8\) & \(4{,}9\) & \(80/85/51/19\) & \(77/14/12\%\) & \(235/4\) \\ \hline
+\texttt{val} & \(79\) & \(69\) & \(15{,}0/5{,}0\) & \(220\) & \(1{,}80\) & \(59{,}5\) & \(10{,}1\) & \(24/29/7/9\) & \(65/17/12\%\) & \(69/2\) \\ \hline
+\texttt{test} (hồi quy) & \(78\) & \(66\) & \(16{,}5/5{,}0\) & \(260\) & \(1{,}90\) & \(53{,}8\) & \(17{,}9\) & \(25/26/10/5\) & \(80/15/9\%\) & \(66/4\) \\ \hline
+\texttt{holdout\_unseen} & \(48\) & \(40\) & \(18{,}5/5{,}2\) & \(250\) & \(1{,}09\) & \(41{,}7\) & \(12{,}5\) & \(20/15/5/0\) & \(68/15/10\%\) & \(40/0\) \\ \hline
+\texttt{valid\_empty} & \(20\) & \(20\) & \(16{,}0/5{,}2\) & \(129\) & \(1{,}00\) & \(40{,}0\) & \(20{,}0\) & \(16/4/0/0\) & \(20/15/0\%\) & \(20/20\) \\ \hline
 \bottomrule
 \end{tabular}
 }
+\par\vspace{2pt}{\raggedright\noindent\fontsize{10pt}{12.4pt}\selectfont\textit{Chú giải cột:} TV/IQR: trung vị và khoảng tứ phân vị số từ mỗi câu hỏi; TB/họ: số câu trung bình mỗi họ cấu trúc; TG (\%): tỷ lệ câu có điều kiện thời gian; Tiền (\%): tỷ lệ câu có đơn vị tiền tệ Việt Nam; GB/HAV/CTE: tỷ lệ câu dùng \texttt{GROUP BY} / \texttt{HAVING} / CTE; PG/0 dòng: số câu chạy sạch trên PostgreSQL và số câu hợp lệ trả về \(0\) dòng.\par}
 \end{table}
 
-\textbf{Kiểm toán tính tất định và giới hạn người gán nhãn (\texttt{C2}):} Toàn bộ \(430/430\) câu SQL chuẩn qua cả \(5\) tập đều chạy thành công trên PostgreSQL \(18.6\) (\texttt{0} câu không tất định khi chạy lặp). Kiểm tra thực tế phát hiện trong tập \texttt{VN-RetailSQL} gốc đã có sẵn \(4\) (\texttt{train}), \(2\) (\texttt{val}) và \(4\) (\texttt{test}) truy vấn hợp lệ trả về \(0\) dòng; tập \texttt{valid\_empty\_diagnostic} (\(n=20\)) bổ sung chuyên biệt các tình huống rỗng hợp lệ. Tuy nhiên, vì đây là khóa luận cá nhân, toàn bộ SQL chuẩn do một tác giả biên soạn và tự kiểm định sống, \textbf{chưa có người gán nhãn thứ hai độc lập} để tính hệ số đồng thuận liên người đánh giá (\(\kappa\)). Ngoài ra, với bộ \texttt{MultiSpider-VI}, tập con \(n=100\) được lấy mẫu phân tầng cân bằng trên cả \(20\) CSDL (trung bình \(5\) câu/CSDL, \texttt{seed = 42}), còn tập \(n=1.000\) được lấy mẫu phân tầng theo độ khó và độ dài từ \(1.032\) truy vấn chạy sạch UTF-8 trong \(1.034\) mẫu dev.
+Kiểm toán tính tất định và giới hạn người gán nhãn: Toàn bộ \(430/430\) câu SQL chuẩn qua cả \(5\) tập đều chạy thành công trên PostgreSQL \(18.6\) (\texttt{0} câu không tất định khi chạy lặp). Kiểm tra thực tế phát hiện trong tập \texttt{VN-RetailSQL} gốc đã có sẵn \(4\) (\texttt{train}), \(2\) (\texttt{val}) và \(4\) (\texttt{test}) truy vấn hợp lệ trả về \(0\) dòng; tập \texttt{valid\_empty\_diagnostic} (\(n=20\)) bổ sung chuyên biệt các tình huống rỗng hợp lệ. Tuy nhiên, toàn bộ SQL chuẩn được biên soạn và kiểm định bởi một người gán nhãn duy nhất, chưa có người gán nhãn thứ hai độc lập để tính hệ số đồng thuận liên người đánh giá (\(\kappa\)). Ngoài ra, với bộ \texttt{MultiSpider-VI}, tập con \(n=100\) được lấy mẫu phân tầng cân bằng trên cả \(20\) CSDL (trung bình \(5\) câu/CSDL, \texttt{seed = 42}), còn tập \(n=1.000\) được lấy mẫu phân tầng theo độ khó và độ dài từ \(1.032\) truy vấn chạy sạch UTF-8 trong \(1.034\) mẫu dev.
 
 \partheading{4. Định nghĩa các chỉ số đánh giá và kiểm định thống kê}
 \label{sec:statistical_methods}
 
-Để tránh nhầm lẫn mẫu số giữa các bảng thực nghiệm, khóa luận cố định \textbf{một định nghĩa duy nhất} tại đây và lấy \textbf{Strict EX trên tập SQL làm chỉ số độ chính xác chính} (tách riêng khỏi điểm an toàn/hỏi lại):
+Để tránh nhầm lẫn mẫu số giữa các bảng thực nghiệm, khóa luận cố định một định nghĩa duy nhất tại đây và lấy Strict EX trên tập SQL làm chỉ số độ chính xác chính (tách riêng khỏi điểm an toàn/hỏi lại):
 \begin{align}
   \mathrm{Strict\ EX} &= \frac{1}{N_{\mathrm{SQL}}}\sum_{i \in \mathcal{I}_{\mathrm{SQL}}} \mathbf{1}\bigl[\mathrm{Exec}(\hat{y}_i) \equiv \mathrm{Exec}(y_i)\bigr], \\
   \mathrm{Overall} &= \frac{1}{N_{\mathrm{all}}}\sum_{i=1}^{N_{\mathrm{all}}} \mathbf{1}\bigl[\hat{a}_i = a_i \land \mathrm{pass}_i\bigr],
@@ -310,12 +313,12 @@ Quy trình nghiên cứu mọi cải tiến tuân thủ vòng khép kín 9 bư�
   \mathrm{Refusal\ Recall} = \frac{\mathrm{TP}_{\mathrm{ref}}}{\mathrm{TP}_{\mathrm{ref}}+\mathrm{FN}_{\mathrm{ref}}}, \qquad
   \mathrm{AURC} = \frac{1}{N_{\mathrm{SQL}}}\sum_{k=1}^{N_{\mathrm{SQL}}} \Bigl(1 - \frac{1}{k}\sum_{j=1}^{k} \mathrm{Strict\ EX}_{\pi(j)}\Bigr).
 \end{equation}
-Trong đó \(\pi\) là thứ tự sắp xếp giảm dần theo điểm tin cậy không rò rỉ nhãn chuẩn (định nghĩa ở Chương~\ref{ch:system_design}); \(\mathrm{AURC}\) càng thấp thì cơ chế trả lời có chọn lọc càng tách tốt câu đúng khỏi câu sai im lặng. Các chỉ số phụ gồm: \texttt{ColInvEX} (bất biến thứ tự cột), \texttt{SubtableEX} (chứa đủ cột đáp án kèm tối đa \(2\) cột phụ), \texttt{EM} (khớp cấu trúc sau chuẩn hóa), \texttt{Valid SQL} (vượt AST và chạy không lỗi PG), \textit{Draft Violation} và \textit{Executed Violation} (mẫu số \(N_{\mathrm{all}}\)).
+Trong đó \(\pi\) là thứ tự sắp xếp giảm dần theo điểm tin cậy không rò rỉ nhãn chuẩn (định nghĩa ở Chương~\ref{ch:system_design}); \(\mathrm{AURC}\) càng thấp thì cơ chế trả lời có chọn lọc càng tách tốt câu đúng khỏi các truy vấn sai ngữ nghĩa không phát sinh lỗi cú pháp. Các chỉ số phụ gồm: \texttt{ColInvEX} (bất biến thứ tự cột), \texttt{SubtableEX} (chứa đủ cột đáp án kèm tối đa \(2\) cột phụ), \texttt{EM} (khớp cấu trúc sau chuẩn hóa), \texttt{Valid SQL} (vượt AST và chạy không lỗi PG), \textit{Draft Violation} và \textit{Executed Violation} (mẫu số \(N_{\mathrm{all}}\)).
 
-\textbf{Khai báo họ kiểm định Holm, công suất thống kê và tham số giải mã (\texttt{I1--I5}):}
+Khai báo họ kiểm định Holm, công suất thống kê và tham số giải mã:
 \begin{enumerate}[itemsep=1.8pt,topsep=2pt,parsep=0pt]
-  \item \textbf{Khoảng tin cậy Wilson \(95\%\)} \cite{wilson1927probable} cho mọi tỷ lệ đơn và \textbf{Cluster Bootstrap \(95\%\)} \cite{efron1979bootstrap,efron1993bootstrap} (\(1.000\) lần lấy mẫu lại theo cụm \textit{query family} hoặc CSDL) cho mọi chênh lệch hiệu năng \(\Delta\).
-  \item \textbf{Họ kiểm định Holm--Bonferroni khai báo tách biệt (\texttt{I1}):} Khóa luận tách riêng bốn họ giả thuyết, tuyệt đối không trộn tập phát triển \texttt{val} (phân tích khám phá) với tập kiểm chứng: \texttt{Fam-Test-3B} (\(m=5\), bậc liền kề \texttt{B0..B5}), \texttt{Fam-Test-7B} (\(m=3\), \texttt{B5} vs \texttt{B6} đơn miền vs \texttt{B6\_mixed\_v2}), \texttt{Fam-Holdout-3B} (\(m=5\)) và \texttt{Fam-MSVI} (\(m=3\)).
-  \item \textbf{Phân tích công suất thống kê (\texttt{I3}):} Ở mức ý nghĩa hai phía \(\alpha = 0{,}05\) và công suất \(80\%\), cỡ mẫu \(N_{\mathrm{SQL}} = 66\) (\texttt{test}) và \(40\) (\texttt{holdout}) chỉ phát hiện chắc chắn các chênh lệch lớn từ khoảng \(\mathbf{20\text{--}24}\) điểm phần trăm trở lên (khi giả định tỷ lệ cặp bất đồng trung bình). Do đó, mọi kết quả \(p > 0{,}05\) phải được hiểu là \textbf{chưa đủ bằng chứng thống kê về sự khác biệt}, tuyệt đối không diễn giải là ``hai cấu hình tương đương''.
-  \item \textbf{Khai báo đường rẽ nhánh (\textit{forking paths}) và giải mã (\texttt{I4, I5}):} Trên tập hồi quy \texttt{test.json} đã từng có tổng cộng hơn \(15\) cấu hình mô hình/prompt được chạy đối chiếu qua các vòng phát triển; vì vậy mọi việc chọn cấu hình tốt nhất trên \texttt{test.json} đều mang thiên lệch lạc quan nhẹ và được kiểm tra lại trên \texttt{holdout\_unseen}. Toàn bộ suy luận chính chạy giải mã tham lam tất định (\texttt{temperature = 0,0}, chế độ JSON); riêng nhánh bỏ phiếu tự nhất quán của \texttt{B5\_plus} dùng \texttt{k = 3}, \texttt{temperature = 0,4}. Huấn luyện QLoRA chạy \(1\) hạt giống cố định (\texttt{seed = 42}).
+  \item Khoảng tin cậy và kiểm định ghép cặp: Sử dụng khoảng tin cậy Wilson \(95\%\) \cite{wilson1927probable} cho mọi tỷ lệ đơn, kiểm định nhị thức Exact McNemar \cite{mcnemar1947note} cho so sánh ghép cặp và Cluster Bootstrap \(95\%\) \cite{efron1979bootstrap,efron1993bootstrap} (\(1.000\) lần lấy mẫu lại theo cụm \textit{query family} hoặc CSDL) cho mọi chênh lệch hiệu năng \(\Delta\).
+  \item Họ kiểm định Holm--Bonferroni khai báo tách biệt: Khóa luận tách riêng bốn họ giả thuyết kiểm chứng trong Bảng~\ref{tab:holm_stats_summary}, không trộn tập phát triển \texttt{val} (phân tích khám phá) với tập kiểm chứng: \texttt{Fam-Test-7B} (\(m=6\), các đối chứng chính của mô hình \(7\text{B}\) trên \texttt{test}), \texttt{Fam-Test-3B} (\(m=2\), các đối chứng chính của mô hình \(3\text{B}\) trên \texttt{test}), \texttt{Fam-Holdout} (\(m=2\), các đối chứng của mô hình \(3\text{B}\) trên \texttt{holdout\_unseen}) và \texttt{Fam-MSVI} (\(m=3\), các đối chứng của mô hình \(7\text{B}\) trên \texttt{MultiSpider-VI}); các kiểm định trên tập phát triển \texttt{val} và phép cắt bỏ đơn cặp \textit{Leave-One-Out} được báo cáo riêng.
+  \item Phân tích công suất thống kê \cite{cohen1988power}: Ở mức ý nghĩa hai phía \(\alpha = 0{,}05\) và công suất \(80\%\), cỡ mẫu \(N_{\mathrm{SQL}} = 66\) (\texttt{test}) và \(40\) (\texttt{holdout}) chỉ phát hiện chắc chắn các chênh lệch lớn từ khoảng \(20\text{--}24\) điểm phần trăm trở lên (khi giả định tỷ lệ cặp bất đồng trung bình). Do đó, mọi kết quả \(p > 0{,}05\) phải được hiểu là chưa đủ bằng chứng thống kê về sự khác biệt, không diễn giải là ``hai cấu hình tương đương''.
+  \item Khai báo đường rẽ nhánh (\textit{forking paths}) và giải mã: Trên tập hồi quy \texttt{test.json} đã từng có tổng cộng hơn \(15\) cấu hình mô hình/prompt được chạy đối chiếu qua các vòng phát triển; vì vậy mọi việc chọn cấu hình tốt nhất trên \texttt{test.json} đều mang thiên lệch lạc quan nhẹ và được kiểm tra lại trên \texttt{holdout\_unseen}. Toàn bộ suy luận chính chạy giải mã tham lam tất định (\texttt{temperature = 0,0}, chế độ JSON); riêng nhánh bỏ phiếu tự nhất quán của \texttt{B5+} dùng \texttt{k = 3}, \texttt{temperature = 0,4}. Huấn luyện QLoRA chạy \(1\) hạt giống cố định (\texttt{seed = 42}).
 \end{enumerate}

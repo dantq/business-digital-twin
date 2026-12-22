@@ -1,0 +1,202 @@
+{
+  "split": "val",
+  "top_k": 10,
+  "baseline_v1_r4": {
+    "n_sql": 69,
+    "table_recall_pct": 98.19,
+    "table_f1_pct": 31.85,
+    "full_table_coverage_pct": 97.1,
+    "full_table_coverage_k": 67,
+    "join_path_accuracy_pct": 95.56,
+    "multi_table_total": 45,
+    "avg_context_chars": 903.4
+  },
+  "v2_ablations": {
+    "v2_full": {
+      "n_sql": 69,
+      "table_recall_pct": 98.19,
+      "table_f1_pct": 31.85,
+      "full_table_coverage_pct": 97.1,
+      "full_table_coverage_k": 67,
+      "join_path_accuracy_pct": 95.56,
+      "multi_table_total": 45,
+      "avg_context_chars": 2112.8,
+      "column_pitfall_trigger_pct": 100.0,
+      "missed_count": 2,
+      "missed_cases": [
+        {
+          "id": "VNR_MT_360",
+          "missing": [
+            "sales.returns",
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_361",
+          "missing": [
+            "master.products",
+            "sales.invoice_items",
+            "sales.returns"
+          ]
+        }
+      ]
+    },
+    "v2_no_semantic": {
+      "n_sql": 69,
+      "table_recall_pct": 98.19,
+      "table_f1_pct": 31.85,
+      "full_table_coverage_pct": 97.1,
+      "full_table_coverage_k": 67,
+      "join_path_accuracy_pct": 95.56,
+      "multi_table_total": 45,
+      "avg_context_chars": 2102.0,
+      "column_pitfall_trigger_pct": 98.55,
+      "missed_count": 2,
+      "missed_cases": [
+        {
+          "id": "VNR_MT_360",
+          "missing": [
+            "sales.returns",
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_361",
+          "missing": [
+            "master.products",
+            "sales.invoice_items",
+            "sales.returns"
+          ]
+        }
+      ]
+    },
+    "v2_no_business": {
+      "n_sql": 69,
+      "table_recall_pct": 97.46,
+      "table_f1_pct": 31.61,
+      "full_table_coverage_pct": 95.65,
+      "full_table_coverage_k": 66,
+      "join_path_accuracy_pct": 93.33,
+      "multi_table_total": 45,
+      "avg_context_chars": 1825.4,
+      "column_pitfall_trigger_pct": 100.0,
+      "missed_count": 3,
+      "missed_cases": [
+        {
+          "id": "VNR_TP_240",
+          "missing": [
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_360",
+          "missing": [
+            "sales.returns",
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_361",
+          "missing": [
+            "master.products",
+            "sales.invoice_items",
+            "sales.returns"
+          ]
+        }
+      ]
+    },
+    "v2_no_value": {
+      "n_sql": 69,
+      "table_recall_pct": 98.19,
+      "table_f1_pct": 31.85,
+      "full_table_coverage_pct": 97.1,
+      "full_table_coverage_k": 67,
+      "join_path_accuracy_pct": 95.56,
+      "multi_table_total": 45,
+      "avg_context_chars": 2089.3,
+      "column_pitfall_trigger_pct": 100.0,
+      "missed_count": 2,
+      "missed_cases": [
+        {
+          "id": "VNR_MT_360",
+          "missing": [
+            "sales.returns",
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_361",
+          "missing": [
+            "master.products",
+            "sales.invoice_items",
+            "sales.returns"
+          ]
+        }
+      ]
+    },
+    "v2_no_join_scoring": {
+      "n_sql": 69,
+      "table_recall_pct": 98.19,
+      "table_f1_pct": 31.85,
+      "full_table_coverage_pct": 95.65,
+      "full_table_coverage_k": 66,
+      "join_path_accuracy_pct": 93.33,
+      "multi_table_total": 45,
+      "avg_context_chars": 1098.7,
+      "column_pitfall_trigger_pct": 100.0,
+      "missed_count": 3,
+      "missed_cases": [
+        {
+          "id": "VNR_MT_359",
+          "missing": [
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_360",
+          "missing": [
+            "sales.returns",
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_361",
+          "missing": [
+            "master.products",
+            "sales.invoice_items"
+          ]
+        }
+      ]
+    },
+    "v2_no_column_pitfalls": {
+      "n_sql": 69,
+      "table_recall_pct": 98.19,
+      "table_f1_pct": 31.85,
+      "full_table_coverage_pct": 97.1,
+      "full_table_coverage_k": 67,
+      "join_path_accuracy_pct": 95.56,
+      "multi_table_total": 45,
+      "avg_context_chars": 1616.2,
+      "column_pitfall_trigger_pct": 0.0,
+      "missed_count": 2,
+      "missed_cases": [
+        {
+          "id": "VNR_MT_360",
+          "missing": [
+            "sales.returns",
+            "simulation.events"
+          ]
+        },
+        {
+          "id": "VNR_MT_361",
+          "missing": [
+            "master.products",
+            "sales.invoice_items",
+            "sales.returns"
+          ]
+        }
+      ]
+    }
+  },
+  "grid_search": []
+}

@@ -452,6 +452,267 @@ table.u-tbl tr.highlight td { background: #eff8f3; font-weight: 600; }
 .u-feedback { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6eee6; font-size: 12px; }
 .u-feedback textarea { width: 100%; min-height: 54px; margin: 6px 0; }
 
+.u-learned-banner {
+  background: #eaf7f0;
+  border: 1px solid #a8dac0;
+  color: #0f5132;
+  padding: 7px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  margin: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.u-learn-item {
+  background: #fafcfa;
+  border: 1px solid #dce6de;
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin-top: 7px;
+  font-size: 12.5px;
+}
+.u-learn-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.u-learn-meta { font-size: 11px; color: #5c7268; }
+.u-learn-text { margin: 6px 0; color: #1a382e; line-height: 1.45; }
+.u-learn-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.u-learn-form { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.u-learn-sql {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 130px;
+  overflow: auto;
+  margin: 6px 0 0;
+}
+
+/* Rich Natural-Language Narrative, 2-Step HITL Confirmation, Interactive Chart & Table Polish */
+.u-narrative-box {
+  background: linear-gradient(135deg, #f4faf6 0%, #fbfdfb 100%);
+  border: 1px solid #cde2d5;
+  border-left: 4px solid #1f6e52;
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin: 8px 0 12px;
+}
+.u-narrative-headline {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #12362a;
+  line-height: 1.48;
+  margin: 0 0 6px;
+}
+.u-narrative-list {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+  color: #214036;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.u-narrative-list li { margin-bottom: 3px; }
+.u-narrative-foot {
+  font-size: 11.5px;
+  color: #536b62;
+  margin-top: 6px;
+}
+
+.u-diag-box {
+  background: #fffaf0;
+  border: 1px solid #ecc984;
+  border-left: 4px solid #c27c1a;
+  border-radius: 10px;
+  padding: 13px 15px;
+  margin: 8px 0 12px;
+}
+.u-diag-box.bad {
+  background: #fef5f4;
+  border-color: #eab7b1;
+  border-left-color: #b91c1c;
+}
+.u-diag-head { margin-bottom: 6px; }
+.u-diag-headline {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #4f2f04;
+  line-height: 1.48;
+  margin: 0 0 10px;
+}
+.u-diag-box.bad .u-diag-headline { color: #7f1d1d; }
+.u-diag-grid {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr);
+  gap: 6px 12px;
+  font-size: 12.8px;
+  color: #3d2c12;
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(180, 120, 30, 0.18);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.u-diag-box.bad .u-diag-grid {
+  color: #4c1d1d;
+  border-color: rgba(185, 28, 28, 0.16);
+}
+.u-diag-grid > * { min-width: 0; overflow-wrap: anywhere; }
+.u-diag-fix {
+  margin-top: 10px;
+  font-size: 12.8px;
+  color: #1f3c33;
+}
+.u-diag-fix ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+@media (max-width: 820px) {
+  .u-diag-grid { grid-template-columns: 1fr; }
+}
+
+.u-kpi-card.tone-ok { border-top-color: #1f6e52; }
+.u-kpi-card.tone-info { border-top-color: #3b6fa0; }
+.u-kpi-card.tone-warn { border-top-color: #c28b37; background: #fffbf2; }
+.u-kpi-card.tone-muted { border-top-color: #64748b; }
+
+.u-confirm-step {
+  background: #ffffff;
+  border: 1px solid #cde2d8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.u-confirm-step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #123b2d;
+  margin-bottom: 8px;
+}
+.u-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1f6e52;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.u-confirm-plain {
+  background: #f1f8f4;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #15382c;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.u-safety-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.u-safety-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #effaf3;
+  border: 1px solid #b3e0c5;
+  font-size: 11.5px;
+  color: #0f5132;
+}
+.u-safety-pill.warn { background: #fff8e6; border-color: #eed180; color: #714805; }
+.u-safety-pill strong { font-size: 12px; }
+.u-safety-pill span { color: #3c5b4f; font-size: 11px; }
+
+.u-chart-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.u-chart-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.u-chart-pill {
+  background: #f1f6f3;
+  color: #1f3c33;
+  border: 1px solid #cfded5;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.u-chart-pill:hover { background: #e1efe7; border-color: #1f6e52; }
+.u-chart-pill.active { background: #1f6e52; color: #fff; border-color: #1f6e52; }
+.u-rich-chart .u-chart-stage { margin-top: 8px; overflow-x: auto; }
+
+.u-tbl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.u-tbl-search {
+  border: 1px solid #c6d4c9;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  min-width: 190px;
+  background: #fff;
+}
+.u-spark-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  width: 100%;
+}
+.u-spark-bar {
+  display: inline-block;
+  width: 54px;
+  height: 7px;
+  background: #e7f0ea;
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.u-spark-bar > i {
+  display: block;
+  height: 100%;
+  background: #1f6e52;
+  border-radius: 999px;
+}
+table.u-tbl tfoot td {
+  background: #eef6f1;
+  font-weight: 700;
+  color: #12362a;
+  border-top: 2px solid #bdd6c6;
+  position: sticky;
+  bottom: 0;
+}
+
 .aside-group-label {
   font-size: 9px;
   letter-spacing: 1.5px;

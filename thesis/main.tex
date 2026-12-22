@@ -12,50 +12,47 @@
 
 % ==================== PHẦN MỞ ĐẦU (1967/HD-ĐHH Mục 1.2) ====================
 % (1) Bìa cứng (Mẫu 1), (2) Trang phụ bìa (Mẫu 2), (3) Lời cam đoan (Mẫu 3),
-% (4) Lời cảm ơn (Mẫu 4), (5) Phiếu giao nhiệm vụ (Mẫu 13), (6) Tóm tắt & Abstract (Mẫu 5, 5E)
+% (4) Lời cảm ơn (Mẫu 4), (5) Tóm tắt tiếng Việt (Mẫu 5) -- Bản in nộp Đợt 1 không kèm Mẫu 10-19 và mẫu tiếng Anh
 \pagenumbering{roman}
 \input{chapters/frontmatter}
 
 % (7) Mục lục (Mẫu 6)
 \clearpage
 \phantomsection
+\addcontentsline{toc}{chapter}{MỤC LỤC}
 \setcounter{tocdepth}{2}
-{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.6pt}\selectfont\tableofcontents}
+{\setlength{\parskip}{0pt}\fontsize{13pt}{16.2pt}\selectfont\tableofcontents}
 \clearpage
 
 % (8) Danh mục các chữ viết tắt và ký hiệu (Mẫu 7)
 \input{chapters/abbreviations}
 
-% (9) Danh mục các bảng, biểu (Mẫu 8 -- đặt trước Danh mục hình)
+% (9) Danh mục các bảng
 \clearpage
 \phantomsection
-\addcontentsline{toc}{chapter}{DANH MỤC CÁC BẢNG, BIỂU}
-\chapter*{Danh mục các bảng, biểu}
-\vspace{-12pt}
-{\setlength{\parskip}{0pt}\fontsize{10.5pt}{12.7pt}\selectfont\setcounter{tocdepth}{2}%
-\noindent\makebox[6.8em][l]{\textbf{Số hiệu bảng}}\textbf{Tên bảng, biểu}\hfill\textbf{Trang}\par\vspace{3pt}%
-\let\oldnumberline\numberline
-\renewcommand{\numberline}[1]{\oldnumberline{Bảng\ #1}}%
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC BẢNG}
+\chapter*{Danh mục các bảng}
+\vspace{-8pt}
+{\setlength{\parskip}{3pt}\fontsize{13pt}{16pt}\selectfont\setcounter{tocdepth}{2}%
+\renewcommand{\numberline}[1]{\textbf{Bảng\ #1.}\ }%
 \makeatletter\@starttoc{lot}\makeatother}
 \clearpage
 
-% (10) Danh mục các sơ đồ, đồ thị, hình vẽ (Mẫu 9)
+% (10) Danh mục các sơ đồ, đồ thị, hình ảnh
 \clearpage
 \phantomsection
-\addcontentsline{toc}{chapter}{DANH MỤC CÁC SƠ ĐỒ, ĐỒ THỊ, HÌNH VẼ}
-\chapter*{Danh mục các sơ đồ, đồ thị, hình vẽ}
-\vspace{-12pt}
-{\setlength{\parskip}{0pt}\fontsize{11.5pt}{14.6pt}\selectfont\setcounter{tocdepth}{2}%
-\noindent\makebox[6.8em][l]{\textbf{Số hiệu hình}}\textbf{Tên sơ đồ, đồ thị, hình vẽ}\hfill\textbf{Trang}\par\vspace{3pt}%
-\let\oldnumberline\numberline
-\renewcommand{\numberline}[1]{\oldnumberline{Hình\ #1}}%
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC SƠ ĐỒ, ĐỒ THỊ, HÌNH ẢNH}
+\chapter*{Danh mục các sơ đồ, đồ thị, hình ảnh}
+\vspace{-8pt}
+{\setlength{\parskip}{3pt}\fontsize{13pt}{16pt}\selectfont\setcounter{tocdepth}{2}%
+\renewcommand{\numberline}[1]{\textbf{Hình\ #1.}\ }%
 \makeatletter\@starttoc{lof}\makeatother}
 \clearpage
 
 % ==================== NỘI DUNG CHÍNH THEO 5 PHẦN (1967/HD-ĐHH Mục 1.2 & Mẫu 6) ====================
 \pagenumbering{arabic}
 
-% (11) PHẦN I. PHẦN MỞ ĐẦU
+% (11) PHẦN I. MỞ ĐẦU
 \input{chapters/part1_intro}
 
 % (12) PHẦN II. TỔNG QUAN VẤN ĐỀ NGHIÊN CỨU
@@ -72,7 +69,7 @@
 \input{chapters/ch4_experiments}
 \input{chapters/ch5_testing_security}
 
-% (15) PHẦN V. KẾT LUẬN VÀ KIẾN NGHỊ
+% (15) PHẦN V. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
 \input{chapters/part5_conclusion}
 
 % (16) TÀI LIỆU THAM KHẢO (IEEE, theo thứ tự xuất hiện)
@@ -96,10 +93,11 @@
 \renewcommand{\theHequation}{\thechapter.\arabic{equation}}
 \phantomsection
 \addcontentsline{toc}{chapter}{PHỤ LỤC}
-\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
+\addtocontents{toc}{\protect\huetapptrue}
 \input{chapters/appendix}
 
 % (18) GIẤY XÁC NHẬN QUYỀN SỞ HỮU SẢN PHẨM KHÓA LUẬN TỐT NGHIỆP (Mẫu 10)
-\input{chapters/mau10_ip_declaration}
+% Theo hướng dẫn K3.KL. IN NỘP ĐỢT 1, Mẫu 10 chỉ nộp cùng bản chính thức sau bảo vệ:
+% \input{chapters/mau10_ip_declaration}
 
 \end{document}

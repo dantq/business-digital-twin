@@ -13,6 +13,7 @@ INCLUDE_DIRS = [
     ROOT / "src" / "vn_text2sql",
     ROOT / "benchmarks" / "vn_retailsql",
     ROOT / "scripts" / "vn_text2sql",
+    ROOT / "configs",
 ]
 
 

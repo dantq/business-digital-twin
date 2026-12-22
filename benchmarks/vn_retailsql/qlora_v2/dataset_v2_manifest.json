@@ -1,0 +1,72 @@
+{
+  "dataset": "VN-Text2SQL-v2-Error-Focused-QLoRA",
+  "version": "2.0",
+  "seed": 42,
+  "live_pg_execution_verified": true,
+  "zero_test_holdout_leakage_verified": true,
+  "zero_unverified_llm_labels": true,
+  "excluded_multispider_dev_dbs_count": 20,
+  "files": {
+    "train_d1_clean.jsonl": {
+      "count": 235,
+      "bytes": 1384052,
+      "sha256": "8615054C5EC49CF82083731B573D1EF6BE8E7AD288E4025CF1EEF802390F8E2D",
+      "by_source": {
+        "vn_retailsql_train_clean": 235
+      },
+      "by_difficulty": {
+        "easy": 39,
+        "hard": 80,
+        "medium": 116
+      }
+    },
+    "train_d2_error_focused.jsonl": {
+      "count": 758,
+      "bytes": 4525016,
+      "sha256": "18B3EC730013AAD3D70E19957EE543A8DB1DF90F38CFA3FF5FC8A78561AA02F3",
+      "by_source": {
+        "vn_retailsql_train_clean": 235,
+        "vn_retailsql_train_diacritic_slang_aug": 186,
+        "vn_retailsql_train_error_focused_hard": 147,
+        "vn_retailsql_train_typed_repair": 190
+      },
+      "by_difficulty": {
+        "easy": 87,
+        "hard": 242,
+        "medium": 429
+      }
+    },
+    "train_d3_business_aware.jsonl": {
+      "count": 1258,
+      "bytes": 6118541,
+      "sha256": "96EFE6A3F2C6D152AB04256B7561E8D30481F11397643F55292BFB4D6499E20E",
+      "by_source": {
+        "multispider_vi_train_isolated_136dbs": 500,
+        "vn_retailsql_train_clean": 235,
+        "vn_retailsql_train_diacritic_slang_aug": 186,
+        "vn_retailsql_train_error_focused_hard": 147,
+        "vn_retailsql_train_typed_repair": 190
+      },
+      "by_difficulty": {
+        "easy": 156,
+        "extra": 152,
+        "hard": 368,
+        "medium": 582
+      }
+    },
+    "val_d1_clean.jsonl": {
+      "count": 69,
+      "bytes": 447757,
+      "sha256": "FF2C39F66259F791F4BAAE01D0A7AED525667A480C91E99B7FBA924EC592E7AB",
+      "by_source": {
+        "vn_retailsql_val_verified": 69
+      },
+      "by_difficulty": {
+        "easy": 12,
+        "hard": 23,
+        "medium": 34
+      }
+    }
+  },
+  "live_pg_verified_unique_sqls": 303
+}

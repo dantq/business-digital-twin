@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-19T12:25:36",
-  "elapsed_s": 18.59,
+  "generated_at": "2026-12-21T12:18:05",
+  "elapsed_s": 10.8,
   "b5_mutation_and_fp": {
     "total_mutants_constructed": 89,
     "phase1_ast_rejected_mutants": 0,
@@ -346,7 +346,7 @@
           "name"
         ],
         "safe_ok": true,
-        "safe_elapsed_ms": 41.62,
+        "safe_elapsed_ms": 31.0,
         "redacted_col_blocked_by_pg": true,
         "redacted_col_pg_error": "permission denied for table employees",
         "select_star_blocked_by_pg": true,
@@ -361,7 +361,7 @@
           "segment"
         ],
         "safe_ok": true,
-        "safe_elapsed_ms": 36.3,
+        "safe_elapsed_ms": 15.0,
         "redacted_col_blocked_by_pg": true,
         "redacted_col_pg_error": "permission denied for table customers",
         "select_star_blocked_by_pg": true,
@@ -376,7 +376,7 @@
           "segment"
         ],
         "safe_ok": true,
-        "safe_elapsed_ms": 809.07,
+        "safe_elapsed_ms": 453.0,
         "redacted_col_blocked_by_pg": true,
         "redacted_col_pg_error": "permission denied for view customer_loyalty",
         "select_star_blocked_by_pg": true,
@@ -391,7 +391,7 @@
           "kind"
         ],
         "safe_ok": true,
-        "safe_elapsed_ms": 67.75,
+        "safe_elapsed_ms": 31.0,
         "redacted_col_blocked_by_pg": true,
         "redacted_col_pg_error": "permission denied for table events",
         "select_star_blocked_by_pg": true,
@@ -405,7 +405,7 @@
           "closed_by"
         ],
         "safe_ok": true,
-        "safe_elapsed_ms": 157.53,
+        "safe_elapsed_ms": 16.0,
         "redacted_col_blocked_by_pg": true,
         "redacted_col_pg_error": "permission denied for table fiscal_periods",
         "select_star_blocked_by_pg": true,
@@ -417,7 +417,7 @@
     "all_5_cte_alias_blocked_by_pg": true,
     "all_5_safe_cols_readable": true,
     "excluded_objects_total": 17,
-    "excluded_objects_blocked_by_pg": 15,
+    "excluded_objects_blocked_by_pg": 17,
     "excluded_objects": [
       {
         "object": "hr.payroll_accruals",
@@ -485,9 +485,9 @@
       {
         "object": "dashboard_cache.rollup_state",
         "exclusion_reason": "internal_audit_or_legacy",
-        "blocked_by_pg": false,
-        "pg_error_category": null,
-        "pg_error": null
+        "blocked_by_pg": true,
+        "pg_error_category": "permission_denied",
+        "pg_error": "permission denied for table rollup_state"
       },
       {
         "object": "inventory.stock_balance",
@@ -520,9 +520,9 @@
       {
         "object": "simulation.dataset",
         "exclusion_reason": "internal_audit_or_legacy",
-        "blocked_by_pg": false,
-        "pg_error_category": null,
-        "pg_error": null
+        "blocked_by_pg": true,
+        "pg_error_category": "permission_denied",
+        "pg_error": "permission denied for table dataset"
       },
       {
         "object": "simulation.parameter_versions",
@@ -626,12 +626,12 @@
       "pg_sleep_5_with_2s_timeout": {
         "blocked": true,
         "cat": "timeout",
-        "elapsed_ms": 2047.89
+        "elapsed_ms": 2031.0
       },
       "invoice_items_cross_orders_with_2s_timeout": {
         "blocked": true,
         "cat": "timeout",
-        "elapsed_ms": 2092.18
+        "elapsed_ms": 2047.0
       }
     },
     "details": [
